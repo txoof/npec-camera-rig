@@ -491,7 +491,8 @@ metrology log backs it.
   photo (range 0.708 to 0.881, 9 of 9 below it); the fixed green cutoff 0.387 (range 0.175 to
   0.624).** The shortfall is about nine times the rig's own photo-to-photo spread over 30 minutes
   (2.26% median), so it is not noise, and it is not a scale error: on the flat 20 mm green square
-  in the same photo, of known area about 398 mm², grow from leaf cores was within 1.5%. What it
+  in the same photo, of known area about 398 mm², grow from leaf cores was within 1.5%, agreeing
+  with the 0.990 that section 24.4 measured on the same squares over 30 photos. What it
   misses on a plant is thin stalks, leaf edges and the blurred rim of each leaf. The two cameras
   agreed to 1.2% on that flat square and differed by 5.0% on the real plants, the extra being what
   the plants standing above the mat add. **A consistent 21% shortfall is a correction that could

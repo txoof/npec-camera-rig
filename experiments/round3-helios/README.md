@@ -38,6 +38,12 @@ Python's `sqlite3`; they import nothing from `src/npec_rig/`.
 | `helios_grid.py` | places the 4 x 5 cell grid on a Helios tray photo from its tag, and draws it for checking |
 | `make_crops.py` | the crop pairs for the outlines, one from each camera per plant, with `crops/manifest.json` |
 | `blind.py` | gives every crop a blind name in a recorded shuffled order and writes `crops/blind_key.csv` |
+| `compare.py` | step 4: the outlines against each other and against the rig's two segmenters |
+| `spread.py` | the rig's own area for each cell over the 30 minutes before its paired photo |
+| `summary.py` | the headline numbers, with the known-area square kept separate |
+| `overlay.py` | draws each saved outline back on its crop, for the figures |
+| `diagnose.py`, `check_alignment.py` | checks the cell mapping between the cameras: the green pattern over a tray's 19 cells, under each of the four ways the grid can sit on the tag |
+| `find_square.py`, `show_7c3.py` | locate the known-area square and show cell C3 of tray 7 from both cameras |
 
 ## The handoff for the outlines (step 3)
 

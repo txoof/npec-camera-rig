@@ -9807,6 +9807,9 @@ dropped before the tag's disappearance is looked for, not after.
 each of the seven trays, and cell B2 of trays 1, 2 and 3. Ten plants. C3 and B2 are interior cells,
 away from the tray edge, so a leaf is less likely to leave its cell. The app flags none of the ten
 as having leaves over another cell. The choice used no area, no mask and no plant size.
+*Correction, 2026-11-28 (section 35.2):* it also did not check that the cell held a plant, and
+tray tag 7 has held known-area test squares rather than plants since 5 November (section 24.4).
+Its cell C3 is a square, so nine of the ten are plants.
 
 **The crops.** `make_crops.py` writes two crops per plant, one from each camera, each covering 1.40
 cell spacings (about 97 mm) centred on the cell: Helios about 930 px square at 9.52 to 9.58 px/mm,
@@ -9853,13 +9856,27 @@ afterwards: the Helios crops by their tray tag (39.95 mm), the rig crops by the 
 pixel for that cell. Raw outlines, the macro and the per-plant table are in
 `experiments/round3-helios/`.
 
-**One of the ten was not a plant.** Tray tag 7, cell C3 holds the green paper square that
-production keeps on purpose as a not-plant example (section 33). It is a flat object of known
-size, so it is reported separately and is not one of the plants. Figure 35.2-b.
+**One of the ten was not a plant, and that was a mistake in choosing the plants.** Tray tag 7 has
+not been a plant tray since 5 November 2026, when the twelve green test squares of section 18.5
+were moved into it and laid on blue mats (section 24.4). Its cell C3 holds one of them. The rule
+that chose the ten plants (section 35.1) picked cell C3 of every tray by position alone and never
+checked that the cell held a plant, so a known-area square went into the set and two of Aaron's
+twenty outlines were spent on it. The plant count is nine, not ten. A choice rule must look at
+what is in the cell. Figure 35.2-b.
 
-**The flat square of known area, tray 7 cell C3.** The four 20 mm squares measure 397.40, 397.74,
-398.80 and 399.27 mm² (section 18.5); which one this is was not recorded, so the known area is
-taken as about 398 mm².
+*The pairing itself is right.* The square appears in cell C3 of tray 7 in **both** cameras
+(figure 35.2-b), so the rig crop and the Helios crop are the same cell. Checked again over all
+seven trays, and not by eye: the fraction of green pixels in each of a tray's 19 named cells,
+measured in each camera, correlates between the cameras at 0.952 to 0.985 under the grid the
+comparison used, while the three other ways the grid could sit on the tag give -0.383 to +0.365
+(`check_alignment.py`, `diagnose.py`). Exactly one of the four puts all 20 cells inside the Helios
+frame in every tray, and in every tray it is the one the correlation picks.
+
+**The flat square of known area, tray 7 cell C3.** By its size it is one of the four 20 mm
+squares, which measure 397.40, 397.74, 398.80 and 399.27 mm² by callipers (section 18.5); which of
+the four sits in this cell was not read off here, so the known area is taken as about 398 mm². It
+lies on a blue mat, which raises it about 1.5 mm (section 24.4), so it is a little above the mat
+surface and well below the leaves.
 
 | | Area | Against the known 398 mm² |
 |---|---|---|
@@ -9873,6 +9890,11 @@ of a blurred edge reads a small object large by about the blur width over its si
 20 mm square at these resolutions is of that order, so this does not separate an outlining bias
 from a scale error. It does bound both: neither camera's scale is wrong by more than a few
 percent.
+
+Grow from leaf cores at +1.5% on this one photo agrees with section 24.4, which measured the same
+squares on their mats over 30 photos and found the 20 mm squares at 0.990 of their known area
+(0.961 to 1.019). That is the stronger measurement of the two; this one is a single photo and is
+reported because it comes from the same photographs as the plants.
 
 **The two cameras on real plants.** Nine plants, ratio of the Helios hand outline to the rig hand
 outline on the same plant.
@@ -9942,12 +9964,15 @@ is still with the supervisor (#106).
 outline in magenta. Tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. The outlines are redrawn here
 for the picture from the saved regions; the areas used are ImageJ's own.*
 
-![Tray 7 cell C3 holds a green paper square, not a plant](figures/35.2/tray7-c3-green-square.jpg)
+![Tray tag 7 from both cameras, cell C3 boxed in red in each](figures/35.2/tray7-c3-both-cameras.jpg)
 
-*Figure 35.2-b. Left: tray tag 7 cell C3 in the rig photo — the 20 mm green paper square production
-keeps as a not-plant example (section 33), not a plant. Right: tray tag 5 cell C3, a real plant, for
-comparison. The square is reported separately in the table above. The app counts it as plant area
-with no warning, which is expected here because it was put there on purpose.*
+*Figure 35.2-b. Tray tag 7 on 12 November 2026, the whole tray from each camera: the rig on the
+left, Helios on the right. The red box is cell C3 in each, placed by the rig's own cell rows on the
+left and by the tag-anchored grid on the right. **Both boxes hold the same green square**, which is
+how the cell mapping between the cameras was checked by eye for this tray. The tray is full of the
+twelve known-area test squares moved into it on 5 November (section 24.4); the few plants left in it
+are in the row nearest the tag. The two views are at 90 degrees to each other. This square is not
+one of the nine plants and its row in the table above is kept separate.*
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
