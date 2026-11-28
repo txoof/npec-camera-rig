@@ -31,7 +31,7 @@ c = sqlite3.connect(f'file:{DB}?mode=ro', uri=True)
 rc = {cell: (x, y) for cell, x, y in c.execute(
     'select cell,centre_x_px,centre_y_px from cell_reading where capture_id=? and tray_id=?', (CID, TAG))}
 xs = [p[0] for p in rc.values()]; ys = [p[1] for p in rc.values()]
-x0, y0 = int(min(xs)-300), int(min(ys)-300)
+x0, y0 = max(0, int(min(xs)-300)), max(0, int(min(ys)-300))
 sub = rimg[y0:int(max(ys)+300), x0:int(max(xs)+300)]
 rb = square_mask(sub)
 print(f'Rig photo, tray tag {TAG}: {len(rb)} pale-green blob(s) over 2000 px')

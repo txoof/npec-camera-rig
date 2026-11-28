@@ -16,7 +16,7 @@ c = sqlite3.connect(f'file:{DB}?mode=ro', uri=True)
 rc = {cell: (x, y, json.loads(co)) for cell, x, y, co in c.execute(
       'select cell,centre_x_px,centre_y_px,corners from cell_reading where capture_id=? and tray_id=?', (CID, TAG))}
 xs = [p[0] for p in rc.values()]; ys = [p[1] for p in rc.values()]
-x0, y0 = int(min(xs)-320), int(min(ys)-320)
+x0, y0 = max(0, int(min(xs)-320)), max(0, int(min(ys)-320))
 sub = rimg[y0:int(max(ys)+320), x0:int(max(xs)+320)].copy()
 poly = np.array(rc['C3'][2], np.int32) - [x0, y0]
 cv2.polylines(sub, [poly], True, (0, 0, 255), 10)

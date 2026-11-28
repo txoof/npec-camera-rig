@@ -32,6 +32,8 @@ for tag,(hstem, rstem, cid) in PAIRS.items():
         rig[cell] = frac(rimg, cx, cy, s*0.45)
     himg = cv2.imread(f'{HEL}/{hstem}_RGB2_FishEyeCorrected.png')
     cs, ids, _ = det.detectMarkers(cv2.cvtColor(himg, cv2.COLOR_BGR2GRAY))
+    if ids is None or len(ids) != 1:
+        raise SystemExit(f'{hstem}: expected one tag, got {ids}')
     tc = cs[0].reshape(4,2); o = tc.mean(axis=0)
     ex = (tc[1]-tc[0]+tc[2]-tc[3])/2.0; ey = (tc[3]-tc[0]+tc[2]-tc[1])/2.0
     side = (np.linalg.norm(ex)+np.linalg.norm(ey))/2.0

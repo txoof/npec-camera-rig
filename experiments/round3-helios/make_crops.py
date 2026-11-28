@@ -36,7 +36,9 @@ for tag, cell in CHOSEN:
     half = 0.70 * PITCH_SIDES * side
     hx0, hy0 = int(cx - half), int(cy - half)
     hx1, hy1 = int(cx + half), int(cy + half)
-    hc = img[max(0, hy0):hy1, max(0, hx0):hx1]
+    hc = img[max(0, hy0):min(img.shape[0], hy1), max(0, hx0):min(img.shape[1], hx1)]
+    if hc.shape[0] < hy1 - hy0 or hc.shape[1] < hx1 - hx0:
+        print(f'WARNING {tag} {cell}: the Helios crop runs off the frame and is short')
     hname = f'tag{tag}_{cell}_helios.png'
     cv2.imwrite(f'{OUT}/{hname}', hc)
     # ---- rig crop, from the app's own cell corners
@@ -52,7 +54,10 @@ for tag, cell in CHOSEN:
     cell_side_px = float(np.mean([np.linalg.norm(poly[i] - poly[(i + 1) % 4]) for i in range(4)]))
     rad = 0.70 * (CELL_PITCH_MM / CELL_OPENING_MM) * cell_side_px
     rx0, ry0 = int(ctr[0] - rad), int(ctr[1] - rad)
-    rc = rimg[max(0, ry0):int(ctr[1] + rad), max(0, rx0):int(ctr[0] + rad)]
+    rx1, ry1 = int(ctr[0] + rad), int(ctr[1] + rad)
+    rc = rimg[max(0, ry0):min(rimg.shape[0], ry1), max(0, rx0):min(rimg.shape[1], rx1)]
+    if rc.shape[0] < ry1 - ry0 or rc.shape[1] < rx1 - rx0:
+        print(f'WARNING {tag} {cell}: the rig crop runs off the frame and is short')
     rname = f'tag{tag}_{cell}_rig.png'
     cv2.imwrite(f'{OUT}/{rname}', rc)
     man.append({
@@ -61,7 +66,7 @@ for tag, cell in CHOSEN:
         'helios_px_per_mm': round(float(side / TAG_MM), 4),
         'helios_scale_from': f'tray tag {tag}, {TAG_MM} mm across the black square, {round(float(side),2)} px',
         'rig_file': rname, 'rig_source': f'{rstem}.jpg', 'rig_capture_id': cid,
-        'rig_mm2_per_px': round(row[1] / row[2], 6) if row[1] and row[2] else None,
+        'rig_mm2_per_px': round(row[1] / row[2], 6) if row[1] is not None and row[2] else None,
         'rig_over_other_cells': row[3],
         'helios_crop_px': list(hc.shape[:2]), 'rig_crop_px': list(rc.shape[:2]),
     })

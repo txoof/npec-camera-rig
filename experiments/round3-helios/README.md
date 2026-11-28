@@ -42,7 +42,7 @@ Python's `sqlite3`; they import nothing from `src/npec_rig/`.
 | `spread.py` | the rig's own area for each cell over the 30 minutes before its paired photo |
 | `summary.py` | the headline numbers, with the known-area square kept separate |
 | `overlay.py` | draws each saved outline back on its crop, for the figures |
-| `diagnose.py`, `check_alignment.py` | checks the cell mapping between the cameras: the green pattern over a tray's 19 cells, under each of the four ways the grid can sit on the tag |
+| `diagnose.py` | checks the cell mapping between the cameras: the green pattern over a tray's 19 cells, under all four ways the grid can sit on the tag, beside the rotation `helios_grid.py` actually chose |
 | `find_square.py`, `show_7c3.py` | locate the known-area square and show cell C3 of tray 7 from both cameras |
 
 ## The handoff for the outlines (step 3)

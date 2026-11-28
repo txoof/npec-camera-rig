@@ -25,7 +25,8 @@ for helios, local in SCANS:
     # first photo of the removal gap: tag absent and stays absent for >=10 photos
     gap_i = None
     for i, r in enumerate(rows):
-        if r[4] is None and all(x[4] is None for x in rows[i:i+10]):
+        tail = rows[i:i + 10]
+        if r[4] is None and len(tail) == 10 and all(x[4] is None for x in tail):
             gap_i = i
             break
     if gap_i is None:
@@ -36,6 +37,10 @@ for helios, local in SCANS:
         if r[4] is not None:
             paired = r
             break
+    if paired is None:
+        out.append({'helios': helios, 'tag': tag, 'scan_local': local,
+                    'error': 'no lit photo with the tag before the gap'})
+        continue
     back = rows[gap_i][1]
     ret = next((r[1] for r in rows[gap_i:] if r[4] is not None), None)
     out.append({'helios': helios, 'tag': tag, 'scan_local': local,

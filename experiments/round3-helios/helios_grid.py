@@ -30,7 +30,7 @@ def grid(path):
     ey = (tc[3] - tc[0] + tc[2] - tc[1]) / 2.0
     side = (np.linalg.norm(ex) + np.linalg.norm(ey)) / 2.0
     ex, ey = ex / np.linalg.norm(ex), ey / np.linalg.norm(ey)
-    best = None
+    best, fits = None, []
     for k in range(4):                       # 4 rotations of the tag in its cell
         a = [ex, ey, -ex, -ey][k]            # direction of increasing row (1->5)
         b = [ey, -ex, -ey, ex][k]            # direction of increasing column (A->D)
@@ -41,11 +41,17 @@ def grid(path):
                 cells[col + row] = p
         m = PITCH_SIDES * side * 0.5
         inside = sum(m <= p[0] <= w - m and m <= p[1] <= h - m for p in cells.values())
+        fits.append(inside)
         if best is None or inside > best[0]:
             best = (inside, cells, side, a, b)
     inside, cells, side, a, b = best
     if inside != 20:
         raise SystemExit(f'{path}: only {inside}/20 cells inside the frame')
+    # The placement is only "not a choice" (metrology log 35.1) while exactly one rotation
+    # fits. If two ever did, the labels would shift 90 or 180 degrees in silence.
+    if fits.count(20) != 1:
+        raise SystemExit(f'{path}: {fits.count(20)} rotations fit all 20 cells, so the '
+                         'cell labels are not determined by the tag alone')
     return img, tag, cells, side, a, b
 
 if __name__ == '__main__':

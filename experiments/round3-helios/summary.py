@@ -13,7 +13,7 @@ print('--- the 9 real plants ---')
 for k, lab in (('helios_over_rig', 'helios / rig outline'),
                ('grown_over_outline', 'grow from leaf cores / outline'),
                ('cutoff_over_outline', 'fixed green cutoff / outline')):
-    v = [p[k] for p in pl]
+    v = [p[k] for p in pl if p[k] is not None]
     print(f'  {lab:<32} n {len(v)}  median {st.median(v):.3f}  range {min(v):.3f} to {max(v):.3f}  sd {st.stdev(v):.3f}')
 m = st.median([p['helios_over_rig'] for p in pl])
 print()

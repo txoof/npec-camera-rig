@@ -9756,8 +9756,8 @@ cameras. No mask or area is drawn.*
 **The scale of a Helios photo: the tray tag, 39.95 mm.** Section 35 left this to be chosen when the
 export was in. The tag is the only length in these images whose size is measured: 39.95 mm across
 the black square, quiet zone excluded, NEIKO callipers, Aaron, 2026-10-20 (section 15.5l; how many
-tags and readings is not recorded there). Across the 14 corrected images the tag reads 380.1 to
-382.9 px on a side, a spread of 0.7%, giving **9.52 to 9.58 px/mm**. The spread is the whole range
+tags and readings is not recorded there). Across the 14 corrected images the tag reads 380.14 to
+382.91 px on a side, a spread of 0.7%, giving **9.52 to 9.58 px/mm**. The spread is the whole range
 over seven trays and two dates, so the Helios camera's distance to the tray is repeatable to better
 than one percent.
 
@@ -9869,7 +9869,7 @@ what is in the cell. Figure 35.2-b.
 seven trays, and not by eye: the fraction of green pixels in each of a tray's 19 named cells,
 measured in each camera, correlates between the cameras at 0.952 to 0.985 under the grid the
 comparison used, while the three other ways the grid could sit on the tag give -0.383 to +0.365
-(`check_alignment.py`, `diagnose.py`). Exactly one of the four puts all 20 cells inside the Helios
+(`diagnose.py`). Exactly one of the four puts all 20 cells inside the Helios
 frame in every tray, and in every tray it is the one the correlation picks.
 
 **The flat square of known area, tray 7 cell C3.** By its size it is one of the four 20 mm
