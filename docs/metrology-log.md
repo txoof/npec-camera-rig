@@ -9843,6 +9843,112 @@ height term of section 35 cannot be shown against measured heights.
 `experiments/round3-helios/README.md`; the scripts, `pairs.json` and `crops/manifest.json` are in
 that folder. The 20 crop images are on the scratch viewer under `411-helios/crops/`.
 
+
+### 35.2 Result: the two cameras, and the rig's two segmenters, against a person's outlines (28 November 2026)
+
+**Label: reference comparison.** Step 4 of section 35, run after the outlines were saved. Twenty
+outlines by Aaron in ImageJ on 28 November 2026, one pass, by the rulebook of section 24 with
+yellow left out (section 33). Areas in pixels with no scale set in ImageJ, turned into mm²
+afterwards: the Helios crops by their tray tag (39.95 mm), the rig crops by the app's own mm² per
+pixel for that cell. Raw outlines, the macro and the per-plant table are in
+`experiments/round3-helios/`.
+
+**One of the ten was not a plant.** Tray tag 7, cell C3 holds the green paper square that
+production keeps on purpose as a not-plant example (section 33). It is a flat object of known
+size, so it is reported separately and is not one of the plants. Figure 35.2-b.
+
+**The flat square of known area, tray 7 cell C3.** The four 20 mm squares measure 397.40, 397.74,
+398.80 and 399.27 mm² (section 18.5); which one this is was not recorded, so the known area is
+taken as about 398 mm².
+
+| | Area | Against the known 398 mm² |
+|---|---|---|
+| Rig, hand outline | 422.8 mm² | +6.2% |
+| Helios, hand outline | 417.7 mm² | +4.9% |
+| Rig, grow from leaf cores | 403.9 mm² | +1.5% |
+| Rig, fixed green cutoff | 430.2 mm² | +8.1% |
+
+Both hand outlines read the square about 5 to 6% large. A hand outline traced through the middle
+of a blurred edge reads a small object large by about the blur width over its size, which on a
+20 mm square at these resolutions is of that order, so this does not separate an outlining bias
+from a scale error. It does bound both: neither camera's scale is wrong by more than a few
+percent.
+
+**The two cameras on real plants.** Nine plants, ratio of the Helios hand outline to the rig hand
+outline on the same plant.
+
+| | n | Median | Range | SD |
+|---|---|---|---|---|
+| Helios outline / rig outline, real plants | 9 | 1.050 | 0.930 to 1.124 | 0.071 |
+| Helios outline / rig outline, the flat square | 1 | 0.988 | | |
+
+**On a flat object at mat height the two cameras agree to 1.2%. On real plants Helios reads 5.0%
+larger.** The 6.2 point difference is what the plants standing above the mat add, and it is in the
+direction predicted: the Helios tag, which sets the Helios scale, sits about 2 mm below the soil
+surface (Aaron, 2026-11-27), so leaves held above the mat are nearer the Helios camera than its
+ruler and read large. This is a measurement of the height effect's size on this comparison, from
+two objects at different heights in the same photographs, not a model of it. It does not give a
+figure per millimetre, because the plants' heights were not measured: this export holds no point
+cloud (section 35.1).
+
+**The rig's two segmenters against the outline on the rig's own photo.** Nine plants, the square
+excluded.
+
+| | n | Median | Range | SD |
+|---|---|---|---|---|
+| Grow from leaf cores (core 0.07) / outline | 9 | 0.788 | 0.708 to 0.881 | 0.052 |
+| Fixed green cutoff / outline | 9 | 0.387 | 0.175 to 0.624 | 0.146 |
+
+**Grow from leaf cores reads about 21% below a person's outline of the same plant, on every one of
+the nine; the fixed green cutoff about 61% below.** Neither ever read high. The shortfall is not a
+scale error: on the flat square with its sharp edge, grow from leaf cores was within 1.5% of the
+known area. What it misses on a plant is plant: thin stalks, leaf edges and the blurred rim of
+each leaf.
+
+**Is the shortfall larger than the rig's own noise?** The rig's area for each of these ten cells
+over the lit, not excluded photos of the 30 minutes before its paired photo (about 28 to 30 photos
+each, `spread.py`):
+
+| | Median | Range |
+|---|---|---|
+| Grow from leaf cores, photo to photo | 2.26% | 0.31% to 4.17% |
+| Fixed green cutoff, photo to photo | 12.71% | 0.49% to 16.59% |
+
+The 21% shortfall is about nine times the photo-to-photo spread of grow from leaf cores, so it is
+not noise. The fixed green cutoff is both further out and five times noisier.
+
+**What this changes.** Grow from leaf cores was already known to be the better of the two
+(section 34, IoU 0.87 to 0.88 against outlines on the rig's own photos). This is the first check
+against a camera that is not the rig, and the first that puts a number on how much plant it
+misses rather than how well its shape overlaps. A consistent 21% shortfall is a correction that
+could be applied, but it is measured on nine plants of one species at one size on one day, by one
+person's outlines, so it is reported and not applied.
+
+**Covers / does not cover.** Nine potato plants, all small (hand-outlined areas 129 to 536 mm²),
+from seven trays of one experiment, in one photograph pair per plant, 17 to 30 minutes apart. One
+person, one pass, so the person's own spread between sittings is not measured here and no
+difference below it can be told apart; section 24 measured that spread on other plants. Leaves
+hidden under other leaves are invisible to both cameras. Plant heights are unknown. The Helios
+scale rests on one calliper reading of one tag. Yellow is counted as not plant throughout, which
+is still with the supervisor (#106).
+
+**Raw data.** `experiments/round3-helios/`: `results.csv` (per plant), `spread.json`,
+`outlines/imagej_results.csv`, `outlines/rois.zip`, `outlines/outline_plants.ijm`, and
+`crops/blind_key.csv`.
+
+![Three plants, hand outline drawn on both cameras](figures/35.2/hand-outlines-both-cameras.jpg)
+
+*Figure 35.2-a. Three of the nine plants, rig on the left and Helios on the right, with the hand
+outline in magenta. Tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. The outlines are redrawn here
+for the picture from the saved regions; the areas used are ImageJ's own.*
+
+![Tray 7 cell C3 holds a green paper square, not a plant](figures/35.2/tray7-c3-green-square.jpg)
+
+*Figure 35.2-b. Left: tray tag 7 cell C3 in the rig photo — the 20 mm green paper square production
+keeps as a not-plant example (section 33), not a plant. Right: tray tag 5 cell C3, a real plant, for
+comparison. The square is reported separately in the table above. The app counts it as plant area
+with no warning, which is expected here because it was put there on purpose.*
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
@@ -13397,4 +13503,3 @@ again from a copy of the same photographs; the photographs themselves are not in
 and the per-still output (`cmp.jsonl`, `d.jsonl`) is not either. The sheets Aaron inspected were
 served from a scratch folder that is not kept; the two that carry the result are in
 `docs/figures/56/`.
-
