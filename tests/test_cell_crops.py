@@ -211,3 +211,24 @@ def test_the_manifest_checks_out_and_the_readme_names_the_capture(experiment):
     assert "cells.csv" in readme
     assert "sha256sum -c MANIFEST.sha256" in readme
     assert cell_crops.dateindex(TAKEN.isoformat()) in readme
+
+
+def test_picks_csv_is_a_blank_template_beside_the_worked_example(experiment):
+    """Asked for by Aaron (2026-11-29): a blank CSV the researcher fills in themselves, distinct
+    from example.csv, which is already filled in from this export's own crops so it runs with no
+    edits."""
+    turned_tray_photo(experiment, TAKEN)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+
+    data = cell_crops.build(path)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        picks_text = zf.read("picks.csv").decode()
+        picks_rows = list(csv.DictReader(io.StringIO(picks_text)))
+        example_rows = list(csv.DictReader(io.StringIO(zf.read("example.csv").decode())))
+        readme = zf.read("README.txt").decode()
+
+    assert picks_rows == []  # header only: nothing for the researcher to delete before typing
+    assert list(csv.reader(io.StringIO(picks_text)))[0] == ["tray", "cell", "label"]
+    assert example_rows  # the worked example still has real rows from this export's own crops
+    assert "picks.csv" in readme

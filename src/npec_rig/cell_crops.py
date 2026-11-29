@@ -145,6 +145,7 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
             write(zf, f"stills/{still_path.parent.name}/{still_path.name}.jpg", jpeg_path.read_bytes())
         write(zf, "assemble_grid.py", (_RESOURCES / "assemble_grid.py").read_bytes())
         write(zf, "example.csv", _example_csv(rows).encode())
+        write(zf, "picks.csv", _blank_picks_csv().encode())
         write(zf, "README.txt", _readme(capture, index, len(rows)).encode())
         zf.writestr("MANIFEST.sha256", "".join(f"{digest}  {name}\n" for name, digest in sorted(digests.items())))
     return buffer.getvalue()
@@ -160,10 +161,39 @@ Files:
   cells/<dateindex>_T<tray tag>_<cell>.jpg   one crop per cell
   cells.csv                                  the file name, tray, cell, area and status of each crop
   stills/<day>/<time>.jpg                    the original photo, unless left out
-  assemble_grid.py, example.csv              a script that lays chosen cells into a labelled grid:
-                                              python assemble_grid.py example.csv out.png
+  assemble_grid.py                           the grid-assembly script, see below
+  example.csv                                a worked example, filled in from this export's own
+                                              crops: try it first, unedited
+  picks.csv                                  a blank template: tray, cell, label, one row per
+                                              crop you want in the grid. Fill it in yourself
   MANIFEST.sha256                            every other file's checksum: sha256sum -c MANIFEST.sha256
+
+Building a grid of chosen cells
+--------------------------------
+1. Needs Python 3.9 or later and Pillow (pip install pillow). Nothing else.
+2. Try the worked example first, to see it work before changing anything:
+     python assemble_grid.py example.csv out.png
+3. Open picks.csv in a spreadsheet or text editor. Each row is one cell to put in the grid:
+     tray,cell,label
+     T7,C3,control
+     T9,A2,drought
+   tray is the tray's number as it appears in cells.csv (T7 or 7, either works). cell is one of
+   A1 to D5 (a 4 x 5 tray) or A1 to B2 (a 2 x 2 tray), from cells.csv. label is the caption shown
+   under that cell's picture: anything you like.
+4. Run it on your own picks:
+     python assemble_grid.py picks.csv mine.png
+   Four rows make a 2 x 2 grid; the shape otherwise follows how many rows you give it. Add
+   --title "..." for a heading, or --cols N to force a column count.
 """
+
+
+def _blank_picks_csv() -> str:
+    """The template a researcher fills in themselves: the header row alone, nothing to delete
+    before typing (Aaron, 2026-11-29). `example.csv` is the worked, pre-filled version of this
+    same shape."""
+    text = io.StringIO()
+    csv.writer(text).writerow(["tray", "cell", "label"])
+    return text.getvalue()
 
 
 def _example_csv(rows: list[dict]) -> str:
