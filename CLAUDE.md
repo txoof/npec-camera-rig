@@ -556,7 +556,8 @@ limits: where one does not work for a page, choose what does and say why in the 
   2026-11-03 09:22 UTC (#349, metrology log 31), production since the tags were moved there
   (#404). Keep trays off them; no distance is set, a calibration names any hidden tag (31.3).
   Moving a tag needs a new calibration: the old corner baseline means nothing after it. A
-  calibration whose photo misses one is saved and names it (#397).
+  calibration whose photo misses one is refused, not saved, and names it (#572, Aaron,
+  2026-11-29): a calibration is made on a clear table.
 - **Trays touch.** Researchers will not reliably leave gaps, so tray splitting must work with trays
   touching (`reference/trays.md`).
 

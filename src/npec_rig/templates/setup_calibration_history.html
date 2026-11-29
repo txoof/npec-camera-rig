@@ -53,9 +53,16 @@
         `<a href="/setup/calibration-history/${item.stem}">view diagnostics</a>`
       );
       if (!item.is_current) {
-        actions.push(
-          `<button class="calibration-history-promote" data-stem="${item.stem}">Make active</button>`
-        );
+        // Fewer than 4 corner tags: made on a table that was not clear, never made active (#572).
+        if (item.can_make_active) {
+          actions.push(
+            `<button class="calibration-history-promote" data-stem="${item.stem}">Make active</button>`
+          );
+        } else if (item.corner_tag_count != null) {
+          actions.push(
+            ui.chip("fail", `Cannot be made active: ${item.corner_tag_count} of 4 corner tags`)
+          );
+        }
         actions.push(
           `<button class="calibration-history-delete danger" data-stem="${item.stem}">Delete</button>`
         );
