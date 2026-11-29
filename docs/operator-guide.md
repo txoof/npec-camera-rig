@@ -180,7 +180,7 @@ The trays are shuffled over those places, so the empty spots move as well.
   for each tray, where it is now and where it goes ("South row, 2nd from west").
   - **4 x 5 trays** (tag IDs 1 to 75, tag in cell A1): a triangle and "A1 SW" or "A1 NE" at the
     corner where cell A1 goes.
-  - **2 x 2 trays** (tag IDs 76 to 150, tag fixed in the middle): "Turn round", with a turning
+  - **2 x 2 trays** (tag IDs 76 to 150, tag bolted to a corner of the tray): "Turn round", with a turning
     arrow, or "Keep as is". The rig reads which way round the tray lies from the tag's angle, so
     the tag must stay fixed to its tray.
   - **Other trays** (1 x 1, black trays): a place only; they may lie either way round.

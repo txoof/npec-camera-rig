@@ -605,7 +605,8 @@ def test_a_2x2_tray_has_four_pots_named_from_the_south_west_of_the_photo() -> No
     # Aaron, 2026-11-06: holes 106 mm (tape measure), central divisions 32 mm across the short side
     # and 58.5 mm along the long side, grid centred in the tray; pots 108.93 mm (callipers, mean of
     # 4). Cell centres 16 + 53 = 69 mm east-west and 29.25 + 53 = 82.25 mm north-south of the
-    # tray centre. The tag lies in the middle (IDs 76 to 150).
+    # tray centre. This test puts the tag in the middle (IDs 76 to 150); real 2x2 tags are bolted
+    # to a corner (Aaron, 2026-11-29), which the placement does not use.
     tag = _tag_at(80, 2525.0, 2330.0)
     cells = {c.name: c for c in place_cells(_named(_box_outline(1000, 500), tag), tag, scale_field_from_dict(EVEN_10))}
     assert sorted(cells) == ["A1", "A2", "B1", "B2"]
