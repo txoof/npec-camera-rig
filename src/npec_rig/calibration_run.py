@@ -53,7 +53,8 @@ def readiness() -> dict:
     focus_locked = manager.focus_status()["locked"]
     frame = manager.capture_array()
     corner_tags = [d for d in photo_tags.detect_tags(frame) if d.tag_id in CORNER_ID_RANGE]
-    corner_tags_detected = len(corner_tags)
+    # Different tags, not detections: a spare print of one tag is not a fourth corner (#572).
+    corner_tags_detected = len({d.tag_id for d in corner_tags})
     return {
         "focus_locked": focus_locked,
         "corner_tags_detected": corner_tags_detected,
@@ -64,23 +65,29 @@ def readiness() -> dict:
     }
 
 
-def gate_refusal(ready: dict) -> dict | None:
-    """The answer to a run the readiness gate refuses, or None when `ready` passes it."""
-    if ready["ready"]:
+def gate_refusal(ready: dict, override_focus_gate: bool = False) -> dict | None:
+    """The answer to a run the readiness gate refuses, or None when `ready` passes it.
+
+    An unconfirmed focus can be overridden (`override_focus_gate`). Too few corner tags cannot:
+    a calibration is made on a clear table (Aaron, 2026-11-29, #572), and the answer says
+    `overridable: False` so the page offers no way through.
+    """
+    required = ready["corner_tags_required"]
+    corners_ok = ready["corner_tags_detected"] >= required
+    if corners_ok and (ready["focus_locked"] or override_focus_gate):
         return None
-    if not ready["focus_locked"]:
-        message = "Focus is not confirmed -- confirm focus before running calibration."
-    else:
-        required = ready["corner_tags_required"]
+    if not corners_ok:
         message = (
             f"{ready['corner_tags_detected']} of {required} corner tags detected. "
             f"A minimum of {required} is required for a successful calibration."
         )
-    return {"error": message, "gate_failed": True, **ready}
+    else:
+        message = "Focus is not confirmed -- confirm focus before running calibration."
+    return {"error": message, "gate_failed": True, "overridable": corners_ok, **ready}
 
 
-def missing_corner_tag_warnings(expected: dict, found: list) -> list[str]:
-    """One line for each corner tag in `expected` (tag ID to its centre, from another photo of
+def hidden_corner_tags(expected: dict, found: list) -> list[str]:
+    """One sentence for each corner tag in `expected` (tag ID to its centre, from another photo of
     the same table) that is not among `found`, naming the table corner it lies in: north is the
     top of the photo and west its left, as for the table locations (dwell.py)."""
     if not expected:
@@ -90,7 +97,7 @@ def missing_corner_tag_warnings(expected: dict, found: list) -> list[str]:
     found_ids = {d.tag_id for d in found}
     return [
         f"Corner tag {tag_id} cannot be seen in the {'N' if y < mean_y else 'S'}{'W' if x < mean_x else 'E'} "
-        "corner of the table. Check that it is not missing or covered."
+        "corner of the table."
         for tag_id, (x, y) in sorted(expected.items())
         if tag_id not in found_ids
     ]
@@ -152,11 +159,10 @@ def run(
     """Setup calibration (PLAN.md M2 section A): capture a full-res still, detect tags, build the
     scale field and install report, and save the frame plus the resulting artifact.
 
-    `override_focus_gate=True` skips the readiness gate (focus locked, all 4 corner tags
-    detected) -- a data-quality check, not a safety one, so it warns rather than refuses outright:
-    the operator always has an explicit way through (Aaron, 2026-09-28, see TODO.md's Lock-focus
-    entry). Without it, a failed gate returns early with `gate_failed: true` and no capture, so a
-    predictably-bad run doesn't cost the ~8.5s full-res round trip.
+    `override_focus_gate=True` skips the focus part of the readiness gate only (Aaron, 2026-09-28,
+    see TODO.md's Lock-focus entry). All 4 corner tags must be in view, with or without it, and
+    again in the full-size photo (#572). A refused run returns early with `gate_failed: true` and
+    no capture, so a predictably-bad run doesn't cost the ~8.5s full-res round trip.
 
     Saving the frame, not just the numbers derived from it, matters here: every M2 acceptance
     test (PLAN.md "You verify") is a diff between two calibrations, so a disputed field must be
@@ -173,13 +179,11 @@ def run(
     """
     # Checked before anything below: a refused run (no capture, gate_failed) must have no
     # lasting side effects.
-    expected_corner_tags: dict = {}
-    if not override_focus_gate:
-        ready = readiness()
-        refusal = gate_refusal(ready)
-        if refusal is not None:
-            return refusal
-        expected_corner_tags = ready.get("corner_tag_centres", {})
+    ready = readiness()
+    refusal = gate_refusal(ready, override_focus_gate)
+    if refusal is not None:
+        return refusal
+    expected_corner_tags = ready.get("corner_tag_centres", {})
 
     tag_size_mm = calibration_tag_size_mm if calibration_tag_size_mm is not None else (
         ASSUMED_CALIBRATION_TAG_SIZE_MM
@@ -190,12 +194,6 @@ def run(
     # Captured before this run's own save/promote below can overwrite current.json -- the
     # "previous" half of the post-run comparison.
     previous_artifact = load_current_calibration()
-    if not expected_corner_tags and previous_artifact and previous_artifact.corner_baseline:
-        # No preview (the override): where the calibration this run replaces saw them.
-        expected_corner_tags = {
-            tag_id: tuple(sum(c) / len(corners) for c in zip(*corners))
-            for tag_id, corners in previous_artifact.corner_baseline.corners_by_id.items()
-        }
 
     array, photo = take_photo("calibration")
     frame_height, frame_width = array.shape[0], array.shape[1]
@@ -203,21 +201,35 @@ def run(
     detections = photo_tags.detect_tags(array)
     calibration_detections = [d for d in detections if d.tag_id in CALIBRATION_ID_RANGE]
     corner_detections = [d for d in detections if d.tag_id in CORNER_ID_RANGE]
+    corner_tag_count = len({d.tag_id for d in corner_detections})
     tag_sizes_mm = {d.tag_id: tag_size_mm for d in calibration_detections}
 
     stem = stem_for_photo(photo)
 
     result: dict = {
         "calibration_tags_detected": len(calibration_detections),
-        "corner_tags_detected": len(corner_detections),
+        "corner_tags_detected": corner_tag_count,
         "calibration_tag_size_mm": tag_size_mm,
         "calibration_tag_size_mm_is_default": calibration_tag_size_mm is None,
         "frame_path": str(calibration_frame_path(stem)),
         # Recorded, not a gate (Aaron, 2026-10-08): the run is promoted as before.
         "photo_flags": photo["flags"],
-        # Saved all the same: areas do not use the corner tags (Aaron, 2026-11-09, #349).
-        "warnings": missing_corner_tag_warnings(expected_corner_tags, corner_detections),
     }
+
+    # A calibration is made on a clear table, so a corner tag the photo misses is a setup mistake
+    # and is refused, with no override: it would otherwise be the base of every later table
+    # location (Aaron, 2026-11-29, #572).
+    if corner_tag_count < CORNER_TAGS_REQUIRED:
+        # The photo itself stays in the gallery, as every still does; it is no calibration frame.
+        del result["frame_path"]
+        result["error"] = " ".join(
+            [
+                f"{corner_tag_count} of {CORNER_TAGS_REQUIRED} corner tags found.",
+                *hidden_corner_tags(expected_corner_tags, corner_detections),
+                "Clear the table and run calibration again.",
+            ]
+        )
+        return result
 
     try:
         field = build_scale_field(detections, tag_sizes_mm)

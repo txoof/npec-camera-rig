@@ -313,13 +313,10 @@
       const flags = document.getElementById("report-flags");
       const rows = document.getElementById("report-rows");
       const lines = document.getElementById("report-lines");
-      const warnings = data.warnings || [];
       flags.innerHTML = (data.photo_flags && data.photo_flags.length
         // Recorded only (Aaron, 2026-10-08): the run is saved and promoted as normal.
         ? ui.chip("warn", `Photo flagged: ${data.photo_flags.join("; ")}. Recorded with the photo.`)
-        : "")
-        // A corner tag the photo misses: saved all the same, areas do not use them (#349).
-        + warnings.map((w) => `<div class="banner warn" role="status">${ui.chip("warn", "Corner tag missing")}<p>${esc(w)}</p></div>`).join("");
+        : "");
       flags.hidden = !flags.innerHTML;
       if (data.error) {
         rows.innerHTML =
@@ -329,7 +326,7 @@
       } else {
         rows.innerHTML =
           row("Tags found", `${data.calibration_tags_detected} calibration, ${data.corner_tags_detected} corner`,
-            warnings.length ? ui.chip("warn", "Corner tag missing") : ui.chip("info", "Counted")) +
+            ui.chip("info", "Counted")) +
           row("Tag size", `${data.calibration_tag_size_mm} mm`, data.calibration_tag_size_mm_is_default
             ? ui.chip("warn", "Placeholder: measure it")
             : ui.chip("ok", "Calliper-measured")) +
@@ -362,9 +359,17 @@
         if (override) url += "&override_focus_gate=true";
         const data = await (await fetch(url, { method: "POST" })).json();
         if (data.gate_failed) {
-          // A data-quality gate, not a safety one: always overridable, never a hard stop
-          // (Aaron, 2026-09-28). Confirming is the explicit action that counts as the override.
-          // Cancel leaves this; Run calibration anyway replaces it.
+          // Too few corner tags is a hard stop with no way through: a calibration is made on a
+          // clear table (Aaron, 2026-11-29, #572).
+          if (!data.overridable) {
+            // The message goes in a paragraph, not the chip: a chip does not wrap, and the tag
+            // it names must be readable on a narrow screen.
+            runStatus.innerHTML = ui.chip("fail", "Not run") + `<p>${ui.esc(data.error)}</p>`;
+            return;
+          }
+          // An unconfirmed focus can be overridden (Aaron, 2026-09-28). Confirming is the explicit
+          // action that counts as the override. Cancel leaves this; Run calibration anyway
+          // replaces it.
           runStatus.innerHTML = ui.chip("warn", `${data.error} Not run.`);
           ui.confirmPanel({
             title: "Run calibration anyway?",
@@ -376,10 +381,8 @@
         }
         renderReport(data);
         runStatus.innerHTML = data.error
-          ? ui.chip("fail", `${data.error} Not saved.`)
-          : (data.warnings || []).length
-            ? ui.chip("warn", "Calibration saved. A corner tag is missing: read the report.")
-            : ui.chip("ok", "Calibration saved. Next: read the report.");
+          ? ui.chip("fail", "Not saved") + `<p>${ui.esc(data.error)}</p>`
+          : ui.chip("ok", "Calibration saved. Next: read the report.");
         await refreshCurrentCalibration();
         // Step 2's focus status names the calibration's lens position; show the new one.
         focusControls.refreshFocusStatus();

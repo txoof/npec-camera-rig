@@ -72,11 +72,16 @@ and the app itself has to be restarted.
 ## Keep the corner tags uncovered
 
 The four corner tags (50 mm) show the rig where the table is and whether the camera has moved.
-Keep trays, sheets, plants and blue mats off them and clear of them. If a calibration reports
-"Corner tag 452 cannot be seen in the SE corner of the table. Check that it is not missing or
-covered.", the calibration is saved and areas are not affected, but the health check and the
-table locations have only 3 tags: uncover the tag and calibrate again. No distance is set: if a
-tray hides a tag, the calibration says which one.
+Keep trays, sheets, plants and blue mats off them and clear of them.
+
+A calibration is made on a clear table, and it needs all four corner tags in its photo. If one is
+hidden, the calibration is not saved and the page says which one, for example "3 of 4 corner tags
+found. Corner tag 452 cannot be seen in the SE corner of the table. Clear the table and run
+calibration again." There is no way to run it anyway. Uncover the tag and run the calibration
+again. The same holds in the History page: a calibration saved with fewer than 4 corner tags shows
+"Cannot be made active" and has no Make active button. A tag that gets covered later, during an
+experiment, is a different case and does not stop anything. No distance is set: if a tray hides a
+tag, the calibration says which one.
 
 ## Keep spare tag prints out of view
 
