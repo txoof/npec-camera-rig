@@ -53,7 +53,8 @@ def readiness() -> dict:
     focus_locked = manager.focus_status()["locked"]
     frame = manager.capture_array()
     corner_tags = [d for d in photo_tags.detect_tags(frame) if d.tag_id in CORNER_ID_RANGE]
-    corner_tags_detected = len(corner_tags)
+    # Different tags, not detections: a spare print of one tag is not a fourth corner (#572).
+    corner_tags_detected = len({d.tag_id for d in corner_tags})
     return {
         "focus_locked": focus_locked,
         "corner_tags_detected": corner_tags_detected,
@@ -75,13 +76,13 @@ def gate_refusal(ready: dict, override_focus_gate: bool = False) -> dict | None:
     corners_ok = ready["corner_tags_detected"] >= required
     if corners_ok and (ready["focus_locked"] or override_focus_gate):
         return None
-    if not ready["focus_locked"] and not override_focus_gate:
-        message = "Focus is not confirmed -- confirm focus before running calibration."
-    else:
+    if not corners_ok:
         message = (
             f"{ready['corner_tags_detected']} of {required} corner tags detected. "
             f"A minimum of {required} is required for a successful calibration."
         )
+    else:
+        message = "Focus is not confirmed -- confirm focus before running calibration."
     return {"error": message, "gate_failed": True, "overridable": corners_ok, **ready}
 
 
@@ -200,13 +201,14 @@ def run(
     detections = photo_tags.detect_tags(array)
     calibration_detections = [d for d in detections if d.tag_id in CALIBRATION_ID_RANGE]
     corner_detections = [d for d in detections if d.tag_id in CORNER_ID_RANGE]
+    corner_tag_count = len({d.tag_id for d in corner_detections})
     tag_sizes_mm = {d.tag_id: tag_size_mm for d in calibration_detections}
 
     stem = stem_for_photo(photo)
 
     result: dict = {
         "calibration_tags_detected": len(calibration_detections),
-        "corner_tags_detected": len(corner_detections),
+        "corner_tags_detected": corner_tag_count,
         "calibration_tag_size_mm": tag_size_mm,
         "calibration_tag_size_mm_is_default": calibration_tag_size_mm is None,
         "frame_path": str(calibration_frame_path(stem)),
@@ -217,10 +219,10 @@ def run(
     # A calibration is made on a clear table, so a corner tag the photo misses is a setup mistake
     # and is refused, with no override: it would otherwise be the base of every later table
     # location (Aaron, 2026-11-29, #572).
-    if len(corner_detections) < CORNER_TAGS_REQUIRED:
+    if corner_tag_count < CORNER_TAGS_REQUIRED:
         result["error"] = " ".join(
             [
-                f"{len(corner_detections)} of {CORNER_TAGS_REQUIRED} corner tags found.",
+                f"{corner_tag_count} of {CORNER_TAGS_REQUIRED} corner tags found.",
                 *hidden_corner_tags(expected_corner_tags, corner_detections),
                 "Clear the table and run calibration again.",
             ]

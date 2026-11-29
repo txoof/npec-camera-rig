@@ -24,12 +24,21 @@ def test_gate_lets_a_ready_run_through():
     assert gate_refusal(_ready(True, 4)) is None
 
 
-def test_gate_names_focus_first_when_both_fail():
+def test_gate_names_the_corner_tags_first_when_both_fail():
+    # The corner tags cannot be overridden and focus can, so a run that fails both says the one
+    # the operator cannot get past (#572).
     refusal = gate_refusal(_ready(False, 0))
     assert refusal["gate_failed"] is True
-    assert refusal["error"].startswith("Focus is not confirmed")
+    assert refusal["overridable"] is False
+    assert refusal["error"].startswith("0 of 4 corner tags detected")
     # The readiness numbers go back with the refusal, for the wizard's own line.
     assert refusal["corner_tags_detected"] == 0
+
+
+def test_gate_names_focus_when_only_focus_fails():
+    refusal = gate_refusal(_ready(False, 4))
+    assert refusal["overridable"] is True
+    assert refusal["error"].startswith("Focus is not confirmed")
 
 
 def test_gate_counts_the_corner_tags_it_saw():
@@ -203,3 +212,26 @@ def test_the_focus_override_still_lets_a_run_with_four_corner_tags_through(
 
     assert "error" not in result
     assert "artifact_path" in result
+
+
+def test_a_second_print_of_a_corner_tag_does_not_stand_in_for_a_covered_one(
+    isolated_settings_db, monkeypatch, tmp_path
+):
+    # #572: tag 455 is covered and a spare print of tag 452 lies on the table, so the photo holds
+    # 4 corner detections but only 3 different tags. Refused, as 3 of 4.
+    from npec_rig import calibration_run, calibration_store, photo_tags
+
+    from tests.helpers import square_detection
+    from tests.web.tag_scenes import CALIBRATION_TAGS, FOUR_CORNER_TAGS
+
+    monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(tmp_path / "calibration"))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    spare_452 = square_detection(452, 800, 600, side_px=60.0)
+    tags = CALIBRATION_TAGS + [d for d in FOUR_CORNER_TAGS if d.tag_id != 455] + [spare_452]
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: tags)
+
+    result = calibration_run.run(override_focus_gate=True)
+
+    assert result["gate_failed"] is True
+    assert result["error"].startswith("3 of 4 corner tags detected")
+    assert calibration_store.list_calibrations() == []
