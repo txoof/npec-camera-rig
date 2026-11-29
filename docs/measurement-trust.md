@@ -78,9 +78,10 @@ across the image. Area is then pixels divided by the square of the local scale.
 
 **Evidence.** The current calibration (replacement camera, 2026-10-08, lens 6.04, 355 tags):
 scale 4.86 px/mm on average (about 0.21 mm per pixel), and the tags sit within 0.50% of the fitted
-field (standard deviation). The old camera's last calibration (lens 6.27) gave 0.52%. Calibration refuses to run without a lock and all 4 corner tags, unless the operator
-overrides it. If its full-size photo then misses a corner tag, the calibration is saved and names
-the tag and its corner (metrology log section 31.2).
+field (standard deviation). The old camera's last calibration (lens 6.27) gave 0.52%. Calibration refuses to run without a lock, unless the operator
+overrides that, and refuses to run or to save without all 4 corner tags, with no override: a
+calibration is made on a clear table. If its full-size photo misses a corner tag, nothing is saved
+and the message names the tag and its corner (metrology log section 31.5).
 
 **One calibration covers every tray height.** Calibrations with the sheets on the table surface
 and on the trays (about 100 mm higher) gave the same shape of scale field within 0.16 points, below
