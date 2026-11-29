@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterable, Iterator, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -1475,7 +1475,8 @@ def scheduled_photos_taken(experiment_id: int, schedule_since: str) -> list[dict
     """{"due_at", "taken_at"} of each scheduled photo taken, oldest first."""
     with _connect() as conn:
         rows = conn.execute(
-            "SELECT s.due_at, c.taken_at FROM scheduled_photo s JOIN capture c ON c.id = s.capture_id"
+            "SELECT s.due_at, c.taken_at FROM scheduled_photo s"
+            " JOIN capture c ON c.id = s.capture_id AND c.experiment_id = s.experiment_id"  # ids of a purge are reused (#490)
             " WHERE s.experiment_id = ? AND s.schedule_since = ? ORDER BY s.slot",
             (experiment_id, schedule_since),
         ).fetchall()
@@ -1571,6 +1572,25 @@ def unfinished_export() -> dict | None:
     with _connect() as conn:
         row = conn.execute("SELECT * FROM export WHERE finished_at IS NULL ORDER BY id LIMIT 1").fetchone()
     return dict(row) if row else None
+
+
+def purge_busy(experiment_id: int) -> str | None:
+    """Why Purge must wait, in plain words, or None (#490): an export of the experiment is being
+    prepared, or a Reprocess of it runs. The same check runs again inside the delete (`purge_experiment`)."""
+    with _connect() as conn:
+        return _purge_busy(conn, experiment_id)
+
+
+def _purge_busy(conn: sqlite3.Connection, experiment_id: int) -> str | None:
+    if conn.execute(
+        "SELECT 1 FROM export WHERE experiment_id = ? AND finished_at IS NULL LIMIT 1", (experiment_id,)
+    ).fetchone():
+        return "An export of this experiment is being prepared. Purge when it is done."
+    if conn.execute(
+        "SELECT 1 FROM reprocess_run WHERE experiment_id = ? AND state = 'running' LIMIT 1", (experiment_id,)
+    ).fetchone():
+        return "A Reprocess of this experiment is running. Purge when it is done."
+    return None
 
 
 def record_part_sent(export_id: int, part: int, *, now: str) -> None:
@@ -1756,13 +1776,24 @@ def complete_export(experiment_id: int) -> dict | None:
     return export
 
 
-def purge_experiment(experiment_id: int, *, now: str) -> dict:
+def purge_experiment(experiment_id: int, *, now: str, covered_ids: Collection[int] | None = None) -> dict:
     """Mark a stopped experiment purged, delete its photo rows, their tray readings and
-    exclusions, and mark its exports removed, in one transaction. The caller deletes the folder afterwards."""
+    exclusions, and mark its exports removed, in one transaction. The caller deletes the folder afterwards.
+    Refused, deleting nothing, while an export or a Reprocess of it runs, and, given `covered_ids`
+    (the photos an export was found to cover), when the experiment has a photo outside them (#490):
+    both are checked again here, inside the lock, as a photo or a job may have appeared since the
+    caller's own check."""
     with _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if _experiment(conn, experiment_id)["state"] != "stopped":
             raise ExperimentError("only a stopped experiment can be purged")
+        busy = _purge_busy(conn, experiment_id)  # again, inside the lock: a job may have started (#490)
+        if busy is not None:
+            raise ExperimentError(busy)
+        if covered_ids is not None:
+            added = {row[0] for row in conn.execute("SELECT id FROM capture WHERE experiment_id = ?", (experiment_id,))}
+            if added - set(covered_ids):
+                raise ExperimentError(f"{len(added - set(covered_ids))} photos were added after this export: export again")
         photos = "SELECT id FROM capture WHERE experiment_id = ?"
         conn.execute(f"DELETE FROM tray_reading WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM cell_reading WHERE capture_id IN ({photos})", (experiment_id,))
