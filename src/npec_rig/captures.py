@@ -225,8 +225,9 @@ def take_photo(
     (e.g. the validation session). `expected_owner` is the running experiment the caller took the
     photo for (the scheduler's): if rig.db is locked when the photo's owner is looked up, the
     photo is filed under it; without one that lookup raises (#566). Returns the frame and the
-    saved record; the caller drops the frame as soon as it can (a 64MP frame is about 190 MB). CameraBusyError and CameraFaultError
-    (the camera stopped responding, camera_process.py) are not caught.
+    saved record; the caller drops the frame as soon as it can (a 64MP frame is about 190 MB).
+    CameraBusyError and CameraFaultError (the camera stopped responding, camera_process.py) are
+    not caught.
     """
     if purpose not in PURPOSES:
         raise ValueError(f"unknown photo purpose {purpose!r}, expected one of {PURPOSES}")

@@ -538,8 +538,9 @@ def test_a_photo_taken_with_no_calibration_says_so_in_its_info_file(
 
 def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose: str):
     """Take a `purpose` photo while a lock, readers included, is up from the moment the photo asks
-    who owns it (`LockingBackend`). Returns what `take_photo` raised, or its record, and the
-    running experiment. The lock is ended before it returns."""
+    who owns it (`LockingBackend`). Returns what `take_photo` raised, or its record, the running
+    experiment and the camera, whose `lock_was_up` says the lock was really taken. The lock is
+    ended before it returns."""
     monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
     experiment = captures.start_experiment(captures.create_experiment()["id"])
     camera = LockingBackend(threading.Event())
@@ -549,23 +550,35 @@ def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path,
     monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
     try:
         try:
-            return take_photo(purpose)[1], experiment
+            return take_photo(purpose)[1], experiment, camera
         except (sqlite3.Error, RuntimeError) as exc:
-            return exc, experiment
+            return exc, experiment, camera
     finally:
         camera.release_the_lock()
         monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
 
 
 def test_a_photo_with_no_expected_owner_raises_when_its_owner_lookup_meets_a_locked_rig_db(
-    monkeypatch: pytest.MonkeyPatch, tmp_path
+    monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
 ) -> None:
     """#566: a manual Capture has no experiment the caller took it for. A lock on the owner lookup
     used to file it in rig/ for good, though the experiment is running. It now raises, so the
-    operator sees the error and takes it again, and nothing is saved in the wrong place."""
-    outcome, experiment = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, "capture")
+    operator sees the error and takes it again, and nothing is saved in the wrong place.
 
-    assert isinstance(outcome, (sqlite3.Error, RuntimeError))
+    The error has to be the lock met by the owner lookup, not any other failure: the lock was
+    really up, the error is sqlite's "database is locked", and `running_experiment` is the query
+    database.py logged as giving up on it."""
+    with caplog.at_level("WARNING", logger="npec_rig.database"):
+        outcome, experiment, camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
+            monkeypatch, tmp_path, "capture"
+        )
+
+    assert camera.lock_was_up
+    assert isinstance(outcome, sqlite3.OperationalError) and "locked" in str(outcome)
+    assert any(
+        r.getMessage().startswith("running_experiment:") and "rig.db was locked" in r.getMessage()
+        for r in caplog.records
+    )
     assert list(photos_root().rglob("*.jpg")) == []
     assert list((captures.experiments_root() / experiment["folder"]).rglob("*.jpg")) == []
 
@@ -576,8 +589,11 @@ def test_a_photo_that_never_belongs_to_an_experiment_is_saved_in_rig_whatever_ri
 ) -> None:
     """#566: only Capture photos look up an owner. The others stay in rig/ and are not stopped by
     a lock at the time a Capture photo would have asked."""
-    record, _experiment = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose)
+    record, _experiment, camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
+        monkeypatch, tmp_path, purpose
+    )
 
+    assert camera.lock_was_up
     assert isinstance(record, dict), record
     assert record["path"].startswith("rig/")
     assert len(list(photos_root().rglob("*.jpg"))) == 1

@@ -561,6 +561,7 @@ class LockingBackend(SyntheticBackend):
         self._lock_ends = lock_ends
         self._lock = contextlib.ExitStack()
         self._taken = False
+        self.lock_was_up = False  # set once the lock is really held, so a test can say it was met
 
     def _sensor_metadata(self) -> dict:
         backend = self
@@ -570,6 +571,7 @@ class LockingBackend(SyntheticBackend):
                 if key == "ReplayedFrom" and not backend._taken:
                     backend._taken = True
                     backend._lock.enter_context(lock_held(60, until=backend._lock_ends, readers_too=True))
+                    backend.lock_was_up = True
                 return super().get(key, default)
 
         return LocksAtTheReplayCheck(super()._sensor_metadata())
