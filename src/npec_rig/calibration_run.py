@@ -220,6 +220,8 @@ def run(
     # and is refused, with no override: it would otherwise be the base of every later table
     # location (Aaron, 2026-11-29, #572).
     if corner_tag_count < CORNER_TAGS_REQUIRED:
+        # The photo itself stays in the gallery, as every still does; it is no calibration frame.
+        del result["frame_path"]
         result["error"] = " ".join(
             [
                 f"{corner_tag_count} of {CORNER_TAGS_REQUIRED} corner tags found.",

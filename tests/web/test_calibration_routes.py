@@ -564,6 +564,7 @@ def test_calibration_list_says_which_calibrations_can_be_made_active(
     by_stem = {e["stem"]: e for e in client.get("/calibration/list").json()}
 
     assert by_stem["20261109T141142742759"]["can_make_active"] is False
+    assert by_stem["20261109T141142742759"]["corner_tags_required"] == 4
     assert by_stem["20261110T080000000000"]["can_make_active"] is True
 
 

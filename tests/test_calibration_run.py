@@ -170,6 +170,9 @@ def test_a_corner_tag_covered_on_the_full_photo_refuses_the_calibration(
         "Clear the table and run calibration again."
     )
     assert "artifact_path" not in result
+    # The full-size photo stays in the gallery like every still, but is not offered as a
+    # calibration frame.
+    assert "frame_path" not in result
     assert calibration_store.load_current_calibration() is None
     assert calibration_store.list_calibrations() == []
 

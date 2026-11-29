@@ -166,6 +166,7 @@ def list_calibration_artifacts() -> list[dict]:
                 "calibration_tag_size_mm": artifact.calibration_tag_size_mm,
                 "corner_tag_count": _corner_tag_count(artifact),
                 "can_make_active": _corner_tag_count(artifact) >= calibration_run.CORNER_TAGS_REQUIRED,
+                "corner_tags_required": calibration_run.CORNER_TAGS_REQUIRED,
                 "is_current": current is not None and artifact.created_at == current.created_at,
             }
             if artifact is not None
@@ -175,6 +176,7 @@ def list_calibration_artifacts() -> list[dict]:
                 "calibration_tag_size_mm": None,
                 "corner_tag_count": None,
                 "can_make_active": False,
+                "corner_tags_required": calibration_run.CORNER_TAGS_REQUIRED,
                 "is_current": False,
             }
         )

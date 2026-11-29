@@ -60,7 +60,7 @@
           );
         } else if (item.corner_tag_count != null) {
           actions.push(
-            ui.chip("fail", `Cannot be made active: ${item.corner_tag_count} of 4 corner tags`)
+            ui.chip("fail", `Cannot be made active: ${item.corner_tag_count} of ${item.corner_tags_required} corner tags`)
           );
         }
         actions.push(
