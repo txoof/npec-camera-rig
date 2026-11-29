@@ -3,14 +3,21 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from npec_rig import database, timelapse, tray_readings
+from npec_rig import cell_crops, database, timelapse, tray_readings
 from npec_rig.routes.shared import templates
 
 router = APIRouter()
+
+
+class CellCropsRequest(BaseModel):
+    capture_path: str
+    # None: cell_crops.DEFAULT_WINDOW_MM for that photo's own tray types.
+    window_mm: float | None = None
+    include_photo: bool = True
 
 
 class VideoRequest(BaseModel):
@@ -80,3 +87,42 @@ def download_video(video_id: str) -> FileResponse:
     if file.suffix == ".zip":
         return FileResponse(file, media_type="application/zip", filename=f"timelapse-all-trays-{video_id}.zip")
     return FileResponse(file, media_type="video/mp4", filename=f"timelapse-{video_id}.mp4")
+
+
+@router.get("/api/data/cell-crops/days")
+def cell_crops_days(experiment_id: int, month: str) -> dict:
+    """The days of `month` (YYYY-MM) that have at least one photo of `experiment_id`, for the
+    calendar's dots (#586). A day with no photo is left out, not marked some other way: the picker
+    greys out whatever this does not name."""
+    days = sorted({c["taken_at"][:10] for c in database.captures_for_experiment(experiment_id)
+                   if c["taken_at"][:7] == month})
+    return {"days": days}
+
+
+@router.get("/api/data/cell-crops/photos")
+def cell_crops_photos(experiment_id: int, day: str) -> dict:
+    """The photos of `experiment_id` taken on `day` (YYYY-MM-DD), as HH:MM:SS, grouped by the UTC
+    hour they were taken (#586), for the hour grid and the photo list under it."""
+    hours: dict[str, list[str]] = {}
+    for c in database.captures_for_experiment(experiment_id):
+        if c["taken_at"][:10] != day:
+            continue
+        hours.setdefault(c["taken_at"][11:13], []).append(c["taken_at"][11:19])
+    return {"hours": hours}
+
+
+@router.post("/api/data/cell-crops")
+def build_cell_crops(request: CellCropsRequest) -> Response:
+    """The zip of every tray cell in one photo (#586): a crop per cell, cells.csv, the original
+    photo, and the grid-assembly script. Built synchronously: one photo's crops measure well under
+    a second (metrology log), unlike the open-ended work timelapse and export run in the
+    background. 404 for a photo with no row in rig.db, 422 for one with no tray readings."""
+    try:
+        data = cell_crops.build(
+            request.capture_path, window_mm=request.window_mm, include_photo=request.include_photo)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    name = cell_crops.zip_filename(request.capture_path)
+    return Response(data, media_type="application/zip", headers={"content-disposition": f'attachment; filename="{name}"'})

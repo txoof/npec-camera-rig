@@ -91,7 +91,7 @@ def test_cells_csv_joins_each_crop_to_its_tray_cell_and_area(experiment):
 
     assert len(rows) == 20  # 4 x 5 tray: every cell, including A1, which holds no plant
     a1, b1 = by_cell[("4", "A1")], by_cell[("4", "B1")]
-    assert a1["file"] == f"cells/{cell_crops._dateindex(TAKEN.isoformat())}_T4_A1.jpg"
+    assert a1["file"] == f"cells/{cell_crops.dateindex(TAKEN.isoformat())}_T4_A1.jpg"
     assert a1["holds"] == "tag"
     assert b1["holds"] == "plant"
     assert float(b1["plant_area_fixed_green_cutoff_mm2"]) == 100.0
@@ -210,4 +210,4 @@ def test_the_manifest_checks_out_and_the_readme_names_the_capture(experiment):
 
     assert "cells.csv" in readme
     assert "sha256sum -c MANIFEST.sha256" in readme
-    assert cell_crops._dateindex(TAKEN.isoformat()) in readme
+    assert cell_crops.dateindex(TAKEN.isoformat()) in readme

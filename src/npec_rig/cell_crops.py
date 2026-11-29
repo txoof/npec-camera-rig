@@ -40,9 +40,18 @@ CELLS_CSV_COLUMNS = [
 ]
 
 
-def _dateindex(taken_at: str) -> str:
+def dateindex(taken_at: str) -> str:
     """The capture's UTC timestamp as a sortable, unambiguous name part: 20270301T100000Z."""
     return datetime.fromisoformat(taken_at).strftime("%Y%m%dT%H%M%SZ")
+
+
+def zip_filename(capture_path: str) -> str:
+    """The download's file name for the photo at `capture_path`: cell-crops-<dateindex>.zip.
+    Raises LookupError for a path with no row in rig.db, the same as `build`."""
+    capture = database.captures_by_path([capture_path]).get(capture_path)
+    if capture is None:
+        raise LookupError(f"{capture_path} has no row in rig.db")
+    return f"cell-crops-{dateindex(capture['taken_at'])}.zip"
 
 
 def _window_homography(homography: np.ndarray, window_mm: float, opening_mm: float, panel: int) -> np.ndarray:
@@ -85,7 +94,7 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
     if jpeg_path is None:
         raise RuntimeError(f"{capture_path} has no photo file on disk")
     full = cv2.imread(str(jpeg_path), cv2.IMREAD_COLOR)
-    index = _dateindex(capture["taken_at"])
+    index = dateindex(capture["taken_at"])
 
     rows = []
     digests: dict[str, str] = {}
