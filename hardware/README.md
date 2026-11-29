@@ -74,14 +74,14 @@ and the folder its file goes in. Pick the ID range from the tray type:
 | Tray | IDs | Style | Tag (black square) | Plate | Where the tag goes |
 |---|---|---|---|---|---|
 | 4 x 5 (20 cells) | 1-75 | `lip_round` | 40 mm | 60.5 mm square, rounded corners, lip | cell A1, roughly centred, any rotation; A1 holds no plant |
-| 2 x 2 (4 cells) | 76-150 | `lip` | 42 mm | 61 mm square, lip | in the middle of the tray |
+| 2 x 2 (4 cells) | 76-150 | `lip_bolt` | 42 mm | 61 mm square, lip, M8 bolt tab | bolted to a corner of the tray, so the tag cannot turn on its own (#367) |
 | 1 x 1 (one well) | 151-225 | `lip_bolt` | 42 mm | 61 mm square, lip, M8 bolt tab | bolted to a corner of the tray, so the whole tag lies inside the tray's footprint |
 | Black tray | 226-250 | `disc` | 30 mm | 51 mm disc | in a pot |
 | Any other tray | 251-299 | `tab` | 20 mm | 32 x 26 mm, tab over the tray edge | over the tray edge |
 
-| 4 x 5: `lip_round` | 2 x 2: `lip` | 1 x 1: `lip_bolt` |
+| 4 x 5: `lip_round` | 2 x 2 and 1 x 1: `lip_bolt` | Not a default: `lip` |
 |---|---|---|
-| ![lip_round](images/tray_tags/style_lip_round.png) | ![lip](images/tray_tags/style_lip.png) | ![lip_bolt](images/tray_tags/style_lip_bolt.png) |
+| ![lip_round](images/tray_tags/style_lip_round.png) | ![lip_bolt](images/tray_tags/style_lip_bolt.png) | ![lip](images/tray_tags/style_lip.png) |
 | **Black tray: `disc`** | **Other: `tab`** | **Not a default: `bolt`** |
 | ![disc](images/tray_tags/style_disc.png) | ![tab](images/tray_tags/style_tab.png) | ![bolt](images/tray_tags/style_bolt.png) |
 
@@ -165,7 +165,7 @@ file (one build plate each). Use them unless the `.scad` has changed since they 
 | Tray type | Folder | Files | Revision |
 |---|---|---|---|
 | 4 x 5 | `exports/tray_tags/4x5/` | `apriltag_tray_tag_4x5_1-12_lip_round.3mf` to `..._73-75_lip_round.3mf` | RV1.19 |
-| 2 x 2 | `exports/tray_tags/2x2/` | `apriltag_tray_tag_2x2_76-87_lip.3mf` to `..._148-150_lip.3mf` | RV1.20 |
+| 2 x 2 | `exports/tray_tags/2x2/` | `apriltag_tray_tag_2x2_76-87_lip_bolt.3mf` to `..._148-150_lip_bolt.3mf` | RV1.20 |
 | 1 x 1 | `exports/tray_tags/1x1/` | `apriltag_tray_tag_1x1_151-162_lip_bolt.3mf` to `..._223-225_lip_bolt.3mf` | RV1.18 |
 | Black tray | `exports/tray_tags/black_tray/` | `apriltag_tray_tag_black_tray_226-237_disc.3mf` to `..._250_disc.3mf` | RV1.18 |
 
@@ -191,7 +191,7 @@ To rebuild every ready-made file, for example after changing the `.scad`:
 # 4x5, lip_round
 uv run tray_tags.py 1-12 13-24 25-36 37-48 49-60 61-72 73-75
 
-# 2x2, lip
+# 2x2, lip_bolt
 uv run tray_tags.py 76-87 88-99 100-111 112-123 124-135 136-147 148-150
 
 # 1x1, lip_bolt
