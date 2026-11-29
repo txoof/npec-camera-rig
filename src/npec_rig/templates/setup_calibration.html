@@ -362,7 +362,9 @@
           // Too few corner tags is a hard stop with no way through: a calibration is made on a
           // clear table (Aaron, 2026-11-29, #572).
           if (!data.overridable) {
-            runStatus.innerHTML = ui.chip("fail", `${data.error} Not run.`);
+            // The message goes in a paragraph, not the chip: a chip does not wrap, and the tag
+            // it names must be readable on a narrow screen.
+            runStatus.innerHTML = ui.chip("fail", "Not run") + `<p>${ui.esc(data.error)}</p>`;
             return;
           }
           // An unconfirmed focus can be overridden (Aaron, 2026-09-28). Confirming is the explicit
@@ -379,7 +381,7 @@
         }
         renderReport(data);
         runStatus.innerHTML = data.error
-          ? ui.chip("fail", `${data.error} Not saved.`)
+          ? ui.chip("fail", "Not saved") + `<p>${ui.esc(data.error)}</p>`
           : ui.chip("ok", "Calibration saved. Next: read the report.");
         await refreshCurrentCalibration();
         // Step 2's focus status names the calibration's lens position; show the new one.
