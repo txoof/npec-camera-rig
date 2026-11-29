@@ -23,6 +23,12 @@ from npec_rig import database, timelapse
 # UTC timestamp so the name sorts and is unambiguous (#586, open question 1).
 NAME = "{dateindex}_T{tag}_{cell}.jpg"
 JPEG_QUALITY = 92
+# The cell opening in mm (reference/trays.md) and its size in cell_upright's frame.
+OPENING_MM = 59.5
+# How wide a window around the cell's centre each crop covers, in mm. The default is the whole of
+# cell_upright's frame: the opening with half a cell around it. A smaller number tightens the crop;
+# the centre is always the cell's own centre, never the plant mask's centroid (#586).
+DEFAULT_WINDOW_MM = OPENING_MM + 2 * (OPENING_MM / 2)
 
 COLUMNS = [
     "file", "dateindex", "taken_at_utc", "tray_tag", "cell", "holds",
@@ -37,7 +43,20 @@ def dateindex(taken_at: str) -> str:
     return datetime.fromisoformat(taken_at).strftime("%Y%m%dT%H%M%SZ")
 
 
-def main(photo: Path, capture_path: str, out_dir: Path) -> None:
+def tighten(homography, window_mm: float, panel: int):
+    """`homography` followed by the window of `window_mm` around the cell's centre, scaled to
+    `panel` px. A plain similarity, so the crop is not turned."""
+    import numpy as np
+    across = window_mm / OPENING_MM * timelapse.CELL_PX
+    scale = panel / across
+    centre = timelapse.CELL_MARGIN + timelapse.CELL_PX / 2.0
+    move = np.array([[scale, 0.0, panel / 2 - scale * centre],
+                     [0.0, scale, panel / 2 - scale * centre],
+                     [0.0, 0.0, 1.0]])
+    return move @ homography
+
+
+def main(photo: Path, capture_path: str, out_dir: Path, window_mm: float = DEFAULT_WINDOW_MM) -> None:
     capture = database.captures_by_path([capture_path])[capture_path]
     readings = database.tray_readings(capture["id"], history=False)
     if readings is None or readings["status"] != "read":
@@ -60,7 +79,8 @@ def main(photo: Path, capture_path: str, out_dir: Path) -> None:
             continue
         for cell in tray["cells"]:
             homography, size = timelapse.cell_upright(tray, cell["cell"])
-            crop = cv2.warpPerspective(full, homography, size, flags=cv2.INTER_AREA)
+            crop = cv2.warpPerspective(full, tighten(homography, window_mm, size[0]), size,
+                                       flags=cv2.INTER_AREA)
             name = NAME.format(dateindex=index, tag=tray["tray_id"], cell=cell["cell"])
             cv2.imwrite(str(cells_dir / name), crop, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
             rows.append({
@@ -93,4 +113,5 @@ def main(photo: Path, capture_path: str, out_dir: Path) -> None:
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]))
+    main(Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]),
+         float(sys.argv[4]) if len(sys.argv) > 4 else DEFAULT_WINDOW_MM)
