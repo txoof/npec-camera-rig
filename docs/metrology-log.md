@@ -10002,6 +10002,87 @@ between the two levels, so the 5% is a median over nine plants and not a figure 
 No trend with plant size is claimed: nine points over this range cannot show one. Drawn by
 `plot_areas.py`.*
 
+### 35.3 One segmenter, two cameras: method and declared outputs (written 2026-11-29, before the run)
+
+**Label: reference comparison.** The question, from the researcher who maintains Helios (via Aaron,
+2026-11-29): *using the same segmenter, what does each camera find, and how do the areas differ?*
+That is a different question from 35.2, which asked how far each camera is from a person's
+outline. Here the method is held fixed and only the camera changes.
+
+**Why it can be done at all.** Both of the rig's segmenters are functions of a pixel array alone:
+`ExGSegmenter.segment(rgb)` returns a mask, and `grow_from_cores(rgb, inside, ...)` takes one
+tray-sized image and the tray outline. Neither needs the rig's calibration to make its mask, which
+only enters when pixels are turned into mm². So the rig's own code, unchanged, runs on a Helios
+image. A Helios image is one whole tray, which is exactly the unit `grow_from_cores` expects.
+
+**The two cameras are not alike, and that is the point.** Helios comes close to each tray, centres
+over it and lights it the same way every time; it gives one instant. The rig photographs twelve
+trays at once from a fixed height, under whatever light the chamber has, every 60 s. No result
+here says which is right: neither is a known answer (35, *Helios is not truth*).
+
+**Units.** One row per plant cell per camera pair: 7 trays x 19 plant cells x 2 dates (6 and 12
+November 2026) = 266 rows, less the exclusions below. Cell A1 holds the tray tag and no plant.
+
+**Three methods, each run on both cameras.**
+
+| Method | What it is |
+|---|---|
+| Fixed green cutoff | `ExGSegmenter`, the cutoff the app uses |
+| Grow from leaf cores, threshold per image | `grow_from_cores` as the rig runs it: it sets its lower cutoff from each image's own soil level |
+| Grow from leaf cores, one threshold on both | the same, with `lower_cutoff` forced to one value for both cameras |
+
+The third exists because the second makes a different decision on each camera: Helios's lighting is
+not the rig's, so the soil level it finds is not the same. Running both separates "the cameras
+differ" from "the method reacted to the lighting differently". Which of the two is the fairer
+answer to the researcher's question is not decided here; both are reported.
+
+**Which rig photos.** Helios is one instant and the rig is every minute, so the scan is bracketed:
+the last lit, not excluded photo **before** the tray's tag stops being seen, and the first lit, not
+excluded photo **after** it is seen again (35.1 gives these times). The plant is carried out,
+scanned and carried back between the two, so the difference between them bounds how much the
+handling and the 20 to 45 minutes moved the leaves.
+
+**Scale.** Helios: the tray tag, 39.95 mm (35.1). Rig: the app's own mm² per pixel for that cell.
+The tag sits about 2 mm below the soil, so a Helios area reads large by an unmeasured amount that
+grows with plant height (35.1, 35.2); no correction is applied.
+
+**Declared outputs, per cell per method.**
+
+| Output | What it is |
+|---|---|
+| Helios area | mm² |
+| rig area before | mm² |
+| rig area after | mm² |
+| Helios / rig before | the camera difference |
+| Helios / rig after | the same, the other side of the trip |
+| rig after / rig before | what the handling and the wait moved |
+
+**Pooled, per method:** n, median, range and standard deviation of each of those three ratios.
+
+**One fairness check.** On the nine plants that have hand outlines on both cameras (35.2), each
+method's area divided by the outline on its own camera. If a method sits closer to the person on
+one camera than on the other, part of any camera difference is the method, and this says how much.
+
+**Excluded, and the reason said per row:** cells the app marks (leaves over other cells, soil
+hidden, light changing); cells with no plant; and tray tag 7's cells, which hold the known-area
+squares of section 24.4. Tray 7's squares are reported apart, as flat targets of known area, not as
+plants.
+
+**Pictures.** Three, decided before the run (Aaron, 2026-11-29):
+
+- **A.** Helios / rig against plant size, one panel per method. Does the difference depend on size,
+  and does the method change the answer?
+- **B.** Per plant, a line from the rig's before area to its after area with the Helios area marked
+  on it. A Helios value inside that line means the cameras agree within what the trip did.
+- **C.** A tray map: each tray's 4 x 5 cells coloured on a diverging scale with the neutral at "the
+  cameras equal". Helios sees every tray the same way, so a pattern by position is the rig's.
+
+**Declared not to be outputs.** Which camera is right. Any plant height. Any correction applied
+anywhere. Any pass mark: none is set in advance, as in 35.
+
+**Raw data.** `experiments/round3-helios/camera_compare.py`, `camera_compare.csv` (one row per cell
+per method), and the figures in `docs/figures/35.3/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
