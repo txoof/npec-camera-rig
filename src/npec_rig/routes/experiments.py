@@ -128,6 +128,10 @@ def api_purge_experiment(experiment_id: int, request: PurgeRequest) -> dict:
     `override_no_export`, refused with 409 and a reason (#482): `part0_unsent`, `photos_added`
     (with a `count`) or `reprocessed`, each with a plain `message`, from `exports.purge_status`,
     the same check the Experiments and Data pages' "can Purge happen" reading uses."""
+    busy = exports.purge_busy(experiment_id)
+    if busy is not None:
+        raise HTTPException(409, busy)
+    covered = None
     if not request.override_no_export:
         # Photos saved while rig.db was locked get their rows first, so the check below sees them
         # and asks for a new export instead of Purge deleting them unexported (#489).
@@ -135,11 +139,13 @@ def api_purge_experiment(experiment_id: int, request: PurgeRequest) -> dict:
         status = _experiment_action(exports.purge_status, experiment_id)
         if status["blocked"] is not None:
             raise HTTPException(409, status["blocked"])
+        covered = status["covered_capture_ids"]  # the delete checks again, inside its lock (#490)
     return _experiment_action(
         captures.purge_experiment,
         experiment_id,
         confirm=request.confirm,
         override_no_export=True,
+        covered_ids=covered,
     )
 
 

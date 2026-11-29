@@ -413,9 +413,20 @@ def part_download(export_id: int, n: int) -> tuple[str, int, Iterator[bytes]]:
 # "can Purge happen", with a reason the two can never disagree about (one candidate export, the
 # newest that finished without error and was not removed, checked the same way both times).
 
+BUSY = "busy"
 PART0_UNSENT = "part0_unsent"
 PHOTOS_ADDED = "photos_added"
 REPROCESSED = "reprocessed"
+
+
+def purge_busy(experiment_id: int) -> dict | None:
+    """Why Purge must wait while a job reads this experiment's photos (#490), as the `blocked`
+    dict `purge_status` gives (`reason` `busy`, a plain `message`); None when nothing runs. Asked
+    by the Purge route even with the override: only the page hid the button before."""
+    message = database.purge_busy(experiment_id)
+    if message is None and timelapse.being_made_for(experiment_id):
+        message = "A time lapse video of this experiment is being made. Purge when it is done."
+    return None if message is None else {"reason": BUSY, "count": None, "message": message}
 
 
 def purge_status(experiment_id: int) -> dict:
@@ -452,7 +463,7 @@ def purge_status(experiment_id: int) -> dict:
             "reason": PHOTOS_ADDED, "count": count,
             "message": f"{count} photos were added after this export: export again",
         }}
-    return {"export": export, "blocked": None}
+    return {"export": export, "blocked": None, "covered_capture_ids": covered}
 
 
 class _Hashed:

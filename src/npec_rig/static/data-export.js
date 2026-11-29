@@ -136,8 +136,9 @@ window.dataExport = (() => {
   // The parts of an export (#368): each a large download link, zipped on the rig while it
   // downloads, its size known so the browser shows progress. A tapped part shows Started at
   // once; while the dialog is open the list is read again every 2 s, and a part the rig sent to
-  // its end shows Downloaded (Aaron, 2026-11-06: without a mark he downloaded parts twice and
-  // missed one). Each status has a word and a symbol as well as its colour. The list scrolls,
+  // its end shows Sent (Aaron, 2026-11-06: without a mark he downloaded parts twice and
+  // missed one; "Downloaded" became "Sent" on 2026-11-23 and #490: the rig knows it sent every byte,
+  // not that the computer saved the file). Each status has a word and a symbol as well as its colour. The list scrolls,
   // with a lane on its right free of links (CLAUDE.md, Web pages).
   const partsStarted = {};  // export id -> set of part numbers tapped on this page
   async function partsAsk(e, exportId) {
@@ -150,7 +151,7 @@ window.dataExport = (() => {
     }
     const started = (partsStarted[exportId] ||= new Set());
     const status = (p) => (p.sent
-      ? { word: "&#10003; Downloaded", look: "background: #1f3d2b; border: 2px solid #3fb950" }
+      ? { word: "&#10003; Sent", look: "background: #1f3d2b; border: 2px solid #3fb950" }
       : started.has(p.n)
         ? { word: "&#8675; Started", look: "background: #3d3416; border: 2px solid #d29922" }
         : { word: "", look: "background: #333; border: 2px solid #666" });
@@ -187,7 +188,7 @@ window.dataExport = (() => {
           + `<button type="button" class="stop" id="export-stop" style="min-height: 64px; margin-top: 24px">Stop preparation</button>`;
       }
       const done = x.parts.filter((p) => p.sent).length;
-      return `<p>${x.parts.length} ${x.parts.length === 1 ? "part" : "parts"}, <strong>${done} downloaded</strong>. Download each one and unzip them all `
+      return `<p>${x.parts.length} ${x.parts.length === 1 ? "part" : "parts"}, <strong>${done} sent</strong>. Download each one and unzip them all `
         + `into the same folder. A part that fails can be downloaded again on its own.</p>`
         + `<div id="parts-list" style="max-height: 300px; overflow-y: auto; padding-right: 64px">${x.parts.map(link).join("")}</div>`;
     };

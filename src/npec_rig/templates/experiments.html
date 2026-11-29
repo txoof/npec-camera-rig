@@ -516,11 +516,24 @@
       }
       listMessage.textContent = "";
       purgeChecking = false;
+      // With a complete export, its parts and their sizes, so the person can check them against
+      // the files on their computer; the one tick below says they have every one (#490).
+      let partsLine = "";
+      if (e.complete_export) {
+        try {
+          const x = await call("GET", `/api/exports/${e.complete_export.id}`);
+          const what = (p) => (p.n === 0 ? (x.data ? "README and data" : "README") : `${p.photos} photos`);
+          partsLine = "<ul>" + x.parts.map((p) => `<li>Part ${p.n}: ${what(p)}, ${size(p.bytes)}, `
+            + `${p.sent ? "sent" : "not sent"}</li>`).join("") + "</ul>";
+        } catch (err) {
+          partsLine = `<p>The parts could not be listed (${esc(err.message)}).</p>`;
+        }
+      }
       const exportLine = e.complete_export
-        ? `<p>It has a complete export, made ${esc(utc(e.complete_export.finished_at))}.</p>`
+        ? `<p>It has a complete export, made ${esc(utc(e.complete_export.finished_at))}: every photo part sent.</p>` + partsLine
         : `<p><strong>It has no complete export.</strong> A complete export is one made after the `
-          + "experiment's last photo, so it holds every photo. Without one, some or all photos "
-          + "have not been downloaded and will be lost.</p>";
+          + "experiment's last photo, with every photo part sent, so it holds every photo. Without one, "
+          + "some or all photos have not been sent and will be lost.</p>";
       // The shared confirmation panel, not the page's dialog: its typed box opens the on-page
       // keyboard (the Windows one is unusable on the chamber screens), and Purge stays off until
       // the text matches and, with no complete export, the switch is on.
@@ -529,7 +542,7 @@
         body: "<p>Purge deletes this experiment's photos and export files. This cannot be undone. "
           + "Its name, dates and notes stay as a record.</p>" + exportLine + missingLine,
         typed: e.purge_confirmation,
-        check: e.complete_export ? null : "Purge without a complete export",
+        check: e.complete_export ? "I have every part, opened on my computer" : "Purge without a complete export",
         ok: "Purge",
         danger: true,
         onOk: async () => {
