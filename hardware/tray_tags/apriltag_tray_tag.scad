@@ -229,7 +229,7 @@ use <../libraries/apriltag_36h11.scad>
 
 /* [Style] */
 tag_style = "lip_round"; // ["lip_round", "tab", "bolt", "lip", "lip_bolt", "disc"]
-// lip_round: lip with 9.33 mm corners, 40 mm tag (4x5); tab: 90 deg tab over the tray edge; bolt: in-plane tab with an M8 hole; lip: square plate with a lip (2x2); lip_bolt: lip plus the M8 tab (1x1); disc: round plate, always flat (black_tray)
+// lip_round: lip with 9.33 mm corners, 40 mm tag (4x5); tab: 90 deg tab over the tray edge; bolt: in-plane tab with an M8 hole; lip: square plate with a lip (no tray default); lip_bolt: lip plus the M8 tab (2x2 and 1x1); disc: round plate, always flat (black_tray)
 
 /* [Tag] */
 tag_ids       = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]; // 36h11 ids, one tray tag each, laid out in this order -- tray id allocation not yet confirmed (PLAN.md open questions)
