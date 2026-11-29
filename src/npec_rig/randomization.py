@@ -20,7 +20,7 @@ allocation), and the type how its heading is read:
   when the tag lies south of the tray's centre (its blue outline, tray_placement.find_outlines).
   Columns A to D across the short side, rows 1 to 5 along the long side; with A1 at SW, row 1 is
   the south end and column A the west side.
-- 2 x 2 (IDs 76 to 150): the tag is fixed in the middle of the tray (Aaron, 2026-11-04), so the
+- 2 x 2 (IDs 76 to 150): the tag is bolted to a corner of the tray (Aaron, 2026-11-29), so the
   heading is the tag's angle against the tray's first photo: "as first" or "turned" (180
   degrees). Rows 1 and 2, columns A and B: row 1 is the end that faced south in the first photo,
   column A the side that faced west.

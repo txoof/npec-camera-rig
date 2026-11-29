@@ -24,12 +24,21 @@ def test_gate_lets_a_ready_run_through():
     assert gate_refusal(_ready(True, 4)) is None
 
 
-def test_gate_names_focus_first_when_both_fail():
+def test_gate_names_the_corner_tags_first_when_both_fail():
+    # The corner tags cannot be overridden and focus can, so a run that fails both says the one
+    # the operator cannot get past (#572).
     refusal = gate_refusal(_ready(False, 0))
     assert refusal["gate_failed"] is True
-    assert refusal["error"].startswith("Focus is not confirmed")
+    assert refusal["overridable"] is False
+    assert refusal["error"].startswith("0 of 4 corner tags detected")
     # The readiness numbers go back with the refusal, for the wizard's own line.
     assert refusal["corner_tags_detected"] == 0
+
+
+def test_gate_names_focus_when_only_focus_fails():
+    refusal = gate_refusal(_ready(False, 4))
+    assert refusal["overridable"] is True
+    assert refusal["error"].startswith("Focus is not confirmed")
 
 
 def test_gate_counts_the_corner_tags_it_saw():
@@ -129,10 +138,12 @@ def test_a_rebuild_makes_a_twin_from_tag_spacing_and_leaves_the_original(isolate
     assert original.read_bytes() == before
 
 
-def test_a_corner_tag_covered_on_the_full_photo_is_saved_and_named(isolated_settings_db, monkeypatch, tmp_path):
-    # #349: the preview finds all 4 corner tags, the full-size photo only 3 (tag 455, placed by
-    # hand at the bottom left of the photo, the table's SW corner, is covered). The calibration is
-    # saved and made current, and the result names the tag and its corner.
+def test_a_corner_tag_covered_on_the_full_photo_refuses_the_calibration(
+    isolated_settings_db, monkeypatch, tmp_path
+):
+    # #572: the preview finds all 4 corner tags, the full-size photo only 3 (tag 455, placed by
+    # hand at the bottom left of the photo, the table's SW corner, is covered). Nothing is saved,
+    # the calibration that was current stays current, and the answer names the tag and its corner.
     from npec_rig import calibration_run, calibration_store, photo_tags
     from npec_rig.camera import CameraManager
 
@@ -154,18 +165,44 @@ def test_a_corner_tag_covered_on_the_full_photo_is_saved_and_named(isolated_sett
 
     result = calibration_run.run()
 
-    assert "error" not in result
-    assert result["warnings"] == [
-        "Corner tag 455 cannot be seen in the SW corner of the table. Check that it is not missing or covered."
-    ]
-    assert calibration_store.load_current_calibration() is not None
+    assert result["error"] == (
+        "3 of 4 corner tags found. Corner tag 455 cannot be seen in the SW corner of the table. "
+        "Clear the table and run calibration again."
+    )
+    assert "artifact_path" not in result
+    # The full-size photo stays in the gallery like every still, but is not offered as a
+    # calibration frame.
+    assert "frame_path" not in result
+    assert calibration_store.load_current_calibration() is None
+    assert calibration_store.list_calibrations() == []
 
 
-def test_with_the_override_a_covered_corner_tag_is_named_from_the_previous_calibration(
+def test_the_focus_override_does_not_skip_the_corner_tag_check(isolated_settings_db, monkeypatch, tmp_path):
+    # #572: the override is for an unconfirmed focus only. With 3 of the 4 corner tags in view the
+    # run is refused before any full-size photo, and the answer says it cannot be overridden.
+    from npec_rig import calibration_run, calibration_store, photo_tags
+
+    from tests.web.tag_scenes import CALIBRATION_TAGS, FOUR_CORNER_TAGS
+
+    monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(tmp_path / "calibration"))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    three_corner_tags = [d for d in FOUR_CORNER_TAGS if d.tag_id != 455]
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + three_corner_tags)
+
+    result = calibration_run.run(override_focus_gate=True)
+
+    assert result["gate_failed"] is True
+    assert result["overridable"] is False
+    assert result["error"] == (
+        "3 of 4 corner tags detected. A minimum of 4 is required for a successful calibration."
+    )
+    assert "artifact_path" not in result
+    assert calibration_store.list_calibrations() == []
+
+
+def test_the_focus_override_still_lets_a_run_with_four_corner_tags_through(
     isolated_settings_db, monkeypatch, tmp_path
 ):
-    # #349: the override takes no preview, so the tags of the calibration it replaces say where
-    # each corner tag should be. Tag 451, placed by hand at the top right (NE), is covered.
     from npec_rig import calibration_run, photo_tags
 
     from tests.web.tag_scenes import CALIBRATION_TAGS, FOUR_CORNER_TAGS
@@ -173,12 +210,31 @@ def test_with_the_override_a_covered_corner_tag_is_named_from_the_previous_calib
     monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(tmp_path / "calibration"))
     monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
     monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + FOUR_CORNER_TAGS)
-    calibration_run.run(override_focus_gate=True)
 
-    three_corner_tags = [d for d in FOUR_CORNER_TAGS if d.tag_id != 451]
-    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + three_corner_tags)
     result = calibration_run.run(override_focus_gate=True)
 
-    assert result["warnings"] == [
-        "Corner tag 451 cannot be seen in the NE corner of the table. Check that it is not missing or covered."
-    ]
+    assert "error" not in result
+    assert "artifact_path" in result
+
+
+def test_a_second_print_of_a_corner_tag_does_not_stand_in_for_a_covered_one(
+    isolated_settings_db, monkeypatch, tmp_path
+):
+    # #572: tag 455 is covered and a spare print of tag 452 lies on the table, so the photo holds
+    # 4 corner detections but only 3 different tags. Refused, as 3 of 4.
+    from npec_rig import calibration_run, calibration_store, photo_tags
+
+    from tests.helpers import square_detection
+    from tests.web.tag_scenes import CALIBRATION_TAGS, FOUR_CORNER_TAGS
+
+    monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(tmp_path / "calibration"))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    spare_452 = square_detection(452, 800, 600, side_px=60.0)
+    tags = CALIBRATION_TAGS + [d for d in FOUR_CORNER_TAGS if d.tag_id != 455] + [spare_452]
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: tags)
+
+    result = calibration_run.run(override_focus_gate=True)
+
+    assert result["gate_failed"] is True
+    assert result["error"].startswith("3 of 4 corner tags detected")
+    assert calibration_store.list_calibrations() == []
