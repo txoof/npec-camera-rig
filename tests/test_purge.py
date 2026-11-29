@@ -451,7 +451,7 @@ def test_a_photo_saved_after_the_coverage_check_stops_the_delete() -> None:
     assert purged["state"] == "purged"
 
 
-def test_a_purged_experiments_photo_ids_are_not_reused() -> None:
+def test_a_purged_photo_id_handed_out_again_does_not_make_a_slot_look_taken() -> None:
     """#490 (#378 finding 10): capture.id has no AUTOINCREMENT, so a photo taken after a Purge can
     take a purged photo's id. The slot rows a Purge leaves must not then name another experiment's
     photo as taken."""

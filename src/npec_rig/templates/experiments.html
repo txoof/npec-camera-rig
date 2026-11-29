@@ -292,8 +292,10 @@
       });
       const data = await r.json();
       if (!r.ok) {
+        // A refusal with a reason (Purge, #482 and #490) carries a dict: its plain message.
         const detail = Array.isArray(data.detail)
-          ? data.detail.map((d) => d.msg).join("; ") : data.detail;
+          ? data.detail.map((d) => d.msg).join("; ")
+          : (data.detail && data.detail.message) || data.detail;
         throw new Error(detail);
       }
       return data;
@@ -526,7 +528,7 @@
           partsLine = "<ul>" + x.parts.map((p) => `<li>Part ${p.n}: ${what(p)}, ${size(p.bytes)}, `
             + `${p.sent ? "sent" : "not sent"}</li>`).join("") + "</ul>";
         } catch (err) {
-          partsLine = `<p>The parts could not be listed (${esc(err.message)}).</p>`;
+          partsLine = `<p>The parts could not be listed (${esc(err.message)}). Check them on the Data page first.</p>`;
         }
       }
       const exportLine = e.complete_export

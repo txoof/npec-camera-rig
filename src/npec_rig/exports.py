@@ -434,7 +434,8 @@ def purge_status(experiment_id: int) -> dict:
     so Purge can go ahead (#482): `export`, the export this was checked against (None: none
     exists), and `blocked`, None when Purge can go ahead, else a dict with a short `reason`
     (`part0_unsent`, `photos_added`, `reprocessed`), a `count` where one applies (else None), and
-    a plain `message`."""
+    a plain `message`. When Purge can go ahead, `covered_capture_ids` too: the photos this check
+    found covered, which the delete checks again inside its lock (#490)."""
     database.get_experiment(experiment_id)  # LookupError (404) for no such experiment
     export = database.newest_export_for_purge(experiment_id)
     if export is None or export["data"] != 1 or 0 not in database.parts_sent(export["id"]):

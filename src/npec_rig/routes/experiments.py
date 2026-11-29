@@ -127,7 +127,9 @@ def api_purge_experiment(experiment_id: int, request: PurgeRequest) -> dict:
     """Delete a stopped experiment's photos, rows and export zips; its record stays. Unless
     `override_no_export`, refused with 409 and a reason (#482): `part0_unsent`, `photos_added`
     (with a `count`) or `reprocessed`, each with a plain `message`, from `exports.purge_status`,
-    the same check the Experiments and Data pages' "can Purge happen" reading uses."""
+    the same check the Experiments and Data pages' "can Purge happen" reading uses. Always, with
+    or without the override, refused with the reason `busy` while an export, a Reprocess or a
+    time lapse of that experiment runs (#490); the delete then checks again inside its lock."""
     busy = exports.purge_busy(experiment_id)
     if busy is not None:
         raise HTTPException(409, busy)
