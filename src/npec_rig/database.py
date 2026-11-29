@@ -673,10 +673,19 @@ def captures_by_path(paths: list[str]) -> dict[str, dict]:
 # --- Tray readings (#222) ---
 
 
-def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: list[dict]) -> None:
+def record_tray_readings(
+    capture_id: int, *, read_at: str, status: str, trays: list[dict], unless_read: bool = False
+) -> bool:
     """Save photo `capture_id`'s tray readings, replacing any saved before: a photo read twice
-    keeps one row per tray."""
+    keeps one row per tray. With `unless_read`, nothing is saved when the photo already has a
+    reading, checked in the same transaction as the write: a reading finished a while ago (the
+    background reader's, kept while rig.db was locked, #487) never replaces one saved since.
+    Returns whether it saved."""
     with _connect() as conn:
+        if unless_read:
+            conn.execute("BEGIN IMMEDIATE")  # the check and the write are one step
+            if conn.execute("SELECT 1 FROM tray_read WHERE capture_id = ?", (capture_id,)).fetchone():
+                return False
         conn.execute("DELETE FROM tray_reading WHERE capture_id = ?", (capture_id,))
         conn.execute("DELETE FROM cell_reading WHERE capture_id = ?", (capture_id,))
         conn.execute(
@@ -716,6 +725,19 @@ def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: l
                  None if c.get("grown_over_other_cells") is None else int(c["grown_over_other_cells"]))
                 for t in trays for c in t.get("cells", [])
             ],
+        )
+    _readings_changed()
+    return True
+
+
+def record_tray_read_failure(capture_id: int, *, read_at: str, status: str) -> None:
+    """Mark photo `capture_id` as read with `status` (for example "read failed", so one bad photo
+    is not tried again for ever) only when it has no reading yet. A saved reading is never
+    touched: a fault after a good save must not wipe it (#487)."""
+    with _connect() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO tray_read (capture_id, read_at, status) VALUES (?, ?, ?)",
+            (capture_id, read_at, status),
         )
     _readings_changed()
 

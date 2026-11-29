@@ -6,16 +6,19 @@ the printed shuffle map, as in tests/test_tray_placement.py.
 """
 
 import json
+import contextlib
 import logging
+import sqlite3
 import threading
 import time
 from pathlib import Path
 
+import numpy as np
 import pytest
 from PIL import Image
 from fastapi.testclient import TestClient
 
-from npec_rig import captures, database, photo_tags, settings, tray_readings, validation_store
+from npec_rig import captures, database, photo_tags, segmentation, settings, tray_readings, validation_store
 from npec_rig.app import app
 from npec_rig.calibration import CalibrationArtifact, scale_field_from_dict
 from npec_rig.calibration_store import save_calibration
@@ -2131,3 +2134,323 @@ def test_a_tray_with_no_cells_is_flagged_by_the_same_rule_on_its_whole_area() ->
     [out] = tray_readings.capture_readings(capture)["trays"]
     assert ("1 cell where grown and fixed areas disagree (2,700 mm²). "
             "Usually an empty pot. Check the cell.") in out["warnings"]
+
+
+# --- A locked rig.db at the save is retried without decoding the photo again (#487) ---------------
+def test_a_lock_error_is_found_in_the_errors_cause_but_not_in_the_error_it_was_raised_while_handling() -> None:
+    """The text is SQLite's own, as `database._connect` raises it when the write lock stays held."""
+    lock = sqlite3.OperationalError("database is locked")
+    assert tray_readings.rig_db_locked(lock)
+
+    try:
+        try:
+            raise lock
+        except sqlite3.OperationalError as caught:
+            raise RuntimeError("could not save the reading") from caught
+    except RuntimeError as chained:
+        assert tray_readings.rig_db_locked(chained)  # raised from the lock error
+
+    try:
+        try:
+            raise lock
+        except sqlite3.OperationalError:
+            raise KeyError("a bug while the lock error was handled")  # no `from`: only a context
+    except KeyError as bug:
+        assert not tray_readings.rig_db_locked(bug)
+
+
+def test_a_fault_in_the_exclusions_after_the_save_leaves_the_saved_reading_and_the_reader_goes_on(monkeypatch) -> None:
+    """The reading is committed before the exclusions are worked out (`exclusion` is a separate
+    table), so a fault there must never turn a good saved reading into "read failed" with no trays.
+    The fault is real: the `exclusion` table is gone. `photo_readings` reads that table too, so the
+    saved reading is read with `database.tray_readings`."""
+    monkeypatch.setattr(tray_readings, "POLL_S", 0.05)
+    _calibrate()
+    _finds(monkeypatch, "080357_563754")
+    read_rig_db(database.list_experiments)  # the file exists and is migrated
+    conn = sqlite3.connect(settings.db_path())
+    try:
+        conn.execute("DROP TABLE exclusion")
+        conn.commit()
+    finally:
+        conn.close()
+
+    def saved(path: str) -> dict | None:
+        return database.tray_readings(database.captures_by_path([path])[path]["id"])
+
+    reader = tray_readings.TrayReader()
+    reader.start()
+    try:
+        first = _photo()
+        _wait_for(lambda: saved(first) is not None)
+        second = _photo()  # taken once the reader has met the fault on the first: it must go on
+        _wait_for(lambda: saved(second) is not None)
+    finally:
+        reader.stop(timeout_s=5)  # joined: nothing is in flight when the readings are checked
+    for path in (first, second):
+        reading = saved(path)
+        assert reading["status"] == "read"
+        assert sorted(t["tray_id"] for t in reading["trays"]) == sorted(LAYOUT_2)
+
+
+def _plant_photo_in_a_running_experiment(monkeypatch, tmp_path) -> str:
+    """One photo of `_plant_scene` (one tray, 1,500 mm2 of plant) in a running experiment, so the
+    background reader will read it, with tags already searched for it: the park `_LockedAtTheSave`
+    uses is the search of the photo's tags."""
+    monkeypatch.setattr(tray_readings, "POLL_S", 0.05)
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    _plant_scene(monkeypatch)
+    client = TestClient(app)  # not started as a context: no reader or scheduler of its own
+    experiment = client.post("/api/experiments", json={}).json()
+    client.post(f"/api/experiments/{experiment['id']}/start")
+    return _photo()
+
+
+class _LockedAtTheSave:
+    """rig.db is write-locked from just after the reader has stored the photo's tags until `release`
+    is set, so the first query that meets the lock is the save of the reading (the same hand-over as
+    `test_a_locked_rig_db_at_the_photos_calibration_leaves_it_unread_not_no_calibration`, #564).
+    Reads still work, so the test can look at rig.db while the save is locked. Every wait is bounded.
+
+    `newer`: another photo is taken just before the lock goes up, while the reader is busy with the
+    first, so it is the newest unread photo for as long as the first one is not done. `release_after`:
+    the lock ends when the save has met it this many times. `holder`: what holds the lock, given
+    the release event (default: `lock_held`). `met` is the saves that met the lock; `gave_up` is set
+    when the reader logs that it gave a photo up."""
+
+    def __init__(self, monkeypatch, path: str, *, newer: bool = False, release_after: int | None = None, holder=None) -> None:
+        from npec_rig import images
+
+        self.path, self.newer_path = path, None
+        self.release = threading.Event()
+        self.first_met = threading.Event()
+        self.gave_up = threading.Event()
+        self.met: list[str] = []
+        self._images, self._newer, self._release_after = images, newer, release_after
+        self._holder = holder or (lambda release: lock_held(60, until=release))
+        self._armed = threading.Event()
+        self._failed: list[BaseException] = []
+        self._fixture_tags = photo_tags.detect_tags
+        self._locker = threading.Thread(target=self._lock_at_the_park, daemon=True)
+        locked = self
+
+        class Watch(logging.Handler):
+            def emit(self, record: logging.LogRecord) -> None:
+                if record.threadName != "tray-reader":
+                    return
+                message = record.getMessage()
+                if message.startswith("record_tray_readings:") and "rig.db was locked" in message:
+                    locked.met.append(message)
+                    locked.first_met.set()
+                    if locked._release_after and len(locked.met) >= locked._release_after:
+                        locked.release.set()
+                if "Gave up saving" in message:
+                    locked.gave_up.set()
+
+        self._watch = Watch()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.3)
+        monkeypatch.setattr(photo_tags, "detect_tags", self._detect_then_arm)
+
+    def _detect_then_arm(self, frame):
+        if self._locker.ident is None:  # once: the tags are searched once per photo
+            self._locker.start()
+            assert self._armed.wait(15), "the locker never took images' key-lock guard"
+        return self._fixture_tags(frame)
+
+    def _lock_at_the_park(self) -> None:
+        guard = self._images._key_locks_guard
+        holding = False
+        try:
+            tag_lock = self._images._key_locks[f"tags:{self.path.removeprefix('rig/')}"]
+            if not guard.acquire(timeout=15):
+                raise RuntimeError("images' key-lock guard was still held after 15 s")
+            holding = True
+            self._armed.set()
+            if not tag_lock.acquire(timeout=15):  # the reading has stored the tags, and stands still
+                raise RuntimeError("the reading never stored the photo's tags")
+            if self._newer:
+                self.newer_path = _photo()
+            with self._holder(self.release):
+                guard.release()
+                holding = False
+                self.release.wait(60)
+        except BaseException as exc:
+            self._failed.append(exc)
+        finally:
+            if holding:
+                guard.release()
+            self._armed.set()
+            self.release.set()
+
+    def __enter__(self) -> "_LockedAtTheSave":
+        logging.getLogger("npec_rig").addHandler(self._watch)
+        return self
+
+    def __exit__(self, *exc_info) -> None:
+        self.release.set()
+        if self._locker.ident is not None:
+            self._locker.join(timeout=15)
+        logging.getLogger("npec_rig").removeHandler(self._watch)
+        if self._failed and exc_info[0] is None:
+            raise self._failed[0]
+
+
+def _staged_masks_of(path: str) -> list[Path]:
+    """The temporary mask files of `path` that a commit has written and not yet renamed."""
+    return sorted(segmentation.masks_root().rglob(f"{Path(path).name}*.staged"))
+
+
+def test_a_save_locked_on_every_try_is_kept_and_saved_after_one_decode(monkeypatch, tmp_path) -> None:
+    """#487: a photo that met the lock at the save was decoded and segmented again every 5 s. The
+    decode is counted without faking it: the photo file is removed once the first lock is logged, so
+    a second decode would find no photo and save "photo not found"."""
+    path = _plant_photo_in_a_running_experiment(monkeypatch, tmp_path)
+    with _LockedAtTheSave(monkeypatch, path, release_after=3) as locked:  # three tries meet the lock
+        reader = tray_readings.TrayReader()
+        reader.start()
+        try:
+            assert locked.first_met.wait(30), "the save never met the lock"
+            assert _staged_masks_of(path), "the masks were not staged before the save"
+            captures.photo_file(path).unlink()
+            _wait_for(lambda: tray_readings.photo_readings(path) is not None, timeout_s=30)
+        finally:
+            reader.stop(timeout_s=15)
+    reading = tray_readings.photo_readings(path)
+    assert reading["status"] == "read"
+    assert [t["tray_id"] for t in reading["trays"]] == [5]
+    assert reading["trays"][0]["area_mm2"] == pytest.approx(1500, rel=0.01)
+    assert len(locked.met) >= 3
+    assert not _staged_masks_of(path)  # renamed into place
+    assert segmentation.mask_file(path).is_file()
+
+
+def test_a_newer_photo_waits_for_the_held_save_and_both_are_read_held_one_first(monkeypatch, tmp_path) -> None:
+    """The reader takes the newest unread photo first. A photo that arrives while another one's save
+    is locked is newer, and must not be decoded ahead of it: the finished reading is saved first
+    (#487). `read_at` is when each reading was saved."""
+    path = _plant_photo_in_a_running_experiment(monkeypatch, tmp_path)
+    with _LockedAtTheSave(monkeypatch, path, newer=True, release_after=3) as locked:
+        reader = tray_readings.TrayReader()
+        reader.start()
+        try:
+            assert locked.first_met.wait(30), "the save never met the lock"
+            newer = locked.newer_path
+            assert newer is not None
+            assert tray_readings.photo_readings(newer) is None  # unread while the lock holds
+            # The held save is tried again, and meets the lock a third time, before anything else is read.
+            assert locked.release.wait(15), "the held save was not tried again ahead of the newer photo"
+            _wait_for(lambda: all(tray_readings.photo_readings(p) for p in (path, newer)), timeout_s=30)
+        finally:
+            reader.stop(timeout_s=15)
+    saved = {p: database.tray_readings(database.captures_by_path([p])[p]["id"]) for p in (path, newer)}
+    assert [r["status"] for r in saved.values()] == ["read", "read"]
+    assert saved[path]["read_at"] < saved[newer]["read_at"]
+
+
+def test_a_save_locked_for_every_try_is_given_up_and_the_photo_left_unread_and_the_reader_goes_on(
+    monkeypatch, tmp_path
+) -> None:
+    """#487: after the cap (set to 3 here; 20 in the rig) the reading is dropped, its staged masks
+    deleted and a line logged, but no `tray_read` row is written, not even "read failed", so the
+    photo is read again by the normal path once rig.db is free. The lock is held until the checks
+    are done (reads still work), then ends."""
+    monkeypatch.setattr(tray_readings, "READER_LOCK_TRIES", 3)
+    path = _plant_photo_in_a_running_experiment(monkeypatch, tmp_path)
+    with _LockedAtTheSave(monkeypatch, path, newer=True) as locked:
+        reader = tray_readings.TrayReader()
+        reader.start()
+        try:
+            assert locked.gave_up.wait(30), "the reader never gave the photo up"
+            assert len(locked.met) >= 3
+            assert not _staged_masks_of(path)
+            assert tray_readings.photo_readings(path) is None  # left unread, not "read failed"
+            locked.release.set()
+            newer = locked.newer_path
+            _wait_for(lambda: all(tray_readings.photo_readings(p) for p in (path, newer)), timeout_s=30)
+        finally:
+            locked.release.set()
+            reader.stop(timeout_s=15)
+    for p in (path, newer):
+        assert tray_readings.photo_readings(p)["status"] == "read"
+
+
+@contextlib.contextmanager
+def _lock_that_ends_with_a_reading_saved(path: str, release, read_at: str):
+    """rig.db is write-locked until `release`, and the same transaction then saves a reading of
+    `path` (and its mask file), so nothing can save between the lock ending and that reading: what
+    Show tags does when it reads the photo while the reader's finished reading waits for the lock."""
+    capture_id = read_rig_db(lambda: database.captures_by_path([path])[path]["id"])
+    taken = threading.Event()
+    failed: list[BaseException] = []
+
+    def hold() -> None:
+        conn = sqlite3.connect(settings.db_path(), isolation_level=None)
+        held = False
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            held = True
+            taken.set()
+            release.wait(60)
+            segmentation.save_mask(path, np.ones((4, 4), dtype=bool))
+            conn.execute("INSERT INTO tray_read (capture_id, read_at, status) VALUES (?, ?, 'read')", (capture_id, read_at))
+        except BaseException as exc:
+            failed.append(exc)
+            taken.set()
+        finally:
+            try:
+                if held:
+                    conn.execute("COMMIT")
+            finally:
+                conn.close()
+
+    thread = threading.Thread(target=hold, daemon=True)
+    thread.start()
+    if not taken.wait(5):
+        raise RuntimeError("the rig.db lock was not taken within 5 s")
+    try:
+        yield
+    finally:
+        thread.join(timeout=15)
+        if failed:
+            raise failed[0]
+
+
+def test_a_held_save_loses_to_a_reading_saved_while_it_waited_and_is_dropped(monkeypatch, tmp_path) -> None:
+    """#487: Show tags (or Reprocess) can save the photo while the reader's finished reading waits
+    for the lock. The held one must not replace it, and must not take its masks."""
+    marker = "2026-11-29T12:00:00+00:00"
+    path = _plant_photo_in_a_running_experiment(monkeypatch, tmp_path)
+    holder = lambda release: _lock_that_ends_with_a_reading_saved(path, release, marker)  # noqa: E731
+    with _LockedAtTheSave(monkeypatch, path, newer=True, release_after=2, holder=holder) as locked:
+        reader = tray_readings.TrayReader()
+        reader.start()
+        try:
+            assert locked.first_met.wait(30), "the save never met the lock"
+            newer = locked.newer_path
+            # The newer photo is read once the held one is done, so it is read when the held one is dropped.
+            _wait_for(lambda: tray_readings.photo_readings(newer) is not None, timeout_s=30)
+        finally:
+            reader.stop(timeout_s=15)
+    saved = database.tray_readings(database.captures_by_path([path])[path]["id"])
+    assert (saved["read_at"], saved["trays"]) == (marker, [])  # the other reading, not replaced
+    assert not _staged_masks_of(path)
+    mask = Image.open(segmentation.mask_file(path))
+    assert mask.size == (4, 4)  # the other reader's mask, not the held one's (2000 x 2200)
+
+
+def test_stopping_the_reader_drops_a_held_reading_and_its_staged_masks_and_leaves_the_photo_unread(
+    monkeypatch, tmp_path
+) -> None:
+    """#487: the app stops while a finished reading waits for the lock. Its temporary mask files
+    must not wait for the hourly sweep, and nothing is saved, so the photo is read again later."""
+    path = _plant_photo_in_a_running_experiment(monkeypatch, tmp_path)
+    with _LockedAtTheSave(monkeypatch, path) as locked:  # the lock holds until the test ends
+        reader = tray_readings.TrayReader()
+        reader.start()
+        try:
+            assert locked.first_met.wait(30), "the save never met the lock"
+            assert _staged_masks_of(path), "no reading was held"
+        finally:
+            reader.stop(timeout_s=15)
+        assert not _staged_masks_of(path)
+        assert tray_readings.photo_readings(path) is None  # not "read failed" either
