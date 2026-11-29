@@ -14,6 +14,7 @@ from npec_rig.calibration import CalibrationArtifact, ScaleField
 from npec_rig.calibration_store import (
     CalibrationNotFoundError,
     calibration_root,
+    load_saved_calibration,
     save_calibration,
     saved_calibration_path,
 )
@@ -58,7 +59,7 @@ def test_run_calibration_builds_field_and_saves_artifact_and_frame(
     assert "error" not in body
     assert body["calibration_tags_detected"] == len(CALIBRATION_TAGS)
     assert body["corner_tags_detected"] == len(CORNER_TAGS)
-    assert body["corner_baseline_tags"] == [450, 451]
+    assert body["corner_baseline_tags"] == [450, 451, 452, 455]
     assert body["report"]
     assert isinstance(body["residual_std_pct"], float)
 
@@ -80,7 +81,7 @@ def test_run_calibration_builds_field_and_saves_artifact_and_frame(
 
     current = client.get("/calibration/current").json()
     assert current["exists"] is True
-    assert current["corner_baseline_tags"] == [450, 451]
+    assert current["corner_baseline_tags"] == [450, 451, 452, 455]
     assert current["residual_std_pct"] == body["residual_std_pct"]
     assert current["frame_url"] == body["frame_url"]
     assert not (removed_keys | {"has_uncertainty_field"}) & current.keys()
@@ -114,9 +115,14 @@ def test_tag_map_is_drawn_for_a_calibration_with_all_four_corner_tags(
 def test_tag_map_needs_four_corner_tags(
     monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
 ) -> None:
+    # A calibration with 3 corner tags can no longer be made by a run (#572), but one saved
+    # earlier can still be the active calibration: make one by taking tag 455 out of a run's.
     monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
     client = TestClient(app)
-    assert client.post("/calibration/run").status_code == 200
+    stem = Path(client.post("/calibration/run").json()["artifact_path"]).stem
+    artifact = load_saved_calibration(stem)
+    del artifact.corner_baseline.corners_by_id[455]
+    save_calibration(artifact, stem=stem, promote=True)
 
     response = client.get("/calibration/current/tag-map")
     assert response.status_code == 409
@@ -182,11 +188,12 @@ def test_run_calibration_refuses_without_a_lock_and_can_be_overridden(
     assert "error" not in overridden
 
 
-def test_run_calibration_refuses_with_too_few_corner_tags_and_can_be_overridden(
+def test_run_calibration_refuses_with_too_few_corner_tags_and_cannot_be_overridden(
     monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
 ) -> None:
+    # #572: 2 of the 4 corner tags in view. The focus is locked, so only the corner tags refuse.
     monkeypatch.setattr(calibration_run, "readiness", _REAL_CALIBRATION_READINESS)
-    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS[:2])
 
     client = TestClient(app)
     client.post("/controls/lens-position", json={"value": 6.3})
@@ -194,20 +201,22 @@ def test_run_calibration_refuses_with_too_few_corner_tags_and_can_be_overridden(
 
     refused = client.post("/calibration/run").json()
     assert refused["gate_failed"] is True
-    assert refused["corner_tags_detected"] == len(CORNER_TAGS)
+    assert refused["overridable"] is False
+    assert refused["corner_tags_detected"] == 2
     assert "2 of 4 corner tags" in refused["error"]
     assert "artifact_path" not in refused
 
     overridden = client.post("/calibration/run", params={"override_focus_gate": "true"}).json()
-    assert "gate_failed" not in overridden
-    assert "error" not in overridden
+    assert overridden["gate_failed"] is True
+    assert "artifact_path" not in overridden
+    assert client.get("/calibration/current").json()["exists"] is False
 
 
-def test_run_calibration_names_a_corner_tag_the_full_photo_misses(
+def test_run_calibration_refuses_when_the_full_photo_misses_a_corner_tag(
     monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None, tmp_path
 ) -> None:
-    # #349: all 4 corner tags on the preview (4 channels), tag 452 at the bottom right (SE)
-    # covered on the full-size photo (3 channels). Saved, and the answer names the tag.
+    # #572: all 4 corner tags on the preview (4 channels), tag 452 at the bottom right (SE)
+    # covered on the full-size photo (3 channels). Not saved, and the answer names the tag.
     monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
     monkeypatch.setattr(calibration_run, "readiness", _REAL_CALIBRATION_READINESS)
     three_corner_tags = [d for d in FOUR_CORNER_TAGS if d.tag_id != 452]
@@ -222,11 +231,12 @@ def test_run_calibration_names_a_corner_tag_the_full_photo_misses(
     client.post("/focus/lock")
     body = client.post("/calibration/run").json()
 
-    assert "error" not in body
-    assert body["warnings"] == [
-        "Corner tag 452 cannot be seen in the SE corner of the table. Check that it is not missing or covered."
-    ]
-    assert client.get("/calibration/current").json()["exists"] is True
+    assert body["error"] == (
+        "3 of 4 corner tags found. Corner tag 452 cannot be seen in the SE corner of the table. "
+        "Clear the table and run calibration again."
+    )
+    assert "artifact_path" not in body
+    assert client.get("/calibration/current").json()["exists"] is False
 
 
 def test_run_calibration_accepts_a_measured_tag_size_override(
@@ -345,7 +355,7 @@ def test_tripwire_check_reports_a_real_roll_through_the_json_round_trip(
     body = response.json()
     assert body["verdict"] == "DRIFT"
     assert body["roll_deg"] == pytest.approx(5.0, abs=0.01)
-    assert set(body["scale_delta_pct"].keys()) == {"450", "451"}
+    assert set(body["scale_delta_pct"].keys()) == {"450", "451", "452", "455"}
 
 
 def test_run_calibration_with_promote_false_does_not_replace_current(
@@ -494,6 +504,68 @@ def test_promote_calibration_makes_it_the_active_one(
 
     listing_after = client.get("/calibration/list").json()
     assert next(e for e in listing_after if e["stem"] == old_stem)["is_current"] is True
+
+
+def _hand_made_calibration(created_at: str, corner_tags: list) -> CalibrationArtifact:
+    return CalibrationArtifact(
+        created_at=created_at,
+        scale_field=ScaleField((1.0, 0.0, 0.0), 5.0, 0.5),
+        corner_baseline=CornerBaseline(corners_by_id={d.tag_id: d.corners for d in corner_tags}),
+        calibration_tag_size_mm=30.0,
+    )
+
+
+def test_promote_refuses_a_calibration_with_fewer_than_four_corner_tags(
+    isolated_calibration_dir: None,
+) -> None:
+    # #572: tag 455 (the table's SW corner) is missing from the older, saved calibration. It stays
+    # in the history, Make active is refused, and the active calibration does not change.
+    three_corner_tags = [d for d in FOUR_CORNER_TAGS if d.tag_id != 455]
+    save_calibration(
+        _hand_made_calibration("2026-11-09T14:11:42+00:00", three_corner_tags),
+        stem="20261109T141142742759",
+        promote=False,
+    )
+    save_calibration(
+        _hand_made_calibration("2026-11-10T08:00:00+00:00", FOUR_CORNER_TAGS),
+        stem="20261110T080000000000",
+        promote=True,
+    )
+    client = TestClient(app)
+
+    response = client.post("/calibration/20261109T141142742759/promote")
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "This calibration has 3 of 4 corner tags, so it cannot be made active. "
+        "Run a new calibration on a clear table."
+    )
+    assert client.get("/calibration/current").json()["created_at"] == "2026-11-10T08:00:00+00:00"
+
+
+def test_calibration_list_says_which_calibrations_can_be_made_active(
+    isolated_calibration_dir: None,
+) -> None:
+    # #572: only a calibration with all 4 corner tags can be made active, so the History page
+    # shows no Make active button for the other.
+    three_corner_tags = [d for d in FOUR_CORNER_TAGS if d.tag_id != 455]
+    save_calibration(
+        _hand_made_calibration("2026-11-09T14:11:42+00:00", three_corner_tags),
+        stem="20261109T141142742759",
+        promote=False,
+    )
+    save_calibration(
+        _hand_made_calibration("2026-11-10T08:00:00+00:00", FOUR_CORNER_TAGS),
+        stem="20261110T080000000000",
+        promote=False,
+    )
+    client = TestClient(app)
+
+    by_stem = {e["stem"]: e for e in client.get("/calibration/list").json()}
+
+    assert by_stem["20261109T141142742759"]["can_make_active"] is False
+    assert by_stem["20261109T141142742759"]["corner_tags_required"] == 4
+    assert by_stem["20261110T080000000000"]["can_make_active"] is True
 
 
 def test_promote_unknown_stem_returns_404(isolated_calibration_dir: None) -> None:

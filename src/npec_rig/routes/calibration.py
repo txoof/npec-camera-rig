@@ -132,6 +132,10 @@ def run_calibration(
     )
 
 
+def _corner_tag_count(artifact: CalibrationArtifact) -> int:
+    return len(artifact.corner_baseline.corners_by_id) if artifact.corner_baseline else 0
+
+
 @router.get("/calibration/list")
 def list_calibration_artifacts() -> list[dict]:
     """Every saved calibration artifact, newest first, with URLs to download it and (if saved)
@@ -160,9 +164,9 @@ def list_calibration_artifacts() -> list[dict]:
                 "created_at": artifact.created_at,
                 "residual_std_pct": artifact.scale_field.residual_std_pct,
                 "calibration_tag_size_mm": artifact.calibration_tag_size_mm,
-                "corner_tag_count": (
-                    len(artifact.corner_baseline.corners_by_id) if artifact.corner_baseline else 0
-                ),
+                "corner_tag_count": _corner_tag_count(artifact),
+                "can_make_active": _corner_tag_count(artifact) >= calibration_run.CORNER_TAGS_REQUIRED,
+                "corner_tags_required": calibration_run.CORNER_TAGS_REQUIRED,
                 "is_current": current is not None and artifact.created_at == current.created_at,
             }
             if artifact is not None
@@ -171,6 +175,8 @@ def list_calibration_artifacts() -> list[dict]:
                 "residual_std_pct": None,
                 "calibration_tag_size_mm": None,
                 "corner_tag_count": None,
+                "can_make_active": False,
+                "corner_tags_required": calibration_run.CORNER_TAGS_REQUIRED,
                 "is_current": False,
             }
         )
@@ -196,6 +202,14 @@ def promote_calibration(stem: str) -> dict:
     checkbox already uses.
     """
     artifact = load_saved_calibration(stem)
+    corner_count = _corner_tag_count(artifact)
+    if corner_count < calibration_run.CORNER_TAGS_REQUIRED:
+        # Made on a table that was not clear (Aaron, 2026-11-29, #572): no override.
+        raise HTTPException(
+            409,
+            f"This calibration has {corner_count} of {calibration_run.CORNER_TAGS_REQUIRED} corner "
+            "tags, so it cannot be made active. Run a new calibration on a clear table.",
+        )
     save_calibration(artifact, stem=stem, promote=True)
     return {"promoted": stem, "created_at": artifact.created_at}
 

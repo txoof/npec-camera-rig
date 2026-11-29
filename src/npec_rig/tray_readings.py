@@ -18,6 +18,7 @@ import sqlite3
 import threading
 import time
 from collections import Counter
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -97,6 +98,13 @@ FINDER_FACTOR = 4
 # Seconds between looks for photos not yet read, when there are none. One reading took 9.6 s to
 # 12.5 s (metrology log 15.5m), so a photo a minute leaves the reader idle most of the time.
 POLL_S = 5.0
+
+# The background reader saves a finished reading this many times in all before it gives the photo
+# up (#487). A decision (Aaron), not a measurement: each try waits at most settings.LOCK_WAIT_S
+# plus POLL_S, about 15 s, so 20 tries are about 5 minutes. A photo given up stays unread, and the
+# reader takes up the newest unread photo at once, often the same one. Under a lock that never
+# clears the cost is bounded: one decode plus 20 tries (about 5 minutes), repeated.
+READER_LOCK_TRIES = 20
 
 # A 2 x 2 tray's tag turned on its tray by more than this, from where it lay in the tray's first
 # photo, marks the tray's cell names as maybe swapped from that photo on (#385). Tags that stayed
@@ -208,7 +216,9 @@ def _capture_id(path: str) -> int:
     return record["id"]
 
 
-def read_photo(path: str, *, reuse_mask: bool = False, unless_measured: bool = False) -> dict:
+def read_photo(
+    path: str, *, reuse_mask: bool = False, unless_measured: bool = False, held_on_lock: bool = False
+) -> dict:
     """Read gallery photo `path` for its trays, save the reading (replacing any earlier one) and
     return it as `photo_readings` would. The tags are searched once per photo (photo_tags). With
     `reuse_mask`, Reprocess: the whole photo is done in one of two ways, never a mix of old and new
@@ -217,14 +227,17 @@ def read_photo(path: str, *, reuse_mask: bool = False, unless_measured: bool = F
     read; and when neither can be done completely (the photo is gone, anything fails) nothing is
     saved: the saved reading stays as it was and `NotReprocessed` is raised (#483). With
     `unless_measured`, a saved reading with plant areas from the same segmenter is kept and
-    returned as it is: Show tags, which would otherwise segment the photo on every tap (#282)."""
+    returned as it is: Show tags, which would otherwise segment the photo on every tap (#282). With
+    `held_on_lock`, a rig.db that stays locked at the save raises `SaveLocked`, holding the finished
+    reading and its staged masks for the caller to save again (`finish_held`) instead of reading the
+    photo again (#487); the caller then owns them."""
     try:
-        return _read_photo(path, reuse_mask=reuse_mask, unless_measured=unless_measured)
+        return _read_photo(path, reuse_mask=reuse_mask, unless_measured=unless_measured, held_on_lock=held_on_lock)
     finally:
         images.release_freed_memory()  # a full-size photo may have been decoded (#348)
 
 
-def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool) -> dict:
+def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool, held_on_lock: bool) -> dict:
     record = database.captures_by_path([path]).get(path)
     if record is None:
         raise LookupError(f"photo {path} has no record in rig.db")
@@ -290,7 +303,7 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool) -> dict:
             "grown_soil_level": soil_level, "grown_lower_cutoff": lower_cutoff,
             "grown_blue_coverage": blue_coverage,
         })
-    _commit(path, record, capture_id, status, trays, new_masks)
+    _commit(path, record, capture_id, status, trays, new_masks, held_on_lock=held_on_lock)
     return capture_readings(record)
 
 
@@ -298,35 +311,98 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool) -> dict:
 _commit_lock = threading.Lock()
 
 
-def _commit(path: str, record: dict, capture_id: int, status: str, trays: list[dict], new_masks) -> None:
-    """Save a reading and, for a photo grown from the photo, its new masks, so that a failure or a
-    kill at any point never leaves masks that belong to another reading (#483). In this order:
-    (1) the new masks are written to `.staged` files; (2) both old masks are deleted; (3) the
-    reading is saved; (4) the staged files are renamed to their places. A failure after (2) leaves
-    "a saved mask is missing", which blocks a recount (`_recount_blocker`): the next Reprocess
-    grows the photo again, or, with the photo gone, changes nothing. A failure at (3) is raised
-    (a locked rig.db is retried by the caller); one at (4) is logged only: the reading is saved and
-    masks that are missing force a regrow. A recount (no new masks) leaves the masks as they are."""
+@dataclass
+class Held:
+    """A finished reading that is not yet saved: the photo's paths and tray dicts, and its masks as
+    the `.staged` files on disk, never as arrays (#487). `saved` is set once the reading is in
+    rig.db, so a later try does only what is left."""
+
+    path: str
+    record: dict
+    capture_id: int
+    status: str
+    trays: list[dict]
+    staged: list[tuple[Path, Path]]
+    replace_masks: bool
+    unless_read: bool  # the save gives way to a reading saved since (the background reader's)
+    saved: bool = False
+
+
+class SaveLocked(RuntimeError):
+    """rig.db stayed locked at the save of a reading read with `held_on_lock`; `held` is what is
+    left to do. Raised from the lock error, so `rig_db_locked` is true of it."""
+
+    def __init__(self, held: Held) -> None:
+        super().__init__(f"rig.db stayed locked while the reading of {held.path} was saved")
+        self.held = held
+
+
+def _commit(
+    path: str, record: dict, capture_id: int, status: str, trays: list[dict], new_masks, *, held_on_lock: bool = False
+) -> None:
+    """Save a reading and, for a photo grown from the photo, its new masks (`finish_held`). The new
+    masks are first written to `.staged` files, so that a failure or a kill at any point never leaves
+    masks that belong to another reading (#483). With `held_on_lock` (the background reader), a lock
+    at the save keeps the staged files and raises `SaveLocked` with them, any other failure deletes
+    them, and a reading saved meanwhile by someone else is kept (`Held.unless_read`)."""
     with _commit_lock:
-        staged = _stage_masks(path, new_masks)
-        try:
-            if new_masks is not None:
+        held = Held(path, record, capture_id, status, trays, _stage_masks(path, new_masks), new_masks is not None, held_on_lock)
+    try:
+        finish_held(held)
+    except BaseException as exc:
+        if held_on_lock and isinstance(exc, Exception) and rig_db_locked(exc):
+            raise SaveLocked(held) from exc
+        discard_held(held)
+        raise
+
+
+def discard_held(held: Held) -> None:
+    """Delete the staged mask files of a reading that is not saved."""
+    for partial, _target in held.staged:
+        partial.unlink(missing_ok=True)
+    held.staged = []
+
+
+def finish_held(held: Held) -> None:
+    """What is left of a commit, in this order: (1) both old masks are deleted; (2) the reading is
+    saved; (3) the staged files are renamed to their places; (4) the experiment's exclusions are
+    worked out again. A failure after (1) leaves "a saved mask is missing", which blocks a recount
+    (`_recount_blocker`): the next Reprocess grows the photo again, or, with the photo gone, changes
+    nothing. A failure at (2) is raised (a locked rig.db is retried by the caller, with the same
+    `held`); one at (3) is logged only: the reading is saved and masks that are missing force a
+    regrow. A recount (no new masks) leaves the masks as they are. Once (2) is done, a retry does
+    only (4). With `held.unless_read` step (1) is left out (a photo still unread has no masks of its
+    own, and a reading saved meanwhile has its own), and when the photo has been read meanwhile
+    nothing is saved, renamed or worked out: the staged files are deleted (#487)."""
+    with _commit_lock:
+        if not held.saved:
+            if held.replace_masks and not held.unless_read:  # a photo still unread has no masks of its own to clear
                 for kind in ("", segmentation.GROWN_MASK):
-                    segmentation.mask_file(path, kind).unlink(missing_ok=True)
-            database.record_tray_readings(capture_id, read_at=datetime.now(UTC).isoformat(), status=status, trays=trays)
-        except BaseException:
-            for partial, _target in staged:
-                partial.unlink(missing_ok=True)
+                    segmentation.mask_file(held.path, kind).unlink(missing_ok=True)
+            read_at = datetime.now(UTC).isoformat()
+            held.saved = database.record_tray_readings(
+                held.capture_id, read_at=read_at, status=held.status, trays=held.trays, unless_read=held.unless_read)
+            if not held.saved:
+                # Saved by someone else meanwhile (Show tags, Reprocess): theirs stands, with their masks.
+                discard_held(held)
+                return
+            try:
+                for partial, target in held.staged:
+                    partial.replace(target)
+            except OSError:
+                logger.exception("Could not put the new masks of %s in place; they are left out", held.path)
+                for partial, target in held.staged:
+                    partial.unlink(missing_ok=True)
+                    target.unlink(missing_ok=True)
+            held.staged = []
+    try:
+        exclusions.update(held.record)
+    except Exception as exc:
+        if rig_db_locked(exc):
             raise
-        try:
-            for partial, target in staged:
-                partial.replace(target)
-        except OSError:
-            logger.exception("Could not put the new masks of %s in place; they are left out", path)
-            for partial, target in staged:
-                partial.unlink(missing_ok=True)
-                target.unlink(missing_ok=True)
-    exclusions.update(record)
+        # The reading is saved. `update` works out the whole experiment, so the next photo does it again.
+        logger.exception(
+            "Could not work out the exclusions after saving the reading of %s; they wait for the next photo", held.path)
 
 
 # A `.staged` file older than this is left by a kill and is removed. A decision, not a measurement:
@@ -421,7 +497,7 @@ def _measures(
                 mask = segmentation.load_mask(path)
                 grown = segmentation.load_mask(path, segmentation.GROWN_MASK)
             except Exception as exc:  # a truncated or corrupt mask file
-                if _rig_db_locked(exc) or not (photo_file(path) or Path()).is_file():
+                if rig_db_locked(exc) or not (photo_file(path) or Path()).is_file():
                     raise
                 logger.exception("A saved mask of %s cannot be read: growing the photo again", path)
                 recount = False
@@ -438,7 +514,7 @@ def _measures(
         trays = [(p.outline, p.centre) for p in placed]
         measures = segmentation.measure_trays(mask, trays, scale_field)
     except Exception as exc:
-        if _rig_db_locked(exc):
+        if rig_db_locked(exc):
             raise  # the caller retries (#464); a locked rig.db is not "no areas" (#483)
         if strict:
             if isinstance(exc, NotReprocessed):
@@ -588,13 +664,13 @@ def _measured_cells(path, mask, grown, placed, tags, scale_field, record, strict
                 try:
                     by_cores = segmentation.measure_cells(grown, cells, scale_field, outline_px=p.outline)
                 except Exception as exc:
-                    if _rig_db_locked(exc) or strict:
+                    if rig_db_locked(exc) or strict:
                         raise
                     logger.exception("Could not work out the cells of tray %s in %s by grow from leaf cores", p.tray_id, path)
                     failed = True
             out.append((list(zip(cells, counted, by_cores, strict=True)), bearing, turned, failed))
         except Exception as exc:
-            if _rig_db_locked(exc):
+            if rig_db_locked(exc):
                 raise
             if strict:  # Reprocess: nothing of a reading is saved without its cells (#483)
                 if isinstance(exc, NotReprocessed):
@@ -949,10 +1025,14 @@ class TrayReader:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self._since = ""
+        self._held: Held | None = None  # a finished reading whose save met a locked rig.db (#487)
+        self._tries = 0  # saves of `_held` that met the lock
+        self._locked_since: float | None = None
 
     def start(self) -> None:
         _sweep_staged_masks()
         self._stop.clear()
+        self._held, self._tries, self._locked_since = None, 0, None  # a reused instance starts clean
         self._since = datetime.now(UTC).isoformat()
         self._thread = threading.Thread(target=self._run, name="tray-reader", daemon=True)
         self._thread.start()
@@ -964,6 +1044,10 @@ class TrayReader:
 
     def _run(self) -> None:
         while not self._stop.is_set():
+            if self._held is not None:
+                # One finished reading at a time, saved before any new photo is taken up (#487).
+                self._read(self._held.path)
+                continue
             try:
                 paths = database.unread_photos(limit=1, since=self._since)
             except Exception:
@@ -973,36 +1057,84 @@ class TrayReader:
                 self._stop.wait(POLL_S)
                 continue
             self._read(paths[0])
+        if self._held is not None:  # stopped while a finished reading waited for rig.db (#487)
+            discard_held(self._held)
+            self._held = None
 
     def _read(self, path: str) -> None:
+        held = self._held
         try:
-            read_photo(path)
+            if held is not None:
+                finish_held(held)  # only what is left: the photo is not read again
+            else:
+                read_photo(path, held_on_lock=True)
         except Exception as exc:
-            if _rig_db_locked(exc):
-                # Another writer held rig.db (#439): nothing is saved, so the photo stays unread
-                # and is read again once the lock is gone, instead of "read failed" for good.
-                logger.warning("rig.db was locked while the trays of %s were read; reading it again", path)
-                self._stop.wait(POLL_S)
+            if isinstance(exc, SaveLocked):
+                self._held, self._tries = exc.held, 0
+            if rig_db_locked(exc):
+                self._locked(path)
                 return
+            self._unlocked()
+            if self._held is not None:
+                discard_held(self._held)
+                self._held = None
             logger.exception("Could not read the trays of %s", path)
             try:
-                # Saved as failed, so one bad photo is not tried again forever.
-                database.record_tray_readings(
-                    _capture_id(path), read_at=datetime.now(UTC).isoformat(), status="read failed", trays=[]
+                # Saved as failed, so one bad photo is not tried again forever. Never over a saved
+                # reading: a fault after a good save must not wipe it (#487).
+                database.record_tray_read_failure(
+                    _capture_id(path), read_at=datetime.now(UTC).isoformat(), status="read failed"
                 )
             except Exception:
                 logger.exception("Could not record the failed reading of %s", path)
                 self._stop.wait(POLL_S)
+        else:
+            self._held = None
+            self._unlocked()
+
+    def _locked(self, path: str) -> None:
+        """rig.db was locked in the reading of `path` (#439): nothing is lost, so the photo stays
+        unread, or its finished reading is held, and is tried again after POLL_S. Logged at the first
+        lock and when it clears, not at every try (#487). After READER_LOCK_TRIES saves, the held
+        reading is given up."""
+        if self._locked_since is None:
+            self._locked_since = time.monotonic()
+            logger.warning("rig.db was locked while the trays of %s were read; trying again until it is free", path)
+        held = self._held
+        if held is not None:
+            self._tries += 1
+            if self._tries >= READER_LOCK_TRIES:
+                lasted = time.monotonic() - self._locked_since
+                self._held = None
+                self._locked_since = None
+                discard_held(held)  # before the line: whoever reads the line finds them gone
+                if held.saved:
+                    logger.error(
+                        "Gave up working out the exclusions after saving the reading of %s: rig.db stayed locked "
+                        "for %d tries over %.0f s; they wait for the next photo", path, self._tries, lasted)
+                else:
+                    logger.error(
+                        "Gave up saving the reading of %s: rig.db stayed locked for %d tries over %.0f s; "
+                        "the photo stays unread and is read again later", path, self._tries, lasted)
+                return
+        self._stop.wait(POLL_S)
+
+    def _unlocked(self) -> None:
+        if self._locked_since is not None:
+            logger.info("rig.db is free again after %.0f s", time.monotonic() - self._locked_since)
+            self._locked_since = None
 
 
-def _rig_db_locked(exc: BaseException | None) -> bool:
-    """Whether `exc`, or an error it was raised from, is SQLite's "database is locked"."""
+def rig_db_locked(exc: BaseException | None) -> bool:
+    """Whether `exc`, or an error it was raised from (`raise ... from`), is SQLite's "database is
+    locked". An error merely raised while a lock error was being handled (its `__context__`) is a
+    different fault and does not count (#487)."""
     seen: set[int] = set()  # a cycle of causes must never hang this (#483)
     while exc is not None and id(exc) not in seen:
         seen.add(id(exc))
         if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc):
             return True
-        exc = exc.__cause__ or exc.__context__
+        exc = exc.__cause__
     return False
 
 
@@ -1068,7 +1200,7 @@ def _live_run() -> dict | None:
         try:
             mark_interrupted_reprocesses()
         except Exception as exc:  # the orphan exists because rig.db was locked: the mark may meet the lock too
-            if not _rig_db_locked(exc):
+            if not rig_db_locked(exc):
                 raise
             logger.warning("Could not mark an orphaned Reprocess interrupted: rig.db is locked; a later call will")
     return _live
@@ -1155,7 +1287,7 @@ def _locked_retry(action, what: str):
             return action()
         except Exception as exc:
             # A NotReprocessed is a real answer, even if a lock error lies behind it in the chain.
-            if isinstance(exc, NotReprocessed) or not _rig_db_locked(exc) or attempt == REPROCESS_LOCK_TRIES:
+            if isinstance(exc, NotReprocessed) or not rig_db_locked(exc) or attempt == REPROCESS_LOCK_TRIES:
                 raise
             logger.warning("%s met a locked rig.db (try %d of %d)", what, attempt, REPROCESS_LOCK_TRIES)
             time.sleep(REPROCESS_LOCK_WAIT_S)
@@ -1175,7 +1307,7 @@ def _run_reprocess(run_id: int, paths: list[str], stop: threading.Event) -> None
                 logger.exception("Reprocess could not read %s", path)
                 failed += 1
                 reason = str(exc) if isinstance(exc, NotReprocessed) else (
-                    f"rig.db stayed locked after {REPROCESS_LOCK_TRIES} tries" if _rig_db_locked(exc) else f"{type(exc).__name__}: {exc}")
+                    f"rig.db stayed locked after {REPROCESS_LOCK_TRIES} tries" if rig_db_locked(exc) else f"{type(exc).__name__}: {exc}")
                 try:
                     _locked_retry(lambda: database.add_reprocess_failure(
                         run_id, path=path, reason=reason, failed_at=datetime.now(UTC).isoformat()), "Saving a failed photo")
