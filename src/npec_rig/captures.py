@@ -184,30 +184,48 @@ def _photo_dir(timestamp: datetime, experiment: dict | None) -> tuple[Path, str,
     return experiments_root() / stills, f"experiments/{stills}", f"/experiment-files/{stills}"
 
 
-def _photo_owner(purpose: str) -> dict | None:
+def _photo_owner(purpose: str, expected_owner: dict | None = None) -> dict | None:
     """The running experiment a photo belongs to, or None for a rig photo. Only Capture photos
     belong to an experiment: calibration, validation and tripwire photos stay in rig/, where
-    their pages look for them, and no experiment's purge can reach them."""
+    their pages look for them, and no experiment's purge can reach them.
+
+    rig.db is read first, so a Stop pressed during the photo still files it as a rig photo. When
+    that read meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
+    nothing the database does may discard it (#481): with an `expected_owner` (the experiment
+    the scheduler took the photo for) the photo is filed there, because a rig photo cannot be
+    moved into the experiment later. Without one the error is raised, so the caller does not
+    get a photo filed in a place nobody chose (#566)."""
     if purpose not in _MEASURED_PURPOSES:
         return None
     try:
         return database.running_experiment()
     except (sqlite3.Error, RuntimeError):
-        logger.exception("Could not read the running experiment, saving as a rig photo")
-        return None
+        if expected_owner is None:
+            raise
+        logger.warning(
+            "Could not read the running experiment (rig.db was locked), saving the photo under "
+            "experiment %s, the one the scheduler took it for",
+            expected_owner["id"],
+            exc_info=True,
+        )
+        return expected_owner
 
 
 # Starts the flag on a replayed still. It warns a person; validation still counts the round.
 REPLAY_FLAG_PREFIX = "replayed from "
 
 
-def take_photo(purpose: str, extra: dict | None = None) -> tuple[np.ndarray, dict]:
+def take_photo(
+    purpose: str, extra: dict | None = None, *, expected_owner: dict | None = None
+) -> tuple[np.ndarray, dict]:
     """The one way to take a full-resolution still: take it, build its sidecar, save both.
 
     Every still (Capture, validation round, calibration, tripwire check) comes through here, so
     a check added to the sidecar reaches every photo. `extra` adds caller fields to the sidecar
-    (e.g. the validation session). Returns the frame and the saved record; the caller drops the
-    frame as soon as it can (a 64MP frame is about 190 MB). CameraBusyError and CameraFaultError
+    (e.g. the validation session). `expected_owner` is the running experiment the caller took the
+    photo for (the scheduler's): if rig.db is locked when the photo's owner is looked up, the
+    photo is filed under it; without one that lookup raises (#566). Returns the frame and the
+    saved record; the caller drops the frame as soon as it can (a 64MP frame is about 190 MB). CameraBusyError and CameraFaultError
     (the camera stopped responding, camera_process.py) are not caught.
     """
     if purpose not in PURPOSES:
@@ -261,7 +279,7 @@ def take_photo(purpose: str, extra: dict | None = None) -> tuple[np.ndarray, dic
         sidecar["replayed_from"] = replayed
         sidecar["flags"].append(f"{REPLAY_FLAG_PREFIX}{Path(replayed).name}")
     # Read once, so the folder and the database row cannot disagree if Stop is pressed meanwhile.
-    owner = _photo_owner(purpose)
+    owner = _photo_owner(purpose, expected_owner)
     sidecar["experiment"] = (
         None if owner is None else {k: owner[k] for k in ("id", "uuid", "name", "folder")}
     )

@@ -1,10 +1,14 @@
 import json
+import sqlite3
+import threading
 
 import numpy as np
 import pytest
 
-from npec_rig import captures
+from npec_rig import captures, settings
+from npec_rig.camera import CameraManager
 from npec_rig.captures import list_recent_captures, photos_root, take_photo
+from tests.helpers import LockingBackend
 
 save_capture = captures._save_photo
 
@@ -530,3 +534,50 @@ def test_a_photo_taken_with_no_calibration_says_so_in_its_info_file(
     on_disk = json.loads((photos_root() / record["date"] / record["filename"]).with_suffix(".json").read_text())
     assert "calibration" in on_disk
     assert on_disk["calibration"] is None
+
+
+def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose: str):
+    """Take a `purpose` photo while a lock, readers included, is up from the moment the photo asks
+    who owns it (`LockingBackend`). Returns what `take_photo` raised, or its record, and the
+    running experiment. The lock is ended before it returns."""
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    experiment = captures.start_experiment(captures.create_experiment()["id"])
+    camera = LockingBackend(threading.Event())
+    CameraManager.set_instance(CameraManager(camera))
+    # Done once on a new rig.db, before the lock: the camera's settings table, the JPEG setting.
+    settings.photo_quality_in_use()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
+    try:
+        try:
+            return take_photo(purpose)[1], experiment
+        except (sqlite3.Error, RuntimeError) as exc:
+            return exc, experiment
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+
+
+def test_a_photo_with_no_expected_owner_raises_when_its_owner_lookup_meets_a_locked_rig_db(
+    monkeypatch: pytest.MonkeyPatch, tmp_path
+) -> None:
+    """#566: a manual Capture has no experiment the caller took it for. A lock on the owner lookup
+    used to file it in rig/ for good, though the experiment is running. It now raises, so the
+    operator sees the error and takes it again, and nothing is saved in the wrong place."""
+    outcome, experiment = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, "capture")
+
+    assert isinstance(outcome, (sqlite3.Error, RuntimeError))
+    assert list(photos_root().rglob("*.jpg")) == []
+    assert list((captures.experiments_root() / experiment["folder"]).rglob("*.jpg")) == []
+
+
+@pytest.mark.parametrize("purpose", ["calibration", "validation", "tripwire", "layout check"])
+def test_a_photo_that_never_belongs_to_an_experiment_is_saved_in_rig_whatever_rig_db_does(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, purpose: str
+) -> None:
+    """#566: only Capture photos look up an owner. The others stay in rig/ and are not stopped by
+    a lock at the time a Capture photo would have asked."""
+    record, _experiment = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose)
+
+    assert isinstance(record, dict), record
+    assert record["path"].startswith("rig/")
+    assert len(list(photos_root().rglob("*.jpg"))) == 1

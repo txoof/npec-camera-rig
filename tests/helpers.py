@@ -4,6 +4,7 @@ same convention as test_tags.py/test_calibration.py.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import shutil
 import sqlite3
@@ -17,6 +18,7 @@ from typing import TypeVar
 import numpy as np
 import pytest
 
+from npec_rig.camera import SyntheticBackend
 from npec_rig.tags import TagDetection
 
 _Read = TypeVar("_Read")
@@ -540,3 +542,38 @@ def video_done(timeout_s: float = 60) -> None:
     while timelapse.being_made() is not None:
         assert time.monotonic() < deadline, "the video was not done in time"
         time.sleep(0.05)
+
+
+class LockingBackend(SyntheticBackend):
+    """A camera whose still takes rig.db's lock, readers included, at the one place a photo can
+    meet it before its owner lookup, and holds it until the test says that lookup has met it.
+
+    `captures.take_photo` reads rig.db for the sidecar (the JPEG setting is the last of those,
+    and refuses a lock) and then looks up who owns the photo. Between the two it asks the
+    still's metadata whether the photo is a replayed bench still, `get("ReplayedFrom")`: the
+    metadata this camera hands back takes the lock there, on the scheduler's own thread, so the
+    lock goes up after every other rig.db read of the photo and before the lookup, with no
+    connection of the test's own open and nothing polled (#566). A lock earlier than that fails
+    the photo on the JPEG setting, a different and older limit than the one under test."""
+
+    def __init__(self, lock_ends: threading.Event) -> None:
+        super().__init__()
+        self._lock_ends = lock_ends
+        self._lock = contextlib.ExitStack()
+        self._taken = False
+
+    def _sensor_metadata(self) -> dict:
+        backend = self
+
+        class LocksAtTheReplayCheck(dict):
+            def get(self, key, default=None):
+                if key == "ReplayedFrom" and not backend._taken:
+                    backend._taken = True
+                    backend._lock.enter_context(lock_held(60, until=backend._lock_ends, readers_too=True))
+                return super().get(key, default)
+
+        return LocksAtTheReplayCheck(super()._sensor_metadata())
+
+    def release_the_lock(self) -> None:
+        self._lock_ends.set()
+        self._lock.close()

@@ -233,10 +233,13 @@ class Scheduler:
                 # The slot goes into the photo's info file, so a row added later is linked to
                 # its slot by name, not by when the photo was taken (#488).
                 schedule = {"since": since, "slot": slot, "due_at": due_at}
-                array, record = captures.take_photo("capture", extra={"schedule": schedule})
+                array, record = captures.take_photo(
+                    "capture", extra={"schedule": schedule}, expected_owner=experiment
+                )
                 del array
                 self._database_since = datetime.now(UTC) - timedelta(seconds=record.get("database_s", 0.0))
-                # Stop pressed while the photo was taken: it was saved as a rig photo.
+                # Stop pressed while the photo was taken: it was saved as a rig photo. (A lock on
+                # rig.db that long keeps it in `experiment`, #566.)
                 if (record["experiment"] or {}).get("id") == experiment["id"]:
                     slots.append((slot, due_at, record["capture_id"], None))
                     row_failed = record["capture_id"] is None
