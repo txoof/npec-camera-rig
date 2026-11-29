@@ -582,7 +582,8 @@ CELL_GRIDS = {
     # Aaron, 2026-11-06: holes 106 mm (tape measure), central divisions 32 mm across the short side
     # and 58.5 mm along the long side, so centres 138 and 164.5 mm apart, the grid taken to be
     # centred in the tray (a decision, as on the 4 x 5). From above a cell shows its pot's rim,
-    # 108.93 mm (callipers, mean of 4: 108.83 to 109.18). The tag lies in the middle, on no cell.
+    # 108.93 mm (callipers, mean of 4: 108.83 to 109.18). The tag is bolted to a corner (Aaron,
+    # 2026-11-29), so no cell is its own.
     "2x2": CellGrid(columns=2, rows=2, pitch_mm=(138.0, 164.5), opening_mm=108.93, tag_cell=None),
 }
 
@@ -657,11 +658,11 @@ def place_cells(
     """The cells of `tray` (named by `tag`, an outline found in the photo), placed around the
     outline's centre along its sides, at the scale at that centre (it changes by about 0.5% across
     a tray). Columns run across the tray's short side, rows along its long side, from cell A1. A
-    4 x 5 tray's A1 is the corner nearest its tag. A 2 x 2 tray's tag lies in the middle at any
-    angle: in the tray's first photo A1 is the pot at the photo's south-west, and in every later
-    photo the pot at `a1_bearing_deg` from the tag (`a1_bearing_deg()` of the first photo), so the
-    names follow the tray when it is turned (Aaron, 2026-11-06). Only the outline's centre and turn are used:
-    its length reads about 2% long north-south (reference/trays.md). Empty for a tray with no
+    4 x 5 tray's A1 is the corner nearest its tag. A 2 x 2 tray's tag is bolted to a corner of
+    the tray (Aaron, 2026-11-29) and turns only with the tray: in the tray's first photo A1 is
+    the pot at the photo's south-west, and in every later photo the pot at `a1_bearing_deg` from
+    the tag (`a1_bearing_deg()` of the first photo), so the names follow the tray when it is
+    turned (Aaron, 2026-11-06). Only the outline's centre and turn are used: its length reads about 2% long north-south (reference/trays.md). Empty for a tray with no
     outline, or of a type whose cells are not measured (1 x 1, black, other)."""
     from npec_rig.randomization import tray_type  # randomization imports this module
 
