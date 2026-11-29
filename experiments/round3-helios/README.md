@@ -44,6 +44,11 @@ Python's `sqlite3`; they import nothing from `src/npec_rig/`.
 | `overlay.py` | draws each saved outline back on its crop, for the figures, turning the Helios panel a quarter turn so the two lie the same way up |
 | `plot_areas.py` | the figure of Helios area against rig area, and the same points as a ratio |
 | `view_angles.py` | how far each tray's cell grid is turned in one camera against the other |
+| `bracket.py` | the two rig photos that bracket each Helios scan, before the tray leaves and after it returns |
+| `camera_compare.py` | the rig's own segmenters, unchanged, over both cameras (metrology log 35.3). Its declared ratios are **not** reported: see the 35.3 results |
+| `white_balance.py` | puts a Helios picture on the rig's colour response, fitted on the tag's black and the mat. Tried and found not to work (35.3 results) |
+| `exg_probe.py`, `exg_after_wb.py` | the excess green of leaf against mat in each camera, from the hand outlines, before and after that colour fit |
+| `mask_look.py`, `fig_transfer.py`, `colour_probe.py` | what each method marks on each camera, and the tag and mat colours behind it |
 | `diagnose.py` | checks the cell mapping between the cameras: the green pattern over a tray's 19 cells, under all four ways the grid can sit on the tag, beside the rotation `helios_grid.py` actually chose |
 | `find_square.py`, `show_7c3.py` | locate the known-area square and show cell C3 of tray 7 from both cameras |
 
@@ -67,6 +72,20 @@ python cellframe.py rig.db <rig photo> <capture id> cellframe.json
 python helios_grid.py <helios photo> grid.json check.png
 python make_crops.py rig.db <helios folder> <rig photo folder> crops/
 ```
+
+## The 35.3 run: why its numbers are not reported
+
+`camera_compare.csv` holds all 2,394 rows and is kept, but the ratios section 35.3 declared are
+not given. The rig's segmenters do not transfer to a Helios picture: on one, the blue mat is
+greener than the leaves by excess green, so the fixed cutoff marks the whole mat and grow from
+leaf cores marks almost nothing, and no re-tuned cutoff lies in between. Putting the Helios
+pictures on the rig's colour makes it worse. The evidence is in the 35.3 results; the next step is
+the mirror run, the researcher's method on the rig's photos, issue #589.
+
+The rig side of that run does reproduce the app exactly (495 of 495 cells for the fixed cutoff),
+which is how the fault was placed on the Helios side. One trap found doing it: the app takes a
+photo's scale from the **rebuilt twin** of its calibration, not the one named on the photo
+(`calibration_store.twin_of`, #286); using the named one makes every rig area 2.8% large.
 
 ## What is still open
 

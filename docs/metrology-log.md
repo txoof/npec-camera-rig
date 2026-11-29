@@ -10083,6 +10083,98 @@ anywhere. Any pass mark: none is set in advance, as in 35.
 **Raw data.** `experiments/round3-helios/camera_compare.py`, `camera_compare.csv` (one row per cell
 per method), and the figures in `docs/figures/35.3/`.
 
+#### 35.3 results: the rig's segmenter does not transfer to a Helios picture (2026-11-29)
+
+**The declared outputs are not reported, and this says why.** The run was made as 35.3 sets out:
+the rig's two segmenters, unchanged, over all 14 Helios pictures and over the rig photo before and
+after each scan, 2,394 rows. The ratios, medians and ranges declared there are **not** given,
+because the masks they would be worked out from are plainly wrong. Figure 35.3-a.
+
+**The rig side is right, which is how we know the fault is on the other side.** Run against the
+app's own stored readings for the same photos and cells, this runner reproduces them: the fixed
+green cutoff on 495 of 495 cells, worst case 0.01%; grow from leaf cores on 509 of 523, median
+0.0000%. The 14 that differ are every cell of one tray in one photo (tray tag 1, capture 32330),
+where the app's own soil level landed at +0.045 instead of the usual -0.145 and its cutoff at
++0.115 -- the behaviour section 39 describes. So the rig column of this comparison is the app's own
+numbers.
+
+*A trap worth recording.* The app takes a photo's scale from the **rebuilt twin** of its
+calibration, not the calibration named on the photo (`calibration_store.twin_of`, #286). Reading
+the named one instead makes every rig area about 2.8% large, uniformly, which looks exactly like a
+real finding. Experiment 18's photos name `20261022T072523939958`; their scale comes from
+`20261026T153214381640`.
+
+**What the rig's segmenters do on a Helios picture.**
+
+| Method | On a Helios picture |
+|---|---|
+| Fixed green cutoff | marks the **whole blue mat** as plant: about ten times too many pixels per tray once the two scales are allowed for. One piece that size is then given wholly to one cell, so that cell reads thousands of mm² and its neighbours read nothing (113 of 266 cells read exactly 0) |
+| Grow from leaf cores, either variant | marks **almost nothing**: most plants are missed outright, about a third of the pixels the rig finds for the same plants |
+
+**Why, measured on the nine hand-outlined plants (35.2).** The outlines say exactly which pixels
+are leaf, so the excess green of leaf and of mat can be read off rather than guessed:
+
+| Camera | leaf, median of 9 | mat, median of 9 | leaves greener than their own mat |
+|---|---|---|---|
+| The rig | +0.081 (+0.057 to +0.123) | -0.111 (-0.125 to -0.094) | **9 of 9** |
+| Helios | +0.119 (+0.102 to +0.147) | +0.140 (+0.122 to +0.163) | **1 of 9** |
+
+**On a Helios picture the mat is greener than the leaves.** The rig's cutoff of 0.1 sits inside
+the rig's own gap of 0.19 between leaf and mat. In a Helios picture there is no gap to sit in, so
+**no cutoff exists** that separates them: set it low and the mat is counted, set it high and
+nothing is. Re-tuning it to 0.36, the value that keeps the same distance above Helios's own mat
+that 0.1 keeps above the rig's, marks nothing at all (figure 35.3-a, right).
+
+**White balance does not rescue it (Aaron, 2026-11-29).** Putting a Helios picture on the rig's
+colour response, the rig as the set point, was tried: one gain and one offset per channel fitted
+through two objects that are physically the same in both pictures and clipped in neither, the tray
+tag's black pattern and the blue mat. It fails twice over.
+
+- The fit is ill-posed. Helios's mat holds almost no red (4.8) where the rig's holds 51.2, while
+  the two tag blacks are nearly equal (52.5 and 62.7), so the red channel is fitted through two
+  points 48 apart that run the wrong way. The tag's white plate, held back from the fit as a check,
+  comes out at (100.8, 458.2, 384.1) against the rig's (254.4, 250.5, 254.7).
+- It makes the separation worse, not better. After the fit the leaves fall to -0.27 to -0.91
+  excess green, further below the mat: **0 of 9** the right way round, against 1 of 9 before.
+
+The rig's white plate reads 254 or more on some trays, so it is clipped and cannot be fitted
+through either. The two cameras' responses are not related by a per-channel gain and offset.
+
+**What this means.** Excess green measures green against red plus blue, and Helios's lighting
+renders the mat as a saturated cyan that scores high on exactly that. This is a property of the two
+instruments, not a tuning constant: **the rig's plant finding cannot be run on Helios pictures, with
+or without a white balance.** The question "the same segmenter on both cameras" cannot be answered
+from these images in that direction.
+
+**What does answer the question.** Section 35.2, the part with no segmenter in it: a person's
+outline on each camera's own picture of the same plant. The two cameras agree to 1.2% on a flat
+object of known area and differ by 5.0% on real plants, the gap being plant height.
+
+**Next, and the reason this stays open (Aaron, 2026-11-29).** The mirror of this run: **the Helios
+researcher's own method on the rig's photos.** It needs nothing from the rig but the images, it
+runs on the camera his method was tuned for being the one it was not tuned for -- the same test as
+this one, the other way round -- and together the two halves separate the camera from the method.
+Issue #589.
+
+**Covers / does not cover.** Seven trays, two dates, one chamber, one Helios pipeline's output
+images. Nothing here says which camera is better, and nothing says Helios's own method is wrong:
+only that the rig's does not transfer to its pictures. The leaf and mat colours are medians over
+nine hand-outlined plants of one species at one size.
+
+**Raw data.** `experiments/round3-helios/camera_compare.py`, `camera_compare.csv` (2,394 rows,
+kept although the ratios are not reported), `white_balance.py`, `exg_probe.py`, `exg_after_wb.py`,
+`mask_look.py`, `fig_transfer.py`, `bracket.json`.
+
+![Our green cutoff on our camera, on Helios, and re-tuned for Helios](figures/35.3/segmenter-does-not-transfer.jpg)
+
+*Figure 35.3-a. One tray on 12 November 2026, plant found by the rig's fixed green cutoff shown in
+magenta. **Left:** the rig's own photo, turned a quarter turn so it lies the same way as the others;
+every plant is marked and no mat is. **Middle:** the Helios picture of the same tray, same code,
+same cutoff: the whole mat is marked and the plants are lost inside it. **Right:** the same Helios
+picture with the cutoff raised to 0.36, which keeps the same distance above Helios's own mat that
+0.1 keeps above the rig's: nothing at all is marked. There is no value in between that works,
+because the mat is greener than the leaves in this camera.*
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
