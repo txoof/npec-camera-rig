@@ -9669,7 +9669,8 @@ other cells are reported apart.
 **Plant height.** The rig reads an area larger by about 0.145% per mm the plant stands above the
 tray top (Facts in `CLAUDE.md`; measured to 75 mm only, 0.157% per mm on average there). A potato
 canopy well above the tray top reads larger by an amount not measured at that height. No correction
-is applied. The height of each plant above its tray top is read from the point cloud, and the
+is applied. *No point cloud came, and none can for these plants: see 35.1.* As planned: the
+height of each plant above its tray top is read from the point cloud, and the
 outline against outline difference is shown against it, so the effect is seen in the data.
 
 **Result reported.** One table per plant (rig tray tag, cell, Helios tray number): rig outline,
@@ -9702,7 +9703,7 @@ from above. Both show the tray rim, all 20 cells, the tray tag and the plants.
 
 | Expected | In this export |
 |---|---|
-| A point cloud, giving each plant's height | None. **Plant height is therefore not available**, and the height effect of section 35, *Plant height*, cannot be shown against measured heights |
+| A point cloud, giving each plant's height | None, and none will come. Helios's height scan runs parallel to the soil, and these plants stand too low over the tray to be scanned meaningfully (Aaron, from the lab, 2026-11-29). **Plant height is not available from Helios for plants of this size**, so the height effect of section 35, *Plant height*, cannot be shown against measured heights. This is a limit of the instrument on short plants, not a missing file: asking the lab for a fuller export will not supply it |
 | An area number from the Helios pipeline | None |
 | A traits file | None |
 | A capture time in the file | None. The PNG holds no time and no scale: the only `pHYs` chunk says 3779 px/m, which is the 96 dpi a writer puts in by default and means nothing here. The time is in the file name alone |
@@ -9821,6 +9822,17 @@ id, the Helios scale in px/mm and where it comes from, and the rig photo's own m
 that cell, taken from the app's own reading so that the outline and the app's segmenters are
 measured on the same scale. No mask and no area is in it. Figure 35.1-c.
 
+**The crops are not turned to a common orientation, on purpose.** The two cameras see a tray a
+quarter turn apart: the difference between the cell grid's direction in one camera and the other
+is 269.6 to 269.7 degrees for trays 1 and 2 and 88.7 to 89.8 degrees for trays 3 to 7, so within
+1.3 degrees of a quarter turn in every case (`view_angles.py`). Trays 1 and 2 differ from the rest
+because a tray stands in its slot at 0 or 180 degrees, while Helios is loaded the same way every
+time. Turning a crop to match would resample it, which blurs the very leaf edge the outline
+follows, so the crops are left as the cameras took them. **Figures turn the Helios panel by a whole
+quarter turn, which is lossless, so the two can be compared by eye.** Checking the crops by eye is
+harder for it (Aaron, 2026-11-29); no measurement is affected, because an area does not change
+when the picture is turned.
+
 **The crops are blinded.** The two crops of one plant would be obvious from their file names, and
 an outline drawn just after the same plant was outlined on the other camera is pulled toward the
 first. So the 20 crops are renamed `plant01` to `plant20` in a shuffled order (`blind.py`, seed
@@ -9910,8 +9922,9 @@ direction predicted: the Helios tag, which sets the Helios scale, sits about 2 m
 surface (Aaron, 2026-11-27), so leaves held above the mat are nearer the Helios camera than its
 ruler and read large. This is a measurement of the height effect's size on this comparison, from
 two objects at different heights in the same photographs, not a model of it. It does not give a
-figure per millimetre, because the plants' heights were not measured: this export holds no point
-cloud (section 35.1).
+figure per millimetre, because the plants' heights are not known and cannot be got from Helios at
+this plant size: its height scan runs parallel to the soil and these plants stand too low over the
+tray (section 35.1). A figure per millimetre needs a height measured some other way.
 
 **The rig's two segmenters against the outline on the rig's own photo.** Nine plants, the square
 excluded.
@@ -9950,7 +9963,9 @@ person's outlines, so it is reported and not applied.
 from seven trays of one experiment, in one photograph pair per plant, 17 to 30 minutes apart. One
 person, one pass, so the person's own spread between sittings is not measured here and no
 difference below it can be told apart; section 24 measured that spread on other plants. Leaves
-hidden under other leaves are invisible to both cameras. Plant heights are unknown. The Helios
+hidden under other leaves are invisible to both cameras. Plant heights are unknown and cannot be
+had from Helios at this plant size (35.1), so the height term below is bounded but not resolved
+per millimetre. The Helios
 scale rests on one calliper reading of one tag. Yellow is counted as not plant throughout, which
 is still with the supervisor (#106).
 
@@ -9962,7 +9977,9 @@ is still with the supervisor (#106).
 
 *Figure 35.2-a. Three of the nine plants, rig on the left and Helios on the right, with the hand
 outline in magenta. Tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. The outlines are redrawn here
-for the picture from the saved regions; the areas used are ImageJ's own.*
+for the picture from the saved regions; the areas used are ImageJ's own. The Helios panel is
+turned a whole quarter turn so the two lie the same way up, which changes no pixel and no area
+(35.1).*
 
 ![Tray tag 7 from both cameras, cell C3 boxed in red in each](figures/35.2/tray7-c3-both-cameras.jpg)
 
@@ -9973,6 +9990,17 @@ how the cell mapping between the cameras was checked by eye for this tray. The t
 twelve known-area test squares moved into it on 5 November (section 24.4); the few plants left in it
 are in the row nearest the tag. The two views are at 90 degrees to each other. This square is not
 one of the nine plants and its row in the table above is kept separate.*
+
+![Helios area against rig area, nine plants and the known-area square](figures/35.2/helios-against-rig.png)
+
+*Figure 35.2-c. Left: each plant's hand-outlined area in one camera against the other, with the
+line where the two cameras would agree. The two track each other closely over a four-fold range of
+size. Right: the same ten points as a ratio, which is what the left panel hides at this scale. The
+nine plants sit above the line of equality, at a median of 1.050; the flat square of known area
+sits just below it at 0.988. The spread of the plants, 0.930 to 1.124, is wider than the gap
+between the two levels, so the 5% is a median over nine plants and not a figure for any one plant.
+No trend with plant size is claimed: nine points over this range cannot show one. Drawn by
+`plot_areas.py`.*
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 

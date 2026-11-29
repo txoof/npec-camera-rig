@@ -41,7 +41,9 @@ Python's `sqlite3`; they import nothing from `src/npec_rig/`.
 | `compare.py` | step 4: the outlines against each other and against the rig's two segmenters |
 | `spread.py` | the rig's own area for each cell over the 30 minutes before its paired photo |
 | `summary.py` | the headline numbers, with the known-area square kept separate |
-| `overlay.py` | draws each saved outline back on its crop, for the figures |
+| `overlay.py` | draws each saved outline back on its crop, for the figures, turning the Helios panel a quarter turn so the two lie the same way up |
+| `plot_areas.py` | the figure of Helios area against rig area, and the same points as a ratio |
+| `view_angles.py` | how far each tray's cell grid is turned in one camera against the other |
 | `diagnose.py` | checks the cell mapping between the cameras: the green pattern over a tray's 19 cells, under all four ways the grid can sit on the tag, beside the rotation `helios_grid.py` actually chose |
 | `find_square.py`, `show_7c3.py` | locate the known-area square and show cell C3 of tray 7 from both cameras |
 
@@ -72,4 +74,7 @@ python make_crops.py rig.db <helios folder> <rig photo folder> crops/
   turned into a figure (Aaron is measuring it).
 - The leaf dry weight from the researcher, and whether a known dry weight to area conversion
   exists (issue #411).
-- This export holds no point cloud, so no plant height. Section 35 expected one.
+- Plant height. This export holds no point cloud and none will come: Helios's height scan runs
+  parallel to the soil and these plants stand too low over the tray to be scanned meaningfully
+  (Aaron, from the lab, 2026-11-29). Section 35 was written expecting one. A height for these
+  plants needs a different instrument.
