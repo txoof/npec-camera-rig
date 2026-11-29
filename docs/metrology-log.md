@@ -162,7 +162,7 @@ rig's 29.3106 mm tag size) gave 1.48% to 2.01% and are not comparable. The holdo
 | Fitted scale field | a tilted plane over the image | **Decision**, simplest shape for a camera looking down at a slight angle |
 | Local uncertainty claimed by the calibration | spread of the 5 nearest tags' residuals | **Decision** (k = 5); heatmap uses k = 40. Found too small in 7 of 12 slots (section 9.4). **Decision 2026-10-05:** removed from what the operator sees; the validation band (section 6) is the uncertainty |
 | Area-shape check | worst tag -0.45%, mean -0.05% | 17 calibration frames, 2104 tags, 2026-09-21. Squaring a length scale is adequate for area at this level |
-| Calibration needs focus locked and all 4 corner tags visible | | **Decision**, overridable |
+| Calibration needs focus locked and all 4 corner tags visible | | **Decision**. The focus check can be overridden. The 4 corner tags can not: a calibration is refused without them (**decision 2026-11-29**, section 31.5; before that both were overridable) |
 
 ### 5.1 ImageJ area check (2026-09-29, old camera SN000)
 
@@ -9113,6 +9113,8 @@ sheets (section 3). The corner tags give the table frame (the table locations), 
 **What.** Whether a calibration whose full-size photo misses a corner tag says so. Before #397 it
 was saved with no warning, and the table locations then fell back to photo halves without a word.
 Since #397 (merged 2026-11-09) it is saved and its result names the tag and its corner.
+**Superseded in part, 2026-11-29 (section 31.5):** since #572 such a calibration is refused and is
+not saved. The text below records the check of 2026-11-09 as it was run, and is not changed.
 
 **How.** Development rig on the #397 branch (ec51efd), experiment 3 running. Aaron covered the SE
 corner tag (452), laid two calibration sheets on the bare table between the trays (no sheets were
@@ -9137,7 +9139,7 @@ covered later, in experiment photos (the health check's job).
 
 The method of 2026-11-09 (trays pushed toward the tags 1 cm at a time until a tag is lost) was
 dropped before it was run (Aaron, 2026-11-10). A tray that hides a corner tag can not give a wrong
-number without a warning: at calibration the result names the hidden tag (31.2); during an
+number without a warning: at calibration the run is refused and names the hidden tag (31.5; 31.2 for the rule before #572); during an
 experiment only the health check uses the photo's corner tags, and it reads FAIL naming the tag,
 then OK once it is uncovered (section 14.5). Areas and table locations come from the calibration,
 not from each photo's corner tags. The rule is therefore "keep trays off the corner tags", with no
@@ -9166,6 +9168,53 @@ page.
 
 **Covers.** The development rig with its tags inside the table edge. **Does not cover.** Production,
 whose move is #404, after its potato experiment ends.
+
+### 31.5 A calibration without all 4 corner tags is refused (decision, 2026-11-29, #572)
+
+**What.** A record of a decision. No measurement was taken, so the section carries no *development
+check*, *validation* or *reference comparison* label (`GLOSSARY.md`).
+
+**Decision (Aaron, 2026-11-29).** A calibration is made on a clear table: it sets up what must not
+change for the length of one or more experiments, and a corner tag hidden at that moment is a setup
+mistake, as an unfocused camera would be. A calibration whose photo does not show all 4 corner
+tags is therefore refused, with no way to run it anyway. A corner tag covered later, during an
+experiment, is a different case and stops nothing: the health check reports it (section 14.5).
+
+**Why the earlier rule (31.2) was dropped.** A calibration saved with 3 corner tags cannot give the
+table frame, which needs exactly 4. The table locations of every photo taken on it then fell back
+to photo halves, and nothing on a page said so. Areas are not affected, as they come only from the
+calibration sheets (section 3). The warning of 31.2 was shown once, in the reply to the run, and
+was not kept with the calibration.
+
+**The rule, as built (PR #590, `1c4064d`).**
+
+- The 4 corner tags are checked on the preview before the full-size photo is taken. The focus
+  override skips the focus check only.
+- The full-size photo is checked again. Fewer than 4 different corner tag IDs: the calibration is
+  not saved, the current one stays current, and the message names the hidden tag and its corner.
+  Different IDs are counted, so a spare print of one tag does not stand in for a covered one.
+- A calibration already saved with fewer than 4 corner tags stays in the history and can still be
+  read, but it can not be made active.
+
+**What was checked (2026-11-29, read only).** The active calibration on production
+(`d6-daylight`, created 2026-11-25 13:29 UTC) has corner tags 450, 451, 452 and 455. The active
+calibration on development (created 2026-11-13 08:02 UTC) has 451, 452, 455 and 456. The only
+calibration known to hold 3 corner tags is the one saved in the check of 31.2
+(`20261109T141142742759`, development), which is not active. So the rule locks no rig out of its
+current calibration. The tag IDs were read from each rig's `/calibration/current`.
+
+**Tests.** Unit tests with tags placed by hand: tag 455 covered on the full-size photo (refused,
+nothing saved, the corner named); 3 corner tags with the focus override (refused, no way through);
+a spare print of tag 452 with tag 455 covered (refused as 3 of 4); a saved 3-tag calibration (Make
+active refused) and a 4-tag one (allowed). The pages were looked at in a local render with a
+synthetic camera, before and after, kept on the controller in `~/development-snapshots/572/` and
+not in the repo (no result is shown in them).
+
+**Covers.** The refusal rule and the Make active rule, in code and unit tests, and the two active
+calibrations above. **Does not cover.** It was not tried on a rig. A duplicate print of a corner
+tag that lies next to all 4 real tags still passes the count, and the later detection is the one
+kept (`build_corner_baseline`); this was so before #572. Whether a covered corner tag on the full
+photo that the preview saw is common in practice has not been counted.
 
 ## 32. How much a tag that stayed put reads differently between photos (issue #385, method written 2026-11-09, before the run)
 
