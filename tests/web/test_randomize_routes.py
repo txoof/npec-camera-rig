@@ -209,7 +209,7 @@ TWO_BY_TWO = {76: (SPOTS[0], 0), 77: (SPOTS[1], 45), 78: (SPOTS[2], 135), 79: (S
 
 def test_two_by_two_trays_moved_and_turned_as_suggested_are_all_in_place(table, client) -> None:
     # Five 2 x 2 trays, their tags fixed in the middle at assorted angles, as on the development
-    # table on 4 November.
+    # table on 4 November (the 2x2 tags are to be bolted to a corner, Aaron, 2026-11-29).
     _running_experiment()
     table.stand(TWO_BY_TWO)
     client.post("/capture")
