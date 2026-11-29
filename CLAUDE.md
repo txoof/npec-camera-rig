@@ -324,19 +324,16 @@ runs unit tests with the synthetic camera on the controller, then waits for the 
 uses the production camera or server.
 
 **Restarting the production server.** Only on a promotion Aaron approved, on `d6-daylight`, over
-ssh. Production runs the app as the `npec-rig` service since #513, so it is restarted through
-systemd, not by hand:
+ssh. Production runs the app as the `npec-rig` service since #513, restarted through systemd, not
+by hand, never by PID:
 
 ```bash
 sudo systemctl restart npec-rig
 ```
 
-The unit stops it with SIGTERM and launches uvicorn with `--timeout-graceful-shutdown 5`, so the
-camera is closed cleanly and open browser tabs with a live view hold the restart for 5 s at most
-instead of until they are closed (#139). Never stop the app by its PID: the service starts the
-main checkout again 5 s later, and the two fight over port 8000 and the camera
-(`deploy/README.md`). A server run by hand, which happens on development and never on production,
-is stopped with SIGTERM too, never SIGINT or Ctrl+C: a second SIGINT makes uvicorn skip the app's
+Mechanics (the graceful-shutdown window, why not to stop it by PID) are in `deploy/README.md`,
+*Stop or restart*. A server run by hand, which happens on development and never on production, is
+stopped with SIGTERM too, never SIGINT or Ctrl+C: a second SIGINT makes uvicorn skip the app's
 shutdown and the camera is not closed.
 
 **Area map.** Which files a task may change. A test file goes with its module.
