@@ -54,8 +54,12 @@ def test_photos_are_grouped_by_the_hour_they_were_taken(experiment):
     assert result.status_code == 200, result.text
     hours = result.json()["hours"]
     assert sorted(hours) == ["10", "11"]
-    assert hours["10"] == ["10:00:00", "10:05:00"]
-    assert hours["11"] == ["11:00:00"]
+    assert [p["time"] for p in hours["10"]] == ["10:00:00", "10:05:00"]
+    assert [p["time"] for p in hours["11"]] == ["11:00:00"]
+    # Each photo's real path, not just its display time: a client cannot rebuild it from the time
+    # alone (microseconds, and not every photo's path starts "rig/", #586).
+    paths = [p["path"] for photos in hours.values() for p in photos]
+    assert set(paths) == {c["path"] for c in database.captures_for_experiment(experiment)}
 
 
 def test_the_zip_downloads_with_a_capture_time_in_its_file_name(experiment):

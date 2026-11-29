@@ -41,7 +41,7 @@ def data_page(request: Request, experiment: int | None = None, tab: str = "timel
     chosen = next((e for e in started if e["id"] == experiment), None) or next(
         (e for e in started if e["state"] == "running"), None) or (started[0] if started else None)
     # The tab to open, from the address, so a link can land on Export (#454).
-    tab = tab if tab in ("timelapse", "export") else "timelapse"
+    tab = tab if tab in ("timelapse", "export", "cellcrops") else "timelapse"
     context = {"nav_active": "data", "tab": tab, "experiments": started, "experiment": chosen, "trays": [],
                # As ui.choices options: value, text, detail.
                "methods": [(m["key"], m["name"], "") for m in tray_readings.AREA_METHODS],
@@ -101,13 +101,15 @@ def cell_crops_days(experiment_id: int, month: str) -> dict:
 
 @router.get("/api/data/cell-crops/photos")
 def cell_crops_photos(experiment_id: int, day: str) -> dict:
-    """The photos of `experiment_id` taken on `day` (YYYY-MM-DD), as HH:MM:SS, grouped by the UTC
-    hour they were taken (#586), for the hour grid and the photo list under it."""
-    hours: dict[str, list[str]] = {}
+    """The photos of `experiment_id` taken on `day` (YYYY-MM-DD), grouped by the UTC hour they
+    were taken (#586), for the hour grid and the photo list under it. Each photo's `time` is
+    HH:MM:SS to show, and its `path`: not every photo's path starts "rig/", and a path carries
+    microseconds a display time does not, so a client cannot rebuild it from the time alone."""
+    hours: dict[str, list[dict]] = {}
     for c in database.captures_for_experiment(experiment_id):
         if c["taken_at"][:10] != day:
             continue
-        hours.setdefault(c["taken_at"][11:13], []).append(c["taken_at"][11:19])
+        hours.setdefault(c["taken_at"][11:13], []).append({"time": c["taken_at"][11:19], "path": c["path"]})
     return {"hours": hours}
 
 
