@@ -15,7 +15,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
-from npec_rig import database, timelapse
+import readings_source
+from npec_rig import timelapse
 
 # The cell opening in mm (reference/trays.md) and its size in cell_upright's frame.
 OPENING_MM, OPENING_PX = 59.5, float(timelapse.CELL_PX)
@@ -58,8 +59,7 @@ def window(homography, centre_px, window_mm: float, panel: int) -> np.ndarray:
 def main() -> None:
     photo, capture_path, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
     picks = [p.split(":") for p in sys.argv[4:]]
-    capture = database.captures_by_path([capture_path])[capture_path]
-    readings = database.tray_readings(capture["id"], history=False)
+    readings = readings_source.load(capture_path)
     full = cv2.imread(str(photo), cv2.IMREAD_COLOR)
 
     width = SIDE + len(VARIANTS) * (PANEL + GAP) + GAP

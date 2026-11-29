@@ -17,7 +17,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from npec_rig import database, timelapse
+import readings_source
+from npec_rig import timelapse
 
 # The name of each crop: <dateindex>_<tag_number>_<Cell_xy>.jpg, the dateindex being the capture's
 # UTC timestamp so the name sorts and is unambiguous (#586, open question 1).
@@ -57,11 +58,9 @@ def tighten(homography, window_mm: float, panel: int):
 
 
 def main(photo: Path, capture_path: str, out_dir: Path, window_mm: float = DEFAULT_WINDOW_MM) -> None:
-    capture = database.captures_by_path([capture_path])[capture_path]
-    readings = database.tray_readings(capture["id"], history=False)
-    if readings is None or readings["status"] != "read":
-        raise SystemExit(f"{capture_path} has no tray readings")
-    index = dateindex(capture["taken_at"])
+    readings = readings_source.load(capture_path)
+    taken = readings_source.taken_at(readings, capture_path)
+    index = dateindex(taken)
 
     full = cv2.imread(str(photo), cv2.IMREAD_COLOR)
     if full is None:
@@ -86,7 +85,7 @@ def main(photo: Path, capture_path: str, out_dir: Path, window_mm: float = DEFAU
             rows.append({
                 "file": f"cells/{name}",
                 "dateindex": index,
-                "taken_at_utc": capture["taken_at"],
+                "taken_at_utc": taken,
                 "tray_tag": tray["tray_id"],
                 "cell": cell["cell"],
                 "holds": cell["holds"],
