@@ -193,6 +193,27 @@ def test_the_bundled_script_assembles_a_grid_from_its_own_crops(experiment, tmp_
     assert grid.width > 0 and grid.height > 0
 
 
+def test_the_bundled_script_declares_its_own_uv_environment(experiment):
+    """Asked for by Aaron (2026-11-29): a minimal uv environment to run the script with no setup
+    by hand. A PEP 723 inline block (https://peps.python.org/pep-0723/), the first thing in the
+    file: `uv run assemble_grid.py ...` reads it and builds a throwaway environment with Pillow
+    in it, nothing installed globally. Checked by hand that `uv run` really works, against a real
+    zip's own example.csv (metrology log, cell crop export): not asserted here, since a unit test
+    must not need the network and a cold run would need to fetch Pillow."""
+    turned_tray_photo(experiment, TAKEN)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+
+    data = cell_crops.build(path, include_photo=False)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        script = zf.read("assemble_grid.py").decode()
+
+    lines = script.splitlines()
+    assert lines[0] == "# /// script"
+    assert "# ///" in lines[:10]
+    assert any("pillow" in line.lower() for line in lines[:10])
+
+
 def test_the_manifest_checks_out_and_the_readme_names_the_capture(experiment):
     turned_tray_photo(experiment, TAKEN)
     path = database.captures_for_experiment(experiment)[0]["path"]

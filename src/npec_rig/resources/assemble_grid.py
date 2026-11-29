@@ -1,7 +1,17 @@
+# /// script
+# requires-python = ">=3.9"
+# dependencies = ["pillow"]
+# ///
 """Assemble chosen tray cells into a labelled grid.
 
 This is the script that ships inside the export zip (#586). It needs only Python 3.9+ and Pillow,
-imports nothing from the rig, and works wherever the unzipped export folder is.
+imports nothing from the rig, and works wherever the unzipped export folder is. With uv installed
+(https://docs.astral.sh/uv/), the block above is a PEP 723 inline dependency declaration: `uv run`
+builds a throwaway environment with Pillow in it and needs nothing installed by hand.
+
+    uv run assemble_grid.py picks.csv out.png
+
+Without uv, install Pillow yourself first (`pip install pillow`), then:
 
     python assemble_grid.py picks.csv out.png
 
