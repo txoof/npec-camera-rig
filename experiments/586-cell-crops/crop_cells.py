@@ -24,8 +24,6 @@ from npec_rig import timelapse
 # UTC timestamp so the name sorts and is unambiguous (#586, open question 1).
 NAME = "{dateindex}_T{tag}_{cell}.jpg"
 JPEG_QUALITY = 92
-# The cell opening in mm (reference/trays.md) and its size in cell_upright's frame.
-OPENING_MM = 59.5
 # How wide a window around the cell's centre each crop covers, in mm, per tray type. The centre is
 # always the cell's own centre, never the plant mask's centroid (#586).
 #
@@ -51,18 +49,31 @@ def dateindex(taken_at: str) -> str:
     return datetime.fromisoformat(taken_at).strftime("%Y%m%dT%H%M%SZ")
 
 
-def window_for(tray_id: int) -> float:
+def grid_for(tray_id: int):
+    """The cell grid of the tray type `tray_id` belongs to, None when that type has no cells
+    (1 x 1, black, other)."""
+    from npec_rig.randomization import tray_type
+    from npec_rig.tray_placement import CELL_GRIDS
+    return CELL_GRIDS.get(tray_type(tray_id).name)
+
+
+def window_for(tray_id: int) -> float | None:
     """The default crop window in mm for the tray type `tray_id` belongs to, None when that type
-    has no cells (1 x 1, black, other)."""
+    has no cells."""
     from npec_rig.randomization import tray_type
     return DEFAULT_WINDOW_MM.get(tray_type(tray_id).name)
 
 
-def tighten(homography, window_mm: float, panel: int):
+def tighten(homography, window_mm: float, panel: int, opening_mm: float):
     """`homography` followed by the window of `window_mm` around the cell's centre, scaled to
-    `panel` px. A plain similarity, so the crop is not turned."""
+    `panel` px. A plain similarity, so the crop is not turned.
+
+    `cell_upright` maps **that tray's own** cell opening to CELL_PX, so the millimetres a frame
+    pixel stands for depend on the tray type: 59.5 / 300 mm on a 4 x 5 tray and 108.93 / 300 mm on
+    a 2 x 2 one. Taking the 4 x 5 figure for both made a 2 x 2 crop about 298 mm across instead of
+    163 mm, which is why its first crops held the whole tray and its tag (#586)."""
     import numpy as np
-    across = window_mm / OPENING_MM * timelapse.CELL_PX
+    across = window_mm / opening_mm * timelapse.CELL_PX
     scale = panel / across
     centre = timelapse.CELL_MARGIN + timelapse.CELL_PX / 2.0
     move = np.array([[scale, 0.0, panel / 2 - scale * centre],
@@ -90,14 +101,15 @@ def main(photo: Path, capture_path: str, out_dir: Path, window_mm: float | None 
         if timelapse.upright(tray) is None:
             print(f"  T{tray['tray_id']}: no upright turn, skipped")
             continue
+        grid = grid_for(tray["tray_id"])
         window = window_mm or window_for(tray["tray_id"])
-        if window is None:
+        if window is None or grid is None:
             print(f"  T{tray['tray_id']}: tray type has no cell crop window, skipped")
             continue
         for cell in tray["cells"]:
             homography, size = timelapse.cell_upright(tray, cell["cell"])
-            crop = cv2.warpPerspective(full, tighten(homography, window, size[0]), size,
-                                       flags=cv2.INTER_AREA)
+            crop = cv2.warpPerspective(full, tighten(homography, window, size[0], grid.opening_mm),
+                                       size, flags=cv2.INTER_AREA)
             name = NAME.format(dateindex=index, tag=tray["tray_id"], cell=cell["cell"])
             cv2.imwrite(str(cells_dir / name), crop, [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY])
             rows.append({
@@ -121,7 +133,8 @@ def main(photo: Path, capture_path: str, out_dir: Path, window_mm: float | None 
                 "calibration": tray["calibration"],
                 "capture_path": capture_path,
             })
-        print(f"  T{tray['tray_id']}: {len(tray['cells'])} cells, {window:.0f} mm window")
+        print(f"  T{tray['tray_id']}: {len(tray['cells'])} cells, {window:.0f} mm window "
+              f"on a {grid.opening_mm:.2f} mm opening")
 
     with (out_dir / "cells.csv").open("w", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=COLUMNS)

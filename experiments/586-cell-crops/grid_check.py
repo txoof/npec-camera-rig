@@ -24,6 +24,8 @@ from npec_rig import timelapse
 
 # Only cells with at least this much plant: a tiny mask's centroid says nothing about the grid.
 MIN_AREA_MM2 = 200.0
+# The pitch and opening a result is quoted against come from the tray's own type, never from the
+# 4 x 5 figures: a 2 x 2 tray has a 138 x 164.5 mm pitch and a 108.93 mm opening (#586).
 PX_PER_MM = timelapse.TRAY_PX_PER_MM
 # Drawn in the picture. Named in words wherever this is described (Aaron).
 WHITE, BLACK, RED, YELLOW = (255, 255, 255), (0, 0, 0), (220, 30, 30), (240, 200, 0)
@@ -61,6 +63,10 @@ def main() -> None:
         made = timelapse.upright(tray)
         if made is None:
             continue
+        from npec_rig.randomization import tray_type
+        from npec_rig.tray_placement import CELL_GRIDS
+        kind = tray_type(tray["tray_id"]).name
+        grid = CELL_GRIDS.get(kind)
         homography, size = made
         view = cv2.warpPerspective(full, homography, size, flags=cv2.INTER_AREA)
         image = Image.fromarray(cv2.cvtColor(view, cv2.COLOR_BGR2RGB))
@@ -83,6 +89,8 @@ def main() -> None:
             draw.ellipse([spot[0] - 7, spot[1] - 7, spot[0] + 7, spot[1] + 7], fill=RED, outline=BLACK, width=2)
             offset = (spot - centre) / PX_PER_MM
             rows.append({
+                "type": kind, "pitch_mm": grid.pitch_mm if grid else None,
+                "opening_mm": grid.opening_mm if grid else None,
                 "tray": tray["tray_id"], "cell": cell["cell"],
                 "col": ord(cell["cell"][0]) - ord("A"), "row": int(cell["cell"][1:]) - 1,
                 "dx_mm": offset[0], "dy_mm": offset[1],
@@ -117,11 +125,19 @@ def main() -> None:
           f"mean {far.mean():.1f} mm, worst {far.max():.1f} mm")
     print(f"  mean dx {dx.mean():+.2f} mm, mean dy {dy.mean():+.2f} mm "
           f"(a fixed shift of the whole grid shows up here)")
-    for name, index, delta in (("column", col, dx), ("row", row, dy)):
+    kinds = {r["type"] for r in rows}
+    one = rows[0] if len(kinds) == 1 else None
+    print(f"  tray types measured: {', '.join(sorted(kinds))}")
+    for n, (name, index, delta) in enumerate((("column", col, dx), ("row", row, dy))):
         slope, _ = np.polyfit(index, delta, 1)
-        print(f"  offset grows {slope:+.2f} mm per {name} step "
-              f"({slope / 69.7 * 100:+.2f}% of the 69.7 mm pitch)")
-    print(f"  cell opening is 59.5 mm, so half an opening is 29.8 mm")
+        against = ""
+        if one and one["pitch_mm"]:
+            pitch = one["pitch_mm"][n]
+            against = f" ({slope / pitch * 100:+.2f}% of the {pitch:g} mm pitch)"
+        print(f"  offset grows {slope:+.2f} mm per {name} step{against}")
+    if one and one["opening_mm"]:
+        print(f"  cell opening is {one['opening_mm']:g} mm, so half an opening is "
+              f"{one['opening_mm'] / 2:.1f} mm")
 
 
 if __name__ == "__main__":

@@ -18,8 +18,9 @@ from PIL import Image, ImageDraw, ImageFont
 import readings_source
 from npec_rig import timelapse
 
-# The cell opening in mm (reference/trays.md) and its size in cell_upright's frame.
-OPENING_MM, OPENING_PX = 59.5, float(timelapse.CELL_PX)
+# The cell opening in cell_upright's frame. The millimetres it stands for depend on the tray type,
+# so it is read per tray from CELL_GRIDS, never assumed to be the 4 x 5 figure (#586).
+OPENING_PX = float(timelapse.CELL_PX)
 PANEL = 360          # px per panel in the sheet
 HEAD, SIDE, GAP = 54, 150, 6
 INK, BACKGROUND, WARN = (20, 20, 20), (255, 255, 255), (170, 30, 30)
@@ -28,8 +29,8 @@ INK, BACKGROUND, WARN = (20, 20, 20), (255, 255, 255), (170, 30, 30)
 VARIANTS = [
     ("before\ncell centre, 119 mm", 119.0, False),
     ("cell centre\n89 mm", 89.0, False),
-    ("cell centre\n59.5 mm (opening)", OPENING_MM, False),
-    ("mask centroid\n59.5 mm (opening)", OPENING_MM, True),
+    ("cell centre\n59.5 mm (opening)", 59.5, False),
+    ("mask centroid\n59.5 mm (opening)", 59.5, True),
     ("mask centroid\n30 mm", 30.0, True),
 ]
 
@@ -43,10 +44,10 @@ def font(size: int):
     return ImageFont.load_default()
 
 
-def window(homography, centre_px, window_mm: float, panel: int) -> np.ndarray:
+def window(homography, centre_px, window_mm: float, panel: int, opening_mm: float) -> np.ndarray:
     """`homography` followed by the window of `window_mm` around `centre_px` (a point in the
     cell_upright frame), scaled to `panel` px. A plain similarity, so nothing is turned."""
-    across = window_mm / OPENING_MM * OPENING_PX
+    across = window_mm / opening_mm * OPENING_PX
     scale = panel / across
     move = np.array([
         [scale, 0.0, panel / 2 - scale * centre_px[0]],
@@ -74,6 +75,9 @@ def main() -> None:
     for row, (tray_name, cell_name) in enumerate(picks):
         tag = int(tray_name.lstrip("Tt"))
         tray = next(t for t in readings["trays"] if t["tray_id"] == tag)
+        from npec_rig.randomization import tray_type
+        from npec_rig.tray_placement import CELL_GRIDS
+        opening_mm = CELL_GRIDS[tray_type(tag).name].opening_mm
         cell = next(c for c in tray["cells"] if c["cell"] == cell_name)
         homography, _ = timelapse.cell_upright(tray, cell_name)
         centre = np.array([timelapse.CELL_MARGIN + OPENING_PX / 2.0] * 2)
@@ -90,8 +94,8 @@ def main() -> None:
 
         for column, (_, window_mm, on_plant) in enumerate(VARIANTS):
             at = plant if (on_plant and plant is not None) else centre
-            crop = cv2.warpPerspective(full, window(homography, at, window_mm, PANEL), (PANEL, PANEL),
-                                       flags=cv2.INTER_AREA)
+            crop = cv2.warpPerspective(full, window(homography, at, window_mm, PANEL, opening_mm),
+                                       (PANEL, PANEL), flags=cv2.INTER_AREA)
             panel = Image.fromarray(cv2.cvtColor(crop, cv2.COLOR_BGR2RGB))
             sheet.paste(panel, (SIDE + column * (PANEL + GAP), y))
 
