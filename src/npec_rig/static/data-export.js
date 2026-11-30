@@ -129,9 +129,9 @@ window.dataExport = (() => {
     const taken = when ? ` ${when}${minutes ? ` at ${minutes} minute intervals` : ""}.` : "";
     openAsk({
       title: `Export ${displayName(e)}`,
-      body: "<p>What goes in the export?</p>"
+      body: "<p>What goes in export?</p>"
         + tick("export-data", "Data",
-          `The numbers: one CSV file per table, and a file that says what each column means.${expected("data_bytes")}`,
+          `Numbers: one CSV file per table, plus one file saying what each column means.${expected("data_bytes")}`,
           "help-export-data")
         + tick("export-photos", "Photos",
           `Every photo of this experiment, at full size.${taken}${expected("photos_bytes")}`,

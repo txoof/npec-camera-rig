@@ -87,8 +87,8 @@
   .cc-line { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
   /* The empty status line took a 24 px grid gap of its own. */
   #cc-status:empty { display: none; }
-  /* The (?) bar's tap area reaches 4 px past it: 8 px more keeps 28 px clear of the Photo button. */
-  #cc > details.help { margin-bottom: 8px; }
+  /* The (?) bar's tap area reaches 4 px past it: 8 px more keeps 28 px clear of Make Crops. */
+  #cc > details.help { margin-top: 8px; }
 </style>
 {% endblock %}
 
@@ -187,7 +187,7 @@
 {%- endcall %}
 </template>
 <template id="help-cc">
-{%- call ui.help("About the crops") %}
+{%- call ui.help("About crops") %}
   <p><strong>Photo.</strong> Choose a day, then an hour, then a photo. Only days with photos can be
     chosen. Times are UTC. The photo must have tray readings, or its cells cannot be cropped.</p>
   <p><strong>Crop width.</strong> Each crop is 600 by 600 pixels, so a wider crop shows more of the
@@ -197,7 +197,7 @@
     outline that cannot be turned upright is not cropped either, and nothing says so. Trays whose
     tag is shared with another tray, trays with two tags in one outline and two trays in one place
     are left out too, and the README in the zip names them.</p>
-  <p><strong>The original photo.</strong> The full photo the crops came from is added at full size,
+  <p><strong>Original photo.</strong> The full photo the crops came from is added at full size,
     under stills/ in the zip. Leave it out for a smaller download.</p>
 {%- endcall %}
 </template>
