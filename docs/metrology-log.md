@@ -12909,6 +12909,11 @@ includes a measured segmentation term; a measurement on living plants against a 
 (sections 33 and 34.1 started this); or a segmentation method that works across setups. None is
 planned. What researchers see in the meantime is issue #536.
 
+*Development note, not a measurement (issue #536):* the Gallery now shows one line under the tray
+table saying the area is an estimate and that the ± range leaves out errors in finding the plant's
+edges, and the operator guide (*What the uncertainty column means*) now says what the numbers can
+and cannot be used for.
+
 **Where the rest is.** Results, data and the jump table: section 51 above and
 `experiments/78-acceptance/`. The claim's scope: `docs/measurement-trust.md`, *The claim* and
 *Limits of the evidence*.
