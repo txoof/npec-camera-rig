@@ -4,7 +4,12 @@
 // dialog (_ask_dialog.html, static/ask-dialog.js).
 window.dataExport = (() => {
   const ask = window.askDialog;
-  const openAsk = ask.open;
+  // The dialog is as wide as its content needs: the Export dialog is wider than the shared 480 px,
+  // and every other dialog opens at the shared width again.
+  const openAsk = (options, maxWidth = "") => {
+    ask.dialog.style.maxWidth = maxWidth;
+    return ask.open(options);
+  };
   let experimentId = null;
   let e = null;  // the experiment, as /api/experiments gives it
   let poll = null;
@@ -107,21 +112,32 @@ window.dataExport = (() => {
       const n = bytes / scale;
       return `${n >= 10 ? Math.round(n) : Math.max(0.1, Math.round(n * 10) / 10)} ${unit}`;
     };
-    const tick = (id, label, note) =>
-      `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; margin-bottom: 24px; cursor: pointer">`
+    // The (?) is outside the label: a tap on it must not tick the box. Its text is the template
+    // in data.html (ui.help), copied here so the markup exists once.
+    const help = (id) => document.getElementById(id)?.innerHTML ?? "";
+    // The plain line sits between the label and the (?): a tap a little high on the (?) lands on
+    // text, not on the label, so it never ticks or unticks the box.
+    const tick = (id, label, note, helpId) =>
+      `<div style="margin-bottom: 8px">`
+      + `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; cursor: pointer">`
       + `<input type="checkbox" id="${id}" checked style="width: 32px; height: 32px; flex: none">`
-      + `<span><strong>${label}</strong><br>${note}</span></label>`;
-    const expected = (key) => (sizes ? ` (about ${about(sizes[key])})` : "");
+      + `<strong>${label}</strong></label>`
+      + `<p style="margin: 4px 0 8px">${note}</p>${help(helpId)}</div>`;
+    const expected = (key) => (sizes ? ` About ${about(sizes[key])}.` : "");
     const minutes = e.interval_s ? Math.round(e.interval_s / 60) : 0;
-    const taken = (e.state === "running" ? "taken so far" : "taken")
-      + (minutes ? ` at ${minutes} minute intervals` : "");
+    const when = e.state === "running" ? "Taken so far" : minutes ? "Taken" : "";
+    const taken = when ? ` ${when}${minutes ? ` at ${minutes} minute intervals` : ""}.` : "";
     openAsk({
       title: `Export ${displayName(e)}`,
-      body: "<p>What goes in the export?</p>"
-        + tick("export-data", "Data", `CSV tables and data description${expected("data_bytes")}`)
-        + tick("export-photos", "Photos", `Export every photo ${taken}${expected("photos_bytes")}.`)
-        + "<p>To delete this experiment from the rig later (Purge), first export it with Photos "
-        + "ticked, so a copy of every photo exists.</p>",
+      body: "<p>What goes in export?</p>"
+        + tick("export-data", "Data",
+          `Numbers: one CSV file per table, plus one file saying what each column means.${expected("data_bytes")}`,
+          "help-export-data")
+        + tick("export-photos", "Photos",
+          `Every photo of this experiment, at full size.${taken}${expected("photos_bytes")}`,
+          "help-export-photos")
+        + "<p>To delete this experiment from the rig later (Purge), first export it with Data and "
+        + "Photos both ticked and download every part, so a copy of every photo exists.</p>",
       ok: "Export",
       action: () => {
         const data = ask.body.querySelector("#export-data").checked;
@@ -130,7 +146,7 @@ window.dataExport = (() => {
         return call("POST", `/api/experiments/${e.id}/export`, { data, photos })
           .then((made) => () => partsAsk(e, made.id));
       },
-    });
+    }, "920px");
   }
 
   // The parts of an export (#368): each a large download link, zipped on the rig while it
