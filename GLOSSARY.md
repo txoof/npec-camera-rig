@@ -88,8 +88,9 @@ Plant surface area, in mm2. Only that; a zone of the table is a table location.
 
 **Exclusion**:
 A stored reason that a photo's plant areas are left out of averages and exports: lights off,
-light changing, or a visit, which is taken to show a person at the table (#288, #382, #474; "light disturbed" and "light off norm" came from the light
-norm, dropped in #382, and may remain on older experiments). The areas themselves are kept,
-never deleted, so an exclusion can be shown, reviewed or worked out again. A visit also keeps
-the photo's picture out of an export; its areas stay in the readings.
+light changing, or a visit, which is taken to show a person at the table (#288, #382, #474;
+"light disturbed" and "light off norm" came from the light norm, dropped in #382, and may remain
+on older experiments). The areas themselves are kept, never deleted, so an exclusion can be
+shown, reviewed or worked out again. A visit also keeps the photo's picture out of an export;
+its areas stay in the readings.
 _Avoid_: mark, flag (a photo's flags say why the validation bands do not cover it)

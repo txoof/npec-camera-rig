@@ -1207,7 +1207,10 @@ def _three_table_photos_with_second_excluded(name: str | None) -> tuple[dict, li
         database.record_tray_readings(capture_id, read_at=taken.isoformat(), status="read", trays=[
             {"tray_id": 3, "slot": None, "a1_corner": None, "placement": "placed",
              "centre_px": list(TABLE_CENTRES["NW"]), "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag",
-             "warnings": [], "outline_px": None, "area_mm2": 900.0, "segmenter": "green threshold, 0.1"}])
+             "warnings": [], "outline_px": None, "area_mm2": 900.0, "segmenter": "green threshold, 0.1",
+             "cells": [{"cell": "B2", "holds": "plant", "centre_px": [500.0, 300.0],
+                        "corners_px": [[440, 240], [560, 240], [560, 360], [440, 360]],
+                        "plant_px": 100, "area_mm2": 300.0, "over_other_cells": False}]}])
         ids.append(capture_id)
         names.append(f"stills/2026-10-02/{stem}")
     database.record_exclusions(
@@ -1235,7 +1238,8 @@ def test_a_photo_marked_as_a_visit_is_left_out_of_the_photos_but_its_areas_stay(
     assert [(r["file"], r["plant_area_fixed_green_cutoff_mm2"], r["photo_excluded"]) for r in rows] == [
         (first, "900.0", ""), (visit, "900.0", "person at the table"), (last, "900.0", "")]
     cells = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
-    assert {r["photo_excluded"] for r in cells if r["file"] == visit} <= {"person at the table"}
+    assert {r["file"] for r in cells} == {first, visit, last}
+    assert [r["photo_excluded"] for r in cells if r["file"] == visit] == ["person at the table"]
     assert export["parts"][1]["photos"] == 2
 
 
@@ -1272,3 +1276,84 @@ def test_the_readme_says_how_many_photos_were_left_out_for_a_person() -> None:
     readme = files["README.txt"].decode()
     assert "Photos: 2\n" in readme
     assert "Photos left out, a person at the table: 1\n" in readme
+
+
+def _downloaded_in_full(client, experiment_id: int) -> dict:
+    export = export_built(client, experiment_id)
+    for part in export["parts"]:
+        assert client.get(f"/api/exports/{export['id']}/parts/{part['n']}").status_code == 200
+    return export
+
+
+def test_purge_goes_ahead_when_the_only_photo_not_exported_is_a_visit() -> None:
+    """#474 review: a visit photo is left out of the export on purpose, so it is not a photo
+    "added after the export". Three photos, one a visit, exported and downloaded in full."""
+    experiment, _names = _three_table_photos_with_second_excluded("visit")
+    client = _client()
+    _downloaded_in_full(client, experiment["id"])
+
+    done = client.post(f"/api/experiments/{experiment['id']}/purge", json={"confirm": "Person"})
+
+    assert done.status_code == 200, done.text
+    assert done.json()["state"] == "purged"
+    assert database.captures_for_experiment(experiment["id"]) == []
+
+
+def test_purge_still_blocks_on_a_photo_that_is_not_a_visit_and_was_not_exported() -> None:
+    """#474 review: only a visit counts as covered without being exported. A photo taken after
+    the export, with no visit mark, still blocks Purge."""
+    experiment, _names = _three_table_photos_with_second_excluded("visit")
+    client = _client()
+    _downloaded_in_full(client, experiment["id"])
+    captures.start_experiment(experiment["id"])
+    _array, _record = captures.take_photo("capture")
+    del _array
+    captures.stop_experiment(experiment["id"])
+
+    refused = client.post(f"/api/experiments/{experiment['id']}/purge", json={"confirm": "Person"})
+
+    assert refused.status_code == 409
+    assert refused.json()["detail"]["reason"] == "photos_added"
+    assert refused.json()["detail"]["count"] == 1
+
+
+def test_no_part_manifest_lists_a_visit_photo_or_its_record() -> None:
+    """#474 review: the manifests list what each part holds, so a visit photo's .jpg and .json
+    appear in none of them, and the other two photos' files appear."""
+    experiment, names = _three_table_photos_with_second_excluded("visit")
+
+    _export, files = _unzipped(experiment["id"])
+
+    listed = "".join(files[n].decode() for n in files if n.startswith("MANIFEST-part"))
+    first, visit, last = names
+    assert visit not in listed
+    for kept in (first, last):
+        assert f"{kept}.jpg" in listed
+        assert f"{kept}.json" in listed
+
+
+def test_a_photos_only_export_leaves_out_the_visit_photo_too() -> None:
+    """#474 review: with Data unticked there is no CSV, and the photo parts still hold 2 of the 3."""
+    experiment, names = _three_table_photos_with_second_excluded("visit")
+
+    export, files = _unzipped(experiment["id"], {"data": False, "photos": True})
+
+    first, visit, last = names
+    stills = {n for n in files if n.startswith("stills/")}
+    assert stills == {f"{first}.jpg", f"{first}.json", f"{last}.jpg", f"{last}.json"}
+    assert "captures.csv" not in files
+    assert export["parts"][1]["photos"] == 2
+
+
+def test_a_data_only_export_keeps_the_visit_areas_and_says_how_many_photos_it_left_out() -> None:
+    """#474 review: with Photos unticked the readings still carry the visit photo's areas, marked
+    as taken with a person at the table, and the README says one photo was left out."""
+    experiment, names = _three_table_photos_with_second_excluded("visit")
+
+    export, files = _unzipped(experiment["id"], {"data": True, "photos": False})
+
+    assert len(export["parts"]) == 1
+    assert not any(n.startswith("stills/") for n in files)
+    rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    assert [r["photo_excluded"] for r in rows] == ["", "person at the table", ""]
+    assert "Photos left out, a person at the table: 1\n" in files["README.txt"].decode()

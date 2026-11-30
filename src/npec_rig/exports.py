@@ -465,6 +465,7 @@ def purge_status(experiment_id: int) -> dict:
         if not (folder / missing["name"]).exists():
             # Still missing: there is nothing on the rig this export failed to cover.
             covered.add(missing["capture_id"])
+    covered |= database.captures_excluded_as(experiment_id, exclusions.VISIT)  # left out on purpose (#474)
     uncovered = all_ids - covered
     if uncovered:
         count = len(uncovered)

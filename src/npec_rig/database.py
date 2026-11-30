@@ -1816,7 +1816,9 @@ def complete_export(experiment_id: int) -> dict | None:
     if reprocessed_since(experiment_id, export["finished_at"]):
         return None
     all_ids = {c["id"] for c in captures_for_experiment(experiment_id)}
-    if all_ids - export_sent_coverage(export["id"])["sent_capture_ids"]:
+    # A photo marked as a visit is left out of an export on purpose (#474): it counts as covered.
+    covered = export_sent_coverage(export["id"])["sent_capture_ids"] | captures_excluded_as(experiment_id, "visit")
+    if all_ids - covered:
         return None
     return export
 
@@ -1837,8 +1839,14 @@ def purge_experiment(experiment_id: int, *, now: str, covered_ids: Collection[in
             raise ExperimentError(busy)
         if covered_ids is not None:
             added = {row[0] for row in conn.execute("SELECT id FROM capture WHERE experiment_id = ?", (experiment_id,))}
-            if added - set(covered_ids):
-                raise ExperimentError(f"{len(added - set(covered_ids))} photos were added after this export: export again")
+            visits = {
+                row[0] for row in conn.execute(
+                    "SELECT capture.id FROM capture JOIN exclusion ON exclusion.capture_id = capture.id"
+                    " WHERE capture.experiment_id = ? AND exclusion.name = 'visit'", (experiment_id,))
+            }  # left out of an export on purpose (#474)
+            uncovered = added - set(covered_ids) - visits
+            if uncovered:
+                raise ExperimentError(f"{len(uncovered)} photos were added after this export: export again")
         photos = "SELECT id FROM capture WHERE experiment_id = ?"
         conn.execute(f"DELETE FROM tray_reading WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM cell_reading WHERE capture_id IN ({photos})", (experiment_id,))
