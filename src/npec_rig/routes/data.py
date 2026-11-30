@@ -44,12 +44,14 @@ def data_page(request: Request, experiment: int | None = None, tab: str = "timel
     chosen = next((e for e in started if e["id"] == experiment), None) or next(
         (e for e in started if e["state"] == "running"), None) or (started[0] if started else None)
     # The tab to open, from the address, so a link can land on Export (#454).
-    tab = tab if tab in ("timelapse", "export", "cellcrops") else "timelapse"
+    tab = tab if tab in ("timelapse", "export", "cellcrops", "growth") else "timelapse"
     context = {"nav_active": "data", "tab": tab, "experiments": started, "experiment": chosen, "trays": [],
                # As ui.choices options: value, text, detail.
                "methods": [(m["key"], m["name"], "") for m in tray_readings.AREA_METHODS],
                "per_hour": [(str(n), f"{n} per hour", "") for n in timelapse.PER_HOUR],
-               "unavailable": timelapse.unavailable(), "latest": timelapse.latest()}
+               "unavailable": timelapse.unavailable(), "latest": timelapse.latest(),
+               # The Growth tab's one method (#441): its warning, as the Gallery shows it.
+               "growth_warning": next(m["warning"] for m in tray_readings.AREA_METHODS if m["key"] == "grown")}
     # As ui.field_button choice options: value, text, detail. Trays are 4 x 5, 2 x 2 or 1 x 1.
     context["cell_options"] = [("tray", "Whole tray", "")] + [
         (f"{col}{row}", f"Cell {col}{row}", "") for col in "ABCD" for row in range(1, 6)]
@@ -57,6 +59,7 @@ def data_page(request: Request, experiment: int | None = None, tab: str = "timel
         context["trays"] = timelapse.experiment_trays(chosen["id"])
         context["tray_options"] = [(str(t), f"Tray {t}", "") for t in context["trays"]] + (
             [(timelapse.ALL_TRAYS, "All trays", "one video per tray, in one zip")] if len(context["trays"]) > 1 else [])
+        context["growth_options"] = [("all", "All trays", "")] + [(str(t), f"Tray {t}", "") for t in context["trays"]]
         context["first"] = chosen["periods"][0]["started_at"]
         context["last"] = chosen["periods"][-1]["ended_at"] or datetime.now(timezone.utc).isoformat()
     return templates.TemplateResponse(request, "data.html", context)
