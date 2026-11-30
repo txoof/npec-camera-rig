@@ -501,3 +501,14 @@ def test_a_trays_warnings_are_counted_in_its_notes_and_in_the_overview(experimen
     for found in (notes, card):
         assert found["suspect_photos"] == 1 and found["outside_photos"] == 1 and found["unchecked_photos"] == 1
         assert found["flagged_photos"] == 1 and found["over_photos"] == 1
+
+
+def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_seen_in_it(experiment):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {"B1": (10, 0.75)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (0, 0.0)}), _tray(7, {"B1": (12, 1.5)})])
+
+    trays = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]
+
+    assert trays["4"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 0}  # not the older 1.0
+    assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 1.5}
