@@ -620,6 +620,15 @@ class TagOnTray:
     long_side_deg: float
 
 
+def _outline_axes(outline: tuple[tuple[float, float], ...]) -> tuple[np.ndarray, np.ndarray]:
+    """A tray `outline`'s short and long side, as the raw vectors `corners[1] - corners[0]` and
+    `corners[2] - corners[1]`, shorter first: the axes `place_cells`, `tag_corner` and
+    `tag_on_tray` each place cells, corners or distances against."""
+    corners = np.asarray(outline, dtype=np.float64)
+    first, second = corners[1] - corners[0], corners[2] - corners[1]
+    return tuple(sorted((first, second), key=lambda s: float(np.linalg.norm(s))))
+
+
 def tag_on_tray(tray: TrayPlacement, tag: TagDetection, scale_field: ScaleField) -> TagOnTray | None:
     """Where `tag` lies on `tray` (an outline found in the photo), at the scale at the tag. None for
     a tray with no outline. Researchers move, turn and bury tags (Aaron, 2026-11-07): a change in
@@ -627,8 +636,7 @@ def tag_on_tray(tray: TrayPlacement, tag: TagDetection, scale_field: ScaleField)
     if tray.outline is None:
         return None
     corners = np.asarray(tray.outline, dtype=np.float64)
-    first, second = corners[1] - corners[0], corners[2] - corners[1]
-    along = max((first, second), key=lambda s: float(np.linalg.norm(s)))
+    _across, along = _outline_axes(tray.outline)
     heading = math.radians(_heading_deg(tag))
     up = np.array([math.sin(heading), -math.cos(heading)])
     right = np.array([math.cos(heading), math.sin(heading)])
@@ -639,6 +647,27 @@ def tag_on_tray(tray: TrayPlacement, tag: TagDetection, scale_field: ScaleField)
         centre_mm=(float(np.dot(to_centre, right)) / ppm, float(np.dot(to_centre, up)) / ppm),
         long_side_deg=long_side,
     )
+
+
+def tag_inside_cell(cell: Cell, tag: TagDetection) -> bool:
+    """Whether `tag`'s centre lies inside `cell`'s printed opening (#391): a 4 x 5 tray's tag is
+    expected in cell A1; once it crosses the opening's edge, the cell names place_cells gives may
+    be swapped."""
+    return _inside(tag.centre, cell.corners)
+
+
+def tag_corner(outline: tuple[tuple[float, float], ...], tag: TagDetection) -> tuple[bool, bool]:
+    """Which corner of a tray `outline` (four corners) lies nearest `tag`'s centre, as the two
+    axis signs `place_cells` uses to choose cell A1 for a 4 x 5 tray: nearer the tag along the
+    outline's short side, nearer the tag along its long side. The same corner read with the tray
+    turned 180 degrees flips both signs, so a tag moved to the diagonally opposite corner cannot
+    be told apart from the tray having been turned round (#391): only the tag's own heading would
+    separate them, and using it would warn about a tag merely turned inside A1, which must never
+    warn (Aaron, 2026-11-30)."""
+    centre = np.asarray(outline, dtype=np.float64).mean(axis=0)
+    across, along = _outline_axes(outline)
+    to_tag = np.asarray(tag.centre) - centre
+    return (bool(np.dot(to_tag, across) > 0), bool(np.dot(to_tag, along) > 0))
 
 
 def a1_bearing_deg(tray: TrayPlacement, tag: TagDetection, cells: list[Cell]) -> float:
@@ -669,16 +698,14 @@ def place_cells(
     grid = CELL_GRIDS.get(tray_type(tray.tray_id).name) if tray.tray_id is not None else None
     if grid is None or tray.outline is None:
         return []
-    corners = np.asarray(tray.outline, dtype=np.float64)
-    centre = corners.mean(axis=0)
-    first, second = corners[1] - corners[0], corners[2] - corners[1]
-    across, along = sorted((first, second), key=lambda s: float(np.linalg.norm(s)))
+    centre = np.asarray(tray.outline, dtype=np.float64).mean(axis=0)
+    across, along = _outline_axes(tray.outline)
     across, along = across / np.linalg.norm(across), along / np.linalg.norm(along)
     if grid.tag_cell == "A1":
         # From A1 outwards: away from the side the tag lies on.
-        to_tag = np.asarray(tag.centre) - centre
-        across = -across if np.dot(to_tag, across) > 0 else across
-        along = -along if np.dot(to_tag, along) > 0 else along
+        away_across, away_along = tag_corner(tray.outline, tag)
+        across = -across if away_across else across
+        along = -along if away_along else along
     elif a1_bearing_deg is not None:
         # A1 on the side the bearing from the tag's top points to.
         t = math.radians(_heading_deg(tag) + a1_bearing_deg)
