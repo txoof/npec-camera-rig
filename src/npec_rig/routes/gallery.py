@@ -111,7 +111,7 @@ def api_capture_hours(experiment: int | None = None) -> list[dict]:
 @router.get("/api/captures/nights")
 def api_capture_nights(experiment: int | None = None) -> list[dict]:
     """The experiment's nights, oldest first (#419): each run of lights-off photos the gallery
-    shows as one line, as `{"start", "end", "photos", "still_dark"}` (dark_runs.night_runs).
+    shows as one line, as `{"start", "end", "lights_on", "photos", "still_dark"}` (dark_runs.night_runs).
     With no `experiment`, the nights of every experiment whose photos are kept."""
     if experiment is not None:
         try:
