@@ -310,8 +310,8 @@ def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]
     parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
         (tray["grown_plant_px"], tray["grown_area_mm2"])]
     if any(px is None for px, _ in parts):
-        return cells, (len(parts), None, None)
-    return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px))
+        return cells, (len(parts), None, None), ()
+    return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)), ()
 
 
 def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
@@ -319,9 +319,9 @@ def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
     rows = found["rows"][tray_id]
     events: dict[str, list[tuple]] = {}
     seen: dict[str, list[tuple[int, int]]] = {}
-    tags: set[str] = set()
+    tags, worked = set(), set()
     flagged: dict[str, int] = {}
-    for t, (cells, _) in rows:
+    for t, (cells, _, _) in rows:
         for cell, holds, px, area, over, far in cells:
             series = events.setdefault(cell, [])
             if holds == "tag":
@@ -330,14 +330,16 @@ def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
                 series.append((t, "unworked"))
             else:
                 series.append((t, "over" if over and px else "point", area) if px else (t, "gap"))
-                seen.setdefault(cell, []).append((t, px))
+                worked.add(cell)
+                if not over:  # a plant of another cell may be what shows here: not a first green
+                    seen.setdefault(cell, []).append((t, px))
                 flagged[cell] = flagged.get(cell, 0) + far
     darks = [t for t, name in found["photos"] if name in DARK]
     others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
     cells = {}
     for cell, series in events.items():
         first_green = _first_green(seen.get(cell, []))
-        status = ("tag cell" if cell in tags else "not worked out" if cell not in seen
+        status = ("tag cell" if cell in tags else "not worked out" if cell not in worked
                   else "no green yet" if first_green is None
                   else "green at first reading" if first_green == seen[cell][0][0] else "green")
         cells[cell] = {**_cut([] if cell in tags else series + others, darks), "status": status,
@@ -361,9 +363,9 @@ def _overview(found: dict) -> dict:
     for tray_id, rows in sorted(found["rows"].items()):
         others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
         totals = [(t, "unworked") if total is None else (t, "point", total) if total else (t, "gap")
-                  for t, (_, (_, total, _)) in rows]
-        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green)) in rows]
-        trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _)) in rows),
+                  for t, (_, (_, total, _), _) in rows]
+        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green), _) in rows]
+        trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _), _) in rows),
                                "total": _cut(totals + others, darks), "green": _cut(greens + others, darks)}
     return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "trays": trays}
 

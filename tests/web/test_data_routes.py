@@ -464,3 +464,16 @@ def test_a_lit_photo_that_was_not_read_into_trays_is_a_gap_the_curve_is_not_join
     assert a2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 2 * minute), 1.2]]]
     assert a2["joins"] == []
     assert a2["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
+
+
+def test_first_green_ignores_readings_with_leaves_over_other_cells(experiment):
+    over = {"grown_over_other_cells": True}
+    minute = timedelta(minutes=2)
+    # Three photos in a row with plant, but the first two read leaves of other cells over this one.
+    for i, value in enumerate([(10, 1.0, over), (12, 1.2, over), (14, 1.4), (0, 0.0), (16, 1.6)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"B2": value})])
+
+    b2 = _growth(TestClient(app), experiment, 4)["cells"]["B2"]
+
+    assert b2["first_green"] is None
+    assert b2["status"] == "no green yet"
