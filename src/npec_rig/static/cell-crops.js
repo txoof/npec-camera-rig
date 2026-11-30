@@ -50,7 +50,7 @@ window.cellCrops = (() => {
     const state = { month: chosen ? monthOf(chosen.day) : monthOf(bounds.last), days: [],
       day: null, hours: {}, hour: null, path: null, time: null };
     const panel = ui.openPanel({
-      title: "Choose the photo",
+      title: "Choose photo",
       sub: "Times are UTC.",
       body: `<div class="cc-month">
           <button type="button" class="btn hit" id="cc-month-prev" aria-label="Month before">${ui.icon("chev")}</button>
@@ -64,7 +64,7 @@ window.cellCrops = (() => {
           <div><h3 id="cc-photos-label">Photo</h3><div class="cc-photos" id="cc-photos" role="group" aria-label="Photo"></div></div>
         </div>`,
       actions: `<span class="grow"></span><button type="button" class="btn hit" data-act="cancel">Cancel</button>`
-        + `<button type="button" class="btn primary hit" data-act="use" disabled>Use this photo</button>`,
+        + `<button type="button" class="btn primary hit" data-act="use" disabled>Use photo</button>`,
       onEscape: () => panel.close(),
     });
     const monthLabel = panel.querySelector("#cc-month-label");
@@ -207,15 +207,23 @@ window.cellCrops = (() => {
     root = el;
     experimentId = id;
     bounds = experimentBounds;
+    // The tab's one (?) is a template in data.html (ui.help), copied here so the markup exists
+    // once. It sits below Make Crops, 24 px or more from it, and never beside a checkbox.
+    const help = document.getElementById("help-cc")?.innerHTML ?? "";
     el.innerHTML = `<div id="cc-status" role="status"></div>
-      <div class="cc-row"><h3>Photo</h3><button type="button" class="cc-photo hit" id="cc-photo-btn"></button></div>
-      <div class="cc-row" id="cc-width-row"><h3>Crop width</h3><div style="display:flex;align-items:center;gap:16px">
-        <span id="cc-width-wrap"></span>
-        <p style="margin:0;font-size:0.85rem;color:var(--fg-2);max-width:260px">Default is one and a half cell
-          openings: 89 mm on a 4 x 5 tray, 163 mm on a 2 x 2 one.</p></div></div>
-      <div class="cc-row"><h3>Also include</h3><label class="cc-check"><input type="checkbox" id="cc-include-photo" checked>
-        The original photo</label></div>
-      <div class="cc-actions"><button type="button" class="btn primary hit" id="cc-make">Make the crops</button></div>`;
+      <div class="cc-row"><h3>Photo</h3><div class="cc-opt"><button type="button" class="cc-photo hit" id="cc-photo-btn"></button>
+        <p class="cc-line">One photo whose cells are cropped.</p></div></div>
+      <div class="cc-row" id="cc-width-row"><h3>Crop width</h3><div class="cc-opt">
+        <div style="display:flex;align-items:center;gap:16px">
+          <span id="cc-width-wrap"></span>
+          <p style="margin:0;font-size:0.85rem;color:var(--fg-2);max-width:260px">Default is 1.5 cell openings:
+            89&nbsp;mm for 4&nbsp;x&nbsp;5 trays, 163&nbsp;mm for 2&nbsp;x&nbsp;2 trays.</p></div>
+        <p class="cc-line">How much tray around each cell is kept.</p></div></div>
+      <div class="cc-row"><h3>Also include</h3><div class="cc-opt"><label class="cc-check"><input type="checkbox" id="cc-include-photo" checked>
+        Original photo</label>
+        <p class="cc-line">Full photo each crop came from.</p></div></div>
+      <div class="cc-actions"><button type="button" class="btn primary hit" id="cc-make">Make Crops</button></div>
+      ${help}`;
     status = el.querySelector("#cc-status");
     photoButton = el.querySelector("#cc-photo-btn");
     widthRow = el.querySelector("#cc-width-row");
@@ -236,7 +244,7 @@ window.cellCrops = (() => {
     makeButton.addEventListener("click", async () => {
       if (!chosen) return;
       makeButton.disabled = true;
-      status.innerHTML = "Making the crops…";
+      status.innerHTML = "Making crops…";
       try {
         const r = await fetch("/api/data/cell-crops", {
           method: "POST", headers: { "Content-Type": "application/json" },
