@@ -188,7 +188,7 @@ def _readme(capture: dict, index: str, n_cells: int, skipped: list[tuple[int, st
 Trays skipped, not cropped (their area would not count in the main export either):
 {lines}
 """
-    return f"""Cell crop export, #586
+    return f"""Cell crop export
 
 Photo: {capture["taken_at"]} UTC, dateindex {index}.
 {n_cells} cells cropped, one JPEG each, under cells/.
@@ -206,9 +206,15 @@ Files:
 
 Building a grid of chosen cells
 --------------------------------
-1. Needs Python 3.9 or later and Pillow (pip install pillow). Nothing else.
+1. Install uv, a small free tool that runs Python scripts and fetches Python and Pillow by
+   itself, so you need neither. Its install page, which covers macOS, Windows and Linux (on
+   Windows with WSL, follow the Linux instructions), is:
+     https://docs.astral.sh/uv/getting-started/installation/
+   Already have Python 3.9 or later? You can skip uv: run "pip install pillow" once, then use
+   the "With pip instead" commands below.
 2. Try the worked example first, to see it work before changing anything:
-     python assemble_grid.py example.csv out.png
+     uv run assemble_grid.py example.csv out.png
+   With pip instead: python assemble_grid.py example.csv out.png
 3. Open picks.csv in a spreadsheet or text editor. Each row is one cell to put in the grid:
      tray,cell,label
      T7,C3,control
@@ -217,7 +223,8 @@ Building a grid of chosen cells
    A1 to D5 (a 4 x 5 tray) or A1 to B2 (a 2 x 2 tray), from cells.csv. label is the caption shown
    under that cell's picture: anything you like.
 4. Run it on your own picks:
-     python assemble_grid.py picks.csv mine.png
+     uv run assemble_grid.py picks.csv mine.png
+   With pip instead: python assemble_grid.py picks.csv mine.png
    Four rows make a 2 x 2 grid; the shape otherwise follows how many rows you give it. Add
    --title "..." for a heading, or --cols N to force a column count.
 """

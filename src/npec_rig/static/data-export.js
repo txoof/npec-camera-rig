@@ -107,21 +107,32 @@ window.dataExport = (() => {
       const n = bytes / scale;
       return `${n >= 10 ? Math.round(n) : Math.max(0.1, Math.round(n * 10) / 10)} ${unit}`;
     };
-    const tick = (id, label, note) =>
-      `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; margin-bottom: 24px; cursor: pointer">`
+    // The (?) is outside the label: a tap on it must not tick the box. Its text is the template
+    // in data.html (ui.help), copied here so the markup exists once.
+    const help = (id) => document.getElementById(id)?.innerHTML ?? "";
+    const tick = (id, label, note, helpId) =>
+      `<div style="margin-bottom: 24px">`
+      + `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; margin-bottom: 8px; cursor: pointer">`
       + `<input type="checkbox" id="${id}" checked style="width: 32px; height: 32px; flex: none">`
-      + `<span><strong>${label}</strong><br>${note}</span></label>`;
-    const expected = (key) => (sizes ? ` (about ${about(sizes[key])})` : "");
+      + `<span><strong>${label}</strong><br>${note}</span></label>${help(helpId)}</div>`;
+    const expected = (key) => (sizes ? ` About ${about(sizes[key])}.` : "");
     const minutes = e.interval_s ? Math.round(e.interval_s / 60) : 0;
-    const taken = (e.state === "running" ? "taken so far" : "taken")
-      + (minutes ? ` at ${minutes} minute intervals` : "");
+    const taken = (e.state === "running" ? "Taken so far" : "Taken")
+      + (minutes ? ` at ${minutes} minute intervals` : "") + ".";
+    // Wider than the shared dialog's 480 px, so each line and its (?) fit 1024 x 600 with Export
+    // and Cancel on screen.
+    ask.dialog.style.maxWidth = "720px";
     openAsk({
       title: `Export ${displayName(e)}`,
       body: "<p>What goes in the export?</p>"
-        + tick("export-data", "Data", `CSV tables and data description${expected("data_bytes")}`)
-        + tick("export-photos", "Photos", `Export every photo ${taken}${expected("photos_bytes")}.`)
-        + "<p>To delete this experiment from the rig later (Purge), first export it with Photos "
-        + "ticked, so a copy of every photo exists.</p>",
+        + tick("export-data", "Data",
+          `The numbers: one CSV file per table, and a file that says what each column means.${expected("data_bytes")}`,
+          "help-export-data")
+        + tick("export-photos", "Photos",
+          `Every photo of this experiment, at full size. ${taken}${expected("photos_bytes")}`,
+          "help-export-photos")
+        + "<p>To delete this experiment from the rig later (Purge), first export it with Data and "
+        + "Photos both ticked, so a copy of every photo exists.</p>",
       ok: "Export",
       action: () => {
         const data = ask.body.querySelector("#export-data").checked;
