@@ -159,12 +159,16 @@ def test_shutdown_closes_the_camera_only_after_an_in_flight_call(monkeypatch) ->
             released_at.append(time.monotonic())
 
     started = threading.Event()
-    grab = threading.Thread(target=hold_the_call_lock)
+    # A daemon, and every wait below is bounded. The thread blocks on the camera's call lock,
+    # which other tests take on the same process-global CameraManager: if it were ever held, an
+    # untimed wait and join here stopped pytest exiting at all (#576).
+    grab = threading.Thread(target=hold_the_call_lock, daemon=True)
     grab.start()
-    started.wait()
+    assert started.wait(30), "the call lock was never taken"
     with TestClient(app):
         pass
-    grab.join()
+    grab.join(30)
+    assert not grab.is_alive(), "the call lock was still held after 30 s"
     assert backend.closed_at is not None
     assert backend.closed_at >= released_at[0]
 
@@ -203,3 +207,17 @@ def test_red_favicon_is_served() -> None:
     response = TestClient(app).get("/static/favicon-dev.svg")
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("image/svg+xml")
+
+
+def test_the_app_starts_and_logs_the_error_when_old_videos_cannot_be_cleared(caplog) -> None:
+    from npec_rig import timelapse
+
+    # A plain file where the videos folder should be: clearing it raises NotADirectoryError.
+    timelapse.videos_root().parent.mkdir(parents=True, exist_ok=True)
+    timelapse.videos_root().write_text("not a folder")
+
+    with caplog.at_level("ERROR"), TestClient(app) as client:
+        assert client.get("/gallery").status_code == 200
+
+    errors = [r for r in caplog.records if r.levelname == "ERROR" and r.exc_info]
+    assert any(r.exc_info[0] is NotADirectoryError for r in errors)

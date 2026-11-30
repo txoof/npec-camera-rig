@@ -4,17 +4,24 @@ same convention as test_tags.py/test_calibration.py.
 
 from __future__ import annotations
 
+import contextlib
 import json
+import shutil
 import sqlite3
 import threading
 import time
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from typing import TypeVar
 
 import numpy as np
+import pytest
 
+from npec_rig.camera import SyntheticBackend
 from npec_rig.tags import TagDetection
+
+_Read = TypeVar("_Read")
 
 
 def square_detection(tag_id: int, cx: float, cy: float, side_px: float) -> TagDetection:
@@ -355,10 +362,12 @@ def export_built(client, experiment_id: int, choice: dict | None = None, timeout
 
 
 # --- Time lapse frames (#64) -----------------------------------------------------------------
-def turned_tray_photo(experiment_id: int, taken, tray_id: int = 4, calibration: str | None = None) -> None:
+def turned_tray_photo(experiment_id: int, taken, tray_id: int = 4, calibration: str | None = None,
+                      others: tuple[int, ...] = ()) -> None:
     """A 1000 x 1000 photo of tray 4 lying turned 180 degrees, at 2 px/mm: its 610 x 732 px outline
     at x 100 to 710, y 100 to 832, its 4 x 5 cells read, a red patch on cell A1, a blue one on D5
-    (time lapse frames, #64). `taken` is a datetime."""
+    (time lapse frames, #64). `taken` is a datetime. `others`: more tray IDs read in the same photo,
+    each with the same outline and cells, as one photo holds many trays (#503)."""
     from PIL import Image
 
     from npec_rig import captures, database
@@ -389,41 +398,196 @@ def turned_tray_photo(experiment_id: int, taken, tray_id: int = 4, calibration: 
         analogue_gain=None, flags=[],
     )
     database.record_tray_readings(capture_id, read_at=taken.isoformat(), status="read", trays=[{
-        "tray_id": tray_id, "slot": None, "a1_corner": "NE", "placement": "placed", "centre_px": [405, 466],
+        "tray_id": tid, "slot": None, "a1_corner": "NE", "placement": "placed", "centre_px": [405, 466],
         "tilt_deg": 180.0, "margin_mm": None, "found": "photo + tag", "warnings": [],
         "outline_px": [[100, 100], [710, 100], [710, 832], [100, 832]], "area_mm2": 1000.0,
         "segmenter": "green threshold, 0.1", "cells": cells,
-    }])
+    } for tid in (tray_id, *others)])
     database.record_exclusions([{"capture_id": capture_id, "name": None, "norm_e": None, "limit_fraction": None}],
                                worked_out_at=taken.isoformat())
 
 
+# How long a test's own read of rig.db keeps trying while someone else is writing. 10 s is the
+# rig's real wait (settings.LOCK_WAIT_S): a read that cannot get in for that long is a stuck
+# database, not contention, and the test should say so.
+READ_RETRY_S = 10.0
+
+
+def read_rig_db(read: Callable[[], _Read]) -> _Read:
+    """`read()`, tried again for up to READ_RETRY_S while rig.db answers "database is locked".
+
+    For a read a test makes to see what the rig did, never for the rig's own work. It covers a
+    read made through a route as well as a direct call: TestClient re-raises whatever the route
+    raised, so `read_rig_db(lambda: client.get(...))` retries the same way (#576).
+
+    rig.db is in rollback-journal mode in these tests -- images.py switches it to WAL and the
+    scheduler never reaches images.py (measured: `PRAGMA journal_mode` reads "delete" in a
+    running scheduler test) -- and in that mode a reader waits for a writer that is committing.
+    A test that shortens settings.LOCK_WAIT_S to hurry the *rig's* writes along gives its own
+    reads that same short wait, because database._connect hands settings.LOCK_WAIT_S to every
+    connection it opens. So a read that lands on the scheduler committing a photo's row raises
+    with no lock held anywhere by anyone: that is what failed on the Arm64 CI runner, in
+    `captures_for_experiment: rig.db was locked, gave up after 0.0 s` (run 45954308830, #561).
+
+    Measured on the controller, one writer holding rig.db for part of every 50 ms against a
+    reader polling every 20 ms: with a 5 ms wait, a 3 ms hold raised nothing, a 6 ms hold raised
+    4.6% of reads, a 10 ms hold 14.7% and a 20 ms hold 33.8%. What a slower machine lengthens is
+    the hold, so no fixed wait is safe at every speed; this waits for the gap after the write
+    instead of guessing how long the write takes.
+    """
+    deadline = time.monotonic() + READ_RETRY_S
+    while True:
+        try:
+            return read()
+        except sqlite3.OperationalError as exc:
+            # "database is locked" is SQLITE_BUSY, someone else writing. "database table is
+            # locked" is SQLITE_LOCKED, a mistake in the code, and is left to raise.
+            if "database is locked" not in str(exc) or time.monotonic() >= deadline:
+                raise
+            time.sleep(0.005)
+
+
 @contextmanager
-def lock_held(seconds: float = 5.0, *, until: threading.Event | None = None) -> Iterator[None]:
+def lock_held(seconds: float = 5.0, *, until: threading.Event | None = None, readers_too: bool = False) -> Iterator[None]:
     """Another connection holds rig.db's write lock for `seconds`, or until `until` is set, as
-    Reprocess or a purge does (#439)."""
+    Reprocess or a purge does (#439). With `readers_too`, reads wait as well (the lock at a commit)."""
     from npec_rig import database
     from npec_rig.settings import db_path
 
-    database.list_experiments()  # the file exists and is migrated before the lock is taken
+    # The file exists and is migrated before the lock is taken. Retried: it runs with whatever
+    # short wait the caller has patched in, and the rig may be writing (#561).
+    read_rig_db(database.list_experiments)
     taken = threading.Event()
+    failed: list[BaseException] = []
 
     def hold() -> None:
         conn = sqlite3.connect(db_path(), isolation_level=None)
-        conn.execute("BEGIN IMMEDIATE")
-        taken.set()
-        if until is None:
-            time.sleep(seconds)
-        else:
-            until.wait(seconds)
-        conn.execute("COMMIT")
-        conn.close()
+        held = False
+        try:
+            if readers_too:
+                # rig.db is in WAL mode (images.py), where nothing blocks a reader: the rollback
+                # journal does. The switch fails (the mode stays "wal") while another connection is open.
+                mode = conn.execute("PRAGMA journal_mode=DELETE").fetchone()[0]
+                if mode != "delete":
+                    raise RuntimeError(f"rig.db stayed in journal mode {mode!r}: another connection is open")
+            conn.execute("BEGIN EXCLUSIVE" if readers_too else "BEGIN IMMEDIATE")
+            held = True
+            taken.set()
+            if until is None:
+                time.sleep(seconds)
+            else:
+                until.wait(seconds)
+        except BaseException as exc:
+            failed.append(exc)
+            taken.set()
+        finally:
+            try:
+                if held:
+                    conn.execute("COMMIT")
+            finally:
+                try:
+                    if readers_too:
+                        for _ in range(50):  # another connection may still be closing
+                            back = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]  # always back, whatever happened
+                            if back == "wal":
+                                break
+                            time.sleep(0.1)
+                        if back != "wal":
+                            failed.append(RuntimeError(f"rig.db stayed in journal mode {back!r} after the lock"))
+                finally:
+                    conn.close()
 
-    thread = threading.Thread(target=hold)
+    # A daemon: every wait inside `hold` is bounded, but a daemon thread can never be the reason
+    # a pytest run fails to exit (#576).
+    thread = threading.Thread(target=hold, daemon=True)
     thread.start()
-    taken.wait(5)
+    if not taken.wait(5):
+        raise RuntimeError("the rig.db lock was not taken within 5 s")
+    if failed:
+        thread.join()
+        raise failed[0]
     try:
         yield
     finally:
-        if until is None:
-            thread.join()
+        thread.join()  # the holder ends when `until` is set or after `seconds`, so this always returns
+        if failed:
+            raise failed[0]
+
+
+# --- Time lapse videos as other jobs see them (#503) ----------------------------------------------
+# Every real video needs ffmpeg on PATH; without it the test is skipped, not failed.
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="ffmpeg is not installed")
+
+
+def video_held(experiment_id: int, monkeypatch: pytest.MonkeyPatch, tmp_path) -> tuple[str, Path]:
+    """Start a real time lapse video of the experiment, its child held before its first frame
+    until the file returned is created (timelapse.TEST_HOLD_ENV): its id and that file."""
+    from datetime import datetime, timedelta, timezone
+
+    from npec_rig import timelapse
+
+    release = tmp_path / "release-video"
+    monkeypatch.setenv(timelapse.TEST_HOLD_ENV, str(release))
+    now = datetime.now(timezone.utc)
+    video = timelapse.start({"experiment_id": experiment_id, "tray_id": 4, "start": (now - timedelta(hours=1)).isoformat(),
+                             "end": now.isoformat(), "per_hour": 1, "method": "fixed"})
+    return video["id"], release
+
+
+def video_done(timeout_s: float = 60) -> None:
+    """Wait until no time lapse video is being made (timelapse.being_made)."""
+    from npec_rig import timelapse
+
+    deadline = time.monotonic() + timeout_s
+    while timelapse.being_made() is not None:
+        assert time.monotonic() < deadline, "the video was not done in time"
+        time.sleep(0.05)
+
+
+class LockingBackend(SyntheticBackend):
+    """A camera whose still takes rig.db's lock, readers included, at the one place a photo can
+    meet it before its owner lookup, and holds it until the test says that lookup has met it.
+
+    `captures.take_photo` reads rig.db for the sidecar (the JPEG setting is the last of those,
+    and refuses a lock) and then looks up who owns the photo. Between the two it asks the
+    still's metadata whether the photo is a replayed bench still, `get("ReplayedFrom")`: the
+    metadata this camera hands back takes the lock there, on the scheduler's own thread, so the
+    lock goes up after every other rig.db read of the photo and before the lookup, with no
+    connection of the test's own open and nothing polled (#566). A lock earlier than that fails
+    the photo on the JPEG setting, a different and older limit than the one under test."""
+
+    def __init__(self, lock_ends: threading.Event) -> None:
+        super().__init__()
+        self._lock_ends = lock_ends
+        self._lock = contextlib.ExitStack()
+        self._taken = False
+        self.lock_was_up = False  # set once the lock is really held, so a test can say it was met
+        self._stills = 0
+
+    def capture_full_res(self):
+        # Every still after the first waits until the lock has ended, and the wait is capped. The
+        # first photo takes the lock; if its owner lookup never meets it (a lock that does not stop
+        # readers), a scheduler left to take photos at the slot rate piled up memory at about
+        # 100 MB a second until earlyoom ended the whole run at 24 s, and the cap on the test's own
+        # wait was never reached (#566, #576).
+        if self._stills:
+            self._lock_ends.wait(60)
+        self._stills += 1
+        return super().capture_full_res()
+
+    def _sensor_metadata(self) -> dict:
+        backend = self
+
+        class LocksAtTheReplayCheck(dict):
+            def get(self, key, default=None):
+                if key == "ReplayedFrom" and not backend._taken:
+                    backend._taken = True
+                    backend._lock.enter_context(lock_held(60, until=backend._lock_ends, readers_too=True))
+                    backend.lock_was_up = True
+                return super().get(key, default)
+
+        return LocksAtTheReplayCheck(super()._sensor_metadata())
+
+    def release_the_lock(self) -> None:
+        self._lock_ends.set()
+        self._lock.close()

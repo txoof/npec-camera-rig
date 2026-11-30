@@ -6,7 +6,7 @@
   {%- if experiment %}
   {{ ui.button(experiment.name or ("Experiment of " ~ experiment.periods[0].started_at[:16].replace("T", " ") ~ " UTC"), id="tl-experiment", icon_after="chev", attrs={"aria-label": "Experiment, choose another"}) }}
   {#- The tabs sit in the head too: under it they would push Make video off a 1024 x 600 screen. -#}
-  <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", "")], tab) }}</div>
+  <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", ""), ("cellcrops", "Cell crops", "")], tab) }}</div>
   {%- endif %}
 {% endblock %}
 
@@ -29,13 +29,56 @@
   #tl-example { width: 64px; height: 64px; border-radius: var(--radius); }
   .tl-days { display: grid; gap: 24px; max-width: 520px; }
   .data-tabs { margin-left: auto; }
-  .data-tabs .choice { min-width: 140px; min-height: 56px; }
+  {#- .choices's shared default (auto-fill, minmax(180px, 1fr)) only fits 2 columns in the room
+      left beside the Experiment button, so a third tab wrapped onto its own row. Three fixed
+      columns keep all three tabs on one line (Aaron, 2026-11-29); #data-tabs is the .choices
+      element itself (ui.tabs wraps it in this .data-tabs div), so the grid override goes there. -#}
+  #data-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .data-tabs .choice { min-width: 96px; min-height: 56px; padding: 6px 10px; }
   #tl-bar { display: contents; }
   #tl-bar[hidden] { display: none; }
   .ex { display: grid; gap: 24px; max-width: 820px; }
   .ex-actions { display: flex; flex-wrap: wrap; gap: 24px; }
   .ex-actions .btn { min-width: 200px; }
   @media (max-width: 700px) { .tl-row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+  /* Cell crop export (#586): every tray cell of one photo, cropped and named, with a CSV and a
+     grid-assembly script a researcher runs on their own laptop. */
+  .cc { display: grid; gap: 24px; max-width: 820px; }
+  .cc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 16px; }
+  .cc-row > h3 { margin: 0; font-size: 1rem; }
+  .cc-photo { display: flex; align-items: center; gap: 20px; min-height: 64px; padding: 0 20px; width: 100%;
+    border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg);
+    font: inherit; cursor: pointer; text-align: left; }
+  .cc-photo .detail { color: var(--fg-2); font-size: 0.9rem; }
+  .cc-photo .change { margin-left: auto; }
+  .cc-actions { display: flex; flex-wrap: wrap; gap: 24px; align-items: center; }
+  .cc-actions .btn { min-width: 200px; }
+  .cc-check { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 20px;
+    border: 2px solid var(--line); border-radius: var(--radius); font-size: 1rem; cursor: pointer; }
+  .cc-check input { width: 24px; height: 24px; }
+  /* The calendar panel: a month grid (Monday first), then that day's hours, then its photos.
+     Found in review (2026-11-30): these were 48px tall with 4-5px gaps, under CLAUDE.md's "Web
+     pages" rule (about 64px tall, about 24px between). The panel covers the whole work area
+     (.panel-layer, style.css), not the main page's 1024 x 600, so there is room for both: fixed. */
+  .cc-month { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .cc-month > strong { flex-grow: 1; text-align: center; }
+  .cc-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; font-size: 0.8rem;
+    color: var(--fg-2); text-align: center; margin-bottom: 6px; }
+  .cc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; }
+  .cc-days button, .cc-days span { height: 64px; border-radius: 8px; }
+  .cc-days button { border: 2px solid var(--line); background: var(--bg); color: var(--fg); font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+  .cc-days button .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .cc-days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .cc-days button[aria-pressed="true"] .dot { background: var(--bg); }
+  .cc-days span { color: var(--fg-2); }
+  /* Stacked, not side by side: a fixed first column narrow enough to sit beside the photo list
+     left the 6-column hour grid about 30px wide per button, well under a usable tap target
+     (found while fixing the review finding above, 2026-11-30). */
+  .cc-picker { display: flex; flex-direction: column; gap: 20px; }
+  .cc-hours, .cc-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
+  .cc-hours .btn, .cc-photos .btn { height: 64px; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
+  .cc-picker h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; }
 </style>
 {% endblock %}
 
@@ -101,9 +144,19 @@
   {%- endif %}
 </div>
 </div>
+{#- Every tray cell of one photo, cropped and named, with a CSV and the researcher's own
+    grid-assembly script (#586). -#}
+<div data-tab-panel="cellcrops"{% if tab != "cellcrops" %} hidden{% endif %}>
+<div class="cc" id="cc">
+  {%- if not experiment %}
+  <p class="lead">No experiment has been started yet, so there is nothing to crop.</p>
+  {%- endif %}
+</div>
+</div>
 {%- if experiment %}
 {% include "_ask_dialog.html" %}
 <script src="/static/data-export.js"></script>
+<script src="/static/cell-crops.js"></script>
 <script>
   // ui.js is deferred: it runs once the page is parsed, as this does.
   document.addEventListener("DOMContentLoaded", () => {
@@ -122,6 +175,8 @@
       history.replaceState(null, "", url);
     });
     window.dataExport.mount(document.getElementById("ex"), {{ experiment.id }});
+    window.cellCrops.mount(document.getElementById("cc"), {{ experiment.id }},
+      { first: first.toISOString(), last: new Date(last.getTime() + 1000).toISOString() });
     const value = (id) => document.getElementById(id)?.dataset.value;
     // All trays makes one video per tray: a cell is of one tray, so Cell goes back to Whole tray.
     const cellEl = document.getElementById("tl-cell");
@@ -207,15 +262,25 @@
     const short = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
     const about = (q) => q ? `${q.tray_id === "all" ? "All trays" : `Tray ${q.tray_id}`}${q.cell ? `, cell ${q.cell}` : ""}, ${short(q.start)} to ${short(q.end)}, `
       + `${q.per_hour} per hour${q.mask ? ", mask shown" : ""}: ` : "";
+    // Photos that were there but could not be read: left out, in a sentence of their own, apart
+    // from the steps that had no usable photo at all (#503). The first three by their time.
+    const unread = (p) => {
+      if (!p.unreadable) return "";
+      const one = p.unreadable === 1;
+      const when = (p.unreadable_photos || []).slice(0, 3).map((u) => `${u.taken_at.slice(0, 16).replace("T", " ")} UTC`);
+      return ` ${p.unreadable} ${one ? "photo" : "photos"} could not be read and ${one ? "was" : "were"} left out: `
+        + `${when.join(", ")}${p.unreadable > when.length ? ", and more" : ""}.`;
+    };
     async function watch(id) {
       for (;;) {
         const p = await (await fetch(`/api/data/timelapse/${id}`)).json();
         const which = p.trays > 1 ? `Tray ${p.tray} of ${p.trays}: ` : "";
         if (p.state === "choosing") status.textContent = `${which}choosing the photos…`;
         if (p.state === "drawing") status.textContent = `${which}drawing frame ${p.done} of ${p.frames}, about ${mb(p.estimated_bytes)}`
-          + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".");
+          + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".") + unread(p);
         if (p.state === "ready") {
-          status.innerHTML = `${ui.chip("ok", "Ready")} ${ui.esc(about(p.request))}${p.frames} frames, ${mb(p.bytes)}` + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".");
+          status.innerHTML = `${ui.chip("ok", "Ready")} ${ui.esc(about(p.request))}${p.frames} frames, ${mb(p.bytes)}` + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".")
+            + ui.esc(unread(p));
           download.href = `/api/data/timelapse/${id}/download`;
           download.hidden = false;
           make.disabled = false;

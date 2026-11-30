@@ -72,11 +72,16 @@ and the app itself has to be restarted.
 ## Keep the corner tags uncovered
 
 The four corner tags (50 mm) show the rig where the table is and whether the camera has moved.
-Keep trays, sheets, plants and blue mats off them and clear of them. If a calibration reports
-"Corner tag 452 cannot be seen in the SE corner of the table. Check that it is not missing or
-covered.", the calibration is saved and areas are not affected, but the health check and the
-table locations have only 3 tags: uncover the tag and calibrate again. No distance is set: if a
-tray hides a tag, the calibration says which one.
+Keep trays, sheets, plants and blue mats off them and clear of them.
+
+A calibration is made on a clear table, and it needs all four corner tags in its photo. If one is
+hidden, the calibration is not saved and the page says which one, for example "3 of 4 corner tags
+found. Corner tag 452 cannot be seen in the SE corner of the table. Clear the table and run
+calibration again." There is no way to run it anyway. Uncover the tag and run the calibration
+again. The same holds in the History page: a calibration saved with fewer than 4 corner tags shows
+"Cannot be made active" and has no Make active button. A tag that gets covered later, during an
+experiment, is a different case and does not stop anything. No distance is set: if a tray hides a
+tag, the calibration says which one.
 
 ## Keep spare tag prints out of view
 
@@ -132,8 +137,20 @@ under **Scale error at tray top (±%)** and in the export's `tray-readings.csv` 
   - **Height.** Area reads about 0.145% larger for every millimetre above the tray top: a leaf
     50 mm up reads about 7% larger than it would lying on the tray.
   - **Segmentation.** Deciding which pixels are plant adds its own error at the plant's edges.
+    The ± range covers the camera only. It leaves out this error. In a test with flat green
+    squares on blue mats (the only test of this error so far), Grow from leaf cores read the area
+    too large by about 4% on 55 mm squares and by up to 10.5% on 10 mm squares, against ranges of
+    1.2% to 3.1%. The fixed green cutoff did worse and varied by slot (from 93% too small to 18%
+    too large). Because the error changes with the size of the object, it bends a growth curve as a
+    plant grows. It is not measured for real plants (`docs/metrology-log.md`, sections 51 and 51.1).
 
   So treat the column as the smallest uncertainty the measurement can have, not the whole of it.
+  The Gallery says so under the tray table: "This area is an estimate. The ± range leaves out
+  errors in finding the plant's edges, which were larger than the range in tests."
+
+  - **Good for:** comparing trays and treatments photographed the same way. How much the error
+    changes a comparison between treatments has not been measured.
+  - **Not good for:** exact plant sizes, or growth rates across large changes in plant size.
 - **The middle of the table has wider numbers with this camera.** The positions nearest the centre
   of the picture (with the current layout, North 3, North 4, South 3, South 4) typically carry a
   wider range than the rest. This is a measured property of the camera, not a fault in your setup;
@@ -180,7 +197,7 @@ The trays are shuffled over those places, so the empty spots move as well.
   for each tray, where it is now and where it goes ("South row, 2nd from west").
   - **4 x 5 trays** (tag IDs 1 to 75, tag in cell A1): a triangle and "A1 SW" or "A1 NE" at the
     corner where cell A1 goes.
-  - **2 x 2 trays** (tag IDs 76 to 150, tag fixed in the middle): "Turn round", with a turning
+  - **2 x 2 trays** (tag IDs 76 to 150, tag bolted to a corner of the tray): "Turn round", with a turning
     arrow, or "Keep as is". The rig reads which way round the tray lies from the tag's angle, so
     the tag must stay fixed to its tray.
   - **Other trays** (1 x 1, black trays): a place only; they may lie either way round.
@@ -204,9 +221,9 @@ The trays are shuffled over those places, so the empty spots move as well.
   tray only when its blue outline is found in the photo. The first round is whatever layout the
   trays were placed in.
 
-## Photo quality and white balance
+## Photo quality and camera settings
 
-Both are on *Setup / Rig settings*. Set them before an experiment starts and leave them for its
+All of these are on *Setup / Rig settings*. Set them before an experiment starts and leave them for its
 whole run: a change shifts the recorded plant areas from the next photo on, so the page warns and
 asks for confirmation while an experiment is running.
 
@@ -218,6 +235,50 @@ asks for confirmation while an experiment is running.
   64 MP camera scaled to the pixels of the photos this camera takes.
 - **Auto white balance.** It changes the colours recorded, and may change area values. Leave it as
   it is unless there is a reason to change it.
+- **Auto exposure, Exposure and Gain.** They are in the *Camera* card of *Setup / Rig settings*,
+  not on the Focus page. With Auto exposure on, the camera chooses exposure and gain and the page
+  shows the values it is using. Turn it off to set Exposure and Gain yourself. Keep Auto exposure on
+  unless you need fixed settings (see the next section).
+
+## When the rig cannot tell the lights are off
+
+The rig leaves out photos taken with the lights off or while the light is changing. It can tell only
+while Auto exposure is on, because it reads how the camera's automatic exposure reacts to the light.
+With Auto exposure off, every photo is taken the same way, lit or dark, so dark photos are counted
+like the others. The Gallery marks each such photo "Lights not checked: auto exposure was off".
+Keep Auto exposure on during an experiment unless you need fixed settings.
+
+## Reprocessing areas (developers and scripts)
+
+Reprocess works out the plant areas of every photo of an experiment again, for example after a
+calibration changed or after a fix to the area code. It is not on the Experiments page: it is
+started through the API by a developer or a script, because it replaces the saved readings and
+keeps no copy of the old ones.
+
+1. **Export the experiment first.** A Reprocess cannot be undone: it replaces the saved readings
+   and keeps no copy. An export holds the readings as they are now, so take one whenever the old
+   numbers might be wanted again. Copying the database by hand is not a step here; it is emergency
+   recovery (`docs/database.md`, *Emergency recovery*).
+2. **Count first.** `POST /api/experiments/<id>/reprocess` with `{"dry_run": true}` returns the number
+   of photos and, when an earlier Reprocess has finished on this rig, an estimated time. It changes nothing.
+3. **Start.** The same call with `{"confirm": <id>}`, the experiment's ID again. Without it nothing starts.
+4. **Watch.** `GET /api/experiments/<id>/reprocess` gives the state, photos done of total, and the
+   photos left as they were with the reason for each. It reads `rig.db`, so it is the same after a restart.
+5. **Stop.** `POST /api/experiments/<id>/reprocess/stop` ends it after the photo it is on. The photos
+   done keep their new readings.
+
+Each photo is redone whole or not at all. A photo that cannot be redone completely (its file and
+masks are gone, a saved reading was made another way) keeps its saved reading and is listed with
+the reason. If the app stops under a Reprocess, the run is marked "interrupted at N of M" when the
+app starts again; it is not resumed, and a new one can be started. A run whose last save failed (rig.db was locked) is
+marked interrupted the same way at the next progress read, start or Stop, not only when the app starts.
+
+## When Purge says photos have no record
+
+Before Purge, the rig adds a database row for every photo file that lacks one. If some cannot be
+added, the Purge dialog says how many, and Purge still goes ahead if you confirm it: those photos are
+deleted with the folder, and they were never in an export. To keep them, copy them off the rig first:
+`docs/recovering-photos.md` says what the files are and how.
 
 ## Why it is done this way
 

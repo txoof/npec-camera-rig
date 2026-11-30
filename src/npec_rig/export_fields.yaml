@@ -98,6 +98,14 @@ package:
               Whether the camera's automatic exposure had settled when the photo was taken:
               "converged" (settled), "searching" (still adjusting) or "idle". Empty for photos
               from before 7 November 2026.
+          - name: added_later
+            type: integer
+            description: >-
+              1 when the photo's line was added after the photo was taken, because the rig's
+              database could not be written at that moment. The photo is not changed; its
+              calibration and the slot it filled are read from its record (the .json file), which
+              names the calibration it was taken under. 0 otherwise. Empty for photos recorded by an
+              earlier version of the rig software.
 
     - name: time-in-table-location
       path: time-in-table-location.csv
@@ -174,6 +182,20 @@ package:
             description: >-
               Why this area does not count in this photo, for example "2 trays carry tag 3" or
               "2 tags in one tray outline". Empty when it counts.
+          - name: warnings
+            type: string
+            description: >-
+              What to check about this tray in this photo, as the Gallery shows it. Several are
+              separated by " | ". Examples: "mats covering soil; area measured with a less precise
+              fallback" (blue mats cover the soil, so grow from leaf cores uses the lowest cutoff,
+              -0.045, and its area is less precise; the fixed green cutoff area is unaffected),
+              "soil looks unusually green; plant area unaffected", and "names may be swapped since
+              2026-11-03 10:15 UTC" (the tray's tag first lay turned on the tray in the photo taken
+              at that time, so its cell names may be swapped from then on; the same time as
+              names_unsure_since in cell-readings.csv). Some warnings repeat partly_outside,
+              not_counted or cells_flagged in words. A warning does not remove the tray's areas:
+              they count unless not_counted says otherwise or the area is empty. Empty when there
+              is none.
           - name: photo_excluded
             type: string
             description: >-
@@ -216,7 +238,22 @@ package:
             type: number
             description: >-
               For checking only. The greenness a pixel needed to join a leaf in this tray: the soil
-              level plus 0.07, never below -0.045.
+              level plus 0.07, never below -0.045. It is also -0.045 when the soil was covered by blue
+              mats (warnings then holds the mats text) or when no soil level was found
+              (grow_from_leaf_cores_soil_level is empty).
+          - name: cells_flagged
+            type: integer
+            description: >-
+              How many cells of the tray are flagged in cell-readings.csv (grown_fixed_disagree).
+              A tray with no cells, such as a 1 x 1 tray, counts as one cell, flagged by the same
+              rule on its whole area. 0 when none.
+          - name: cells_flagged_grown_area_mm2
+            type: number
+            description: >-
+              The plant area by grow from leaf cores of the flagged cells together, square
+              millimetres, rounded to 0.1. 0 when none are flagged. Check those cells in the
+              photo: a flagged cell is usually an empty dark pot, sometimes a plant with dark
+              leaves that the fixed cutoff mostly misses.
 
     - name: cell-readings
       path: cell-readings.csv
@@ -265,6 +302,11 @@ package:
           - name: tray_not_counted
             type: string
             description: Why the tray's areas do not count in this photo, as not_counted in tray-readings.csv. Empty when they count.
+          - name: tray_warnings
+            type: string
+            description: >-
+              What to check about the tray in this photo, as warnings in tray-readings.csv, for example mats
+              covering the soil. Several are separated by " | ". Empty when there are none.
           - name: photo_excluded
             type: string
             description: Why the whole photo's areas are left out, as in tray-readings.csv. Empty when the photo counts.
@@ -284,6 +326,14 @@ package:
           - name: no_scale_error_because
             type: string
             description: Why there is no band, as in tray-readings.csv.
+          - name: grown_fixed_disagree
+            type: string
+            description: >-
+              "grown and fixed areas disagree, check the cell" when the area by grow from leaf
+              cores is more than 5 times the area by the fixed green cutoff and at least 100 mm2
+              above it. Check the cell in the photo: it is usually an empty dark pot, sometimes a
+              plant with dark leaves that the fixed cutoff mostly misses. Empty otherwise, and
+              empty when there is no grown area. The area columns are not changed by the flag.
 
 # Printed in the README as written, after the description. {parts}: how many parts; {last}: the
 # last part's number, two digits.
@@ -314,7 +364,9 @@ table_drawing: |
 
 other_files:
   - path: stills/
-    description: Every photo (.jpg) and its record (.json), in a folder per UTC day.
+    description: >-
+      Every photo (.jpg) and its record (.json), in a folder per UTC day. The record names the
+      calibration the photo was taken under and, for a scheduled photo, the slot it filled.
   - path: experiment.json
     description: The experiment's name, researcher, tray height, notes and running periods.
   - path: records/

@@ -206,8 +206,8 @@ def build_table_frame(baseline: CornerBaseline) -> TableFrame:
     Raises ValueError if `len(baseline.corners_by_id) != 4` -- a homography needs exactly 4
     non-degenerate correspondences, and a reduced-DOF fallback (e.g. an affine fit from 3 points)
     would be exactly the derived-not-measured shortcut this project exists to avoid. With the tags
-    on the table a tray or plant can cover one: a calibration run whose photo misses one is saved
-    with a warning naming it (`calibration_run.missing_corner_tag_warnings`, #349) -- unlike `CornerBaseline`/`check_tripwire`
+    on the table a tray or plant can cover one: a calibration run whose photo misses one is refused
+    and names it (`calibration_run.run`, #572) -- unlike `CornerBaseline`/`check_tripwire`
     elsewhere in this codebase, which deliberately tolerate fewer than 4 for the tripwire's own,
     looser purpose (comparing whichever tags are present against themselves later); a homography
     has no equivalent looser mode, so this is strict where those are lenient.

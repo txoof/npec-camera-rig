@@ -1,9 +1,11 @@
 import asyncio
+import threading
 
 import pytest
 from fastapi.responses import StreamingResponse
 from fastapi.testclient import TestClient
 
+from npec_rig import captures, database, settings
 from npec_rig.app import app
 from npec_rig.camera import (
     CameraBusyError,
@@ -12,6 +14,7 @@ from npec_rig.camera import (
     SyntheticBackend,
 )
 from npec_rig.routes.focus import _mjpeg_frames, focus_roi_stream, preview
+from tests.helpers import LockingBackend
 
 pytestmark = pytest.mark.unit
 
@@ -396,3 +399,85 @@ def test_focus_controls_have_no_camera_settings_window(page: str) -> None:
     assert response.status_code == 200
     assert "camera-settings-btn" not in response.text
     assert "Camera settings" not in response.text
+
+
+@pytest.mark.parametrize("page", ["/setup/focus", "/setup/calibration"])
+def test_focus_controls_have_no_exposure_controls(page: str) -> None:
+    # Auto exposure, Exposure and Gain moved to the Setup page's Rig settings tab (#531): the
+    # Focus page and calibration Step 2 no longer carry them.
+    response = TestClient(app).get(page)
+    assert response.status_code == 200
+    assert "auto-exposure" not in response.text
+    assert "exposure-row" not in response.text
+    assert "gain-row" not in response.text
+
+
+def test_a_manual_capture_whose_owner_lookup_meets_a_locked_rig_db_stays_in_the_running_experiment(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#566: the Capture button used to lose the photo when rig.db was locked at the moment the
+    photo asked who owns it: it was filed in rig/ (and, once that was made an error, thrown away
+    with a 500 the Gallery button does not show). The route reads the running experiment before
+    it takes the photo, so the photo is filed under that experiment when the lookup afterwards
+    meets a lock.
+
+    The lock stops readers too and goes up at the owner lookup (`LockingBackend`). The outcome is
+    asserted: the answer, where the file is and the row in rig.db."""
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    experiment = captures.start_experiment(captures.create_experiment()["id"])
+    camera = LockingBackend(threading.Event())
+    CameraManager.set_instance(CameraManager(camera))
+    settings.photo_quality_in_use()  # the JPEG setting is saved once on a new rig.db, before a lock
+    client = TestClient(app, raise_server_exceptions=False)  # a failure is a 500 to assert on
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
+    try:
+        with caplog.at_level("WARNING", logger="npec_rig.database"):
+            response = client.post("/capture")
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+
+    assert camera.lock_was_up
+    assert any(
+        r.getMessage().startswith("running_experiment:") and "rig.db was locked" in r.getMessage()
+        for r in caplog.records
+    ), "the owner lookup never met the lock"
+    assert response.status_code == 200, response.text
+    path = response.json()["path"]
+    assert path.startswith(f"experiments/{experiment['folder']}/stills/")
+    assert list((tmp_path / "rig").rglob("*.jpg")) == []
+    assert len(list((captures.experiments_root() / experiment["folder"]).rglob("*.jpg"))) == 1
+    captures.adopt_unrecorded_photos(experiment)  # the row may have met the lock too: it is added later
+    assert [c["path"] for c in database.captures_for_experiment(experiment["id"])] == [path]
+
+
+def test_a_manual_capture_with_no_experiment_running_is_a_rig_photo_when_rig_db_is_locked_at_its_owner_lookup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#566: Capture with no experiment running is the ordinary Focus page case. The route read
+    "no experiment" before the photo, and a lock on the owner lookup afterwards must not turn that
+    into an error: nothing runs, so the photo belongs in rig/, as it did before #566."""
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    camera = LockingBackend(threading.Event())
+    CameraManager.set_instance(CameraManager(camera))
+    settings.photo_quality_in_use()  # the JPEG setting is saved once on a new rig.db, before a lock
+    client = TestClient(app, raise_server_exceptions=False)  # a failure is a 500 to assert on
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
+    try:
+        with caplog.at_level("WARNING", logger="npec_rig.database"):
+            response = client.post("/capture")
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+
+    assert camera.lock_was_up
+    assert any(
+        r.getMessage().startswith("running_experiment:") and "rig.db was locked" in r.getMessage()
+        for r in caplog.records
+    ), "the owner lookup never met the lock"
+    assert response.status_code == 200, response.text
+    assert response.json()["path"].startswith("rig/")
+    assert len(list((tmp_path / "rig").rglob("*.jpg"))) == 1
+    assert list((tmp_path / "experiments").rglob("*.jpg")) == []

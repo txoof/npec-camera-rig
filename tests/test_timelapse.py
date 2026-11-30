@@ -1,13 +1,17 @@
 """Time lapse videos (#64): which photos become frames, what each frame says, the video job."""
+import json
+import subprocess
+import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from npec_rig import database, timelapse
-from tests.helpers import banded_validation, turned_tray_photo
+from tests.helpers import banded_validation, needs_ffmpeg, turned_tray_photo
 
 pytestmark = pytest.mark.unit
 
+GB = 1_000_000_000
 START = datetime(2027, 3, 1, 10, 0, tzinfo=timezone.utc)
 # A tray outline and its 2 x 2 cells in full-size photo pixels, A1 at the bottom left: enough for a frame to be drawn.
 OUTLINE = [[100, 100], [400, 100], [400, 460], [100, 460]]
@@ -227,15 +231,47 @@ def test_a_video_that_would_leave_five_days_of_disk_or_fewer_is_refused_with_the
 
     from npec_rig import health
 
-    # 10 MB written in the data folder in the last day: about 10 MB a day.
-    (health.db_path().parent / "photos-today.bin").write_bytes(b"\0" * 10_000_000)
-    mb = 1_000_000
+    # 10 GB written in the data folder in the last day: about 10 GB a day. GB, as on a rig, so the
+    # free space floor (#506) does not decide; the file is sparse, so it takes almost no disk.
+    with open(health.db_path().parent / "photos-today.bin", "wb") as f:
+        f.truncate(10 * GB)
 
-    refused = timelapse.disk_refusal(60 * mb, 100 * mb, time.time())  # leaves 40 MB, about 4 days
-    allowed = timelapse.disk_refusal(10 * mb, 100 * mb, time.time())  # leaves 90 MB, about 9 days
+    refused = timelapse.disk_refusal(60 * GB, 100 * GB, time.time())  # leaves 40 GB, about 4 days
+    allowed = timelapse.disk_refusal(10 * GB, 100 * GB, time.time())  # leaves 90 GB, about 9 days
 
     assert refused is not None and "4 days" in refused
     assert allowed is None
+
+
+def test_a_video_that_would_leave_under_5_gb_is_refused_in_gb_with_nothing_written_today():
+    import time
+
+    # #506: nothing written in the last day, so no days figure; 6 GB free, the video 2 GB.
+    refused = timelapse.disk_refusal(2 * GB, 6 * GB, time.time())
+
+    assert refused is not None and "4.0 GB" in refused
+
+
+def test_a_video_that_would_leave_under_5_gb_is_refused_in_gb_even_with_many_days_left():
+    import time
+
+    from npec_rig import health
+
+    # 10 MB written in the last day: 4 GB left is about 400 days, but under the 5 GB floor.
+    with open(health.db_path().parent / "photos-today.bin", "wb") as f:
+        f.truncate(10_000_000)
+
+    refused = timelapse.disk_refusal(2 * GB, 6 * GB, time.time())
+
+    assert refused is not None and "4.0 GB" in refused and "days" not in refused
+
+
+def test_a_video_bigger_than_the_free_space_is_refused_without_a_negative_figure():
+    import time
+
+    refused = timelapse.disk_refusal(8 * GB, 6 * GB, time.time())  # 2 GB more than is free
+
+    assert refused is not None and "about 0.0 GB" in refused and "-" not in refused
 
 
 
@@ -283,7 +319,21 @@ def test_a_frame_gives_its_warnings_in_words_and_soil_hidden_only_for_grow_from_
     grown = timelapse.frame_values(experiment_row, frame, method="grown")["warnings"]
 
     assert fixed == ["names may be swapped since 2027-03-01 10:00 UTC"]
-    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC", "soil hidden: usual leaf cutoff used"]
+    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC", segmentation.SOIL_HIDDEN]
+
+
+def test_a_frame_never_shows_soil_looks_green_even_for_grow_from_leaf_cores(experiment):
+    """#486, Aaron 2026-11-25: soil looks green does not change the area, so it does not clutter
+    the video frames the way soil hidden (a less precise fallback) does."""
+    from npec_rig import segmentation
+
+    _photo(experiment, START, warnings=[segmentation.SOIL_GREEN], grown_area=900.0)
+    frame = _only_frame(experiment)
+    experiment_row = database.get_experiment(experiment)
+
+    grown = timelapse.frame_values(experiment_row, frame, method="grown")["warnings"]
+
+    assert segmentation.SOIL_GREEN not in grown
 
 
 
@@ -413,3 +463,321 @@ def test_the_old_slot_fades_over_24_frames_after_a_move_and_is_then_not_drawn(ex
     assert all(abs(a - b) <= 2 for a, b in zip(old(0), (150, 175, 215)))
     assert all(abs(a - b) <= 2 for a, b in zip(old(12), (197.5, 210, 230)))
     assert old(24) == (245, 245, 245)
+
+
+def test_a_tray_cut_off_by_the_photo_edge_keeps_its_frame_and_says_partly_outside_the_photo(experiment):
+    # The Gallery's words for a tray whose outline reaches the photo edge (its PARTLY OUTSIDE label).
+    _photo(experiment, START, warnings=["partly outside the photo"])
+
+    frame = _only_frame(experiment)  # a frame was made: the tray is not skipped
+    words = timelapse.frame_values(database.get_experiment(experiment), frame, method="fixed")["warnings"]
+
+    assert words == ["partly outside the photo"]
+
+
+def test_a_frame_says_grown_area_not_worked_out_for_grow_from_leaf_cores_only(experiment):
+    # Photos read before grow from leaf cores was run carry this word (#483).
+    _photo(experiment, START, warnings=["grown area not worked out"])
+    frame = _only_frame(experiment)
+    experiment_row = database.get_experiment(experiment)
+
+    fixed = timelapse.frame_values(experiment_row, frame, method="fixed")["warnings"]
+    grown = timelapse.frame_values(experiment_row, frame, method="grown")["warnings"]
+
+    assert fixed == []
+    assert grown == ["grown area not worked out"]
+
+
+def test_a_frame_names_the_validation_slot_that_sets_its_band_not_another_slot(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _two_slot_table()  # the calibration's layout: this tray at (160, 440) is nearest South 2
+    # The validation's own slots, centred by hand: here the nearest to the tray is "North 1".
+    banded_validation("20270301T000000000000", {"North 1": ((170, 430), 2.0), "North 2": ((700, 100), 3.0)})
+    _photo(experiment, START, calibration=TABLE_STEM, validation="20270301T000000000000", centre=(160, 440))
+
+    values = timelapse.frame_values(database.get_experiment(experiment), _only_frame(experiment), method="fixed")
+
+    assert values["band"] == "±2.0%, North 1"
+    assert values["slot"] == "North 1"
+
+
+def test_all_trays_of_a_time_include_a_tray_seen_only_in_its_first_of_250_photos(experiment):
+    _photo(experiment, START, tray_id=7)
+    for i in range(1, 250):
+        _photo(experiment, START + timedelta(minutes=i), tray_id=4)
+
+    in_time = timelapse.experiment_trays(experiment, start=START, end=START + timedelta(days=1))
+
+    assert in_time == [4, 7]
+
+
+def test_a_strip_with_a_slot_and_four_warnings_draws_all_five_lines(experiment):
+    turned_tray_photo(experiment, START)
+    frame = _only_frame(experiment)
+    values = timelapse.frame_values(database.get_experiment(experiment), frame, method="fixed")
+    from npec_rig import segmentation
+
+    values["warnings"] = ["names may be swapped since 2027-03-01 10:00 UTC", segmentation.SOIL_HIDDEN,
+                          "gap: 2 h without a usable photo", "partly outside the photo"]
+
+    image = timelapse.draw_frame(frame, values)
+
+    # The strip is the bottom 132 px (the map's height and 12); each of its 5 lines is 24 px tall.
+    strip_top = image.height - 132
+    for line in range(5):
+        rows = range(strip_top + line * 24, strip_top + (line + 1) * 24)
+        inked = any(sum(image.getpixel((x, y))) < 450 for y in rows for x in range(0, 600))
+        assert inked, f"line {line + 1} of the strip is empty"
+
+
+def _video_request(experiment_id: int) -> dict:
+    return {"experiment_id": experiment_id, "tray_id": 4, "start": START.isoformat(),
+            "end": (START + timedelta(hours=3)).isoformat(), "per_hour": 1, "method": "fixed"}
+
+
+def test_a_video_is_refused_while_an_export_is_being_prepared(experiment):
+    # A video and an export each read every photo: one at a time (#503).
+    database.create_export(experiment, now=START.isoformat())
+
+    with pytest.raises(timelapse.VideoRefused, match="An export is being prepared"):
+        timelapse.start(_video_request(experiment))
+
+    assert timelapse.latest() is None  # nothing was started
+
+
+def test_a_video_is_refused_while_a_reprocess_is_running(experiment):
+    database.create_reprocess_run(experiment, total=10, started_at=START.isoformat())
+
+    with pytest.raises(timelapse.VideoRefused, match="A Reprocess is running"):
+        timelapse.start(_video_request(experiment))
+
+    assert timelapse.latest() is None
+
+
+def _finished(video_id: str, timeout_s: float = 60) -> dict:
+    """Poll the video's progress, as the page does, until it is ready or failed."""
+    deadline = time.monotonic() + timeout_s
+    while time.monotonic() < deadline:
+        progress = timelapse.progress(video_id)
+        if progress["state"] in ("ready", "failed"):
+            return progress
+        time.sleep(0.05)
+    raise AssertionError(f"video {video_id} not finished in {timeout_s} s")
+
+
+def _probe(file) -> dict:
+    """The video's frame count and size, read by ffprobe."""
+    stream = json.loads(subprocess.run(
+        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+         "stream=nb_read_frames,width,height", "-of", "json", str(file)],
+        capture_output=True, text=True, check=True).stdout)["streams"][0]
+    return {"frames": int(stream["nb_read_frames"]), "width": stream["width"], "height": stream["height"]}
+
+
+def _break_photo(experiment_id: int, index: int) -> str:
+    """Overwrite the JPEG of the experiment's photo `index` (oldest first) with junk: its path."""
+    from npec_rig import captures
+
+    path = database.captures_for_experiment(experiment_id)[index]["path"]
+    captures.photo_file(path).write_bytes(b"this is not a JPEG")
+    return path
+
+
+@needs_ffmpeg
+def test_an_unreadable_photo_is_left_out_of_the_video_counted_and_named(experiment):
+    from tests.helpers import turned_tray_photo
+
+    for i in range(3):
+        turned_tray_photo(experiment, START + i * timedelta(hours=1))
+    broken = _break_photo(experiment, 1)
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "ready", progress
+    # 3 photos, 1 unreadable: 2 frames.
+    assert _probe(timelapse.video_file(video_id))["frames"] == 2
+    assert progress["unreadable"] == 1
+    assert [p["path"] for p in progress["unreadable_photos"]] == [broken]
+    assert list((timelapse.videos_root() / video_id).glob("tray-*.part")) == []
+
+
+@needs_ffmpeg
+def test_with_the_first_photo_unreadable_the_video_starts_at_the_next_one_at_full_size(experiment):
+    from tests.helpers import turned_tray_photo
+
+    for i in range(3):
+        turned_tray_photo(experiment, START + i * timedelta(hours=1))
+    broken = _break_photo(experiment, 0)
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "ready", progress
+    video = _probe(timelapse.video_file(video_id))
+    # 3 photos, the first unreadable: 2 frames, the tray at 2 px/mm, 610 px across, label under it.
+    assert video["frames"] == 2
+    assert video["width"] == 610 and video["height"] > 732
+    assert [p["path"] for p in progress["unreadable_photos"]] == [broken]
+
+
+def _truncate_photo(experiment_id: int, index: int) -> str:
+    """Cut the JPEG of the experiment's photo `index` (oldest first) to half, as a photo half
+    written: its header, and so its size, still reads; its pixels do not. Its path."""
+    from npec_rig import captures
+
+    path = database.captures_for_experiment(experiment_id)[index]["path"]
+    file = captures.photo_file(path)
+    file.write_bytes(file.read_bytes()[: file.stat().st_size // 2])
+    return path
+
+
+@needs_ffmpeg
+def test_a_tray_with_every_photo_unreadable_fails_in_words_and_leaves_no_part_file(experiment):
+    from tests.helpers import turned_tray_photo
+
+    for i in range(2):
+        turned_tray_photo(experiment, START + i * timedelta(hours=1))
+        _truncate_photo(experiment, i)
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "failed"
+    assert "could not be read" in progress["error"]
+    assert progress["unreadable"] == 2
+    assert list((timelapse.videos_root() / video_id).glob("*.part")) == []
+
+
+@needs_ffmpeg
+def test_all_trays_leaves_out_a_tray_whose_every_photo_is_unreadable(experiment):
+    import zipfile
+
+    from tests.helpers import turned_tray_photo
+
+    turned_tray_photo(experiment, START, tray_id=4)
+    turned_tray_photo(experiment, START + timedelta(minutes=1), tray_id=7)
+    turned_tray_photo(experiment, START + timedelta(hours=1), tray_id=4)
+    for i in (0, 2):
+        _truncate_photo(experiment, i)  # both photos of tray 4, one in each hour
+
+    video_id = timelapse.start({**_video_request(experiment), "tray_id": "all"})["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "ready", progress
+    with zipfile.ZipFile(timelapse.video_file(video_id)) as z:
+        assert z.namelist() == ["tray-7.mp4"]
+    assert progress["unreadable"] == 2
+    assert list((timelapse.videos_root() / video_id).glob("*.part")) == []
+
+
+@needs_ffmpeg
+def test_a_photo_missing_from_disk_is_left_out_and_its_reason_says_so(experiment):
+    from npec_rig import captures
+    from tests.helpers import turned_tray_photo
+
+    for i in range(2):
+        turned_tray_photo(experiment, START + i * timedelta(hours=1))
+    gone = database.captures_for_experiment(experiment)[0]["path"]
+    captures.photo_file(gone).unlink()
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "ready", progress
+    assert [p["path"] for p in progress["unreadable_photos"]] == [gone]
+    assert "not on disk" in progress["unreadable_photos"][0]["reason"]
+
+
+@needs_ffmpeg
+def test_a_frame_failing_for_a_reason_other_than_its_photo_fails_the_video_and_names_it(experiment):
+    # A reading whose stored area is not a number: its label's words fail before its photo is
+    # opened, a fault of the data or the code, not of the photo.
+    _photo(experiment, START, area="not a number")
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "failed"
+    assert progress["error"].startswith("TypeError: ")
+    assert "could not be read" not in progress["error"]
+
+
+@needs_ffmpeg
+def test_a_part_file_that_cannot_be_removed_does_not_hide_why_the_video_failed(experiment, monkeypatch, tmp_path):
+    _photo(experiment, START, area="not a number")  # fails the video, as above
+    release = tmp_path / "release-video"
+    monkeypatch.setenv(timelapse.TEST_HOLD_ENV, str(release))
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    # A directory by a part file's name: removing it as a file raises IsADirectoryError.
+    (timelapse.videos_root() / video_id / "stray.part").mkdir()
+    release.touch()
+
+    progress = _finished(video_id)
+
+    assert progress["state"] == "failed"
+    assert progress["error"].startswith("TypeError: "), progress["error"]
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("spoil", ["junk", "half written"])
+def test_all_trays_counts_a_bad_photo_of_many_trays_once(experiment, spoil):
+    import zipfile
+
+    from tests.helpers import turned_tray_photo
+
+    # Two photos, each of trays 4, 7 and 9; the first one spoilt.
+    for i in range(2):
+        turned_tray_photo(experiment, START + i * timedelta(hours=1), tray_id=4, others=(7, 9))
+    broken = (_break_photo if spoil == "junk" else _truncate_photo)(experiment, 0)
+
+    video_id = timelapse.start({**_video_request(experiment), "tray_id": "all"})["id"]
+    progress = _finished(video_id)
+
+    assert progress["state"] == "ready", progress
+    with zipfile.ZipFile(timelapse.video_file(video_id)) as z:
+        assert z.namelist() == ["tray-4.mp4", "tray-7.mp4", "tray-9.mp4"]
+    # One photo could not be read: counted and named once, not once per tray in it.
+    assert progress["unreadable"] == 1
+    assert [p["path"] for p in progress["unreadable_photos"]] == [broken]
+
+
+# A stand-in ffmpeg (agreed for this test only, #503): it writes its PID, creates the output file
+# it was given (its last argument), then breaks the way `how` says. `exec` keeps the shell's PID
+# for the sleep, so the PID written is the process that must be stopped.
+FAKE_FFMPEG = {
+    "exits 1": 'echo "fake ffmpeg: encoder broke" >&2\nexit 1\n',
+    "closes its input and hangs": "exec 0<&-\nexec sleep 300\n",
+    # Keeps its input open and never reads it: a frame (1.8 MB) never fits in the pipe.
+    "takes no frame and hangs": "exec sleep 300\n",
+    # Reads every frame to the end, then never exits, its error output still open.
+    "takes every frame and never finishes": "cat > /dev/null\nexec sleep 300\n",
+}
+
+
+@needs_ffmpeg
+@pytest.mark.parametrize("how", FAKE_FFMPEG)
+def test_ffmpeg_failing_after_a_frame_is_stopped_and_its_part_file_removed(experiment, monkeypatch, tmp_path, how):
+    import os
+
+    from tests.helpers import turned_tray_photo
+
+    turned_tray_photo(experiment, START)
+    pid_file = tmp_path / "ffmpeg.pid"
+    fake = tmp_path / "bin" / "ffmpeg"
+    fake.parent.mkdir()
+    fake.write_text(f'#!/bin/sh\necho $$ > "{pid_file}"\nfor last; do :; done\n: > "$last"\n{FAKE_FFMPEG[how]}')
+    fake.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{fake.parent}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv(timelapse.TEST_STALL_ENV, "1")  # a timing constant: 1 s, not FFMPEG_STALL_S
+
+    video_id = timelapse.start(_video_request(experiment))["id"]
+    progress = _finished(video_id, timeout_s=20)
+
+    assert progress["state"] == "failed"
+    assert "ffmpeg" in progress["error"]
+    assert list((timelapse.videos_root() / video_id).glob("*.part")) == []
+    # Stopped and waited for by the time the failure is reported: not running, not a zombie.
+    with pytest.raises(ProcessLookupError):
+        os.kill(int(pid_file.read_text()), 0)

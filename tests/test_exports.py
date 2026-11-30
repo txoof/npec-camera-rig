@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import threading
 import time
 import zipfile
 
@@ -8,7 +9,7 @@ import pytest
 
 from npec_rig import captures, database, exports
 from npec_rig.database import ExperimentError
-from tests.helpers import export_built, stored_validation
+from tests.helpers import export_built, needs_ffmpeg, stored_validation, video_done, video_held
 
 pytestmark = pytest.mark.unit
 
@@ -135,11 +136,61 @@ def test_the_parts_hold_everything_and_each_manifest_checks(monkeypatch: pytest.
     assert rows[0]["validation"] == _SESSION
 
 
+def test_a_missing_photo_file_is_named_in_the_readme() -> None:
+    """#482 change 3: a photo's .jpg gone from the rig since it was taken is left out of its photo
+    part (captures.csv still names it), and the README says, by name, that it was not found."""
+    from npec_rig.captures import experiments_root
+
+    experiment = _stopped_experiment_with_photos(2)
+    gone = database.captures_for_experiment(experiment["id"])[-1]
+    stem = experiments_root() / gone["path"].removeprefix("experiments/")
+    stem.with_suffix(".jpg").unlink()
+    export, files = _unzipped(experiment["id"])
+    readme = files["README.txt"].decode()
+    rows = list(csv.DictReader(io.StringIO(files["captures.csv"].decode())))
+    assert f"{stem.name}.jpg" not in " ".join(files)  # left out of the parts
+    assert f"{stem.name}.jpg" in " ".join(r["file"] for r in rows)  # but captures.csv still names it
+    assert stem.name in readme, "README does not say the photo is missing"
+    assert len(export["parts"]) >= 1
+
+
+def test_the_readme_counts_the_photos_not_yet_read() -> None:
+    """#482, decided (Aaron, 2026-11-23): the README states how many photos had no tray reading
+    yet when the export was built. Informational only -- it is not read in this test, so both
+    count; it must not block the export or change what is in the parts."""
+    experiment = _stopped_experiment_with_photos(2)
+    _export, files = _unzipped(experiment["id"])
+    readme = files["README.txt"].decode()
+    assert "Photos not yet read: 2" in readme
+
+
 def test_an_export_cut_off_by_a_restart_is_marked_failed() -> None:
     experiment = _stopped_experiment_with_photos(0)
     export = database.create_export(experiment["id"], now="t")
     assert database.fail_unfinished_exports(now="t2") == 1
     assert database.get_export(export["id"])["error"].startswith("the app restarted")
+
+
+def test_an_error_reading_the_fixed_photo_list_still_marks_the_export_failed() -> None:
+    """#482 review: the fixed photo list and the photo-part packing are read before the try block
+    that marks a failed build. An error there must still fail the export, not leave it stuck
+    "being prepared" forever and blocking every later export of the experiment."""
+    experiment = _stopped_experiment_with_photos(1)
+
+    def boom(*args, **kwargs):
+        raise RuntimeError("disk read failed")
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(exports, "_build_parts", boom)
+        export = exports.start_export(experiment["id"])
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and database.get_export(export["id"])["finished_at"] is None:
+            time.sleep(0.02)
+    failed = database.get_export(export["id"])
+    assert failed["finished_at"] is not None, 'the export was left stuck "being prepared"'
+    assert "disk read failed" in failed["error"]
+    again = exports.start_export(experiment["id"])  # not blocked by the failed one
+    assert again["id"] != export["id"]
 
 
 def test_export_and_download_through_the_page_routes() -> None:
@@ -508,6 +559,19 @@ def test_an_export_lists_its_parts_each_under_the_part_size(monkeypatch: pytest.
     assert all(p["bytes"] <= 2 * max(sizes) * 1.01 + 10_000 for p in photo_parts)
 
 
+def test_the_readme_names_every_part(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#482 finding 4: the README named a fixed "1 zip files, part00 to part00" for every export
+    with photos (#437/#442's bug). With several parts, it must say how many there really are."""
+    experiment = _stopped_experiment_with_photos(5)
+    sizes = _photo_bytes(experiment)
+    monkeypatch.setattr(exports, "PART_BYTES", 2 * max(sizes))
+    export, files = _unzipped(experiment["id"])
+    assert len(export["parts"]) == 4  # part 0 + 3 photo parts, from the same split as above
+    readme = files["README.txt"].decode()
+    assert "This export comes in 4 zip files, part00 to part03." in readme
+    assert "1 zip files, part00 to part00" not in readme
+
+
 def test_each_part_announces_its_exact_size(monkeypatch: pytest.MonkeyPatch) -> None:
     """B2: the browser shows progress from Content-Length (Aaron tried Chrome and Firefox,
     2026-11-06), so a part's must equal what is sent, and the parts list gives the same size.
@@ -545,20 +609,144 @@ def test_a_running_experiments_parts_stay_the_same_as_photos_come(monkeypatch: p
 
 def test_purge_needs_every_photo_part_sent_in_full(monkeypatch: pytest.MonkeyPatch) -> None:
     """B4: an export in parts is complete only when every photo part was sent to its last byte; a
-    download broken off part way does not count."""
+    download broken off part way does not count. Part 0 is also needed (#482): downloaded first,
+    so this test is about the photo parts alone."""
     experiment = _stopped_experiment_with_photos(2)
     monkeypatch.setattr(exports, "PART_BYTES", max(_photo_bytes(experiment)))
     client = _client()
     export = export_built(client, experiment['id'])
     assert [p["n"] for p in export["parts"]] == [0, 1, 2]
+    client.get(f"/api/exports/{export['id']}/parts/0")
     client.get(f"/api/exports/{export['id']}/parts/1")
     _name, _length, body = exports.part_download(export["id"], 2)
     next(body)
     body.close()  # broken off after the first piece
     assert database.complete_export(experiment["id"]) is None
-    assert [p["sent"] for p in client.get(f"/api/exports/{export['id']}").json()["parts"]] == [False, True, False]
+    assert [p["sent"] for p in client.get(f"/api/exports/{export['id']}").json()["parts"]] == [True, True, False]
     client.get(f"/api/exports/{export['id']}/parts/2")
     assert database.complete_export(experiment["id"])["id"] == export["id"]
+
+
+def test_a_late_adopted_photos_row_does_not_join_the_frozen_parts(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#482 (review of #378, finding 1): a photo saved to disk while rig.db stayed locked (#439),
+    whose row is only added after an export was built, must not join that export's parts: the
+    list is fixed once, at build. (Since #489 an export adds the rows missing at its start, so
+    the photo here is saved after the export is built.)"""
+    from npec_rig import settings
+    from npec_rig.camera import CameraManager
+    from tests.helpers import lock_held
+
+    experiment = captures.start_experiment(captures.create_experiment(name="Drought")["id"])
+    _array, _record = captures.take_photo("capture")
+    del _array
+    export = export_built(_client(), experiment["id"])
+    assert len(export["parts"]) == 2  # part 0 + one photo part
+
+    CameraManager.instance()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.1)
+    with lock_held(30, until=(photo_saved := threading.Event())):  # until the photo is saved, however slow
+        _array, record = captures.take_photo("capture")
+        photo_saved.set()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+    assert record["capture_id"] is None  # the photo is on disk, its row is not yet
+
+    assert captures.adopt_unrecorded_photos(experiment, {record["date"]}).added == 1
+    assert database.captures_by_path([record["path"]])  # the row now exists
+
+    again = exports.export_with_parts(export["id"])
+    assert again["parts"] == export["parts"]
+    _name, _length, body = exports.part_download(export["id"], 1)
+    names = {n.split("/", 1)[1] for n in zipfile.ZipFile(io.BytesIO(b"".join(body))).namelist()}
+    first_photo = database.captures_for_experiment(experiment["id"])[0]["path"].split("/stills/", 1)[-1]
+    assert names == {f"stills/{first_photo}.jpg", f"stills/{first_photo}.json", "MANIFEST-part01.sha256"}
+
+
+def test_captures_csv_says_which_photos_had_their_row_added_after_they_were_taken(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#488: a photo saved while rig.db stayed locked, and given its row afterwards, reads 1 in
+    `added_later`; a photo recorded as it was taken reads 0."""
+    from npec_rig import settings
+    from npec_rig.camera import CameraManager
+    from tests.helpers import lock_held
+
+    experiment = captures.start_experiment(captures.create_experiment(name="Late rows")["id"])
+    _array, normal = captures.take_photo("capture")
+    del _array
+    CameraManager.instance()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.1)
+    with lock_held(1.0):
+        _array, late = captures.take_photo("capture")
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+    assert captures.adopt_unrecorded_photos(experiment, {late["date"]}).added == 1
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = {r["path"]: r for r in csv.DictReader(io.StringIO(files["captures.csv"].decode()))}
+
+    assert rows[normal["path"]]["added_later"] == "0"
+    assert rows[late["path"]]["added_later"] == "1"
+
+
+def test_a_photo_parts_files_agree_with_captures_csv(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#482: the same fixed list is used for captures.csv and the photo parts, so the two never
+    disagree on which photos the export holds."""
+    experiment = _stopped_experiment_with_photos(3)
+    monkeypatch.setattr(exports, "PART_BYTES", max(_photo_bytes(experiment)))
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["captures.csv"].decode())))
+    assert {r["file"] for r in rows} == {name for name in files if name.startswith("stills/") and name.endswith(".jpg")}
+
+
+def test_a_part_download_409s_when_its_photo_is_deleted_after_build(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#482 (review of #378, finding 1): a part's files are the stored list, not recomputed; one
+    missing since the export was built is refused rather than silently sent as a different zip."""
+    experiment = _stopped_experiment_with_photos(1)
+    export = export_built(_client(), experiment["id"])
+    row = database.export_part_files(export["id"], 1)[0]
+    (captures.experiments_root() / database.get_experiment(experiment["id"])["folder"] / row["name"]).unlink()
+
+    with pytest.raises(ExperimentError, match="changed on the rig"):
+        exports.part_download(export["id"], 1)
+
+    assert database.parts_sent(export["id"]) == set()
+
+
+def test_a_part_download_409s_when_its_photo_shrinks_after_build() -> None:
+    """As above, a file still present but a different size than when the export was built."""
+    experiment = _stopped_experiment_with_photos(1)
+    export = export_built(_client(), experiment["id"])
+    row = database.export_part_files(export["id"], 1)[0]
+    path = captures.experiments_root() / database.get_experiment(experiment["id"])["folder"] / row["name"]
+    path.write_bytes(path.read_bytes()[:-1])
+
+    with pytest.raises(ExperimentError, match="changed on the rig"):
+        exports.part_download(export["id"], 1)
+
+    assert database.parts_sent(export["id"]) == set()
+
+
+def test_part_download_records_sent_only_once_the_full_length_was_actually_read() -> None:
+    """#482 (review of #378, finding 6): "sent" is recorded by the bytes actually handed on, not
+    merely once the last chunk was yielded; a file that shrinks while the body is being read gives
+    fewer bytes than the announced length, and must not count as sent."""
+    experiment = _stopped_experiment_with_photos(1)
+    export = export_built(_client(), experiment["id"])
+    _name, length, body = exports.part_download(export["id"], 0)
+    path = exports.zip_path(database.get_export(export["id"]))
+    original = path.read_bytes()
+    path.write_bytes(original[: length // 2])  # shrinks the file the body is mid-read of
+
+    read = b"".join(body)
+
+    assert len(read) < length
+    assert database.parts_sent(export["id"]) == set()
+
+    path.write_bytes(original)
+    _name, length, body = exports.part_download(export["id"], 0)
+    read = b"".join(body)
+    assert len(read) == length
+    assert database.parts_sent(export["id"]) == {0}
 
 
 def test_the_export_says_from_when_a_trays_cell_names_may_be_swapped() -> None:
@@ -652,7 +840,11 @@ def test_export_answers_at_once_and_builds_the_data_file_in_the_background() -> 
     export = client.post(f"/api/experiments/{experiment['id']}/export", json={"data": True, "photos": False}).json()
     assert export["finished_at"] is None
     seen = []
+    # Deadline, as tests.helpers.export_built has. This poll runs on the main thread, so without
+    # one an export that never marks itself finished hangs the run instead of failing it (#576).
+    deadline = time.monotonic() + 60
     while not (status := client.get(f"/api/exports/{export['id']}").json())["finished_at"]:
+        assert time.monotonic() < deadline, "the export did not finish in 60 s"
         seen.append(status["parts"][0]["making"])
         time.sleep(0.01)
     during = [s for s in seen if s is not None]
@@ -723,3 +915,237 @@ def test_a_build_cut_off_by_a_restart_shows_as_failed_and_leaves_no_file() -> No
     assert status["finished_at"] is not None
     assert status["error"].startswith("the app restarted")
     assert _experiment_files(experiment) == before
+
+
+def _flag_experiment(trays_cells: dict[int, list[tuple]], *, tray_areas: dict[int, tuple] | None = None) -> dict:
+    """An experiment with one photo whose trays hold cells given as (name, fixed mm2, grown mm2);
+    `tray_areas` gives a tray's own (fixed, grown) area, for a tray with no cells."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Flags")["id"])
+    ids = {i: "NW" for i in trays_cells}
+    path = table_photo(experiment["id"], datetime(2026, 10, 2, tzinfo=UTC), ids, areas={i: 900.0 for i in ids})
+    capture_id = database.captures_by_path([path])[path]["id"]
+    stored = database.tray_readings(capture_id)["trays"]
+    for tray in stored:
+        tray["cells"] = [
+            {"cell": name, "holds": "plant", "centre_px": [0.0, 0.0], "corners_px": [[0, 0]] * 4,
+             "plant_px": 1, "area_mm2": fixed, "plant_centre_px": None, "over_other_cells": False,
+             "segmenter": "green threshold, 0.1", "cell_rule": "rule", "grown_plant_px": None if grown is None else 1,
+             "grown_area_mm2": grown, "grown_plant_centre_px": None, "grown_over_other_cells": False}
+            for name, fixed, grown in trays_cells[tray["tray_id"]]]
+        if tray_areas and tray["tray_id"] in tray_areas:
+            tray["area_mm2"], tray["grown_area_mm2"] = tray_areas[tray["tray_id"]]
+            tray["grown_plant_px"] = 1
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=stored)
+    captures.stop_experiment(experiment["id"])
+    return experiment
+
+
+def test_the_export_marks_a_cell_where_grown_and_fixed_areas_disagree() -> None:
+    """#484: cell-readings.csv names the flag in words for a flagged cell and leaves it empty for
+    an ordinary cell and for a cell with no grown area."""
+    experiment = _flag_experiment({3: [("B1", 54.0, 600.0), ("B2", 120.0, 180.0), ("B3", 0.0, None)]})
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    assert [(r["cell"], r["grown_fixed_disagree"]) for r in rows] == [
+        ("B1", "grown and fixed areas disagree, check the cell"), ("B2", ""), ("B3", "")]
+
+
+def test_the_export_counts_flagged_cells_per_tray() -> None:
+    """#484: tray-readings.csv gives each tray's count of flagged cells and their grown area."""
+    experiment = _flag_experiment({
+        3: [("B1", 54.0, 600.0), ("B2", 120.0, 180.0), ("B3", 10.0, 300.0)],
+        4: [("B1", 120.0, 180.0)],
+    })
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    assert {r["tray"]: (r["cells_flagged"], r["cells_flagged_grown_area_mm2"]) for r in rows} == {
+        "3": ("2", "900.0"), "4": ("0", "0.0")}
+
+
+def test_a_tray_without_cells_flagged_as_a_whole_counts_as_one_flagged_cell() -> None:
+    """#484: a 1 x 1 tray flagged on its whole area has count 1 and its grown area as the sum."""
+    experiment = _flag_experiment({3: []}, tray_areas={3: (40.0, 700.0)})
+    _export, files = _unzipped(experiment["id"])
+    [row] = csv.DictReader(io.StringIO(files["tray-readings.csv"].decode()))
+    assert (row["cells_flagged"], row["cells_flagged_grown_area_mm2"]) == ("1", "700.0")
+
+
+def test_tray_readings_csv_gives_each_trays_warnings_as_the_gallery_shows_them() -> None:
+    """#485: tray-readings.csv has a warnings column with the Gallery's words for each tray, empty
+    for a tray with none."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Warned")["id"])
+    path = table_photo(experiment["id"], datetime(2026, 10, 2, tzinfo=UTC), {3: "NW", 4: "NE"},
+                       areas={3: 900.0, 4: 900.0})
+    capture_id = database.captures_by_path([path])[path]["id"]
+    stored = database.tray_readings(capture_id)["trays"]
+    for tray in stored:
+        tray.update({"grown_method": "grow from leaf cores, core 0.07", "grown_area_mm2": 1000.0,
+                     "grown_plant_px": 100000, "grown_plant_centre_px": [10.0, 20.0],
+                     "grown_blue_coverage": 0.8 if tray["tray_id"] == 3 else 0.0,
+                     "grown_soil_level": 0.045 if tray["tray_id"] == 3 else -0.03,
+                     "grown_lower_cutoff": -0.045 if tray["tray_id"] == 3 else 0.04})
+        # The reading saved the warning when the photo was read; loading keeps what was saved.
+        if tray["tray_id"] == 3:
+            tray["warnings"] = ["mats covering soil; area measured with a less precise fallback"]
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=stored)
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = {r["tray"]: r for r in csv.DictReader(io.StringIO(files["tray-readings.csv"].decode()))}
+    assert rows["3"]["warnings"] == "mats covering soil; area measured with a less precise fallback"
+    assert rows["4"]["warnings"] == ""
+
+
+def test_cell_readings_csv_gives_each_cell_its_trays_warnings() -> None:
+    """#516: cell-readings.csv has a tray_warnings column. Every cell row of a tray whose soil is
+    hidden under mats carries the tray's warning words; the cells of a tray with none are empty."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Cell warned")["id"])
+    path = table_photo(experiment["id"], datetime(2026, 10, 2, tzinfo=UTC), {3: "NW", 4: "NE"},
+                       areas={3: 900.0, 4: 900.0})
+    capture_id = database.captures_by_path([path])[path]["id"]
+    stored = database.tray_readings(capture_id)["trays"]
+    for tray in stored:
+        tray["cells"] = [
+            {"cell": name, "holds": "plant", "centre_px": [0.0, 0.0], "corners_px": [[0, 0]] * 4,
+             "plant_px": 1, "area_mm2": 100.0, "plant_centre_px": None, "over_other_cells": False,
+             "segmenter": "green threshold, 0.1", "cell_rule": "rule", "grown_plant_px": 1,
+             "grown_area_mm2": 100.0, "grown_plant_centre_px": None, "grown_over_other_cells": False}
+            for name in ("B1", "B2")]
+        # The reading saved the warning when the photo was read; loading keeps what was saved.
+        if tray["tray_id"] == 3:
+            tray["warnings"] = ["mats covering soil; area measured with a less precise fallback"]
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=stored)
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    assert [(r["tray"], r["cell"], r["tray_warnings"]) for r in rows] == [
+        ("3", "B1", "mats covering soil; area measured with a less precise fallback"),
+        ("3", "B2", "mats covering soil; area measured with a less precise fallback"),
+        ("4", "B1", ""),
+        ("4", "B2", "")]
+
+
+def test_cell_readings_csv_gives_the_same_warnings_as_tray_readings_csv_for_each_photo() -> None:
+    """#516: a cell's tray_warnings is the tray's warnings in tray-readings.csv for the same photo:
+    "names may be swapped since" in place of "tag turned on tray", joined by " | "."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Cell swapped")["id"])
+    paths = [table_photo(experiment["id"], datetime(2026, 11, day, tzinfo=UTC), {3: "NW"}, areas={3: 100.0})
+             for day in (3, 4)]
+    saved = (["tag turned on tray"], ["tag turned on tray", "soil looks unusually green; plant area unaffected"])
+    for path, warnings in zip(paths, saved, strict=True):
+        capture_id = database.captures_by_path([path])[path]["id"]
+        [tray] = database.tray_readings(capture_id)["trays"]
+        tray["warnings"] = warnings
+        tray["cells"] = [
+            {"cell": "B1", "holds": "plant", "centre_px": [0.0, 0.0], "corners_px": [[0, 0]] * 4,
+             "plant_px": 1, "area_mm2": 100.0, "plant_centre_px": None, "over_other_cells": False,
+             "segmenter": "green threshold, 0.1", "cell_rule": "rule", "grown_plant_px": 1,
+             "grown_area_mm2": 100.0, "grown_plant_centre_px": None, "grown_over_other_cells": False}]
+        database.record_tray_readings(capture_id, read_at="t", status="read", trays=[tray])
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    tray_rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    expected = ["names may be swapped since 2026-11-03 00:00 UTC",
+                "soil looks unusually green; plant area unaffected | names may be swapped since 2026-11-03 00:00 UTC"]
+    assert [r["tray_warnings"] for r in rows] == expected
+    assert [r["warnings"] for r in tray_rows] == expected
+
+
+def test_tray_readings_csv_replaces_the_turned_tag_warning_by_the_time_names_may_be_swapped() -> None:
+    """#485: a tray whose tag turned in an earlier photo shows, in each photo from then on, the
+    Gallery's "names may be swapped since" words in place of "tag turned on tray", joined to its
+    other warnings by " | "."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Swapped")["id"])
+    paths = [table_photo(experiment["id"], datetime(2026, 11, day, tzinfo=UTC), {3: "NW"}, areas={3: 100.0})
+             for day in (3, 4)]
+    saved = (["tag turned on tray"], ["tag turned on tray", "soil looks unusually green; plant area unaffected"])
+    for path, warnings in zip(paths, saved, strict=True):
+        capture_id = database.captures_by_path([path])[path]["id"]
+        [tray] = database.tray_readings(capture_id)["trays"]
+        tray["warnings"] = warnings
+        database.record_tray_readings(capture_id, read_at="t", status="read", trays=[tray])
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    assert [r["warnings"] for r in rows] == [
+        "names may be swapped since 2026-11-03 00:00 UTC",
+        "soil looks unusually green; plant area unaffected | names may be swapped since 2026-11-03 00:00 UTC"]
+
+
+# --- One job that reads every photo at a time: an export waits for a time lapse video (#503) ----
+
+@needs_ffmpeg
+def test_an_export_is_refused_while_a_video_is_being_made_and_starts_once_it_is_done(monkeypatch, tmp_path) -> None:
+    from npec_rig import timelapse
+
+    experiment = _stopped_experiment_with_photos(1)
+    client = _client()
+    video_id, release = video_held(experiment["id"], monkeypatch, tmp_path)
+    try:
+        assert timelapse.being_made() == video_id
+        refused = client.post(f"/api/experiments/{experiment['id']}/export", json={"data": True, "photos": False})
+        assert refused.status_code == 409
+        assert "A time lapse video is being made" in refused.json()["detail"]
+        assert database.exports_for(experiment["id"]) == []  # nothing was started
+    finally:
+        release.touch()
+    video_done()
+
+    started = client.post(f"/api/experiments/{experiment['id']}/export", json={"data": True, "photos": False})
+    assert started.status_code == 200
+    assert [e["id"] for e in database.exports_for(experiment["id"])] == [started.json()["id"]]
+
+
+def test_a_photo_saved_while_rig_db_was_locked_is_in_the_export_started_after_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#489: Export listed only photos with a row, so a photo whose row could not be written was
+    left out of the export, and Purge deleted it after that."""
+    from npec_rig import settings
+    from npec_rig.camera import CameraManager
+    from tests.helpers import lock_held
+
+    experiment = captures.start_experiment(captures.create_experiment(name="Late row")["id"])
+    _array, first = captures.take_photo("capture")
+    del _array
+    CameraManager.instance()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.1)
+    with lock_held(30, until=(photo_saved := threading.Event())):  # until the photo is saved, however slow
+        _array, late = captures.take_photo("capture")
+        photo_saved.set()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+    assert late["capture_id"] is None  # on disk, and without a row
+
+    _export, files = _unzipped(experiment["id"])
+
+    rows = list(csv.DictReader(io.StringIO(files["captures.csv"].decode())))
+    assert sorted(r["path"] for r in rows) == sorted([first["path"], late["path"]])

@@ -36,8 +36,8 @@ Number of readings per value not recorded.
 | Configuration | Cells | Where the tray tag sits | Grid spacing |
 |---|---|---|---|
 | 4 x 5 | columns A to D, rows 1 to 5 | in cell A1, roughly centred, any rotation; A1 holds no plant (Aaron, 2026-10-21). Until then: outside the tray at the A1 corner, never inside a cell (Aaron, 2026-10-17) | measured above |
-| 2 x 2 | 4 | in the middle of the tray (Aaron, 2026-10-21) | not yet measured |
-| 1 x 1 | one large well | bolted to a corner of the tray, the whole tag inside the tray's footprint (Aaron, 2026-10-21) | not yet measured |
+| 2 x 2 | 4 | bolted to a corner of the tray, so it cannot turn on its own (Aaron, 2026-11-29). Before that: in the middle of the tray (Aaron, 2026-10-21) | not yet measured |
+| 1 x 1 | one large well | bolted to a corner of the tray, the whole tag inside the tray's footprint (Aaron, 2026-10-21); it cannot turn on its own (Aaron, 2026-11-29) | not yet measured |
 
 All three use the same outer tray and the same colours. Black trays have their tag (the disc) in a
 pot (Aaron, 2026-10-21).

@@ -12,7 +12,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import Response, StreamingResponse
 from pydantic import BaseModel, Field
 
-from npec_rig import health
+from npec_rig import database, health
 from npec_rig.camera import (
     CameraBusyError,
     CameraFaultError,
@@ -295,6 +295,10 @@ def unlock_focus() -> dict:
 
 @router.post("/capture")
 def capture() -> dict:
-    """Full-res JPEG to disk plus its JSON sidecar (captures.take_photo)."""
-    _array, record = take_photo("capture")
+    """Full-res JPEG to disk plus its JSON sidecar (captures.take_photo).
+
+    The running experiment is read before the photo, as the scheduler does, so a lock on rig.db
+    when the photo asks who owns it files the photo under that experiment instead of losing it
+    (#566). If this read fails, nothing is taken yet and nothing is lost: the error is raised."""
+    _array, record = take_photo("capture", expected_owner=database.running_experiment())
     return record

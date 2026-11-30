@@ -20,7 +20,7 @@ import sys
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterable, Iterator
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import closing, contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -471,6 +471,70 @@ MIGRATIONS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
             "ALTER TABLE cell_reading ADD COLUMN grown_over_other_cells INTEGER",
         ),
     ),
+    (
+        26,
+        "reprocess_run and reprocess_failure: each Reprocess of an experiment, its progress and the photos it could not redo (#483)",
+        (
+            """
+            CREATE TABLE reprocess_run (
+                id INTEGER PRIMARY KEY,
+                experiment_id INTEGER NOT NULL REFERENCES experiment (id),
+                started_at TEXT NOT NULL,        -- UTC
+                finished_at TEXT,                -- UTC; NULL while running
+                state TEXT NOT NULL,             -- running, finished, stopped (by a Stop), interrupted (the app stopped under it)
+                total INTEGER NOT NULL,          -- photos to read
+                done INTEGER NOT NULL,           -- photos read so far, failed ones included
+                failed INTEGER NOT NULL          -- photos left as they were
+            )
+            """,
+            "CREATE INDEX reprocess_run_experiment ON reprocess_run (experiment_id, id)",
+            """
+            CREATE TABLE reprocess_failure (
+                id INTEGER PRIMARY KEY,
+                run_id INTEGER NOT NULL REFERENCES reprocess_run (id),
+                path TEXT NOT NULL,              -- the gallery path of the photo
+                reason TEXT NOT NULL,            -- why it was left as it was
+                failed_at TEXT NOT NULL          -- UTC
+            )
+            """,
+            "CREATE INDEX reprocess_failure_run ON reprocess_failure (run_id)",
+        ),
+    ),
+    (
+        27,
+        "export_part_file: each photo part's files, fixed with their sizes and capture ids when"
+        " the export is built, so a download or Purge reads the stored list, never recomputes it (#482)",
+        (
+            """
+            CREATE TABLE export_part_file (
+                id INTEGER PRIMARY KEY,
+                export_id INTEGER NOT NULL REFERENCES export (id),
+                part INTEGER NOT NULL,           -- 1 and up: a photo part (part 0 is one file, export.file)
+                capture_id INTEGER NOT NULL REFERENCES capture (id),
+                name TEXT NOT NULL,               -- its name in the zip, under the export's top folder
+                bytes INTEGER                     -- its size when the export was built; NULL: missing then
+            )
+            """,
+            "CREATE INDEX export_part_file_export ON export_part_file (export_id, part)",
+            "CREATE INDEX export_part_file_capture ON export_part_file (export_id, capture_id)",
+        ),
+    ),
+    (
+        28,
+        "tray_reading: how much of the tray grow from leaf cores found blue, leaf left out (#486)",
+        # NULL for readings saved before this version: "hidden" cannot be re-read from them, only
+        # from their saved grown_soil_level and grown_lower_cutoff (the pre-#486 way).
+        (
+            "ALTER TABLE tray_reading ADD COLUMN grown_blue_coverage REAL",
+        ),
+    ),
+    (
+        29,
+        "capture: whether the photo's row was added after the photo was taken (#488)",
+        # 1 for a row added later from the photo's info file, because rig.db was locked when the
+        # photo was saved (#439); 0 or NULL for a row written as the photo was taken.
+        ("ALTER TABLE capture ADD COLUMN added_later INTEGER",),
+    ),
 )
 
 SCHEMA_VERSION = MIGRATIONS[-1][0]
@@ -562,14 +626,16 @@ def record_capture(
     jpeg_quality: int | None = None,
     jpeg_chroma: str | None = None,
     ae_state: str | None = None,
+    added_later: bool = False,
 ) -> int:
-    """Add one photo's row, return its id."""
+    """Add one photo's row, return its id. `added_later` marks a row added after the photo was
+    taken (#488)."""
     with _connect() as conn:
         cursor = conn.execute(
             "INSERT INTO capture (taken_at, path, purpose, experiment_id, calibration,"
             " validation, lens_position, focus_locked_at, exposure_us, analogue_gain, flags,"
-            " clock_synced, jpeg_quality, jpeg_chroma, ae_state)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " clock_synced, jpeg_quality, jpeg_chroma, ae_state, added_later)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 taken_at,
                 path,
@@ -586,6 +652,7 @@ def record_capture(
                 jpeg_quality,
                 jpeg_chroma,
                 ae_state,
+                int(added_later),
             ),
         )
         return cursor.lastrowid
@@ -606,10 +673,19 @@ def captures_by_path(paths: list[str]) -> dict[str, dict]:
 # --- Tray readings (#222) ---
 
 
-def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: list[dict]) -> None:
+def record_tray_readings(
+    capture_id: int, *, read_at: str, status: str, trays: list[dict], unless_read: bool = False
+) -> bool:
     """Save photo `capture_id`'s tray readings, replacing any saved before: a photo read twice
-    keeps one row per tray."""
+    keeps one row per tray. With `unless_read`, nothing is saved when the photo already has a
+    reading, checked in the same transaction as the write: a reading finished a while ago (the
+    background reader's, kept while rig.db was locked, #487) never replaces one saved since.
+    Returns whether it saved."""
     with _connect() as conn:
+        if unless_read:
+            conn.execute("BEGIN IMMEDIATE")  # the check and the write are one step
+            if conn.execute("SELECT 1 FROM tray_read WHERE capture_id = ?", (capture_id,)).fetchone():
+                return False
         conn.execute("DELETE FROM tray_reading WHERE capture_id = ?", (capture_id,))
         conn.execute("DELETE FROM cell_reading WHERE capture_id = ?", (capture_id,))
         conn.execute(
@@ -621,8 +697,8 @@ def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: l
             " centre_x_px, centre_y_px, tilt_deg, margin_mm, area_mm2, segmenter,"
             " plant_px, plant_centre_x_px, plant_centre_y_px, calibration, outside_mm, found, warnings, outline,"
             " a1_bearing_deg, grown_method, grown_area_mm2, grown_plant_px, grown_plant_centre_x_px,"
-            " grown_plant_centre_y_px, grown_soil_level, grown_lower_cutoff)"
-            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " grown_plant_centre_y_px, grown_soil_level, grown_lower_cutoff, grown_blue_coverage)"
+            " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             [
                 (capture_id, t["tray_id"], t["slot"], t["a1_corner"], t["placement"],
                  t["centre_px"][0], t["centre_px"][1], t["tilt_deg"], t["margin_mm"],
@@ -630,7 +706,8 @@ def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: l
                  *(t.get("plant_centre_px") or (None, None)), t.get("calibration"), t.get("outside_mm"),
                  t.get("found"), _json_or_none(t.get("warnings")), _json_or_none(t.get("outline_px")),
                  t.get("a1_bearing_deg"), t.get("grown_method"), t.get("grown_area_mm2"), t.get("grown_plant_px"),
-                 *(t.get("grown_plant_centre_px") or (None, None)), t.get("grown_soil_level"), t.get("grown_lower_cutoff"))
+                 *(t.get("grown_plant_centre_px") or (None, None)), t.get("grown_soil_level"), t.get("grown_lower_cutoff"),
+                 t.get("grown_blue_coverage"))
                 for t in trays
             ],
         )
@@ -648,6 +725,19 @@ def record_tray_readings(capture_id: int, *, read_at: str, status: str, trays: l
                  None if c.get("grown_over_other_cells") is None else int(c["grown_over_other_cells"]))
                 for t in trays for c in t.get("cells", [])
             ],
+        )
+    _readings_changed()
+    return True
+
+
+def record_tray_read_failure(capture_id: int, *, read_at: str, status: str) -> None:
+    """Mark photo `capture_id` as read with `status` (for example "read failed", so one bad photo
+    is not tried again for ever) only when it has no reading yet. A saved reading is never
+    touched: a fault after a good save must not wipe it (#487)."""
+    with _connect() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO tray_read (capture_id, read_at, status) VALUES (?, ?, ?)",
+            (capture_id, read_at, status),
         )
     _readings_changed()
 
@@ -857,6 +947,7 @@ def tray_readings(capture_id: int, *, history: bool = True) -> dict | None:
             "grown_method": r["grown_method"], "grown_area_mm2": r["grown_area_mm2"], "grown_plant_px": r["grown_plant_px"],
             "grown_plant_centre_px": _point(r, "grown_plant_centre"),
             "grown_soil_level": r["grown_soil_level"], "grown_lower_cutoff": r["grown_lower_cutoff"],
+            "grown_blue_coverage": r["grown_blue_coverage"],
             # Cells are saved only for a tray named by one tag (#364).
             "cells": cells.get(r["tray_id"], []) if r["tray_id"] is not None else [],
         }
@@ -1206,6 +1297,8 @@ def discard_experiment(experiment_id: int) -> None:
         if _experiment(conn, experiment_id)["state"] != "set up":
             raise ExperimentError("only an experiment that has never started can be discarded")
         conn.execute("DELETE FROM experiment_hidden_tray WHERE experiment_id = ?", (experiment_id,))
+        conn.execute("DELETE FROM reprocess_failure WHERE run_id IN (SELECT id FROM reprocess_run WHERE experiment_id = ?)", (experiment_id,))
+        conn.execute("DELETE FROM reprocess_run WHERE experiment_id = ?", (experiment_id,))
         conn.execute("DELETE FROM experiment WHERE id = ?", (experiment_id,))
 
 
@@ -1284,50 +1377,48 @@ def unlinked_slots(experiment_id: int) -> list[dict]:
     return [dict(row) for row in rows]
 
 
-def link_unlinked_slots(experiment_id: int, interval_s: float, *, not_found: str) -> None:
-    """Link each of `unlinked_slots` to the experiment's photo taken within its interval and held
-    by no other slot; a slot with no such photo is missed with the reason `not_found` (#439)."""
+def link_unlinked_slots(
+    experiment_id: int, interval_s: float, *, not_found: str,
+    unreadable: Sequence[str] = (), unreadable_reason: str | None = None,
+    photo_paths: Mapping[tuple[str, int], str] | None = None,
+) -> None:
+    """Link each of `unlinked_slots` to its photo (#439). `photo_paths` maps `(schedule start,
+    slot)` to the path of the photo whose info file names that slot (#488): a slot is linked to
+    its own photo, whenever it was saved. A slot no info file names, as for photos saved before
+    #488, is linked to the experiment's earliest `capture` photo taken within its interval that
+    no slot holds and no info file names. A slot with no photo is missed with the reason
+    `unreadable_reason` when a photo whose info file could not be read was taken within its
+    interval (`unreadable`, UTC times, #481), otherwise with the reason `not_found`."""
+    named = photo_paths or {}
+    claimed = set(named.values())
+    unreadable_at = [datetime.fromisoformat(t) for t in unreadable]
     with _connect() as conn:
         for slot in conn.execute(
-            "SELECT id, due_at FROM scheduled_photo WHERE experiment_id = ?"
+            "SELECT id, schedule_since, slot, due_at FROM scheduled_photo WHERE experiment_id = ?"
             " AND capture_id IS NULL AND missed_reason IS NULL ORDER BY due_at",
             (experiment_id,),
         ).fetchall():
-            photo = conn.execute(
-                "SELECT id FROM capture WHERE experiment_id = ? AND purpose = 'capture'"
-                " AND julianday(taken_at) >= julianday(?)"
-                " AND julianday(taken_at) < julianday(?) + ? / 86400.0"
-                " AND id NOT IN (SELECT capture_id FROM scheduled_photo"
-                "  WHERE experiment_id = ? AND capture_id IS NOT NULL)"
-                " ORDER BY taken_at LIMIT 1",
-                (experiment_id, slot["due_at"], slot["due_at"], interval_s, experiment_id),
-            ).fetchone()
-            if photo is None:
-                conn.execute("UPDATE scheduled_photo SET missed_reason = ? WHERE id = ?", (not_found, slot["id"]))
+            path = named.get((slot["schedule_since"], slot["slot"]))
+            if path is not None:
+                photo = conn.execute("SELECT id FROM capture WHERE path = ?", (path,)).fetchone()
             else:
+                candidates = conn.execute(
+                    "SELECT id, path FROM capture WHERE experiment_id = ? AND purpose = 'capture'"
+                    " AND julianday(taken_at) >= julianday(?)"
+                    " AND julianday(taken_at) < julianday(?) + ? / 86400.0"
+                    " AND id NOT IN (SELECT capture_id FROM scheduled_photo"
+                    "  WHERE experiment_id = ? AND capture_id IS NOT NULL)"
+                    " ORDER BY taken_at",
+                    (experiment_id, slot["due_at"], slot["due_at"], interval_s, experiment_id),
+                ).fetchall()
+                photo = next((c for c in candidates if c["path"] not in claimed), None)
+            if photo is not None:
                 conn.execute("UPDATE scheduled_photo SET capture_id = ? WHERE id = ?", (photo["id"], slot["id"]))
-
-
-def calibration_around(experiment_id: int, taken_at: str) -> str | None:
-    """The calibration of a photo added after it was taken (#439), which is not known for
-    certain: the one the experiment's photos just before and just after it were measured with,
-    when both agree, or the one before when there is none after; otherwise None."""
-    with _connect() as conn:
-        before = conn.execute(
-            "SELECT calibration FROM capture WHERE experiment_id = ? AND julianday(taken_at) < julianday(?)"
-            " ORDER BY taken_at DESC LIMIT 1",
-            (experiment_id, taken_at),
-        ).fetchone()
-        after = conn.execute(
-            "SELECT calibration FROM capture WHERE experiment_id = ? AND julianday(taken_at) > julianday(?)"
-            " ORDER BY taken_at LIMIT 1",
-            (experiment_id, taken_at),
-        ).fetchone()
-    if before is None:
-        return None
-    if after is None or after[0] == before[0]:
-        return before[0]
-    return None
+                continue
+            due = datetime.fromisoformat(slot["due_at"])
+            in_slot = any(due <= t < due + timedelta(seconds=interval_s) for t in unreadable_at)
+            reason = unreadable_reason if in_slot and unreadable_reason else not_found
+            conn.execute("UPDATE scheduled_photo SET missed_reason = ? WHERE id = ?", (reason, slot["id"]))
 
 
 def save_photo_quality(changed_at: str, quality: int, chroma: str) -> None:
@@ -1385,7 +1476,8 @@ def scheduled_photos_taken(experiment_id: int, schedule_since: str) -> list[dict
     """{"due_at", "taken_at"} of each scheduled photo taken, oldest first."""
     with _connect() as conn:
         rows = conn.execute(
-            "SELECT s.due_at, c.taken_at FROM scheduled_photo s JOIN capture c ON c.id = s.capture_id"
+            "SELECT s.due_at, c.taken_at FROM scheduled_photo s"
+            " JOIN capture c ON c.id = s.capture_id AND c.experiment_id = s.experiment_id"  # ids of a purge are reused (#490)
             " WHERE s.experiment_id = ? AND s.schedule_since = ? ORDER BY s.slot",
             (experiment_id, schedule_since),
         ).fetchall()
@@ -1426,6 +1518,20 @@ def captures_for_experiment(experiment_id: int, until: str | None = None) -> lis
             "SELECT * FROM capture WHERE experiment_id = ? AND (? IS NULL OR taken_at <= ?)"
             " ORDER BY taken_at",
             (experiment_id, until, until),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def captures_in_range(experiment_id: int, start: str, end: str) -> list[dict]:
+    """The experiment's photos taken in `[start, end)`, oldest first: for a picker that asks for
+    one month or one day at a time (routes/data.py's Cell crops calendar, #586) without scanning
+    and deserialising the experiment's whole capture history on every click, as
+    `captures_for_experiment` would (found in review, 2026-11-30)."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM capture WHERE experiment_id = ? AND taken_at >= ? AND taken_at < ?"
+            " ORDER BY taken_at",
+            (experiment_id, start, end),
         ).fetchall()
     return [dict(row) for row in rows]
 
@@ -1481,6 +1587,25 @@ def unfinished_export() -> dict | None:
     with _connect() as conn:
         row = conn.execute("SELECT * FROM export WHERE finished_at IS NULL ORDER BY id LIMIT 1").fetchone()
     return dict(row) if row else None
+
+
+def purge_busy(experiment_id: int) -> str | None:
+    """Why Purge must wait, in plain words, or None (#490): an export of the experiment is being
+    prepared, or a Reprocess of it runs. The same check runs again inside the delete (`purge_experiment`)."""
+    with _connect() as conn:
+        return _purge_busy(conn, experiment_id)
+
+
+def _purge_busy(conn: sqlite3.Connection, experiment_id: int) -> str | None:
+    if conn.execute(
+        "SELECT 1 FROM export WHERE experiment_id = ? AND finished_at IS NULL LIMIT 1", (experiment_id,)
+    ).fetchone():
+        return "An export of this experiment is being prepared. Purge when it is done."
+    if conn.execute(
+        "SELECT 1 FROM reprocess_run WHERE experiment_id = ? AND state = 'running' LIMIT 1", (experiment_id,)
+    ).fetchone():
+        return "A Reprocess of this experiment is running. Purge when it is done."
+    return None
 
 
 def record_part_sent(export_id: int, part: int, *, now: str) -> None:
@@ -1555,38 +1680,141 @@ def cell_reading_count(experiment_id: int) -> int:
         ).fetchone()[0]
 
 
-def complete_export(experiment_id: int) -> dict | None:
-    """The newest export that holds every photo of the experiment: the photos ticked (#368),
-    finished, no error, its zip not removed, and started after the last photo; for an export in
-    parts, every photo part sent in full. A partial export taken while running does not count
-    unless no photo came after it."""
+def save_export_part_files(export_id: int, parts: list[list[tuple[int, str, int | None]]]) -> None:
+    """Record every photo part's files once, when the export's data file is built (#482): `parts`
+    holds part 1 first, then part 2, and so on; each file is (the capture's id, its name in the
+    zip, its size, or None when it was missing on the rig at that moment). A download or Purge
+    reads this stored list from then on, never recomputing it from what is on disk now."""
+    rows = [
+        (export_id, part, capture_id, name, size)
+        for part, files in enumerate(parts, start=1)
+        for capture_id, name, size in files
+    ]
+    if not rows:
+        return
     with _connect() as conn:
-        last = conn.execute(
-            "SELECT MAX(taken_at) FROM capture WHERE experiment_id = ?", (experiment_id,)
-        ).fetchone()[0]
+        conn.executemany(
+            "INSERT INTO export_part_file (export_id, part, capture_id, name, bytes) VALUES (?, ?, ?, ?, ?)",
+            rows,
+        )
+
+
+def export_part_files(export_id: int, part: int) -> list[dict]:
+    """The stored files of one photo part (1 and up) of the export, oldest capture first: each
+    file's capture id, its name in the zip and the size recorded when the export was built (None:
+    missing on the rig then)."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT capture_id, name, bytes FROM export_part_file WHERE export_id = ? AND part = ? ORDER BY id",
+            (export_id, part),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def export_sent_coverage(export_id: int) -> dict:
+    """Of the export's stored photo-part files: the capture ids verifiably sent (every one of
+    their files' sizes was recorded at build time, in a part sent in full — a capture is two
+    files, .jpg and .json, and one being sent does not cover the other, #482 review), and the
+    (capture id, name) of files recorded missing on the rig when the export was built, from a
+    part that was sent. Whether a missing file has since appeared is for the caller, which can
+    read the rig's disk; this module only reads rig.db."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT f.capture_id, f.name, f.bytes FROM export_part_file f"
+            " JOIN export_part_sent s ON s.export_id = f.export_id AND s.part = f.part"
+            " WHERE f.export_id = ?",
+            (export_id,),
+        ).fetchall()
+    by_capture: dict[int, list[sqlite3.Row]] = {}
+    for row in rows:
+        by_capture.setdefault(row["capture_id"], []).append(row)
+    return {
+        "sent_capture_ids": {
+            capture_id for capture_id, files in by_capture.items()
+            if all(f["bytes"] is not None for f in files)
+        },
+        "missing_at_build": [
+            {"capture_id": row["capture_id"], "name": row["name"]} for row in rows if row["bytes"] is None
+        ],
+    }
+
+
+def reprocessed_since(experiment_id: int, after: str) -> bool:
+    """Whether a Reprocess of the experiment finished, whole or stopped partway through, after
+    `after` (an export's build time, #482): a Reprocess changes readings already inside a
+    downloaded zip, which Purge must not then rely on."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT 1 FROM reprocess_run WHERE experiment_id = ? AND finished_at IS NOT NULL"
+            " AND finished_at > ? LIMIT 1",
+            (experiment_id, after),
+        ).fetchone()
+    return row is not None
+
+
+def newest_export_for_purge(experiment_id: int) -> dict | None:
+    """The experiment's newest export that finished without error and was not removed, whatever
+    it was ticked to hold: the one candidate Purge checks part 0 and photo coverage against
+    (#482), so the two are never a mix of two different exports."""
+    with _connect() as conn:
         row = conn.execute(
             "SELECT * FROM export WHERE experiment_id = ? AND finished_at IS NOT NULL"
-            " AND photos = 1 AND error IS NULL AND removed_at IS NULL AND (? IS NULL OR started_at >= ?)"
-            " AND (photo_parts IS NULL OR photo_parts = (SELECT COUNT(DISTINCT part) FROM export_part_sent s"
-            " WHERE s.export_id = export.id AND s.part >= 1))"
-            " ORDER BY id DESC LIMIT 1",
-            (experiment_id, last, last),
+            " AND error IS NULL AND removed_at IS NULL ORDER BY id DESC LIMIT 1",
+            (experiment_id,),
         ).fetchone()
     return dict(row) if row else None
 
 
-def purge_experiment(experiment_id: int, *, now: str) -> dict:
+def complete_export(experiment_id: int) -> dict | None:
+    """The newest export that holds every current photo of the experiment, verifiably: the photos
+    and data ticked (#368), finished, no error, its zip not removed, part 0 sent in full, no
+    Reprocess finished since, and every capture row covered by a photo part sent in full (#482). A
+    photo added, or reappeared, after the export's list was fixed is not covered, however recent
+    the export."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT * FROM export WHERE experiment_id = ? AND finished_at IS NOT NULL"
+            " AND data = 1 AND photos = 1 AND error IS NULL AND removed_at IS NULL"
+            " ORDER BY id DESC LIMIT 1",
+            (experiment_id,),
+        ).fetchone()
+    if row is None:
+        return None
+    export = dict(row)
+    if 0 not in parts_sent(export["id"]):
+        return None
+    if reprocessed_since(experiment_id, export["finished_at"]):
+        return None
+    all_ids = {c["id"] for c in captures_for_experiment(experiment_id)}
+    if all_ids - export_sent_coverage(export["id"])["sent_capture_ids"]:
+        return None
+    return export
+
+
+def purge_experiment(experiment_id: int, *, now: str, covered_ids: Collection[int] | None = None) -> dict:
     """Mark a stopped experiment purged, delete its photo rows, their tray readings and
-    exclusions, and mark its exports removed, in one transaction. The caller deletes the folder afterwards."""
+    exclusions, and mark its exports removed, in one transaction. The caller deletes the folder afterwards.
+    Refused, deleting nothing, while an export or a Reprocess of it runs, and, given `covered_ids`
+    (the photos an export was found to cover), when the experiment has a photo outside them (#490):
+    both are checked again here, inside the lock, as a photo or a job may have appeared since the
+    caller's own check."""
     with _connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         if _experiment(conn, experiment_id)["state"] != "stopped":
             raise ExperimentError("only a stopped experiment can be purged")
+        busy = _purge_busy(conn, experiment_id)  # again, inside the lock: a job may have started (#490)
+        if busy is not None:
+            raise ExperimentError(busy)
+        if covered_ids is not None:
+            added = {row[0] for row in conn.execute("SELECT id FROM capture WHERE experiment_id = ?", (experiment_id,))}
+            if added - set(covered_ids):
+                raise ExperimentError(f"{len(added - set(covered_ids))} photos were added after this export: export again")
         photos = "SELECT id FROM capture WHERE experiment_id = ?"
         conn.execute(f"DELETE FROM tray_reading WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM cell_reading WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM tray_read WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM exclusion WHERE capture_id IN ({photos})", (experiment_id,))
+        conn.execute(f"DELETE FROM export_part_file WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute("DELETE FROM capture WHERE experiment_id = ?", (experiment_id,))
         conn.execute(
             "UPDATE export SET removed_at = ? WHERE experiment_id = ? AND removed_at IS NULL",
@@ -1596,3 +1824,87 @@ def purge_experiment(experiment_id: int, *, now: str) -> dict:
         purged = _experiment(conn, experiment_id)
     _readings_changed()
     return purged
+
+
+# --- Reprocess runs (#483) ------------------------------------------------------------------------
+
+
+def create_reprocess_run(experiment_id: int, *, total: int, started_at: str) -> int:
+    """Record a Reprocess of `experiment_id` that has started, over `total` photos; its id."""
+    with _connect() as conn:
+        return conn.execute(
+            "INSERT INTO reprocess_run (experiment_id, started_at, state, total, done, failed)"
+            " VALUES (?, ?, 'running', ?, 0, 0)",
+            (experiment_id, started_at, total),
+        ).lastrowid
+
+
+def update_reprocess_run(run_id: int, *, done: int, failed: int, state: str | None = None, finished_at: str | None = None) -> None:
+    """Save how far run `run_id` has got; with `state` and `finished_at`, how it ended."""
+    with _connect() as conn:
+        conn.execute(
+            "UPDATE reprocess_run SET done = ?, failed = ?, state = COALESCE(?, state),"
+            " finished_at = COALESCE(?, finished_at) WHERE id = ?",
+            (done, failed, state, finished_at, run_id),
+        )
+
+
+def add_reprocess_failure(run_id: int, *, path: str, reason: str, failed_at: str) -> None:
+    with _connect() as conn:
+        conn.execute(
+            "INSERT INTO reprocess_failure (run_id, path, reason, failed_at) VALUES (?, ?, ?, ?)",
+            (run_id, path, reason, failed_at),
+        )
+
+
+def _reprocess_run(conn: sqlite3.Connection, row: sqlite3.Row | None, *, failures: bool = True) -> dict | None:
+    if row is None:
+        return None
+    run = dict(row)
+    if failures:
+        run["failures"] = [
+            {"path": f["path"], "reason": f["reason"]}
+            for f in conn.execute("SELECT path, reason FROM reprocess_failure WHERE run_id = ? ORDER BY id", (run["id"],))
+        ]
+    return run
+
+
+def latest_reprocess_run(experiment_id: int, *, failures: bool = True) -> dict | None:
+    """The newest Reprocess of the experiment with its failed photos (`failures`: path and reason;
+    left out, and not read, with `failures` False), None when it has had none."""
+    with _connect() as conn:
+        return _reprocess_run(conn, conn.execute(
+            "SELECT * FROM reprocess_run WHERE experiment_id = ? ORDER BY id DESC LIMIT 1", (experiment_id,)).fetchone(),
+            failures=failures)
+
+
+def running_reprocess_run() -> dict | None:
+    """The Reprocess marked running, whichever experiment, without its failed photos."""
+    with _connect() as conn:
+        return _reprocess_run(conn, conn.execute(
+            "SELECT * FROM reprocess_run WHERE state = 'running' ORDER BY id DESC LIMIT 1").fetchone(), failures=False)
+
+
+def last_finished_reprocess_rate() -> dict | None:
+    """The newest finished Reprocess that redid photos: its id, the photos it redid (done less the
+    ones it failed at) and its seconds, for an estimate of how long the next one takes. A run that
+    gave a photo up for a lock is left out: that costs the tries' waits and says nothing of the time
+    a photo takes. None when there is none."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT id, done - failed AS redone, started_at, finished_at FROM reprocess_run"
+            " WHERE state = 'finished' AND done - failed > 0 AND finished_at IS NOT NULL"
+            " AND NOT EXISTS (SELECT 1 FROM reprocess_failure WHERE run_id = reprocess_run.id AND reason LIKE '%rig.db stayed locked%')"
+            " ORDER BY id DESC LIMIT 1").fetchone()
+    if row is None:
+        return None
+    seconds = (datetime.fromisoformat(row["finished_at"]) - datetime.fromisoformat(row["started_at"])).total_seconds()
+    return {"run": row["id"], "photos": row["redone"], "seconds": seconds}
+
+
+def interrupt_running_reprocesses(*, finished_at: str) -> int:
+    """Mark every Reprocess still 'running' as 'interrupted': at start-up, none is running in this
+    process, so one left running was cut off when the app stopped. Returns how many."""
+    with _connect() as conn:
+        return conn.execute(
+            "UPDATE reprocess_run SET state = 'interrupted', finished_at = ? WHERE state = 'running'", (finished_at,)).rowcount

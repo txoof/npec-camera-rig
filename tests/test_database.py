@@ -1,5 +1,8 @@
 import contextlib
+import json
+import logging
 import sqlite3
+import threading
 import time
 
 import pytest
@@ -9,7 +12,7 @@ from npec_rig import captures, database, health, settings
 from npec_rig.app import app
 from npec_rig.camera import CameraManager
 from npec_rig.settings import db_path, save_setting
-from tests.helpers import lock_held, stored_validation
+from tests.helpers import lock_held, stored_validation, table_calibration
 
 pytestmark = pytest.mark.unit
 
@@ -42,6 +45,17 @@ def test_migrating_twice_changes_nothing() -> None:
         conn.commit()
         assert database.migrate(conn) == database.SCHEMA_VERSION
         assert conn.execute("SELECT COUNT(*) FROM capture").fetchone()[0] == 1
+
+
+def test_export_part_file_table_migrates_cleanly_and_twice_is_a_no_op() -> None:
+    """#482: the stored list of each photo part's files, frozen when an export is built, migrates
+    in with the rest and a second migration leaves it as it was."""
+    with sqlite3.connect(db_path()) as conn:
+        assert database.migrate(conn) == database.SCHEMA_VERSION
+        columns = [row[1] for row in conn.execute("PRAGMA table_info(export_part_file)")]
+        assert columns == ["id", "export_id", "part", "capture_id", "name", "bytes"]
+        assert database.migrate(conn) == database.SCHEMA_VERSION
+        assert conn.execute("SELECT COUNT(*) FROM export_part_file").fetchone()[0] == 0
 
 
 def test_the_rigs_own_tables_are_left_alone() -> None:
@@ -178,6 +192,23 @@ def _tray(tray_id: int, slot: str = "N1") -> dict:
     }
 
 
+def test_captures_in_range_only_fetches_what_is_asked_for() -> None:
+    """Found in review (2026-11-30): the Cell crops picker (routes/data.py) called
+    captures_for_experiment, with no `until`, on every calendar click -- a full scan and full
+    deserialisation of the experiment's whole capture history to answer one month or one day.
+    captures_in_range bounds the query at both ends in SQL."""
+    experiment_id = 9001
+    before = _photo("2026-10-01T10:00:00+00:00", experiment_id)
+    inside_1 = _photo("2026-10-21T07:00:00+00:00", experiment_id)
+    inside_2 = _photo("2026-10-21T08:00:00+00:00", experiment_id)
+    after = _photo("2026-11-01T10:00:00+00:00", experiment_id)
+
+    rows = database.captures_in_range(experiment_id, "2026-10-21T00:00:00+00:00", "2026-10-22T00:00:00+00:00")
+
+    assert [r["id"] for r in rows] == [inside_1, inside_2]
+    assert before not in [r["id"] for r in rows] and after not in [r["id"] for r in rows]
+
+
 def test_a_photos_tray_readings_are_saved_and_read_back() -> None:
     capture_id = _photo("2026-10-21T07:00:00+00:00")
     database.record_tray_readings(
@@ -190,6 +221,22 @@ def test_a_photos_tray_readings_are_saved_and_read_back() -> None:
     assert [(t["tray_id"], t["slot"]) for t in readings["trays"]] == [(1, "N1"), (3, "N2")]
     assert readings["trays"][0]["centre_px"] == [4000.0, 3000.0]
     assert readings["trays"][0]["area_mm2"] is None
+
+
+def test_a_trays_blue_coverage_is_saved_and_read_back() -> None:
+    capture_id = _photo("2026-11-25T07:00:00+00:00")
+    database.record_tray_readings(
+        capture_id, read_at="t", status="read", trays=[{**_tray(1), "grown_blue_coverage": 0.934}]
+    )
+    [tray] = database.tray_readings(capture_id)["trays"]
+    assert tray["grown_blue_coverage"] == pytest.approx(0.934)
+
+
+def test_a_trays_blue_coverage_is_none_when_not_given() -> None:
+    capture_id = _photo("2026-11-25T07:00:10+00:00")
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=[_tray(1)])
+    [tray] = database.tray_readings(capture_id)["trays"]
+    assert tray["grown_blue_coverage"] is None
 
 
 def _experiment() -> int:
@@ -503,7 +550,7 @@ def test_version_25_keeps_tray_and_cell_readings_from_version_24_with_no_grown_a
     assert (tray["area_mm2"], tray["plant_px"]) == (1234.5, 678)
     assert {k: tray[k] for k in tray if k.startswith("grown_")} == {
         "grown_method": None, "grown_area_mm2": None, "grown_plant_px": None, "grown_plant_centre_px": None,
-        "grown_soil_level": None, "grown_lower_cutoff": None,
+        "grown_soil_level": None, "grown_lower_cutoff": None, "grown_blue_coverage": None,
     }
     [cell] = tray["cells"]
     assert (cell["area_mm2"], cell["plant_px"]) == (9.5, 90)
@@ -551,41 +598,136 @@ def _row(taken_at: str, path: str, experiment_id: int, calibration: str) -> None
     )
 
 
-def _photo_saved_while_locked(monkeypatch: pytest.MonkeyPatch, after: str) -> tuple[dict, dict]:
-    """A running experiment's photo saved to disk while rig.db stayed locked, between a photo
-    measured with calibration "cal-a" and one measured with `after`."""
+# The longest the helper below holds rig.db's lock while waiting for the photo's row write to
+# meet it. The lock is let go the moment that happens, so this is only reached when something is
+# wrong, and the assertion on the event is what reports it. Absolute, in whole seconds: it is a
+# backstop, not a budget (#576).
+PHOTO_LOCK_CAP_S = 30.0
+
+
+def _photo_saved_while_locked(monkeypatch: pytest.MonkeyPatch, *, calibrated: bool = False) -> tuple[dict, dict]:
+    """A running experiment's photo saved to disk while rig.db stayed locked, after a photo
+    measured with calibration "cal-a". With `calibrated`, calibration TABLE_STEM is the active one
+    when the photo is taken: the calibration was replaced since the photo before."""
     monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(db_path().parent / "experiments"))
     client = TestClient(app)  # no lifespan: no scheduler takes photos of its own
     experiment = client.post("/api/experiments", json={"interval_s": 60}).json()
     experiment = client.post(f"/api/experiments/{experiment['id']}/start").json()
     _row("2026-11-17T14:06:59+00:00", "experiments/x/stills/2026-11-17/140659_000000", experiment["id"], "cal-a")
-    _row("2099-01-01T00:00:00+00:00", "experiments/x/stills/2099-01-01/000000_000000", experiment["id"], after)
+    if calibrated:
+        table_calibration()
     # Done once on a new rig.db, before the lock: the camera's settings table, the JPEG setting.
     CameraManager.instance()
     settings.photo_quality_in_use()
     monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.1)
-    with lock_held(1.0):
-        _array, record = captures.take_photo("capture")
+    row_met_the_lock = threading.Event()
+
+    class CaptureRowGaveUp(logging.Handler):
+        """Set when the photo's own row write gives up on the lock, and nothing else.
+
+        database logs `<caller>: rig.db was locked, gave up after N s`. Matching the caller
+        matters: taking a photo also stores the last tick and reads the camera events, and either
+        of those giving up would end the lock before the row write had met it -- which is the one
+        thing this helper exists to arrange (#576)."""
+
+        def emit(self, record: logging.LogRecord) -> None:
+            if record.getMessage().startswith("record_capture:"):
+                row_met_the_lock.set()
+
+    handler = CaptureRowGaveUp()
+    logging.getLogger("npec_rig.database").addHandler(handler)
+    try:
+        # The lock lasts exactly as long as the photo's row write needs to meet it, with
+        # PHOTO_LOCK_CAP_S behind it as a backstop.
+        #
+        # It was a flat 1 s, which is a guess at how long taking a photo takes. On a loaded Pi it
+        # took longer: the lock had already gone by the time the row was written, the row saved
+        # normally, and the test failed with `assert 2 is None` -- the rig working, and the test
+        # measuring the machine's speed rather than the behaviour. 1 of 12 full runs on ARM
+        # (#576). Ending the lock on the write rather than on the clock keeps the run short
+        # without depending on how fast the machine is.
+        with lock_held(PHOTO_LOCK_CAP_S, until=row_met_the_lock):
+            try:
+                _array, record = captures.take_photo("capture")
+            except BaseException:
+                # Let the lock go now. lock_held joins its holder on the way out and the holder is
+                # sitting in until.wait(PHOTO_LOCK_CAP_S), so a failure here would otherwise be
+                # reported only after the rest of the backstop had run out.
+                row_met_the_lock.set()
+                raise
+    finally:
+        logging.getLogger("npec_rig.database").removeHandler(handler)
     monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+    # Before the assertion below: if the row write never met the lock, the photo was never saved
+    # under one and `capture_id` being None would mean something else entirely.
+    assert row_met_the_lock.is_set(), "the photo's row write never met the lock"
     assert record["capture_id"] is None  # the photo is on disk, its row is not
     return experiment, record
 
 
-def test_a_photo_saved_while_rig_db_was_locked_is_added_with_the_calibration_around_it(
+def test_a_photo_saved_while_rig_db_was_locked_is_added_with_the_calibration_it_was_taken_under(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    experiment, record = _photo_saved_while_locked(monkeypatch, after="cal-a")
+    """#488: the photo before it was measured with "cal-a"; the calibration was replaced in
+    between. The row names the calibration in the photo's own info file, and says it was added
+    later."""
+    experiment, record = _photo_saved_while_locked(monkeypatch, calibrated=True)
 
-    assert captures.adopt_unrecorded_photos(experiment, {record["date"]}) == 1
+    assert captures.adopt_unrecorded_photos(experiment, {record["date"]}).added == 1
     row = database.captures_by_path([record["path"]])[record["path"]]
     assert row["taken_at"] == record["timestamp"]
     assert row["experiment_id"] == experiment["id"]
-    assert row["calibration"] == "cal-a"
-    assert captures.adopt_unrecorded_photos(experiment, {record["date"]}) == 0
+    assert row["calibration"] == "20270101T000000000000"
+    assert row["added_later"] == 1
+    assert captures.adopt_unrecorded_photos(experiment, {record["date"]}).added == 0
 
 
-def test_a_photo_added_between_two_calibrations_has_none(monkeypatch: pytest.MonkeyPatch) -> None:
-    experiment, record = _photo_saved_while_locked(monkeypatch, after="cal-b")
+def _info_file_from_before_488(record: dict, session: str | None) -> None:
+    """Rewrite the info file of `record` as photos had it before #488: no calibration, and the
+    validation session it names as given."""
+    path = captures.experiments_root().parent / f"{record['path']}.json"
+    saved = json.loads(path.read_text())
+    del saved["calibration"]
+    saved["validation"] = {**saved["validation"], "session": session}
+    path.write_text(json.dumps(saved))
+
+
+def test_a_photo_with_an_older_info_file_gets_the_calibration_of_its_recorded_validation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#488: before it, an info file named only the validation session. The session names the
+    calibration it checked, whatever the photos around the added one were measured with."""
+    experiment, record = _photo_saved_while_locked(monkeypatch, calibrated=True)
+    stored_validation("20270101T010000000000", "20260909T090909000000")
+    _info_file_from_before_488(record, "20270101T010000000000")
 
     captures.adopt_unrecorded_photos(experiment, {record["date"]})
+
+    assert database.captures_by_path([record["path"]])[record["path"]]["calibration"] == "20260909T090909000000"
+
+
+def test_a_photo_with_an_older_info_file_and_no_validation_has_no_calibration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    experiment, record = _photo_saved_while_locked(monkeypatch, calibrated=True)
+    _info_file_from_before_488(record, None)
+
+    captures.adopt_unrecorded_photos(experiment, {record["date"]})
+
     assert database.captures_by_path([record["path"]])[record["path"]]["calibration"] is None
+
+
+def test_a_damaged_info_file_with_an_unusual_name_does_not_stop_the_others_being_added(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#481 review: a damaged info file whose name is not the rig's HHMMSS_ffffff (a file copied
+    in by hand) is skipped like any damaged one; the photo beside it still gets its row."""
+    experiment, record = _photo_saved_while_locked(monkeypatch)
+    day = captures.experiments_root() / experiment["folder"] / "stills" / record["date"]
+    (day / "copy.jpg").write_bytes((day / record["filename"]).read_bytes())
+    (day / "copy.json").write_text("")
+
+    adopted = captures.adopt_unrecorded_photos(experiment, {record["date"]})
+
+    assert adopted.added == 1
+    assert record["path"] in database.captures_by_path([record["path"]])
