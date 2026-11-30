@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% set nav_active = "data" %}
 {% block title_suffix %} — Data{% endblock %}
-{#- The experiment chooser sits in the head, so every choice and Make video fit 1024 x 600. -#}
+{#- The experiment chooser sits in the head, so every choice and Make Video fit 1024 x 600. -#}
 {% block breadcrumb %}<h1>Data</h1>
   {%- if experiment %}
   {{ ui.button(experiment.name or ("Experiment of " ~ experiment.periods[0].started_at[:16].replace("T", " ") ~ " UTC"), id="tl-experiment", icon_after="chev", attrs={"aria-label": "Experiment, choose another"}) }}
-  {#- The tabs sit in the head too: under it they would push Make video off a 1024 x 600 screen. -#}
+  {#- The tabs sit in the head too: under it they would push Make Video off a 1024 x 600 screen. -#}
   <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", ""), ("cellcrops", "Cell crops", "")], tab) }}</div>
   {%- endif %}
 {% endblock %}
@@ -19,7 +19,7 @@
   .tl-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 16px; }
   .tl-row > h3 { margin: 0; font-size: 1rem; }
   #tl-experiment { min-width: 0; max-width: 60%; }
-  /* Every row one button tall, so all five rows and Make video fit 1024 x 600. */
+  /* Every row one button tall, so all five rows and Make Video fit 1024 x 600. */
   .tl-what { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   #tl-when { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #tl-step { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -29,6 +29,10 @@
   #tl-example { width: 64px; height: 64px; border-radius: var(--radius); }
   .tl-days { display: grid; gap: 24px; max-width: 520px; }
   .data-tabs { margin-left: auto; }
+  /* The tab's one (?) (#602) sits under the last option, 16 px lower than the row gap: 32 px from
+     the Mask choice, 18 px between the two tap areas (10 px past the choice, 4 px past the bar).
+     Make Video is in the action bar, not here. */
+  .tl > details.help { margin-top: 16px; }
   {#- .choices's shared default (auto-fill, minmax(180px, 1fr)) only fits 2 columns in the room
       left beside the Experiment button, so a third tab wrapped onto its own row. Three fixed
       columns keep all three tabs on one line (Aaron, 2026-11-29); #data-tabs is the .choices
@@ -87,7 +91,8 @@
   .cc-line { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
   /* The empty status line took a 24 px grid gap of its own. */
   #cc-status:empty { display: none; }
-  /* The (?) bar's tap area reaches 4 px past it: 8 px more keeps 28 px clear of Make Crops. */
+  /* 8 px more than the row gap: 32 px drawn from Make Crops, 18 px between the tap areas (10 px past
+     the button, 4 px past the bar). */
   #cc > details.help { margin-top: 8px; }
 </style>
 {% endblock %}
@@ -133,6 +138,27 @@
       <img id="tl-example" src="/static/timelapse/none.gif" alt="Example: the frames with no mask">
     </div>
   </div>
+  {#- One (?) for the whole tab, under the last option, in words a researcher can act on (#602). -#}
+  {%- call ui.help("About time lapse") %}
+  <p><strong>Tray.</strong> The list holds the trays found in the latest photos of this experiment.
+    All trays makes one video per tray, in one zip, with every tray found in the time chosen.
+    All trays shows only when more than one tray is found.</p>
+  <p><strong>Cell.</strong> A cell video shows that cell with half a cell around it. It uses only
+    photos where the tray has that cell. With All trays it stays on Whole tray.</p>
+  <p><strong>Time.</strong> Day 1 is the first 24 hours of the experiment. Last 7 days and Last day
+    count back from the end of the experiment, or from when this page was opened while it runs.</p>
+  <p><strong>Frames.</strong> The first usable photo in each part of the hour is used. A photo left
+    out for lights off or changing light makes no frame, nor does one where the tray is not found
+    from its tag. The video plays 12 frames a second, so at 1 per hour a day of usable photos plays
+    in 2 seconds. More frames make a larger video. The rig refuses a video that would leave too
+    little disk space.</p>
+  <p><strong>Leaf area.</strong> The label under each frame gives the leaf area by this method.
+    Grow from leaf cores can count algae or green soil as plant. Fixed green cutoff reads low: it
+    counts about a third of each leaf, and less on small plants.</p>
+  <p><strong>Mask.</strong> Show mask draws the plant outline of the chosen leaf area method, with
+    a light fill, over each photo. It leaves out photos that have no saved mask, so the video can
+    have fewer frames.</p>
+  {%- endcall %}
   {%- endif %}
 </div>
 </div>
@@ -322,7 +348,7 @@
       for (;;) {
         const p = await (await fetch(`/api/data/timelapse/${id}`)).json();
         const which = p.trays > 1 ? `Tray ${p.tray} of ${p.trays}: ` : "";
-        if (p.state === "choosing") status.textContent = `${which}choosing the photos…`;
+        if (p.state === "choosing") status.textContent = `${which}choosing photos…`;
         if (p.state === "drawing") status.textContent = `${which}drawing frame ${p.done} of ${p.frames}, about ${mb(p.estimated_bytes)}`
           + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".") + unread(p);
         if (p.state === "ready") {
@@ -395,6 +421,6 @@
   {%- else %}
   <a class="btn primary hit" id="tl-download" download hidden>Download</a>
   {%- endif %}
-  {{ ui.button("Make video", "primary", id="tl-make", disabled=(unavailable or not experiment or not trays)) }}
+  {{ ui.button("Make Video", "primary", id="tl-make", disabled=(unavailable or not experiment or not trays)) }}
   </div>
 {% endblock %}
