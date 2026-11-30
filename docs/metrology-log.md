@@ -13778,3 +13778,103 @@ again from a copy of the same photographs; the photographs themselves are not in
 and the per-still output (`cmp.jsonl`, `d.jsonl`) is not either. The sheets Aaron inspected were
 served from a scratch folder that is not kept; the two that carry the result are in
 `docs/figures/56/`.
+
+## 57. Cell crop export: is the tag-derived cell grid good enough to centre a crop on? (issue #586, written 2026-11-30, after the measurement)
+
+**Label: development check.** The cell crop export (#586) crops each cell of a tray from one
+photo, centred where `tray_placement.place_cells` says the cell is. That placement comes from the
+tray's outline and tag, with a pitch recorded in `reference/trays.md` as derived, not measured. The
+question was whether to centre the crop there, or on the centroid of the cell's own plant mask
+instead, and whether the placement drifts across the tray, which would need a pitch correction.
+
+*Data.* Two trays of real plants, read only, nothing moved to take them.
+
+- **4 x 5.** Development (`npec-rig-01`), experiment 18 ("497-dark-pots"), the capture at
+  2026-11-18 13:00:53 UTC, trays 1 to 7 (4 present with a plant: tags 4, 5, 6, 7), saved readings
+  JSON copied beside the photo. 62 cells hold at least 200 mm² of plant.
+- **2 x 2.** The T7 archive drive (`rig01-archive-card`, `CLAUDE.md`'s *Parallel work*), read with
+  `debugfs`, nothing mounted: `/home/pi/npec-rig-01-archive-2026-11-12/var-lib-npec-rig/rig.db`,
+  13049 captures, tray tags 76 to 87 (the only 2 x 2 trays found on any rig's database; development,
+  production and this archive all otherwise hold only 4 x 5 tags 1 to 75). The capture at
+  2026-11-06 10:49:45 UTC, 9 trays. Four of them (tags 76, 77, 78, 80) still hold small plants; the
+  rest hold mature potatoes sprawling past their own cell.
+
+*Method.* For every cell holding at least 200 mm² of plant, `experiments/586-cell-crops/grid_check.py`
+reads the cell's geometric centre (`place_cells`, via the tag and the grid) and the centroid of its
+stored plant mask, both mapped into the tray's own upright frame, and reports the offset between
+them in millimetres, plus how that offset changes with column and row index (a real pitch error
+would grow with distance from the tag).
+
+*Result (2026-11-29).*
+
+| | 4 x 5 (62 cells) | 2 x 2, small plants only (13 cells) | 2 x 2, all nine trays (29 cells) |
+|---|---|---|---|
+| Offset, cell centre to plant centroid: median | 5.8 mm | 12.8 mm | 28.9 mm |
+| mean | 6.5 mm | 14.5 mm | 38.0 mm |
+| worst | 18.9 mm | 32.4 mm | 121.9 mm |
+| Fixed shift of the whole grid | -2.4 mm across, -0.8 mm down | -8.3 mm across, -1.8 mm down | -7.8 mm across, +13.4 mm down |
+| Drift per column step | +0.39 mm (0.56% of the 69.7 mm pitch) | +8.74 mm (6.33% of the 138 mm pitch) | +13.55 mm (9.82%) |
+| Drift per row step | +0.06 mm (0.09% of the pitch) | -7.58 mm (-4.61% of the 164.5 mm pitch) | -6.24 mm (-3.79%) |
+| Cell opening, for scale | 59.5 mm | 108.93 mm | 108.93 mm |
+
+The grid does not drift with distance from the tag on either tray type once plants are small
+enough for a centroid to mean anything: the 2 x 2 column/row drift at 13 cells (6.33%, -4.61%) is
+larger than the 4 x 5 figure but still a small fraction of the pitch, and a fixed grid is the
+explanation it needs: the same `place_cells` code with a different, less well-exercised grid
+(`CELL_GRIDS["2x2"]`), not a growing error. The nine-tray 2 x 2 figures (28.9 mm median, up to
+121.9 mm) come from mature potatoes that have grown past their own cell onto a neighbour's, which
+moves the plant's centroid, not the cell's geometric one: a poor check of the grid, not a sign it
+is wrong.
+
+**Limits of the evidence.** One capture of each tray type. The 2 x 2 figures rest on four trays
+with a handful of cells each; no 2 x 2 tray has ever carried a plant through to maturity on any
+rig this log has a record of, so whether the grid keeps this accuracy under a sprawling 2 x 2
+plant is not tested. A centroid is itself an imperfect reference: a plant growing off-centre in
+its own pot, which both figures above show plainly (section 56 and the pictures below), is exactly
+what a centroid-only crop would have cut off, which is why this measurement went the other way and
+checked the geometry instead.
+
+**What was done (2026-11-29, Aaron).** The cell crop export centres on the cell's own geometric
+placement, never the plant mask's centroid: the mask can be wrong (a dark pot read as empty, or a
+neighbour's leaves spilling over the cell line) in a way the tag and the grid are not, and this
+measurement found no drift large enough to need a pitch correction on either tray type. The crop
+window is 89 mm on a 4 x 5 tray and 163 mm on a 2 x 2 one, one and a half cell openings each,
+Aaron's choice from the pictures below rather than a figure derived from this table: a decision,
+not a measurement.
+
+*Figures.* `docs/figures/57/4x5-offsets.jpg`: trays 1 to 7, the white cross at each cell's
+geometric centre, the red dot at its mask centroid, the yellow line the offset between them.
+`docs/figures/57/2x2-offsets.jpg`: the same, for all nine 2 x 2 trays of the archived capture,
+showing the mature potatoes' centroids pulled well outside their own cell. Both made by
+`experiments/586-cell-crops/grid_check.py` against the data above, scaled down and saved as JPEG
+quality 85 for this section on 2026-11-30.
+
+![Trays 1 to 7, cell centre against plant centroid](figures/57/4x5-offsets.jpg)
+
+![Nine 2 x 2 trays, cell centre against plant centroid](figures/57/2x2-offsets.jpg)
+
+## 58. Cell crop export: how long does cropping one photo's cells take? (issue #586, written 2026-11-30, after the measurement)
+
+**Label: development check.** Whether `cell_crops.build` can run synchronously inside a web
+request, as the Cell crops tab does, rather than as a background job polled for progress the way
+the time lapse video and the experiment export are, both of which read an open-ended range of
+photos.
+
+*Data.* The controller (`testpi-02`), not a rig: an x86 box, not the Pi the app runs on in
+production. One photo, a full-size 9152 x 6944 JPEG, 5 trays, 100 cells, the default 89 mm crop
+window, the original photo included in the zip.
+
+*Method.* `/usr/bin/time -v` around one call to `cell_crops.build`.
+
+*Result (2026-11-29).* 0.96 s wall clock, 2.50 s user + 1.86 s system CPU time (453% of one core:
+the box's multiple cores, not a measure of work the Pi would do in parallel), 430 MB peak memory.
+
+**Limits of the evidence.** One run, one photo, on hardware faster than any rig. Not timed on a
+rig, where `images.py`'s own measured figures put a full 64 MP decode at about 0.6 s and 15 similar
+full-size reads under the "One photo per 60 s" budget comfortably; cropping adds perspective warps
+and JPEG encodes per cell, not another full decode, so the Pi figure is expected to be closer to a
+few seconds than to the 60 s budget, but this is an expectation, not a measurement.
+
+**What was done (2026-11-29, Aaron, from this figure).** `cell_crops.build` runs synchronously
+inside the `POST /api/data/cell-crops` request: no job id, no polling screen. Confirmed on
+`npec-rig-01` (the development rig) by trying the Cell crops tab for real, not only measured here.

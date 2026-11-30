@@ -1521,6 +1521,20 @@ def captures_for_experiment(experiment_id: int, until: str | None = None) -> lis
     return [dict(row) for row in rows]
 
 
+def captures_in_range(experiment_id: int, start: str, end: str) -> list[dict]:
+    """The experiment's photos taken in `[start, end)`, oldest first: for a picker that asks for
+    one month or one day at a time (routes/data.py's Cell crops calendar, #586) without scanning
+    and deserialising the experiment's whole capture history on every click, as
+    `captures_for_experiment` would (found in review, 2026-11-30)."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT * FROM capture WHERE experiment_id = ? AND taken_at >= ? AND taken_at < ?"
+            " ORDER BY taken_at",
+            (experiment_id, start, end),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 def create_export(experiment_id: int, *, now: str, data: bool = True, photos: bool = True) -> dict:
     """A new export, refused for an experiment that has never started, or while an export, of it
     or of another experiment, is still being prepared. A running experiment can be exported: the export holds its photos
