@@ -137,8 +137,20 @@ under **Scale error at tray top (±%)** and in the export's `tray-readings.csv` 
   - **Height.** Area reads about 0.145% larger for every millimetre above the tray top: a leaf
     50 mm up reads about 7% larger than it would lying on the tray.
   - **Segmentation.** Deciding which pixels are plant adds its own error at the plant's edges.
+    The ± range covers the camera only. It leaves out this error. In a test with flat green
+    squares on blue mats (the only test of this error so far), Grow from leaf cores read the area
+    too large by about 4% on 55 mm squares and by up to 10.5% on 10 mm squares, against ranges of
+    1.2% to 3.1%. The fixed green cutoff did worse and varied by slot (from 93% too small to 18%
+    too large). Because the error changes with the size of the object, it bends a growth curve as a
+    plant grows. It is not measured for real plants (`docs/metrology-log.md`, sections 51 and 51.1).
 
   So treat the column as the smallest uncertainty the measurement can have, not the whole of it.
+  The Gallery says so under the tray table: "This area is an estimate. The ± range leaves out
+  errors in finding the plant's edges, which were larger than the range in tests."
+
+  - **Good for:** comparing trays and treatments photographed the same way. How much the error
+    changes a comparison between treatments has not been measured.
+  - **Not good for:** exact plant sizes, or growth rates across large changes in plant size.
 - **The middle of the table has wider numbers with this camera.** The positions nearest the centre
   of the picture (with the current layout, North 3, North 4, South 3, South 4) typically carry a
   wider range than the rest. This is a measured property of the camera, not a fault in your setup;
