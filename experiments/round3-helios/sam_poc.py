@@ -8,8 +8,14 @@ thing at this point" are not guaranteed to be the same object (a candidate could
 cell, the pot, or the plant). One plant, one camera, one image, to see whether this is worth
 running over the full 9-plant, 4-image-set comparison before spending the GPU time on that.
 
+An optional negative point (a pixel known to be mat, not plant) is the standard SAM fix for
+exactly this ambiguity -- telling it explicitly to exclude the cell, rather than hoping a
+plant-only candidate is among the 3 it returns on a bare positive point (tried first: worked on
+one capture, missed entirely on another of the same cell 30 minutes apart).
+
 Run under the #406 SAM environment (CUDA, SAM2 hiera checkpoints), read-only:
-    ~/temp.nobackup/npec-406-nn/env-sam/bin/python3 sam_poc.py <image> <point_x> <point_y> <out_prefix>
+    ~/temp.nobackup/npec-406-nn/env-sam/bin/python3 sam_poc.py <image> <point_x> <point_y> \
+        <out_prefix> [neg_x] [neg_y]
 """
 import sys
 import os
@@ -25,6 +31,7 @@ CHECKPOINT = f'{SAM_ROOT}/models/sam2/sam2.1_hiera_base_plus.pt'
 CONFIG = 'configs/sam2.1/sam2.1_hiera_b+.yaml'  # relative to the sam2 package, Hydra-style
 
 IMG, PX, PY, OUT_PREFIX = sys.argv[1], float(sys.argv[2]), float(sys.argv[3]), sys.argv[4]
+NEG = (float(sys.argv[5]), float(sys.argv[6])) if len(sys.argv) > 6 else None
 
 
 def green_fraction(rgb, mask):
@@ -48,8 +55,12 @@ def main():
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
     predictor.set_image(rgb)
 
-    point = np.array([[PX, PY]])
-    label = np.array([1])
+    if NEG is not None:
+        point = np.array([[PX, PY], [NEG[0], NEG[1]]])
+        label = np.array([1, 0])
+    else:
+        point = np.array([[PX, PY]])
+        label = np.array([1])
     masks, scores, _ = predictor.predict(point_coords=point, point_labels=label, multimask_output=True)
 
     order = np.argsort(-scores)
@@ -63,6 +74,8 @@ def main():
         overlay[mask] = (0, 255, 0)
         vis = cv2.addWeighted(overlay, 0.45, vis, 0.55, 0)
         cv2.circle(vis, (int(PX), int(PY)), 14, (0, 0, 255), 3)
+        if NEG is not None:
+            cv2.drawMarker(vis, (int(NEG[0]), int(NEG[1])), (0, 0, 255), cv2.MARKER_TILTED_CROSS, 24, 3)
         # crop a viewing window around the point so the written figure isn't the full 64MP photo
         half = 600
         x0, y0 = max(0, int(PX - half)), max(0, int(PY - half))

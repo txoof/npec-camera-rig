@@ -10224,6 +10224,159 @@ picture with the cutoff raised to 0.36, which keeps the same distance above Heli
 0.1 keeps above the rig's: nothing at all is marked. There is no value in between that works,
 because the mat is greener than the leaves in this camera.*
 
+### 35.4 Helios's own default rule, run on both cameras (method and results, 2026-11-30)
+
+**Label: reference comparison.**
+
+**Why not 589's original plan.** Issue #589 was opened to run the Helios researcher's own
+segmentation code on the rig's photos, the mirror of 35.3. Aaron reached the researcher directly
+rather than through the nine prepared questions there; the exchange settled that his default rule
+for "Potato Plants v001" is a fixed formula, not a model to run or rebuild: **4*G - 3*B - R,
+threshold 0.1**, the same class of tool as the rig's own excess-green index (2G-R-B), a different
+weighting, picked by hand-picking colour clusters rather than fitted from data. His pipeline also
+segments into cells before any colour rule or hole-filling runs, and has an optional hole filler for
+small gaps left inside a leaf. This section reimplements the formula, not his software, and does
+not reproduce that cell-first order (*what this is not*, below).
+
+**What changed.** Running his code was dropped once the formula itself was in hand: reimplementing
+*4G-3B-R > 0.1* needs nothing further from him, and the comparison it enables is sharper than "run
+his code once" -- the same formula, on the rig's photos and Helios's, each scored against its own
+hand outline (35.2).
+
+**Method.** The formula is applied normalised, each channel divided by R+G+B: a threshold of 0.1
+only makes sense on a fractional index, not raw 0-255 counts, so normalisation is a decision here,
+not something confirmed with Helios. A naive hole filler is added, a 5 x 5 morphological closing,
+for gaps "a few px each" (Aaron, 2026-11-30). Four image sets, the same nine plants as 35.2:
+
+| Image set | What it is |
+|---|---|
+| rig, before | the rig's own photo bracketing the scan, taken before the tray left (35.1) |
+| rig, after | the same, after the tray returned |
+| Helios, corrected | the distortion-corrected export image |
+| Helios, raw | the uncorrected export image |
+
+Each is scored as (formula area) / (that camera's own hand outline, 35.2), never against the other
+camera's number: comparing two different automated methods across two different cameras would
+confound the method with the camera (Aaron, 2026-11-30). The one number that needs no method at
+all, camera against camera, is already in 35.2 (outline against outline, median 1.050); this
+section asks a narrower question -- how close one fixed, simple rule gets to each camera's own
+outline.
+
+**Which rig photo is closest to the scan.** The scan does not happen at the midpoint of the
+bracket: for all nine plants, the rig's **after** photo turned out closer in time to the Helios
+scan than **before** (pairs.json's scan time against bracket.json's before/after times), not
+assumed in advance -- for tray 6, after is 463 s from the scan against before's 1,637 s.
+
+**A trap worth recording.** A hole filler was first tried as a border-seeded flood fill (any
+background pixel not reachable from the image corner counts as enclosed). It failed completely:
+the formula is unstable on very dark pixels (dividing by R+G+B near zero), so a rig photo's corner,
+outside the lit tray, can read as "plant" by chance. With the seed pixel itself already "plant",
+the flood fill finds no real background to anchor to and fills the entire photo. A local 5 x 5
+closing cannot cascade that way and is used instead.
+
+**A second trap.** The display crops used for the figures below are sized for an outliner's working
+margin (`make_crops.py`), wider than the cell box the area is actually scored against. A first pass
+read this as the formula finding far too little or far too much in a few cells, because
+neighbouring cells' own plants were visible in the wide crop and looked like part of the measured
+one. Every figure here draws the exact scored cell box so this cannot happen silently again.
+
+**What this is not.** A reimplementation of the described rule, run in this project's own pipeline
+(whole-photo threshold, then the hole filler, then split by cell), not Helios's own software, which
+segments into cells first. The formula is a per-pixel decision and should not depend on that order;
+the hole filler could disagree with a cell-first version at a cell's own edge. Not checked against
+Helios's real output on a single photo.
+
+#### 35.4 results (2026-11-30)
+
+n = 9 throughout (the tenth chosen cell, tray 7 C3, is the known-area square of 24.4, kept apart).
+
+| Image set | median (of the outline) | range | SD |
+|---|---|---|---|
+| rig, before | 0.747 | 0.538 to 0.813 | 0.087 |
+| rig, after (= nearest the scan, every plant) | 0.695 | 0.443 to 0.852 | 0.123 |
+| Helios, corrected | 0.520 | 0.173 to 1.044 | 0.337 |
+| Helios, raw | 0.525 | 0.199 to 1.150 | 0.381 |
+
+Known-area square (tray 7, C3), kept apart: rig before 1.005, rig after 0.950, Helios corrected
+0.477, Helios raw 0.476 -- the rig close to its own outline even on a flat target with no height;
+Helios well short on the same target, with no plant involved to blame.
+
+**The rig is lower than its own grow-from-cores number (0.788, 35.2) and steadier than Helios.**
+The same formula is markedly less consistent on Helios: the SD is 3 to 4 times the rig's, and one
+plant (tray 6, cell C3) reads 0.17 to 0.20 of its own outline while another (tray 2, cell B2) reads
+1.04 to 1.15. Figure 35.4-b is that low case; figure 35.4-a a typical one.
+
+**Reading this.** Each number above is scored against its own camera's outline only; it says
+nothing by itself about whether the rig or Helios is "better". What it says is narrower: this one
+simple rule, applied the same way to both, is far less steady on Helios's pictures than on the
+rig's. Combined with 35.3 (the rig's own segmenter fails outright on a Helios picture), the two
+cameras do not yet have one automated method that both can reasonably stand behind.
+
+**Covers / does not cover.** Seven trays, nine plants, one simple hand-picked rule. Not Helios's own
+pipeline (hole-filling order untested); not a judgement of which camera is better (35.2, 35.3).
+
+**Raw data.** `experiments/round3-helios/default_formula.py`, `score_default_formula.py`,
+`fig_default_formula.py`, `default_formula.csv`, `default_formula_scored.json`.
+
+![One plant, four image sets, unmasked and masked, the scored cell boxed](figures/35.4/formula-typical-tray1-b2.jpg)
+
+*Figure 35.4-a. Tray 1, cell B2, 12 November 2026, every panel the formula's mask in green with the
+exact scored cell box in red. Top: the rig's before and after photos. Bottom: Helios's corrected
+and raw export, turned to lie the same way up as the rig (the existing quarter-turn correction,
+`view_angles.py`/`overlay.py`). A typical plant: the formula reads 0.56 to 0.68 of the outline on
+the rig, 1.02 to 1.10 on Helios.*
+
+![A plant the formula collapses on, in Helios's pictures only](figures/35.4/formula-worst-tray6-c3.jpg)
+
+*Figure 35.4-b. Tray 6, cell C3, same layout. The rig reads 0.81 to 0.85 of its outline; Helios 0.17
+to 0.20 of its own. The green mask covers the visible leaf on the rig panels; on the Helios panels
+it covers only a fraction of it, for a plant that looks no different by eye.*
+
+### 35.5 SAM2, prompted per cell: a development check, not scaled (2026-11-30)
+
+**Label: development check.** One plant, to see whether this is worth running over the full
+comparison -- not a measured result.
+
+**Why.** Section 24.5 (2026-11-05) already tried a lite SAM (SAM 2.1 small, ONNX, box+point prompt
+from grow-from-cores) on the rig's own photos and found it worse and less consistent than grow from
+leaf cores (IoU 0.773 against 0.872), explaining the gap by resolution: "at about 0.2 mm per pixel,
+with leaf edges blurred over 3 to 4 px, SAM sees no more than a colour rule does." Helios's pictures
+are about twice the rig's resolution (9.5 against 4.95 px/mm); whether that changes the answer had
+not been tried.
+
+**Method.** SAM2 (hiera base+ checkpoint, the full model, not the lite ONNX one, on a GPU,
+`~/temp.nobackup/npec-406-nn/env-sam`, read only -- that folder is another task's worktree and was
+not written to), prompted with one point at the cell's own centre (the same point already used to
+centre every crop in this folder), multi-mask output, no other change.
+
+**Result, one plant (tray 1, cell B2).** On the rig: inconsistent between the two bracketed photos
+of the very same cell, 30 minutes apart. The **before** photo returns three candidates, all
+variants of the whole cell (no candidate isolates the plant). The **after** photo's top two
+candidates are also the whole cell, but a third, lower-scored candidate (0.12) does isolate the
+plant alone. Adding a second, negative point on the mat -- the standard way to tell SAM to exclude
+a region -- was tried on both and did not fix either: the top candidates stayed whole-cell-sized.
+
+On Helios, the same one point, no negative point, top-scored candidate (0.970): a clean mask of the
+plant alone, excluding the mat and the cell's own plant-label stick, at 474.7 mm² against a 430.3
+mm² outline (1.10). Figure 35.5-a.
+
+**Reading this.** Consistent with 24.5's explanation: the rig's resolution may not give SAM, or any
+point-based model, enough to work with, and a better prompt (24.5's box+point, or this section's
+added negative point) does not change that. Helios's finer resolution might. **One plant is not a
+result**; the next step, not yet done, is the same nine plants as 35.2 and 35.4, on Helios only.
+
+**Covers / does not cover.** One plant, one point, one Helios photo. Not a claim that SAM works on
+Helios, or that it does not work on the rig in general -- 24.5 and this section together are two
+plants' worth of evidence for that, not nine.
+
+**Raw data.** `experiments/round3-helios/sam_poc.py`.
+
+![SAM given one point: the whole cell on the rig, just the plant on Helios](figures/35.5/sam-rig-vs-helios.jpg)
+
+*Figure 35.5-a. Tray 1, cell B2. Left: the rig's before photo, SAM's top-scored candidate at the
+cell centre point (red circle) is the whole cell. Right: the Helios corrected photo, the same kind
+of prompt, top-scored candidate is the plant alone.*
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes

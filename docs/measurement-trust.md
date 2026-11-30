@@ -498,7 +498,14 @@ metrology log backs it.
   agreed to 1.2% on that flat square and differed by 5.0% on the real plants, the extra being what
   the plants standing above the mat add. **A consistent 21% shortfall is a correction that could
   be applied; it is not, because this is nine small plants of one species on one day, outlined
-  once by one person.**
+  once by one person.** *Added 2026-11-30, metrology log 35.3-35.5:* the rig's own segmenter fails
+  outright on a Helios picture (mat greener than leaf in Helios's colour response, no cutoff
+  separates them). Helios's own default rule (4G-3B-R, a reimplementation, not his software),
+  scored against each camera's own outline, is markedly less consistent on Helios than the rig (SD
+  3 to 4 times larger, one plant reading 0.17 of its outline, another 1.15). A single-point SAM2
+  prompt gave a clean plant mask on Helios but not on the rig, on one plant only, not yet a
+  measured result. **No automated method yet gets both cameras close to their own outlines at
+  once.**
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a
