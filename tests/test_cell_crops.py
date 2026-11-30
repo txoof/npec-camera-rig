@@ -17,6 +17,10 @@ from tests.helpers import turned_tray_photo
 
 pytestmark = pytest.mark.unit
 
+# NPEC_RIG_PHOTOS_DIR is one directory shared for the whole test process (tests/conftest.py),
+# keyed only by day and time of day: a test that writes photo bytes another test in this file
+# would not expect (corrupt, a different colour) must use its own time, not TAKEN, or it can
+# silently overwrite a shared fixture image (found in review, 2026-11-30).
 TAKEN = datetime(2027, 3, 1, 10, 0, tzinfo=timezone.utc)
 
 
@@ -98,6 +102,68 @@ def test_cells_csv_joins_each_crop_to_its_tray_cell_and_area(experiment):
     assert b1["crop_window_mm"] == "89.0"
 
 
+def test_an_excluded_photo_says_so_in_every_row(experiment):
+    """Found in review: cells.csv had ordinary-looking area numbers with no sign of a photo the
+    main export would flag as unreliable -- CLAUDE.md's "Wrong numbers with no warning" harm
+    (2026-11-30)."""
+    turned_tray_photo(experiment, TAKEN)
+    capture_id = database.captures_for_experiment(experiment)[0]["id"]
+    path = database.captures_for_experiment(experiment)[0]["path"]
+    database.record_exclusions(
+        [{"capture_id": capture_id, "name": "lights off", "norm_e": None, "limit_fraction": None}],
+        worked_out_at=TAKEN.isoformat())
+
+    data = cell_crops.build(path)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        rows = list(csv.DictReader(io.StringIO(zf.read("cells.csv").decode())))
+    assert rows
+    assert all(r["photo_excluded"] == "lights off" for r in rows)
+
+
+def test_a_tray_whose_tag_is_shared_is_skipped_not_mislabelled(experiment):
+    """Found in review: two trays sharing a tag produced two crops under the identical file name,
+    the second silently overwriting the first in the zip. tray_readings.py already has a rule for
+    this exact case ("neither area counts... their areas cannot be told apart", #302): a cell
+    crop is a file name that claims to be one tray's cell, so the same rule means skipping the
+    crop, not writing two different trays under one ambiguous name. README.txt says which tray
+    numbers were skipped and why, so nothing disappears without a trace (2026-11-30)."""
+    turned_tray_photo(experiment, TAKEN, tray_id=5)  # a clean, unambiguous tray
+    capture_id = database.captures_for_experiment(experiment)[0]["id"]
+    path = database.captures_for_experiment(experiment)[0]["path"]
+
+    def cell(name: str, x: float, y: float) -> dict:
+        return {"cell": name, "holds": "plant", "centre_px": [x, y],
+                "corners_px": [[x - 40, y - 40], [x + 40, y - 40], [x + 40, y + 40], [x - 40, y + 40]],
+                "plant_px": 50, "area_mm2": 50.0, "over_other_cells": False}
+
+    def ambiguous_tray(cx: float, cy: float) -> dict:
+        # A minimal 2 x 2 cell set, enough for timelapse.upright to succeed, so this tray would
+        # otherwise have produced a crop.
+        return {"tray_id": 4, "slot": None, "a1_corner": "SW", "placement": "placed",
+                "centre_px": [cx, cy], "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag",
+                "warnings": [], "outline_px": [[cx - 100, cy - 100], [cx + 100, cy - 100],
+                                                [cx + 100, cy + 100], [cx - 100, cy + 100]],
+                "area_mm2": 1000.0, "segmenter": "green threshold, 0.1",
+                "cells": [cell("A1", cx - 50, cy + 50), cell("B1", cx + 50, cy + 50),
+                          cell("A2", cx - 50, cy - 50), cell("B2", cx + 50, cy - 50)]}
+
+    saved = database.tray_readings(capture_id, history=False)
+    trays = saved["trays"] + [ambiguous_tray(750, 150), ambiguous_tray(750, 750)]
+    database.record_tray_readings(capture_id, read_at=TAKEN.isoformat(), status="read", trays=trays)
+
+    data = cell_crops.build(path, include_photo=False)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        names = zf.namelist()
+        readme = zf.read("README.txt").decode()
+        rows = list(csv.DictReader(io.StringIO(zf.read("cells.csv").decode())))
+    assert not any(n.endswith("_T4_A1.jpg") for n in names)  # no crop claims to be tray 4 at all
+    assert all(r["tray"] != "4" for r in rows)  # and no cells.csv row does either
+    assert any(r["tray"] == "5" for r in rows)  # the clean tray is unaffected
+    assert "tray 4" in readme and "2 trays carry tag 4" in readme
+
+
 def test_an_unknown_capture_path_is_a_lookup_error():
     with pytest.raises(LookupError):
         cell_crops.build("rig/2099-01-01/000000_000000")
@@ -110,6 +176,53 @@ def test_a_photo_with_no_tray_readings_is_a_runtime_error(experiment):
         experiment_id=experiment, calibration=None, validation=None, lens_position=None,
         focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
     )
+
+    with pytest.raises(RuntimeError):
+        cell_crops.build(f"rig/{day}/{stem}")
+
+
+def test_a_window_of_zero_or_less_is_a_value_error_not_a_crash(experiment):
+    """Found in review: window_mm=0 divided a scale by zero (a bare ZeroDivisionError, not
+    LookupError/RuntimeError, so the route let it surface as an unhandled 500); a negative value
+    mirrored the crop with no error at all (2026-11-30)."""
+    turned_tray_photo(experiment, TAKEN)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+
+    with pytest.raises(ValueError):
+        cell_crops.build(path, window_mm=0)
+    with pytest.raises(ValueError):
+        cell_crops.build(path, window_mm=-10)
+
+
+def test_a_photo_file_that_will_not_decode_is_a_runtime_error_not_a_crash(experiment):
+    """Found in review: cv2.imread's result was never checked for None; a corrupt JPEG made the
+    later warpPerspective call raise a bare cv2.error the route's LookupError/RuntimeError
+    handling did not catch, surfacing as an unhandled 500 instead of a clean 422 (2026-11-30).
+
+    NPEC_RIG_PHOTOS_DIR is one directory shared for the whole test process (tests/conftest.py),
+    keyed only by day and time of day, not by test or experiment: a corrupt file written at the
+    module's shared TAKEN would land on the same path other tests' real photos use. A time this
+    test alone uses keeps the corruption local to it."""
+    taken = TAKEN.replace(hour=23, minute=59)
+    day, stem = f"{taken:%Y-%m-%d}", f"{taken:%H%M%S}_{taken:%f}"
+    (captures.photos_root() / day).mkdir(parents=True, exist_ok=True)
+    (captures.photos_root() / day / f"{stem}.jpg").write_bytes(b"not a jpeg")
+    capture_id = database.record_capture(
+        taken_at=taken.isoformat(), path=f"rig/{day}/{stem}", purpose="capture",
+        experiment_id=experiment, calibration=None, validation=None, lens_position=None,
+        focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
+    )
+    database.record_tray_readings(capture_id, read_at=taken.isoformat(), status="read", trays=[{
+        "tray_id": 4, "slot": None, "a1_corner": "SW", "placement": "placed", "centre_px": [250, 250],
+        "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag", "warnings": [],
+        "outline_px": [[100, 100], [400, 100], [400, 400], [100, 400]], "area_mm2": 1000.0,
+        "segmenter": "green threshold, 0.1",
+        "cells": [{"cell": "A1", "holds": "plant", "centre_px": [150, 150],
+                   "corners_px": [[110, 110], [190, 110], [190, 190], [110, 190]],
+                   "plant_px": 50, "area_mm2": 50.0, "over_other_cells": False}],
+    }])
+    database.record_exclusions([{"capture_id": capture_id, "name": None, "norm_e": None, "limit_fraction": None}],
+                               worked_out_at=taken.isoformat())
 
     with pytest.raises(RuntimeError):
         cell_crops.build(f"rig/{day}/{stem}")
@@ -191,6 +304,27 @@ def test_the_bundled_script_assembles_a_grid_from_its_own_crops(experiment, tmp_
     assert out.exists()
     grid = Image.open(out)
     assert grid.width > 0 and grid.height > 0
+
+
+def test_the_bundled_scripts_cols_flag_is_not_silently_dropped_at_zero(experiment, tmp_path):
+    """Found in review: `args.cols or ...` treated an explicit `--cols 0` the same as not
+    passing --cols at all, because 0 is falsy in Python; the researcher's explicit value was
+    silently ignored (2026-11-30). 0 is invalid either way (no grid has 0 columns), so the fix
+    is a clear error, not a silent substitution."""
+    turned_tray_photo(experiment, TAKEN)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+    data = cell_crops.build(path, include_photo=False)
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        zf.extractall(tmp_path)
+
+    result = subprocess.run(
+        [sys.executable, "-I", str(tmp_path / "assemble_grid.py"), str(tmp_path / "example.csv"),
+         str(tmp_path / "out.png"), "--cols", "0"],
+        cwd=tmp_path, capture_output=True, text=True, timeout=30,
+    )
+
+    assert result.returncode != 0
+    assert "--cols" in result.stderr
 
 
 def test_the_bundled_script_declares_its_own_uv_environment(experiment):

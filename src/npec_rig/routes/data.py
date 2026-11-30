@@ -1,6 +1,6 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
@@ -93,9 +93,16 @@ def download_video(video_id: str) -> FileResponse:
 def cell_crops_days(experiment_id: int, month: str) -> dict:
     """The days of `month` (YYYY-MM) that have at least one photo of `experiment_id`, for the
     calendar's dots (#586). A day with no photo is left out, not marked some other way: the picker
-    greys out whatever this does not name."""
-    days = sorted({c["taken_at"][:10] for c in database.captures_for_experiment(experiment_id)
-                   if c["taken_at"][:7] == month})
+    greys out whatever this does not name.
+
+    Bounded to the month asked for: fetching the whole experiment's capture history to answer one
+    month, as a researcher clicks through a calendar, scales with every photo the experiment has
+    ever taken, not with what is shown (found in review, 2026-11-30)."""
+    year, month_num = (int(part) for part in month.split("-"))
+    start = f"{year:04d}-{month_num:02d}-01"
+    next_month = date(year, month_num, 1) + timedelta(days=32)
+    end = f"{next_month.year:04d}-{next_month.month:02d}-01"
+    days = sorted({c["taken_at"][:10] for c in database.captures_in_range(experiment_id, start, end)})
     return {"days": days}
 
 
@@ -104,11 +111,11 @@ def cell_crops_photos(experiment_id: int, day: str) -> dict:
     """The photos of `experiment_id` taken on `day` (YYYY-MM-DD), grouped by the UTC hour they
     were taken (#586), for the hour grid and the photo list under it. Each photo's `time` is
     HH:MM:SS to show, and its `path`: not every photo's path starts "rig/", and a path carries
-    microseconds a display time does not, so a client cannot rebuild it from the time alone."""
+    microseconds a display time does not, so a client cannot rebuild it from the time alone.
+    Bounded to the day asked for, as `cell_crops_days` is."""
+    next_day = date.fromisoformat(day) + timedelta(days=1)
     hours: dict[str, list[dict]] = {}
-    for c in database.captures_for_experiment(experiment_id):
-        if c["taken_at"][:10] != day:
-            continue
+    for c in database.captures_in_range(experiment_id, day, next_day.isoformat()):
         hours.setdefault(c["taken_at"][11:13], []).append({"time": c["taken_at"][11:19], "path": c["path"]})
     return {"hours": hours}
 
@@ -118,13 +125,14 @@ def build_cell_crops(request: CellCropsRequest) -> Response:
     """The zip of every tray cell in one photo (#586): a crop per cell, cells.csv, the original
     photo, and the grid-assembly script. Built synchronously: one photo's crops measure well under
     a second (metrology log), unlike the open-ended work timelapse and export run in the
-    background. 404 for a photo with no row in rig.db, 422 for one with no tray readings."""
+    background. 404 for a photo with no row in rig.db, 422 for one with no tray readings, a photo
+    that cannot be decoded, or a window_mm that is not a positive number."""
     try:
         data = cell_crops.build(
             request.capture_path, window_mm=request.window_mm, include_photo=request.include_photo)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
-    except RuntimeError as exc:
+    except (RuntimeError, ValueError) as exc:
         raise HTTPException(422, str(exc)) from exc
     name = cell_crops.zip_filename(request.capture_path)
     return Response(data, media_type="application/zip", headers={"content-disposition": f'attachment; filename="{name}"'})

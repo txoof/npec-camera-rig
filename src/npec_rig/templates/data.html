@@ -56,22 +56,28 @@
   .cc-check { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 0 20px;
     border: 2px solid var(--line); border-radius: var(--radius); font-size: 1rem; cursor: pointer; }
   .cc-check input { width: 24px; height: 24px; }
-  /* The calendar panel: a month grid (Monday first), then that day's hours, then its photos. */
+  /* The calendar panel: a month grid (Monday first), then that day's hours, then its photos.
+     Found in review (2026-11-30): these were 48px tall with 4-5px gaps, under CLAUDE.md's "Web
+     pages" rule (about 64px tall, about 24px between). The panel covers the whole work area
+     (.panel-layer, style.css), not the main page's 1024 x 600, so there is room for both: fixed. */
   .cc-month { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
   .cc-month > strong { flex-grow: 1; text-align: center; }
-  .cc-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; font-size: 0.8rem;
-    color: var(--fg-2); text-align: center; margin-bottom: 4px; }
-  .cc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-  .cc-days button, .cc-days span { height: 48px; border-radius: 8px; }
+  .cc-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; font-size: 0.8rem;
+    color: var(--fg-2); text-align: center; margin-bottom: 6px; }
+  .cc-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 24px; }
+  .cc-days button, .cc-days span { height: 64px; border-radius: 8px; }
   .cc-days button { border: 2px solid var(--line); background: var(--bg); color: var(--fg); font-weight: 600;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
   .cc-days button .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
   .cc-days button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
   .cc-days button[aria-pressed="true"] .dot { background: var(--bg); }
   .cc-days span { color: var(--fg-2); }
-  .cc-picker { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 24px; align-items: start; }
-  .cc-hours, .cc-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 5px; }
-  .cc-hours .btn, .cc-photos .btn { height: 48px; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
+  /* Stacked, not side by side: a fixed first column narrow enough to sit beside the photo list
+     left the 6-column hour grid about 30px wide per button, well under a usable tap target
+     (found while fixing the review finding above, 2026-11-30). */
+  .cc-picker { display: flex; flex-direction: column; gap: 20px; }
+  .cc-hours, .cc-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
+  .cc-hours .btn, .cc-photos .btn { height: 64px; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
   .cc-picker h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; }
 </style>
 {% endblock %}

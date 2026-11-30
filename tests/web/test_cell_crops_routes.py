@@ -81,3 +81,13 @@ def test_an_unknown_capture_path_is_a_404_not_a_500(experiment):
     result = client.post("/api/data/cell-crops", json={"capture_path": "rig/2099-01-01/000000_000000"})
 
     assert result.status_code == 404
+
+
+def test_a_window_of_zero_or_less_is_a_422_not_a_500(experiment):
+    turned_tray_photo(experiment, START)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+    client = TestClient(app)
+
+    result = client.post("/api/data/cell-crops", json={"capture_path": path, "window_mm": 0})
+
+    assert result.status_code == 422, result.text

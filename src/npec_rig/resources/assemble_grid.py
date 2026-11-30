@@ -87,11 +87,15 @@ def main() -> None:
     parser.add_argument("--title", default=None, help="a heading above the grid")
     args = parser.parse_args()
 
+    if args.cols is not None and args.cols < 1:
+        raise SystemExit(f"--cols must be a positive number, not {args.cols}")
     folder = args.cells or args.picks.parent / "cells"
     if not folder.is_dir():
         raise SystemExit(f"no cells folder at {folder}")
     picks = read_picks(args.picks)
-    cols = args.cols or math.ceil(math.sqrt(len(picks)))
+    # Not `args.cols or ...`: an explicit --cols 0 is caught above, but `or` would otherwise
+    # treat it the same as not passing --cols at all, since 0 is falsy (found in review 2026-11-30).
+    cols = args.cols if args.cols is not None else math.ceil(math.sqrt(len(picks)))
     rows = math.ceil(len(picks) / cols)
 
     panels = []

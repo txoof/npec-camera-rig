@@ -19,6 +19,7 @@ import cv2
 import numpy as np
 
 from npec_rig import captures, database, timelapse, tray_readings
+from npec_rig.exports import WARNINGS_SEP
 from npec_rig.randomization import tray_type
 from npec_rig.tray_placement import CELL_GRIDS
 
@@ -36,7 +37,8 @@ _RESOURCES = Path(__file__).parent / "resources"
 CELLS_CSV_COLUMNS = [
     "file", "dateindex", "taken_at", "tray", "cell", "holds",
     "plant_area_grow_from_leaf_cores_mm2", "plant_area_fixed_green_cutoff_mm2",
-    "status_grow_from_leaf_cores", "status_fixed_green_cutoff", "crop_window_mm", "capture_path",
+    "status_grow_from_leaf_cores", "status_fixed_green_cutoff", "crop_window_mm",
+    "photo_excluded", "tray_warnings", "capture_path",
 ]
 
 
@@ -81,22 +83,37 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
     crop covers; None uses `DEFAULT_WINDOW_MM` for that tray's own type, and a type not in it
     (1 x 1, black, other) is skipped: those trays have no cells. `include_photo` adds the original
     JPEG under `stills/`, as in the experiment export (Aaron ticked it on in the mockup by
-    default, #586). Raises LookupError for a path with no row in rig.db, RuntimeError for one
-    with no tray readings."""
+    default, #586). Raises ValueError for a window_mm that is not a positive number, LookupError
+    for a path with no row in rig.db, RuntimeError for one with no tray readings or a photo that
+    cannot be read."""
+    if window_mm is not None and window_mm <= 0:
+        raise ValueError(f"window_mm must be a positive number of millimetres, not {window_mm!r}")
     capture = database.captures_by_path([capture_path]).get(capture_path)
     if capture is None:
         raise LookupError(f"{capture_path} has no row in rig.db")
-    readings = tray_readings.capture_readings(capture, history=False)
-    if readings is None or readings["status"] != "read":
-        raise RuntimeError(f"{capture_path} has no tray readings")
-
-    jpeg_path = captures.photo_file(capture_path)
-    if jpeg_path is None:
-        raise RuntimeError(f"{capture_path} has no photo file on disk")
-    full = cv2.imread(str(jpeg_path), cv2.IMREAD_COLOR)
+    try:
+        # tray_readings.capture_readings reads the photo file itself (exclusions.lights_checked),
+        # ahead of the cv2.imread below: a corrupt file crashes there first, not at this module's
+        # own read, with an exception this module does not otherwise see. Both are the same
+        # failure to a caller -- a photo that cannot be read -- so both become RuntimeError here,
+        # without catching the LookupError already raised above (found in review 2026-11-30).
+        readings = tray_readings.capture_readings(capture, history=False)
+        if readings is None or readings["status"] != "read":
+            raise RuntimeError(f"{capture_path} has no tray readings")
+        jpeg_path = captures.photo_file(capture_path)
+        if jpeg_path is None:
+            raise RuntimeError(f"{capture_path} has no photo file on disk")
+        full = cv2.imread(str(jpeg_path), cv2.IMREAD_COLOR)
+        if full is None:
+            raise RuntimeError(f"{capture_path}'s photo file could not be decoded")
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError(f"{capture_path}'s photo could not be read: {exc!r}") from exc
     index = dateindex(capture["taken_at"])
 
     rows = []
+    skipped = []  # (tray_id, reason), for the README: nothing disappears without a trace
     digests: dict[str, str] = {}
 
     def write(zf: zipfile.ZipFile, name: str, content: bytes) -> None:
@@ -109,6 +126,15 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
             if tray["tray_id"] is None or not tray["cells"] or not tray["outline_px"]:
                 continue
             if timelapse.upright(tray) is None:
+                continue
+            if tray["not_counted"]:
+                # A tray whose tag is shared, or whose outline holds two tags, cannot be told
+                # apart from the tray it is confused with (tray_readings.py's own rule, #302,
+                # #315): a cell crop is a file name that claims to be one tray's cell, so two
+                # such trays would write the same file name twice, the second silently
+                # overwriting the first in the zip. Skipped, not mislabelled; said in the README
+                # instead of disappearing without a trace (#586, found in review 2026-11-30).
+                skipped.append((tray["tray_id"], "; ".join(tray["not_counted"])))
                 continue
             grid = CELL_GRIDS.get(tray_type(tray["tray_id"]).name)
             window = window_mm if window_mm is not None else DEFAULT_WINDOW_MM.get(
@@ -131,7 +157,10 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
                     "plant_area_fixed_green_cutoff_mm2": cell["area_mm2"],
                     "status_grow_from_leaf_cores": cell.get("grown_status"),
                     "status_fixed_green_cutoff": cell["status"],
-                    "crop_window_mm": window, "capture_path": capture_path,
+                    "crop_window_mm": window,
+                    "photo_excluded": readings["exclusion"],
+                    "tray_warnings": WARNINGS_SEP.join(tray["warnings"]),
+                    "capture_path": capture_path,
                 })
         text = io.StringIO()
         writer = csv.DictWriter(text, fieldnames=CELLS_CSV_COLUMNS)
@@ -146,17 +175,24 @@ def build(capture_path: str, *, window_mm: float | None = None, include_photo: b
         write(zf, "assemble_grid.py", (_RESOURCES / "assemble_grid.py").read_bytes())
         write(zf, "example.csv", _example_csv(rows).encode())
         write(zf, "picks.csv", _blank_picks_csv().encode())
-        write(zf, "README.txt", _readme(capture, index, len(rows)).encode())
+        write(zf, "README.txt", _readme(capture, index, len(rows), skipped).encode())
         zf.writestr("MANIFEST.sha256", "".join(f"{digest}  {name}\n" for name, digest in sorted(digests.items())))
     return buffer.getvalue()
 
 
-def _readme(capture: dict, index: str, n_cells: int) -> str:
+def _readme(capture: dict, index: str, n_cells: int, skipped: list[tuple[int, str]]) -> str:
+    skipped_note = ""
+    if skipped:
+        lines = "\n".join(f"  tray {tray_id}: {reason}" for tray_id, reason in skipped)
+        skipped_note = f"""
+Trays skipped, not cropped (their area would not count in the main export either):
+{lines}
+"""
     return f"""Cell crop export, #586
 
 Photo: {capture["taken_at"]} UTC, dateindex {index}.
 {n_cells} cells cropped, one JPEG each, under cells/.
-
+{skipped_note}
 Files:
   cells/<dateindex>_T<tray tag>_<cell>.jpg   one crop per cell
   cells.csv                                  the file name, tray, cell, area and status of each crop

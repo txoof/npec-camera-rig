@@ -45,7 +45,10 @@ window.cellCrops = (() => {
     "September", "October", "November", "December"];
 
   function photoPicker() {
-    const state = { month: monthOf(bounds.last), days: [], day: null, hours: {}, hour: null, path: null, time: null };
+    // Reopen on the day already chosen, if there is one, rather than always the latest month
+    // (found in review 2026-11-30: this was promised by a comment on `chosen` and never done).
+    const state = { month: chosen ? monthOf(chosen.day) : monthOf(bounds.last), days: [],
+      day: null, hours: {}, hour: null, path: null, time: null };
     const panel = ui.openPanel({
       title: "Choose the photo",
       sub: "Times are UTC.",
@@ -150,7 +153,19 @@ window.cellCrops = (() => {
         panel.close();
       }
     });
-    loadMonth();
+    (async () => {
+      await loadMonth();
+      if (!chosen) return;
+      await loadDay(chosen.day);
+      const hour = Object.keys(state.hours).find((h) => state.hours[h].some((p) => p.path === chosen.path));
+      const entry = hour && state.hours[hour].find((p) => p.path === chosen.path);
+      if (!entry) return;
+      state.hour = hour;
+      state.path = chosen.path;
+      state.time = entry.time;
+      paintHours();
+      paintPhotos();
+    })();
   }
 
   function onChosen(day, time, path) {
