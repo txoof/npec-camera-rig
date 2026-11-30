@@ -107,6 +107,7 @@
   .gr-card { min-height: 64px; width: 100%; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
     white-space: normal; overflow: hidden; }
   .gr-card .gr-cap { display: block; }
+  .gr-card .gr-warn { color: var(--warn); }
   .gr-cell figcaption, .gr-card .gr-cap { font-size: 0.8rem; color: var(--fg-2); line-height: 1.3; }
   .gr-cell figcaption strong, .gr-card .gr-cap strong { color: var(--fg); font-size: 0.95rem; }
   .gr-cell .gr-note { color: var(--warn); }
@@ -243,8 +244,8 @@
     A dotted line joins the last photo before a night to the first after it: plants grow overnight.
     A grey band is a stretch of photos left out because the lights were off or changing.</p>
   <p><strong>No line.</strong> A cell with no plant seen in a photo has a gap, never an area of 0,
-    and the line is not joined across it. Photos left out for chamber activity, photos where the tray
-    is not found and photos where two trays carry one tag are gaps too. A dashed pale line is a reading
+    and the line is not joined across it. Photos left out for chamber activity, lit photos where no tray could be read,
+    photos where this tray is not found and photos where two trays carry one tag are gaps too. A dashed pale line is a reading
     where leaves of other cells lie over the cell.</p>
   <p><strong>First green.</strong> The red line marks the first photo that starts 3 photos in a
     row with green in the cell. One photo with a few green pixels that does not continue is not a
@@ -319,9 +320,25 @@
       const W = 200, PAD = 4, TOP = 16;
       const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
       const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : v.toFixed(1);
+      const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
       let overview = null;
       const tray = {};
       let started = false;
+      let latest = 0;  // the newest choice: a slower answer to an older one is ignored
+      // What a tray's numbers must be read with: a long sentence for the tray's page, a short phrase
+      // for its card in the overview.
+      const photos = (n) => `${n} ${n === 1 ? "photo" : "photos"}`;
+      function noteList(n) {
+        return [
+          [n.names_unsure_since, "names may be swapped", () => `Cell names may be swapped since ${n.names_unsure_since.label}: the tag turned on the tray.`],
+          [n.shared_tag_photos, "two trays with one tag", () => `${photos(n.shared_tag_photos)} left out: two trays carry the tag of this tray.`],
+          [n.flagged_photos, "cells far above the fixed cutoff", () => `In ${photos(n.flagged_photos)} a cell reads far above the fixed cutoff. Usually an empty pot.`],
+          [n.over_photos, "leaves over other cells", () => `In ${photos(n.over_photos)} leaves of other cells lie over a cell.`],
+          [n.suspect_photos, "tray cut may be wrong", () => `In ${photos(n.suspect_photos)} fewer tags than trays were found, so the cut of this tray may be wrong.`],
+          [n.outside_photos, "tray partly outside the photo", () => `In ${photos(n.outside_photos)} the tray is partly outside the photo.`],
+          [n.unchecked_photos, "auto exposure off", () => `In ${photos(n.unchecked_photos)} auto exposure was off, so lights off could not be told.`],
+        ].filter(([count]) => count).map(([, short, text]) => ({ short, text: text() }));
+      }
 
       // One plot: `pieces` holds runs, joins and over_runs; `first`: the first green, or null.
       // `count`: a count of cells, drawn shorter and without dates under it.
@@ -330,15 +347,20 @@
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
         const x = (t) => PAD + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - 2 * PAD);
         const values = [...pieces.runs, ...pieces.joins, ...(pieces.over_runs || [])].flat().map((p) => p[1]);
-        const top = max || Math.max(...values, 1e-9);
+        const top = max || biggest(values, 1e-9);
         const y = (v) => H - BOTTOM - (v / top) * (H - TOP - BOTTOM);
-        const line = (cls, pts) => `<polyline class="${cls}${count ? " count" : ""}" points="${pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}"/>`;
+        // A piece of one point is a short straight tick, 4 units wide: still no dots or markers.
+        const line = (cls, pts) => {
+          const at = pts.map((p) => [x(p[0]), y(p[1])]);
+          const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
+          return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
+        };
         let svg = `<svg class="gr-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
         for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
         svg += `<line class="base" x1="${PAD}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`;
-        for (const pts of pieces.over_runs || []) if (pts.length > 1) svg += line("over", pts);
+        for (const pts of pieces.over_runs || []) svg += line("over", pts);
         for (const pts of pieces.joins) svg += line("join", pts);
-        for (const pts of pieces.runs) if (pts.length > 1) svg += line("run", pts);
+        for (const pts of pieces.runs) svg += line("run", pts);
         if (first) {
           const fx = x(first.time), left = fx < W / 2;
           svg += `<line class="first" x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${TOP - 4}" y2="${H - BOTTOM}"/>`
@@ -357,32 +379,30 @@
         if (c.unworked.length) notes.push("Not worked out for part of the time.");
         const written = notes.map((n) => `<div class="gr-note">${ui.esc(n)}</div>`).join("");
         if (none && !c.runs.length && !c.over_runs.length) {
-          return `<figure class="gr-cell"><div class="gr-none"><strong>${name}</strong><span>${none}</span></div>${written}</figure>`;
+          return `<figure class="gr-cell"><div class="gr-none"><strong>${ui.esc(name)}</strong><span>${none}</span></div>${written}</figure>`;
         }
         const firstText = c.status === "green at first reading" ? "Green at first reading" : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
         return `<figure class="gr-cell">${plot(c, view, { first: c.first_green, unit: "mm²" })}`
-          + `<figcaption><strong>${name}</strong> ${ui.esc(firstText)}${written}</figcaption></figure>`;
+          + `<figcaption><strong>${ui.esc(name)}</strong> ${ui.esc(firstText)}${written}</figcaption></figure>`;
       }
 
       function showTray(id) {
         const view = tray[id];
         overviewEl.hidden = true;
         const names = Object.keys(view.cells);
-        notesEl.innerHTML = "";
-        const notes = [];
-        if (view.notes.names_unsure_since) notes.push(`Cell names may be swapped since ${view.notes.names_unsure_since.label}: the tag turned on the tray.`);
-        if (view.notes.shared_tag_photos) notes.push(`${view.notes.shared_tag_photos} ${view.notes.shared_tag_photos === 1 ? "photo" : "photos"} left out: two trays carry the tag of this tray.`);
-        notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n)}</li>`).join("");
+        const notes = noteList(view.notes);
+        notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n.text)}</li>`).join("");
         notesEl.hidden = !notes.length;
         if (!names.length) {
           // A 1 x 1 tray has no cells: its total is the one curve.
           gridEl.style.setProperty("--cols", "1");
           gridEl.innerHTML = `<p class="lead">This tray has no cells. The overview shows its total area.</p>`;
           gridEl.hidden = false;
+          statusEl.textContent = `Tray ${id}: no cells, so its total area is on its card in All trays.`;
           return;
         }
         const cols = [...new Set(names.map((n) => n[0]))].sort();
-        const rows = Math.max(...names.map((n) => Number(n.slice(1))));
+        const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
         gridEl.style.setProperty("--cols", String(cols.length));
         // Laid out like the tray seen from above: A at the left, row 1 at the bottom.
         let html = "";
@@ -402,13 +422,15 @@
         const ids = Object.keys(overview.trays);
         overviewEl.innerHTML = ids.map((id) => {
           const t = overview.trays[id];
-          const total = t.total.runs.concat(t.total.joins).flat();
-          const now = total.length ? total.reduce((a, b) => (b[0] > a[0] ? b : a))[1] : null;
-          return `<button type="button" class="gr-card hit" data-tray="${id}" aria-label="Tray ${id}, show its cells">`
+          const last = t.last.total === null ? "Not worked out at the last reading"
+            : t.last.total === 0 ? "No plant seen at the last reading" : `${number(t.last.total)} mm² at the last reading`;
+          const warn = noteList(t.notes).map((n) => n.short).join(", ");
+          return `<button type="button" class="gr-card hit" data-tray="${ui.esc(id)}" aria-label="Tray ${ui.esc(id)}, show its cells">`
             + plot(t.total, overview, { unit: "mm²" })
             + plot(t.green, overview, { max: t.cells, count: true })
-            + `<span class="gr-cap"><strong>Tray ${id}</strong> ${now === null ? "No plant seen yet" : `${number(now)} mm² at the last reading`}<br>`
-            + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.</span></button>`;
+            + `<span class="gr-cap"><strong>Tray ${ui.esc(id)}</strong> ${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
+            + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.`
+            + (warn ? `<br><span class="gr-warn">Check: ${ui.esc(warn)}.</span>` : "") + `</span></button>`;
         }).join("");
         overviewEl.hidden = false;
         statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}, Dutch local time.`;
@@ -416,31 +438,44 @@
 
       async function get(url) {
         const r = await fetch(url);
-        if (!r.ok) throw new Error((await r.json()).detail || r.statusText);
+        if (!r.ok) {
+          let why = `The rig answered with error ${r.status}.`;
+          try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
+          throw new Error(why);
+        }
         return r.json();
       }
       async function select(id) {
+        const mine = ++latest;
         try {
           if (!overview) {
             statusEl.textContent = "Reading the photos. The first time this takes up to 20 seconds.";
-            overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+            const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+            overview = got;
+            if (mine !== latest) return;
           }
           if (id === "all") return showOverview();
           if (!tray[id]) {
             statusEl.textContent = `Reading tray ${id}.`;
-            tray[id] = await get(`/api/data/growth?experiment=${experimentId}&tray=${id}`);
+            const got = await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            tray[id] = got;
+            if (mine !== latest) return;
           }
           showTray(id);
         } catch (err) {
-          statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
+          if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
         }
       }
       ui.bindChoices(picker, select);
       // A card of the overview opens that tray.
       overviewEl.addEventListener("click", (e) => {
         const card = e.target.closest("[data-tray]");
-        if (!card || !picker.querySelector(`[data-value="${card.dataset.tray}"]`)) return;
-        picker.querySelector(`[data-value="${card.dataset.tray}"]`).click();
+        if (!card) return;
+        const button = [...picker.querySelectorAll("[data-value]")].find((b) => b.dataset.value === card.dataset.tray);
+        if (button) return button.click();
+        // A tray with no button of its own still opens.
+        picker.querySelectorAll("[data-value]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+        select(card.dataset.tray);
       });
       return { start() { if (!started) { started = true; select(picker.querySelector('[aria-pressed="true"]').dataset.value); } } };
     }
