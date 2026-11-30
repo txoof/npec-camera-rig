@@ -13,7 +13,7 @@ from npec_rig import captures, database, scheduler, settings
 from npec_rig.app import app
 from npec_rig.camera import CameraManager, SyntheticBackend
 from npec_rig.settings import db_path
-from tests.helpers import lock_held, read_rig_db
+from tests.helpers import LockingBackend, lock_held, read_rig_db
 
 pytestmark = pytest.mark.unit
 
@@ -317,6 +317,73 @@ def test_stopping_the_experiment_stops_the_photos() -> None:
             assert client.get("/api/experiments").json()[0]["schedule"] is None
     finally:
         camera.let_everything_through()
+
+
+def test_a_scheduled_photo_whose_owner_lookup_meets_a_locked_rig_db_stays_in_its_experiment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """#566: `captures.take_photo` looks up the running experiment after the photo is taken, and
+    a lock on that read that outlasted settings.LOCK_WAIT_S was swallowed: the photo was filed
+    as a rig photo, for good, and the schedule counted the slot "experiment stopped during the
+    photo". The photo comes first (#481): the lock must not decide where it goes. The scheduler
+    names the experiment it took the photo for, so a lock on the lookup files it there.
+
+    The lock has to stop readers as well (`readers_too`): rig.db is in WAL mode, where a
+    write lock never blocks `running_experiment()`, which is why the other lock tests here never
+    met this. `LockingBackend` puts it up inside the first still and this test ends it when
+    `running_experiment` has given up on it, so the lock was really met, with a 60 s cap behind
+    it for a run that goes wrong. A bare Scheduler, not the app's lifespan: no tray reader
+    holds a connection open, which the switch of rig.db's journal mode needs."""
+    import logging
+
+    met: list[str] = []
+    lookup_met_the_lock = threading.Event()
+
+    class LookupMetTheLock(logging.Handler):
+        def emit(self, record: logging.LogRecord) -> None:
+            message = record.getMessage()
+            # Only the first: the hold ends a moment after this, and a later read of the scheduler
+            # may still meet it, which is not what this test is about.
+            if record.threadName == "scheduler" and message.startswith("running_experiment:"):
+                if "rig.db was locked" in message and not lookup_met_the_lock.is_set():
+                    met.append(message.split(":")[0])
+                    lookup_met_the_lock.set()
+
+    camera = LockingBackend(lookup_met_the_lock)
+    CameraManager.set_instance(CameraManager(camera))
+    client = TestClient(app)  # not entered: no lifespan, so the Scheduler below is the only one
+    experiment, started = _start(client, INTERVAL_S)
+    since = started["schedule"]["since"]
+    # Done once on a new rig.db, before the lock: the camera's settings table, the JPEG setting.
+    CameraManager.instance()
+    settings.photo_quality_in_use()
+    handler = LookupMetTheLock()
+    logging.getLogger("npec_rig.database").addHandler(handler)
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", SHORT_DB_WAIT_S)
+    runner = scheduler.Scheduler()
+    try:
+        runner.start()
+        assert lookup_met_the_lock.wait(60), "the photo's owner lookup never met the lock"
+        camera.release_the_lock()
+        _wait_for(
+            lambda: database.schedule_progress(experiment["id"], since)["last_slot"] >= 1
+            and not database.unlinked_slots(experiment["id"])
+        )
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+        progress = database.schedule_progress(experiment["id"], since)
+        in_the_experiment = [c["path"] for c in database.captures_for_experiment(experiment["id"])]
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+        runner.stop(timeout_s=15)
+        logging.getLogger("npec_rig.database").removeHandler(handler)
+        client.post(f"/api/experiments/{experiment['id']}/stop")
+    assert met == ["running_experiment"]
+    assert progress["missed_reasons"].get("experiment stopped during the photo") is None
+    assert progress["photos_taken"] >= 1
+    assert in_the_experiment, "the photo is not in the experiment"
+    assert in_the_experiment[0].startswith(f"experiments/{started['folder']}/stills/")
+    assert list(captures.photos_root().rglob("*.jpg")) == []
 
 
 def test_after_a_restart_the_schedule_resumes_and_counts_the_photos_missed_while_down() -> None:

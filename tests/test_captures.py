@@ -1,10 +1,14 @@
 import json
+import sqlite3
+import threading
 
 import numpy as np
 import pytest
 
-from npec_rig import captures
+from npec_rig import captures, settings
+from npec_rig.camera import CameraManager
 from npec_rig.captures import list_recent_captures, photos_root, take_photo
+from tests.helpers import LockingBackend
 
 save_capture = captures._save_photo
 
@@ -530,3 +534,69 @@ def test_a_photo_taken_with_no_calibration_says_so_in_its_info_file(
     on_disk = json.loads((photos_root() / record["date"] / record["filename"]).with_suffix(".json").read_text())
     assert "calibration" in on_disk
     assert on_disk["calibration"] is None
+
+
+def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose: str):
+    """Take a `purpose` photo while a lock, readers included, is up from the moment the photo asks
+    who owns it (`LockingBackend`). Returns what `take_photo` raised, or its record, the running
+    experiment and the camera, whose `lock_was_up` says the lock was really taken. The lock is
+    ended before it returns."""
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    experiment = captures.start_experiment(captures.create_experiment()["id"])
+    camera = LockingBackend(threading.Event())
+    CameraManager.set_instance(CameraManager(camera))
+    # Done once on a new rig.db, before the lock: the camera's settings table, the JPEG setting.
+    settings.photo_quality_in_use()
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
+    try:
+        try:
+            return take_photo(purpose)[1], experiment, camera
+        except (sqlite3.Error, RuntimeError) as exc:
+            return exc, experiment, camera
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+
+
+def test_a_photo_with_no_expected_owner_raises_when_its_owner_lookup_meets_a_locked_rig_db(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#566: a caller that names no experiment it took the photo for (`expected_owner`) had a lock
+    on the owner lookup file the photo in rig/ for good, though the experiment is running. It now
+    raises, and nothing is saved in the wrong place. The scheduler and the Capture route both
+    name one; this is the contract for a caller that does not.
+
+    The error has to be the lock met by the owner lookup, not any other failure: the lock was
+    really up, the error is sqlite's "database is locked", and `running_experiment` is the query
+    database.py logged as giving up on it."""
+    with caplog.at_level("WARNING", logger="npec_rig.database"):
+        outcome, experiment, camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
+            monkeypatch, tmp_path, "capture"
+        )
+
+    assert camera.lock_was_up
+    assert isinstance(outcome, sqlite3.OperationalError) and "locked" in str(outcome)
+    assert any(
+        r.getMessage().startswith("running_experiment:") and "rig.db was locked" in r.getMessage()
+        for r in caplog.records
+    )
+    assert list(photos_root().rglob("*.jpg")) == []
+    assert list((captures.experiments_root() / experiment["folder"]).rglob("*.jpg")) == []
+
+
+@pytest.mark.parametrize("purpose", ["calibration", "validation", "tripwire", "layout check"])
+def test_a_photo_that_never_belongs_to_an_experiment_does_not_look_up_its_owner(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, purpose: str
+) -> None:
+    """#566: only Capture photos look up an owner. Calibration, validation, tripwire and layout
+    check photos are saved in rig/ and no read of the running experiment is made for them. The
+    lock `LockingBackend` puts up at the owner lookup is there to catch a lookup made anyway: a
+    regression guard for the purposes list, which does not claim to exercise the lock handling
+    (the Capture tests above do)."""
+    record, _experiment, _camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
+        monkeypatch, tmp_path, purpose
+    )
+
+    assert isinstance(record, dict), record
+    assert record["path"].startswith("rig/")
+    assert len(list(photos_root().rglob("*.jpg"))) == 1
