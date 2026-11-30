@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from npec_rig import cell_crops, database, exclusions, timelapse, tray_readings
+from npec_rig.tray_placement import BLOCK_SUSPECT
 from npec_rig.routes.shared import templates
 
 router = APIRouter()
@@ -179,7 +180,7 @@ def _scan(experiment_id: int):
     for capture, fresh in zip(captures, worked_out):
         row = saved.get(capture["taken_at"])
         yield (_epoch(capture["taken_at"]), row["name"] if row and row["worked_out"] else fresh,
-               database.tray_readings(capture["id"], history=False))
+               database.tray_readings(capture["id"], history=False), exclusions.lights_checked(capture))
 
 
 def _collect(experiment_id: int, keep) -> dict:
@@ -187,10 +188,12 @@ def _collect(experiment_id: int, keep) -> dict:
     usable photo. Returns `photos` (`(time, exclusion name)` of every photo), `rows` (tray ID to
     `(time, kept)` oldest first), `lost` (tray ID to the times of lit, read photos where its
     reading cannot be used: the tray is not in the photo, or two trays carry its tag) and `shared`
-    (the same, for the second reason only)."""
-    photos, rows, lost, shared, unread = [], {}, {}, {}, set()
+    (the same, for the second reason only), `unread` (times of lit photos with no tray read) and
+    `counts` (tray ID to how many usable photos carry each of the flags `keep` returns, and
+    "unchecked" for auto exposure off)."""
+    photos, rows, lost, shared, unread, counts = [], {}, {}, {}, set(), {}
     read_times = []
-    for t, name, read in _scan(experiment_id):
+    for t, name, read, checked in _scan(experiment_id):
         photos.append((t, name))
         if name is None and (not read or read["status"] != "read"):
             unread.add(t)  # lit, but no tray was read in it: no number, so a gap
@@ -206,11 +209,15 @@ def _collect(experiment_id: int, keep) -> dict:
                 lost.setdefault(tray_id, set()).add(t)
                 shared.setdefault(tray_id, set()).add(t)
             else:
-                rows.setdefault(tray_id, []).append((t, keep(tray)))
+                kept = keep(tray)
+                rows.setdefault(tray_id, []).append((t, kept))
+                # Photos where this tray carries a warning, and photos where auto exposure was off,
+                # so the rig could not tell lights off (#507), counted for the page's written notes.
+                counts.setdefault(tray_id, Counter()).update(kept[2] + (() if checked else ("unchecked",)))
     for tray_id, kept in rows.items():
         present = {t for t, _ in kept}
         lost.setdefault(tray_id, set()).update(t for t in read_times if t not in present)
-    return {"photos": photos, "rows": rows, "lost": lost, "shared": shared, "unread": unread}
+    return {"photos": photos, "rows": rows, "lost": lost, "shared": shared, "unread": unread, "counts": counts}
 
 
 def _cut(events: list[tuple], darks: list[int]) -> dict:
@@ -302,16 +309,33 @@ def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]
     cells = [
         (c["cell"], c["holds"], c["grown_plant_px"], c["grown_area_mm2"], bool(c["grown_over_other_cells"]),
          # The rule of the Gallery's "grown and fixed areas disagree" warning, on this cell.
-         tray_readings._grown_far_above_fixed(
+         tray_readings.grown_far_above_fixed(
              c["grown_area_mm2"] if c["grown_plant_px"] else None, c["area_mm2"] if c["plant_px"] else None))
         for c in tray["cells"]]
+    flags = tuple(flag for flag, on in (
+        ("flagged", any(c[5] for c in cells)), ("over", any(c[4] and c[2] for c in cells)),
+        # The Gallery's own warnings, by their stored names (tray_placement.BLOCK_SUSPECT).
+        ("suspect", BLOCK_SUSPECT in tray["warnings"]),
+        ("outside", "partly outside the photo" in tray["warnings"]
+         or (tray["outside_mm"] or 0) > tray_readings.PAST_EDGE_MM)) if on)
     # A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
     # areas and how many have plant. The sum and count are None when any was not worked out.
     parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
         (tray["grown_plant_px"], tray["grown_area_mm2"])]
     if any(px is None for px, _ in parts):
-        return cells, (len(parts), None, None), ()
-    return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)), ()
+        return cells, (len(parts), None, None), flags
+    return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)), flags
+
+
+def _notes(found: dict, experiment_id: int, tray_id: int) -> dict:
+    """What a tray's numbers must be read with, as counts of photos the page writes out."""
+    # From its first photo with the tag turned, for the rest of the experiment (#385).
+    since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
+    since = None if since is None else _epoch(since)
+    counts = found["counts"][tray_id]
+    return {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
+            "shared_tag_photos": len(found["shared"].get(tray_id, ())),
+            **{f"{flag}_photos": counts[flag] for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
 
 
 def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
@@ -345,16 +369,11 @@ def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
         cells[cell] = {**_cut([] if cell in tags else series + others, darks), "status": status,
                        "flagged_photos": flagged.get(cell, 0),
                        "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}
-    # From its first photo with the tag turned, for the rest of the experiment (#385).
-    since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
-    since = None if since is None else _epoch(since)
-    notes = {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
-             "shared_tag_photos": len(found["shared"].get(tray_id, ()))}
     return {"tray_id": tray_id, "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": cells,
-            "notes": notes}
+            "notes": _notes(found, experiment_id, tray_id)}
 
 
-def _overview(found: dict) -> dict:
+def _overview(found: dict, experiment_id: int) -> dict:
     """Every tray's total plant area over time (the sum of its cells' grown areas, the tag cell left
     out) and the number of its cells with plant in each photo, cut ready to draw. A tray with no
     plant anywhere is a gap in its total, never a total of 0."""
@@ -366,7 +385,8 @@ def _overview(found: dict) -> dict:
                   for t, (_, (_, total, _), _) in rows]
         greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green), _) in rows]
         trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _), _) in rows),
-                               "total": _cut(totals + others, darks), "green": _cut(greens + others, darks)}
+                               "total": _cut(totals + others, darks), "green": _cut(greens + others, darks),
+                               "notes": _notes(found, experiment_id, tray_id)}
     return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "trays": trays}
 
 
@@ -390,7 +410,7 @@ def _growth_all(experiment_id: int) -> dict[str, str]:
     with _growth_lock:
         if key not in _growth_kept:
             found = _collect(experiment_id, _keep)
-            built = {"overview": json.dumps(_overview(found), separators=(",", ":"))}
+            built = {"overview": json.dumps(_overview(found, experiment_id), separators=(",", ":"))}
             built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
                           for tray_id in found["rows"]})
             for old in [k for k in _growth_kept if k[:2] == key[:2]]:

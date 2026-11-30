@@ -231,12 +231,12 @@ def _tray(tray_id: int, cells: dict, **extra) -> dict:
 
 
 def _photo(experiment_id: int, taken: datetime, trays: list[dict] | None = None, exclusion: str | None = None,
-           status: str = "read") -> int:
+           status: str = "read", ae_state: str | None = None) -> int:
     """A photo with its tray readings and its saved exclusion, as the rig stores them."""
     capture_id = database.record_capture(
         taken_at=taken.isoformat(), path=f"rig/{taken:%Y-%m-%d}/{taken:%H%M%S}", purpose="capture",
         experiment_id=experiment_id, calibration=None, validation=None, lens_position=None,
-        focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[])
+        focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[], ae_state=ae_state)
     database.record_tray_readings(capture_id, read_at=taken.isoformat(), status=status, trays=trays or [])
     database.record_exclusions([{"capture_id": capture_id, "name": exclusion, "norm_e": None, "limit_fraction": None}],
                                worked_out_at=taken.isoformat())
@@ -477,3 +477,27 @@ def test_first_green_ignores_readings_with_leaves_over_other_cells(experiment):
 
     assert b2["first_green"] is None
     assert b2["status"] == "no green yet"
+
+
+def test_a_trays_warnings_are_counted_in_its_notes_and_in_the_overview(experiment):
+    minute = timedelta(minutes=2)
+    far = {"plant_px": 5, "area_mm2": 20.0}  # grown 600 mm2 against fixed 20: far above
+    over = {"grown_over_other_cells": True}
+    photos = [
+        ([_tray(4, {"A2": (10, 1.0)})], None),
+        ([_tray(4, {"A2": (10, 1.0)}, warnings=["fewer tags than trays"])], None),
+        ([_tray(4, {"A2": (10, 1.0)}, warnings=["partly outside the photo"])], None),
+        ([_tray(4, {"A2": (10, 1.0)})], "idle"),  # auto exposure off: lights off cannot be told
+        ([_tray(4, {"A2": (60, 600.0, far)})], None),
+        ([_tray(4, {"A2": (12, 1.2, over)})], None),
+    ]
+    for i, (trays, ae_state) in enumerate(photos):
+        _photo(experiment, MORNING + i * minute, trays, ae_state=ae_state)
+    client = TestClient(app)
+
+    notes = _growth(client, experiment, 4)["notes"]
+    card = client.get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]["4"]["notes"]
+
+    for found in (notes, card):
+        assert found["suspect_photos"] == 1 and found["outside_photos"] == 1 and found["unchecked_photos"] == 1
+        assert found["flagged_photos"] == 1 and found["over_photos"] == 1
