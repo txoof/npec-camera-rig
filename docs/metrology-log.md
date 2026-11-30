@@ -162,7 +162,7 @@ rig's 29.3106 mm tag size) gave 1.48% to 2.01% and are not comparable. The holdo
 | Fitted scale field | a tilted plane over the image | **Decision**, simplest shape for a camera looking down at a slight angle |
 | Local uncertainty claimed by the calibration | spread of the 5 nearest tags' residuals | **Decision** (k = 5); heatmap uses k = 40. Found too small in 7 of 12 slots (section 9.4). **Decision 2026-10-05:** removed from what the operator sees; the validation band (section 6) is the uncertainty |
 | Area-shape check | worst tag -0.45%, mean -0.05% | 17 calibration frames, 2104 tags, 2026-09-21. Squaring a length scale is adequate for area at this level |
-| Calibration needs focus locked and all 4 corner tags visible | | **Decision**, overridable |
+| Calibration needs focus locked and all 4 corner tags visible | | **Decision**. The focus check can be overridden. The 4 corner tags can not: a calibration is refused without them (**decision 2026-11-29**, section 31.5; before that both were overridable) |
 
 ### 5.1 ImageJ area check (2026-09-29, old camera SN000)
 
@@ -9113,6 +9113,8 @@ sheets (section 3). The corner tags give the table frame (the table locations), 
 **What.** Whether a calibration whose full-size photo misses a corner tag says so. Before #397 it
 was saved with no warning, and the table locations then fell back to photo halves without a word.
 Since #397 (merged 2026-11-09) it is saved and its result names the tag and its corner.
+**Superseded in part, 2026-11-29 (section 31.5):** since #572 such a calibration is refused and is
+not saved. The text below records the check of 2026-11-09 as it was run, and is not changed.
 
 **How.** Development rig on the #397 branch (ec51efd), experiment 3 running. Aaron covered the SE
 corner tag (452), laid two calibration sheets on the bare table between the trays (no sheets were
@@ -9137,7 +9139,7 @@ covered later, in experiment photos (the health check's job).
 
 The method of 2026-11-09 (trays pushed toward the tags 1 cm at a time until a tag is lost) was
 dropped before it was run (Aaron, 2026-11-10). A tray that hides a corner tag can not give a wrong
-number without a warning: at calibration the result names the hidden tag (31.2); during an
+number without a warning: at calibration the run is refused and names the hidden tag (31.5; 31.2 for the rule before #572); during an
 experiment only the health check uses the photo's corner tags, and it reads FAIL naming the tag,
 then OK once it is uncovered (section 14.5). Areas and table locations come from the calibration,
 not from each photo's corner tags. The rule is therefore "keep trays off the corner tags", with no
@@ -9166,6 +9168,53 @@ page.
 
 **Covers.** The development rig with its tags inside the table edge. **Does not cover.** Production,
 whose move is #404, after its potato experiment ends.
+
+### 31.5 A calibration without all 4 corner tags is refused (decision, 2026-11-29, #572)
+
+**What.** A record of a decision. No measurement was taken, so the section carries no *development
+check*, *validation* or *reference comparison* label (`GLOSSARY.md`).
+
+**Decision (Aaron, 2026-11-29).** A calibration is made on a clear table: it sets up what must not
+change for the length of one or more experiments, and a corner tag hidden at that moment is a setup
+mistake, as an unfocused camera would be. A calibration whose photo does not show all 4 corner
+tags is therefore refused, with no way to run it anyway. A corner tag covered later, during an
+experiment, is a different case and stops nothing: the health check reports it (section 14.5).
+
+**Why the earlier rule (31.2) was dropped.** A calibration saved with 3 corner tags cannot give the
+table frame, which needs exactly 4. The table locations of every photo taken on it then fell back
+to photo halves, and nothing on a page said so. Areas are not affected, as they come only from the
+calibration sheets (section 3). The warning of 31.2 was shown once, in the reply to the run, and
+was not kept with the calibration.
+
+**The rule, as built (PR #590, `1c4064d`).**
+
+- The 4 corner tags are checked on the preview before the full-size photo is taken. The focus
+  override skips the focus check only.
+- The full-size photo is checked again. Fewer than 4 different corner tag IDs: the calibration is
+  not saved, the current one stays current, and the message names the hidden tag and its corner.
+  Different IDs are counted, so a spare print of one tag does not stand in for a covered one.
+- A calibration already saved with fewer than 4 corner tags stays in the history and can still be
+  read, but it can not be made active.
+
+**What was checked (2026-11-29, read only).** The active calibration on production
+(`d6-daylight`, created 2026-11-25 13:29 UTC) has corner tags 450, 451, 452 and 455. The active
+calibration on development (created 2026-11-13 08:02 UTC) has 451, 452, 455 and 456. The only
+calibration known to hold 3 corner tags is the one saved in the check of 31.2
+(`20261109T141142742759`, development), which is not active. So the rule locks no rig out of its
+current calibration. The tag IDs were read from each rig's `/calibration/current`.
+
+**Tests.** Unit tests with tags placed by hand: tag 455 covered on the full-size photo (refused,
+nothing saved, the corner named); 3 corner tags with the focus override (refused, no way through);
+a spare print of tag 452 with tag 455 covered (refused as 3 of 4); a saved 3-tag calibration (Make
+active refused) and a 4-tag one (allowed). The pages were looked at in a local render with a
+synthetic camera, before and after, kept on the controller in `~/development-snapshots/572/` and
+not in the repo (no result is shown in them).
+
+**Covers.** The refusal rule and the Make active rule, in code and unit tests, and the two active
+calibrations above. **Does not cover.** It was not tried on a rig. A duplicate print of a corner
+tag that lies next to all 4 real tags still passes the count, and the later detection is the one
+kept (`build_corner_baseline`); this was so before #572. Whether a covered corner tag on the full
+photo that the preview saw is common in practice has not been counted.
 
 ## 32. How much a tag that stayed put reads differently between photos (issue #385, method written 2026-11-09, before the run)
 
@@ -9669,7 +9718,8 @@ other cells are reported apart.
 **Plant height.** The rig reads an area larger by about 0.145% per mm the plant stands above the
 tray top (Facts in `CLAUDE.md`; measured to 75 mm only, 0.157% per mm on average there). A potato
 canopy well above the tray top reads larger by an amount not measured at that height. No correction
-is applied. The height of each plant above its tray top is read from the point cloud, and the
+is applied. *No point cloud came, and none can for these plants: see 35.1.* As planned: the
+height of each plant above its tray top is read from the point cloud, and the
 outline against outline difference is shown against it, so the effect is seen in the data.
 
 **Result reported.** One table per plant (rig tray tag, cell, Helios tray number): rig outline,
@@ -9686,6 +9736,493 @@ photo's blur.
 
 **Raw data.** To come: the Helios export, the tray number record, the paired capture IDs, the
 outlines, scripts and per-plant results in `experiments/round3-helios/`.
+
+### 35.1 The export that arrived, the tray matching, the scale and the paired photos (26 to 27 November 2026)
+
+**Label: development check.** Everything in this subsection sets the comparison up. No plant area
+is worked out here, and none is shown, because the outlines of step 3 are not yet drawn
+(*Order*, above): an outline drawn after seeing an area is pulled toward it.
+
+**What arrived.** `wout_potato_RGB2_4.7z` from the lab, 26 November 2026, 700 MB, 14 scans: 7
+trays (Helios numbers 2688 to 2694) on each of two dates, 6 and 12 November 2026. Each scan is two
+PNG images, `_Original` and `_FishEyeCorrected`, 4112 x 3006 px, 8-bit RGB, of the whole tray seen
+from above. Both show the tray rim, all 20 cells, the tray tag and the plants.
+
+**What it does not hold, against what section 35 expected.**
+
+| Expected | In this export |
+|---|---|
+| A point cloud, giving each plant's height | None, and none will come. Helios's height scan runs parallel to the soil, and these plants stand too low over the tray to be scanned meaningfully (Aaron, from the lab, 2026-11-29). **Plant height is not available from Helios for plants of this size**, so the height effect of section 35, *Plant height*, cannot be shown against measured heights. This is a limit of the instrument on short plants, not a missing file: asking the lab for a fuller export will not supply it |
+| An area number from the Helios pipeline | None |
+| A traits file | None |
+| A capture time in the file | None. The PNG holds no time and no scale: the only `pHYs` chunk says 3779 px/m, which is the 96 dpi a writer puts in by default and means nothing here. The time is in the file name alone |
+
+So the "Helios area" column of section 35's result table has no source unless the lab sends a
+fuller export. The comparison that can be made from this export is outline against outline, across
+the two cameras, and each rig segmenter against the outline on the rig photo.
+
+**Which tray is which: measured, not recorded by hand.** Section 35 expected a person to write down
+the Helios tray number against each rig tray tag at the scan. Nobody did. It was not needed: each
+Helios image contains that tray's own AprilTag, and the tag was read in all 14 of the
+fish-eye-corrected images, exactly one tag in each, with the same result on both dates.
+
+| Helios tray | 2688 | 2689 | 2690 | 2691 | 2692 | 2693 | 2694 |
+|---|---|---|---|---|---|---|---|
+| Rig tray tag | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
+
+Read with the tray-tag detector settings of section 15.3e. Seven of the experiment's twelve trays
+were scanned; tags 8 to 12 were not.
+
+**The cell names agree between the two cameras.** The rig names a tray's cells from the tag in cell
+A1 (sections 27, 30). On a Helios image the same grid is placed from the same tag:
+`experiments/round3-helios/helios_grid.py` puts cell A1 on the tag and steps 1.742 tag sides to
+each neighbour, the spacing measured from a rig photo by `cellframe.py` (1.742 x 39.95 = 69.6 mm,
+against the 69.7 mm derived in `reference/trays.md`). Of the four ways the grid could sit on the
+tag, only one puts all 20 cells inside the Helios frame, so the placement is not a choice. Checked
+by eye on tray tag 1, 12 November: the pattern of plant sizes across the 20 cells is the same in
+both cameras, with the same cells standing out as the largest and the smallest. Figures 35.1-a and
+35.1-b.
+
+![The 4 x 5 cell grid drawn on the Helios photo of tray tag 1](figures/35.1/helios-cell-grid-tray1.jpg)
+
+*Figure 35.1-a. Helios scan of tray 2688 (rig tray tag 1), 12 November 2026, fish-eye corrected. The
+red boxes are the cell grid placed from the tag alone by `helios_grid.py`, one cell spacing wide; the
+labels are the cell names. A1 holds the tag and no plant. Compare the pattern of plant sizes with
+figure 35.1-b: the same cells stand out, C1 the largest, D1 and C2 among the smallest.*
+
+![The same tray in the rig photo, with the app's own cell outlines](figures/35.1/rig-cell-grid-tray1.jpg)
+
+*Figure 35.1-b. The same tray in the paired rig photo (capture 32300, 12 November 2026 10:16:53 UTC),
+cropped. The red outlines and labels are the app's own `cell_reading` rows, not placed by anything in
+this comparison. The tray stands at 90 degrees to the Helios view; the cell names match cell for cell.*
+
+![Three plants, each in the rig photo beside the Helios photo](figures/35.1/crop-pairs-three-plants.jpg)
+
+*Figure 35.1-c. Three of the ten crop pairs, rig on the left and Helios on the right, each pair the
+same plant: tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. Shown at a common size here; the crops
+themselves are not resampled. The label stick and the leaf arrangement identify each plant in both
+cameras. No mask or area is drawn.*
+
+**The scale of a Helios photo: the tray tag, 39.95 mm.** Section 35 left this to be chosen when the
+export was in. The tag is the only length in these images whose size is measured: 39.95 mm across
+the black square, quiet zone excluded, NEIKO callipers, Aaron, 2026-10-20 (section 15.5l; how many
+tags and readings is not recorded there). Across the 14 corrected images the tag reads 380.14 to
+382.91 px on a side, a spread of 0.7%, giving **9.52 to 9.58 px/mm**. The spread is the whole range
+over seven trays and two dates, so the Helios camera's distance to the tray is repeatable to better
+than one percent.
+
+**What the tag's scale does not cover.** The tag face does not lie in the plane of the leaves. It
+sits about 2 mm below the soil surface, and the blue mats are about 1 mm thick (Aaron, 2026-11-27).
+The leaves stand above the soil by an amount this export cannot give. A ruler further from the
+camera than the thing measured makes that thing read large, so **a Helios area scaled from the tag
+reads large by an amount not yet known**, growing with plant height. No correction is applied. The
+depth of the tag face below the tray rim is being measured with callipers (Aaron, from 2026-11-30);
+with it, and the tray rim's own known length in the same image, the sensitivity per millimetre can
+be measured rather than modelled. Until then it is an open limit, and it is the largest geometric
+term left in the Helios side of the comparison.
+
+**The file names are Dutch local time, not UTC (measured).** The scan time appears only in the file
+name, and whether it was UTC was not known. It is not. The rig records when each tray's tag stops
+being seen, which brackets the time the tray was out of the chamber:
+
+| Date | Trays out of the chamber (rig, UTC) | Scan times in the file names |
+|---|---|---|
+| 6 November | 09:30 to 10:21 | 10:49:49 to 11:11:26 |
+| 12 November | 10:02 to 10:35, and 10:19 to 10:46 | 11:29:11 to 11:40:10 |
+
+Read as UTC, every scan would have happened after its tray was back in the chamber, which is
+impossible. Read as UTC+1, which is Dutch local time on both dates (summer time ended on 25
+October), every one of the 14 scans falls inside its own tray's absence. The reading is therefore
+UTC+1, with no case left over. **The pairing below does not rest on this**: it uses the tag's
+disappearance, as section 35, *Which rig photo* requires. The conversion is recorded because the
+file names are the only record of the scan order.
+
+**The paired rig photos.** `pair.py`, following section 35, *Which rig photo*: the last lit, not
+excluded photo before the tray's tag stops being seen. Photos were taken every 60 s. Three rig
+photos cover all 14 scans.
+
+| Date | Trays (rig tag) | Paired capture | Taken (UTC) | Tag gone from | Tray back | Photo to scan |
+|---|---|---|---|---|---|---|
+| 6 Nov | 1 to 7 | 23610 | 09:27:53 | 09:32 | 10:21 | 21 to 44 min |
+| 12 Nov | 2, 5, 6 | 32285 | 10:01:53 | 10:05 | 10:35 | 27 to 30 min |
+| 12 Nov | 1, 3, 4, 7 | 32300 | 10:16:53 | 10:20 | 10:46 | 17 to 23 min |
+
+All three are from experiment 18, calibration `20261022T072523939958`, lens 6.05, gain 1.0. An
+earlier pass put the paired photo an hour and a half too early: at 07:00 to 07:59 the lights are
+off, no tag is seen in any photo, and that reads as the tray having left. Excluded photos are
+dropped before the tag's disappearance is looked for, not after.
+
+**The ten plants, chosen before any outline or area was seen.** The rule, written down first: the
+12 November scan, because its plants are larger and its photo-to-scan gap is shorter; cell C3 of
+each of the seven trays, and cell B2 of trays 1, 2 and 3. Ten plants. C3 and B2 are interior cells,
+away from the tray edge, so a leaf is less likely to leave its cell. The app flags none of the ten
+as having leaves over another cell. The choice used no area, no mask and no plant size.
+*Correction, 2026-11-28 (section 35.2):* it also did not check that the cell held a plant, and
+tray tag 7 has held known-area test squares rather than plants since 5 November (section 24.4).
+Its cell C3 is a square, so nine of the ten are plants.
+
+**The crops.** `make_crops.py` writes two crops per plant, one from each camera, each covering 1.40
+cell spacings (about 97 mm) centred on the cell: Helios about 930 px square at 9.52 to 9.58 px/mm,
+rig about 483 px square. The rig crop is at the photo's own resolution and the Helios crop at its
+own; neither is resampled, so each outline carries its own photo's blur, as section 35 intends. The
+Helios image resolves about twice as finely as the rig's across a cell. `crops/manifest.json` holds,
+per plant: the rig tray tag, the cell, the Helios tray number, both source files, the rig capture
+id, the Helios scale in px/mm and where it comes from, and the rig photo's own mm² per pixel for
+that cell, taken from the app's own reading so that the outline and the app's segmenters are
+measured on the same scale. No mask and no area is in it. Figure 35.1-c.
+
+**The crops are not turned to a common orientation, on purpose.** The two cameras see a tray a
+quarter turn apart: the difference between the cell grid's direction in one camera and the other
+is 269.6 to 269.7 degrees for trays 1 and 2 and 88.7 to 89.8 degrees for trays 3 to 7, so within
+1.3 degrees of a quarter turn in every case (`view_angles.py`). Trays 1 and 2 differ from the rest
+because a tray stands in its slot at 0 or 180 degrees, while Helios is loaded the same way every
+time. Turning a crop to match would resample it, which blurs the very leaf edge the outline
+follows, so the crops are left as the cameras took them. **Figures turn the Helios panel by a whole
+quarter turn, which is lossless, so the two can be compared by eye.** Checking the crops by eye is
+harder for it (Aaron, 2026-11-29); no measurement is affected, because an area does not change
+when the picture is turned.
+
+**The crops are blinded.** The two crops of one plant would be obvious from their file names, and
+an outline drawn just after the same plant was outlined on the other camera is pulled toward the
+first. So the 20 crops are renamed `plant01` to `plant20` in a shuffled order (`blind.py`, seed
+411), with the two crops of one plant at least five places apart, and the mapping is held in
+`crops/blind_key.csv`, not opened until the outlines are saved. The cameras still look different
+and the person will know which is which; what is hidden is which crops are a pair. The rulebook
+given with them is that of section 24, with one change: yellow is counted as not plant, following
+section 33 (Aaron, 2026-11-10), and the white label stick is never plant. The zoom is set from the
+crop's width, 400% for the Helios crops and 800% for the rig crops, so a plant fills the same
+amount of screen either way (about 0.026 mm per screen pixel) and the person's judgement of an
+edge is made at the same apparent size on both cameras. Areas are taken in pixels, with no scale
+set in ImageJ, and turned into mm² afterwards from `crops/manifest.json`. Section 24's second pass
+is asked for but not required (Aaron, 2026-11-27): without it the person's own spread between
+sittings is unmeasured here, and a difference between the two cameras cannot be told from it.
+
+**Covers / does not cover.** Seven of twelve trays, one experiment, one rig. The matching, the cell
+names, the scale and the pairing are settled; nothing about plant area is. The scale rests on one
+calliper reading of one tag whose number of repeats was not recorded, and on the assumption that
+every tray's tag is from the same print run. Plant height is absent from this export, so the
+height term of section 35 cannot be shown against measured heights.
+
+**Raw data.** The export and the recovered `ac-testing` disk image are named in
+`experiments/round3-helios/README.md`; the scripts, `pairs.json` and `crops/manifest.json` are in
+that folder. The 20 crop images are on the scratch viewer under `411-helios/crops/`.
+
+
+### 35.2 Result: the two cameras, and the rig's two segmenters, against a person's outlines (28 November 2026)
+
+**Label: reference comparison.** Step 4 of section 35, run after the outlines were saved. Twenty
+outlines by Aaron in ImageJ on 28 November 2026, one pass, by the rulebook of section 24 with
+yellow left out (section 33). Areas in pixels with no scale set in ImageJ, turned into mm²
+afterwards: the Helios crops by their tray tag (39.95 mm), the rig crops by the app's own mm² per
+pixel for that cell. Raw outlines, the macro and the per-plant table are in
+`experiments/round3-helios/`.
+
+**One of the ten was not a plant, and that was a mistake in choosing the plants.** Tray tag 7 has
+not been a plant tray since 5 November 2026, when the twelve green test squares of section 18.5
+were moved into it and laid on blue mats (section 24.4). Its cell C3 holds one of them. The rule
+that chose the ten plants (section 35.1) picked cell C3 of every tray by position alone and never
+checked that the cell held a plant, so a known-area square went into the set and two of Aaron's
+twenty outlines were spent on it. The plant count is nine, not ten. A choice rule must look at
+what is in the cell. Figure 35.2-b.
+
+*The pairing itself is right.* The square appears in cell C3 of tray 7 in **both** cameras
+(figure 35.2-b), so the rig crop and the Helios crop are the same cell. Checked again over all
+seven trays, and not by eye: the fraction of green pixels in each of a tray's 19 named cells,
+measured in each camera, correlates between the cameras at 0.952 to 0.985 under the grid the
+comparison used, while the three other ways the grid could sit on the tag give -0.383 to +0.365
+(`diagnose.py`). Exactly one of the four puts all 20 cells inside the Helios
+frame in every tray, and in every tray it is the one the correlation picks.
+
+**The flat square of known area, tray 7 cell C3.** By its size it is one of the four 20 mm
+squares, which measure 397.40, 397.74, 398.80 and 399.27 mm² by callipers (section 18.5); which of
+the four sits in this cell was not read off here, so the known area is taken as about 398 mm². It
+lies on a blue mat, which raises it about 1.5 mm (section 24.4), so it is a little above the mat
+surface and well below the leaves.
+
+| | Area | Against the known 398 mm² |
+|---|---|---|
+| Rig, hand outline | 422.8 mm² | +6.2% |
+| Helios, hand outline | 417.7 mm² | +4.9% |
+| Rig, grow from leaf cores | 403.9 mm² | +1.5% |
+| Rig, fixed green cutoff | 430.2 mm² | +8.1% |
+
+Both hand outlines read the square about 5 to 6% large. A hand outline traced through the middle
+of a blurred edge reads a small object large by about the blur width over its size, which on a
+20 mm square at these resolutions is of that order, so this does not separate an outlining bias
+from a scale error. It does bound both: neither camera's scale is wrong by more than a few
+percent.
+
+Grow from leaf cores at +1.5% on this one photo agrees with section 24.4, which measured the same
+squares on their mats over 30 photos and found the 20 mm squares at 0.990 of their known area
+(0.961 to 1.019). That is the stronger measurement of the two; this one is a single photo and is
+reported because it comes from the same photographs as the plants.
+
+**The two cameras on real plants.** Nine plants, ratio of the Helios hand outline to the rig hand
+outline on the same plant.
+
+| | n | Median | Range | SD |
+|---|---|---|---|---|
+| Helios outline / rig outline, real plants | 9 | 1.050 | 0.930 to 1.124 | 0.071 |
+| Helios outline / rig outline, the flat square | 1 | 0.988 | | |
+
+**On a flat object at mat height the two cameras agree to 1.2%. On real plants Helios reads 5.0%
+larger.** The 6.2 point difference is what the plants standing above the mat add, and it is in the
+direction predicted: the Helios tag, which sets the Helios scale, sits about 2 mm below the soil
+surface (Aaron, 2026-11-27), so leaves held above the mat are nearer the Helios camera than its
+ruler and read large. This is a measurement of the height effect's size on this comparison, from
+two objects at different heights in the same photographs, not a model of it. It does not give a
+figure per millimetre, because the plants' heights are not known and cannot be got from Helios at
+this plant size: its height scan runs parallel to the soil and these plants stand too low over the
+tray (section 35.1). A figure per millimetre needs a height measured some other way.
+
+**The rig's two segmenters against the outline on the rig's own photo.** Nine plants, the square
+excluded.
+
+| | n | Median | Range | SD |
+|---|---|---|---|---|
+| Grow from leaf cores (core 0.07) / outline | 9 | 0.788 | 0.708 to 0.881 | 0.052 |
+| Fixed green cutoff / outline | 9 | 0.387 | 0.175 to 0.624 | 0.146 |
+
+**Grow from leaf cores reads about 21% below a person's outline of the same plant, on every one of
+the nine; the fixed green cutoff about 61% below.** Neither ever read high. The shortfall is not a
+scale error: on the flat square with its sharp edge, grow from leaf cores was within 1.5% of the
+known area. What it misses on a plant is plant: thin stalks, leaf edges and the blurred rim of
+each leaf.
+
+**Is the shortfall larger than the rig's own noise?** The rig's area for each of these ten cells
+over the lit, not excluded photos of the 30 minutes before its paired photo (about 28 to 30 photos
+each, `spread.py`):
+
+| | Median | Range |
+|---|---|---|
+| Grow from leaf cores, photo to photo | 2.26% | 0.31% to 4.17% |
+| Fixed green cutoff, photo to photo | 12.71% | 0.49% to 16.59% |
+
+The 21% shortfall is about nine times the photo-to-photo spread of grow from leaf cores, so it is
+not noise. The fixed green cutoff is both further out and five times noisier.
+
+**What this changes.** Grow from leaf cores was already known to be the better of the two
+(section 34, IoU 0.87 to 0.88 against outlines on the rig's own photos). This is the first check
+against a camera that is not the rig, and the first that puts a number on how much plant it
+misses rather than how well its shape overlaps. A consistent 21% shortfall is a correction that
+could be applied, but it is measured on nine plants of one species at one size on one day, by one
+person's outlines, so it is reported and not applied.
+
+**Covers / does not cover.** Nine potato plants, all small (hand-outlined areas 129 to 536 mm²),
+from seven trays of one experiment, in one photograph pair per plant, 17 to 30 minutes apart. One
+person, one pass, so the person's own spread between sittings is not measured here and no
+difference below it can be told apart; section 24 measured that spread on other plants. Leaves
+hidden under other leaves are invisible to both cameras. Plant heights are unknown and cannot be
+had from Helios at this plant size (35.1), so the height term below is bounded but not resolved
+per millimetre. The Helios
+scale rests on one calliper reading of one tag. Yellow is counted as not plant throughout, which
+is still with the supervisor (#106).
+
+**Raw data.** `experiments/round3-helios/`: `results.csv` (per plant), `spread.json`,
+`outlines/imagej_results.csv`, `outlines/rois.zip`, `outlines/outline_plants.ijm`, and
+`crops/blind_key.csv`.
+
+![Three plants, hand outline drawn on both cameras](figures/35.2/hand-outlines-both-cameras.jpg)
+
+*Figure 35.2-a. Three of the nine plants, rig on the left and Helios on the right, with the hand
+outline in magenta. Tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. The outlines are redrawn here
+for the picture from the saved regions; the areas used are ImageJ's own. The Helios panel is
+turned a whole quarter turn so the two lie the same way up, which changes no pixel and no area
+(35.1).*
+
+![Tray tag 7 from both cameras, cell C3 boxed in red in each](figures/35.2/tray7-c3-both-cameras.jpg)
+
+*Figure 35.2-b. Tray tag 7 on 12 November 2026, the whole tray from each camera: the rig on the
+left, Helios on the right. The red box is cell C3 in each, placed by the rig's own cell rows on the
+left and by the tag-anchored grid on the right. **Both boxes hold the same green square**, which is
+how the cell mapping between the cameras was checked by eye for this tray. The tray is full of the
+twelve known-area test squares moved into it on 5 November (section 24.4); the few plants left in it
+are in the row nearest the tag. The two views are at 90 degrees to each other. This square is not
+one of the nine plants and its row in the table above is kept separate.*
+
+![Helios area against rig area, nine plants and the known-area square](figures/35.2/helios-against-rig.png)
+
+*Figure 35.2-c. Left: each plant's hand-outlined area in one camera against the other, with the
+line where the two cameras would agree. The two track each other closely over a four-fold range of
+size. Right: the same ten points as a ratio, which is what the left panel hides at this scale. The
+nine plants sit above the line of equality, at a median of 1.050; the flat square of known area
+sits just below it at 0.988. The spread of the plants, 0.930 to 1.124, is wider than the gap
+between the two levels, so the 5% is a median over nine plants and not a figure for any one plant.
+No trend with plant size is claimed: nine points over this range cannot show one. Drawn by
+`plot_areas.py`.*
+
+### 35.3 One segmenter, two cameras: method and declared outputs (written 2026-11-29, before the run)
+
+**Label: reference comparison.** The question, from the researcher who maintains Helios (via Aaron,
+2026-11-29): *using the same segmenter, what does each camera find, and how do the areas differ?*
+That is a different question from 35.2, which asked how far each camera is from a person's
+outline. Here the method is held fixed and only the camera changes.
+
+**Why it can be done at all.** Both of the rig's segmenters are functions of a pixel array alone:
+`ExGSegmenter.segment(rgb)` returns a mask, and `grow_from_cores(rgb, inside, ...)` takes one
+tray-sized image and the tray outline. Neither needs the rig's calibration to make its mask, which
+only enters when pixels are turned into mm². So the rig's own code, unchanged, runs on a Helios
+image. A Helios image is one whole tray, which is exactly the unit `grow_from_cores` expects.
+
+**The two cameras are not alike, and that is the point.** Helios comes close to each tray, centres
+over it and lights it the same way every time; it gives one instant. The rig photographs twelve
+trays at once from a fixed height, under whatever light the chamber has, every 60 s. No result
+here says which is right: neither is a known answer (35, *Helios is not truth*).
+
+**Units.** One row per plant cell per camera pair: 7 trays x 19 plant cells x 2 dates (6 and 12
+November 2026) = 266 rows, less the exclusions below. Cell A1 holds the tray tag and no plant.
+
+**Three methods, each run on both cameras.**
+
+| Method | What it is |
+|---|---|
+| Fixed green cutoff | `ExGSegmenter`, the cutoff the app uses |
+| Grow from leaf cores, threshold per image | `grow_from_cores` as the rig runs it: it sets its lower cutoff from each image's own soil level |
+| Grow from leaf cores, one threshold on both | the same, with `lower_cutoff` forced to one value for both cameras |
+
+The third exists because the second makes a different decision on each camera: Helios's lighting is
+not the rig's, so the soil level it finds is not the same. Running both separates "the cameras
+differ" from "the method reacted to the lighting differently". Which of the two is the fairer
+answer to the researcher's question is not decided here; both are reported.
+
+**Which rig photos.** Helios is one instant and the rig is every minute, so the scan is bracketed:
+the last lit, not excluded photo **before** the tray's tag stops being seen, and the first lit, not
+excluded photo **after** it is seen again (35.1 gives these times). The plant is carried out,
+scanned and carried back between the two, so the difference between them bounds how much the
+handling and the 20 to 45 minutes moved the leaves.
+
+**Scale.** Helios: the tray tag, 39.95 mm (35.1). Rig: the app's own mm² per pixel for that cell.
+The tag sits about 2 mm below the soil, so a Helios area reads large by an unmeasured amount that
+grows with plant height (35.1, 35.2); no correction is applied.
+
+**Declared outputs, per cell per method.**
+
+| Output | What it is |
+|---|---|
+| Helios area | mm² |
+| rig area before | mm² |
+| rig area after | mm² |
+| Helios / rig before | the camera difference |
+| Helios / rig after | the same, the other side of the trip |
+| rig after / rig before | what the handling and the wait moved |
+
+**Pooled, per method:** n, median, range and standard deviation of each of those three ratios.
+
+**One fairness check.** On the nine plants that have hand outlines on both cameras (35.2), each
+method's area divided by the outline on its own camera. If a method sits closer to the person on
+one camera than on the other, part of any camera difference is the method, and this says how much.
+
+**Excluded, and the reason said per row:** cells the app marks (leaves over other cells, soil
+hidden, light changing); cells with no plant; and tray tag 7's cells, which hold the known-area
+squares of section 24.4. Tray 7's squares are reported apart, as flat targets of known area, not as
+plants.
+
+**Pictures.** Three, decided before the run (Aaron, 2026-11-29):
+
+- **A.** Helios / rig against plant size, one panel per method. Does the difference depend on size,
+  and does the method change the answer?
+- **B.** Per plant, a line from the rig's before area to its after area with the Helios area marked
+  on it. A Helios value inside that line means the cameras agree within what the trip did.
+- **C.** A tray map: each tray's 4 x 5 cells coloured on a diverging scale with the neutral at "the
+  cameras equal". Helios sees every tray the same way, so a pattern by position is the rig's.
+
+**Declared not to be outputs.** Which camera is right. Any plant height. Any correction applied
+anywhere. Any pass mark: none is set in advance, as in 35.
+
+**Raw data.** `experiments/round3-helios/camera_compare.py`, `camera_compare.csv` (one row per cell
+per method), and the figures in `docs/figures/35.3/`.
+
+#### 35.3 results: the rig's segmenter does not transfer to a Helios picture (2026-11-29)
+
+**The declared outputs are not reported, and this says why.** The run was made as 35.3 sets out:
+the rig's two segmenters, unchanged, over all 14 Helios pictures and over the rig photo before and
+after each scan, 2,394 rows. The ratios, medians and ranges declared there are **not** given,
+because the masks they would be worked out from are plainly wrong. Figure 35.3-a.
+
+**The rig side is right, which is how we know the fault is on the other side.** Run against the
+app's own stored readings for the same photos and cells, this runner reproduces them: the fixed
+green cutoff on 495 of 495 cells, worst case 0.01%; grow from leaf cores on 509 of 523, median
+0.0000%. The 14 that differ are every cell of one tray in one photo (tray tag 1, capture 32330),
+where the app's own soil level landed at +0.045 instead of the usual -0.145 and its cutoff at
++0.115 -- the behaviour section 39 describes. So the rig column of this comparison is the app's own
+numbers.
+
+*A trap worth recording.* The app takes a photo's scale from the **rebuilt twin** of its
+calibration, not the calibration named on the photo (`calibration_store.twin_of`, #286). Reading
+the named one instead makes every rig area about 2.8% large, uniformly, which looks exactly like a
+real finding. Experiment 18's photos name `20261022T072523939958`; their scale comes from
+`20261026T153214381640`.
+
+**What the rig's segmenters do on a Helios picture.**
+
+| Method | On a Helios picture |
+|---|---|
+| Fixed green cutoff | marks the **whole blue mat** as plant: about ten times too many pixels per tray once the two scales are allowed for. One piece that size is then given wholly to one cell, so that cell reads thousands of mm² and its neighbours read nothing (113 of 266 cells read exactly 0) |
+| Grow from leaf cores, either variant | marks **almost nothing**: most plants are missed outright, about a third of the pixels the rig finds for the same plants |
+
+**Why, measured on the nine hand-outlined plants (35.2).** The outlines say exactly which pixels
+are leaf, so the excess green of leaf and of mat can be read off rather than guessed:
+
+| Camera | leaf, median of 9 | mat, median of 9 | leaves greener than their own mat |
+|---|---|---|---|
+| The rig | +0.081 (+0.057 to +0.123) | -0.111 (-0.125 to -0.094) | **9 of 9** |
+| Helios | +0.119 (+0.102 to +0.147) | +0.140 (+0.122 to +0.163) | **1 of 9** |
+
+**On a Helios picture the mat is greener than the leaves.** The rig's cutoff of 0.1 sits inside
+the rig's own gap of 0.19 between leaf and mat. In a Helios picture there is no gap to sit in, so
+**no cutoff exists** that separates them: set it low and the mat is counted, set it high and
+nothing is. Re-tuning it to 0.36, the value that keeps the same distance above Helios's own mat
+that 0.1 keeps above the rig's, marks nothing at all (figure 35.3-a, right).
+
+**White balance does not rescue it (Aaron, 2026-11-29).** Putting a Helios picture on the rig's
+colour response, the rig as the set point, was tried: one gain and one offset per channel fitted
+through two objects that are physically the same in both pictures and clipped in neither, the tray
+tag's black pattern and the blue mat. It fails twice over.
+
+- The fit is ill-posed. Helios's mat holds almost no red (4.8) where the rig's holds 51.2, while
+  the two tag blacks are nearly equal (52.5 and 62.7), so the red channel is fitted through two
+  points 48 apart that run the wrong way. The tag's white plate, held back from the fit as a check,
+  comes out at (100.8, 458.2, 384.1) against the rig's (254.4, 250.5, 254.7).
+- It makes the separation worse, not better. After the fit the leaves fall to -0.27 to -0.91
+  excess green, further below the mat: **0 of 9** the right way round, against 1 of 9 before.
+
+The rig's white plate reads 254 or more on some trays, so it is clipped and cannot be fitted
+through either. The two cameras' responses are not related by a per-channel gain and offset.
+
+**What this means.** Excess green measures green against red plus blue, and Helios's lighting
+renders the mat as a saturated cyan that scores high on exactly that. This is a property of the two
+instruments, not a tuning constant: **the rig's plant finding cannot be run on Helios pictures, with
+or without a white balance.** The question "the same segmenter on both cameras" cannot be answered
+from these images in that direction.
+
+**What does answer the question.** Section 35.2, the part with no segmenter in it: a person's
+outline on each camera's own picture of the same plant. The two cameras agree to 1.2% on a flat
+object of known area and differ by 5.0% on real plants, the gap being plant height.
+
+**Next, and the reason this stays open (Aaron, 2026-11-29).** The mirror of this run: **the Helios
+researcher's own method on the rig's photos.** It needs nothing from the rig but the images, it
+runs on the camera his method was tuned for being the one it was not tuned for -- the same test as
+this one, the other way round -- and together the two halves separate the camera from the method.
+Issue #589.
+
+**Covers / does not cover.** Seven trays, two dates, one chamber, one Helios pipeline's output
+images. Nothing here says which camera is better, and nothing says Helios's own method is wrong:
+only that the rig's does not transfer to its pictures. The leaf and mat colours are medians over
+nine hand-outlined plants of one species at one size.
+
+**Raw data.** `experiments/round3-helios/camera_compare.py`, `camera_compare.csv` (2,394 rows,
+kept although the ratios are not reported), `white_balance.py`, `exg_probe.py`, `exg_after_wb.py`,
+`mask_look.py`, `fig_transfer.py`, `bracket.json`.
+
+![Our green cutoff on our camera, on Helios, and re-tuned for Helios](figures/35.3/segmenter-does-not-transfer.jpg)
+
+*Figure 35.3-a. One tray on 12 November 2026, plant found by the rig's fixed green cutoff shown in
+magenta. **Left:** the rig's own photo, turned a quarter turn so it lies the same way as the others;
+every plant is marked and no mat is. **Middle:** the Helios picture of the same tray, same code,
+same cutoff: the whole mat is marked and the plants are lost inside it. **Right:** the same Helios
+picture with the cutoff raised to 0.36, which keeps the same distance above Helios's own mat that
+0.1 keeps above the rig's: nothing at all is marked. There is no value in between that works,
+because the mat is greener than the leaves in this camera.*
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
@@ -13241,4 +13778,3 @@ again from a copy of the same photographs; the photographs themselves are not in
 and the per-still output (`cmp.jsonl`, `d.jsonl`) is not either. The sheets Aaron inspected were
 served from a scratch folder that is not kept; the two that carry the result are in
 `docs/figures/56/`.
-

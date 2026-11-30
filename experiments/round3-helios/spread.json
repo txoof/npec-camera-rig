@@ -1,0 +1,92 @@
+[
+ {
+  "tray_tag": 1,
+  "cell": "C3",
+  "n_photos": 28,
+  "grown_mean": 100.53909558676322,
+  "grown_sd": 1.0356236730857702,
+  "grown_cv_pct": 1.0300706078980468,
+  "cutoff_cv_pct": 13.18633628639025
+ },
+ {
+  "tray_tag": 2,
+  "cell": "C3",
+  "n_photos": 30,
+  "grown_mean": 355.23879451801014,
+  "grown_sd": 13.090728126270411,
+  "grown_cv_pct": 3.6850502614817113,
+  "cutoff_cv_pct": 13.185678464397997
+ },
+ {
+  "tray_tag": 3,
+  "cell": "C3",
+  "n_photos": 28,
+  "grown_mean": 244.77106414483342,
+  "grown_sd": 2.86491600522988,
+  "grown_cv_pct": 1.170447174889382,
+  "cutoff_cv_pct": 5.699377489116203
+ },
+ {
+  "tray_tag": 4,
+  "cell": "C3",
+  "n_photos": 28,
+  "grown_mean": 343.50644152295,
+  "grown_sd": 9.487572284729303,
+  "grown_cv_pct": 2.7619779829064512,
+  "cutoff_cv_pct": 13.72242191092426
+ },
+ {
+  "tray_tag": 5,
+  "cell": "C3",
+  "n_photos": 30,
+  "grown_mean": 419.04376802371735,
+  "grown_sd": 6.733227739385291,
+  "grown_cv_pct": 1.6068077497346764,
+  "cutoff_cv_pct": 13.930640829362158
+ },
+ {
+  "tray_tag": 6,
+  "cell": "C3",
+  "n_photos": 30,
+  "grown_mean": 225.4238274338149,
+  "grown_sd": 9.408068944113678,
+  "grown_cv_pct": 4.173502442582701,
+  "cutoff_cv_pct": 3.852188943385096
+ },
+ {
+  "tray_tag": 7,
+  "cell": "C3",
+  "n_photos": 28,
+  "grown_mean": 404.7472663433323,
+  "grown_sd": 1.243560903148513,
+  "grown_cv_pct": 0.30724380534633333,
+  "cutoff_cv_pct": 0.4908868685258018
+ },
+ {
+  "tray_tag": 1,
+  "cell": "B2",
+  "n_photos": 28,
+  "grown_mean": 309.7501458671268,
+  "grown_sd": 5.425123713876922,
+  "grown_cv_pct": 1.75145154449875,
+  "cutoff_cv_pct": 12.234468168025618
+ },
+ {
+  "tray_tag": 2,
+  "cell": "B2",
+  "n_photos": 30,
+  "grown_mean": 119.18812269051386,
+  "grown_sd": 3.4994821977459365,
+  "grown_cv_pct": 2.9360997713109036,
+  "cutoff_cv_pct": 10.349849842151698
+ },
+ {
+  "tray_tag": 3,
+  "cell": "B2",
+  "n_photos": 28,
+  "grown_mean": 368.53072472618794,
+  "grown_sd": 14.839827690427477,
+  "grown_cv_pct": 4.026754540331262,
+  "cutoff_cv_pct": 16.59069286057199
+ }
+]

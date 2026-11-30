@@ -78,9 +78,10 @@ across the image. Area is then pixels divided by the square of the local scale.
 
 **Evidence.** The current calibration (replacement camera, 2026-10-08, lens 6.04, 355 tags):
 scale 4.86 px/mm on average (about 0.21 mm per pixel), and the tags sit within 0.50% of the fitted
-field (standard deviation). The old camera's last calibration (lens 6.27) gave 0.52%. Calibration refuses to run without a lock and all 4 corner tags, unless the operator
-overrides it. If its full-size photo then misses a corner tag, the calibration is saved and names
-the tag and its corner (metrology log section 31.2).
+field (standard deviation). The old camera's last calibration (lens 6.27) gave 0.52%. Calibration refuses to run without a lock, unless the operator
+overrides that, and refuses to run or to save without all 4 corner tags, with no override: a
+calibration is made on a clear table. If its full-size photo misses a corner tag, nothing is saved
+and the message names the tag and its corner (metrology log section 31.5).
 
 **One calibration covers every tray height.** Calibrations with the sheets on the table surface
 and on the trays (about 100 mm higher) gave the same shape of scale field within 0.16 points, below
@@ -468,7 +469,9 @@ metrology log backs it.
 
 ### Plant area (round 1, 2026-10-19)
 
-- **Canopy area of living plants.** Not measured. The closest result is cut real leaves lying
+- **Canopy area of living plants.** No known answer exists for a living plant: nothing can be
+  laid on a ruler. The closest results are a person's outline of the plant on the photo
+  (*see the Helios bullet below*, and 24, 34) and cut real leaves lying
   flat on blue trays: on average 2.49% small (SD 3.15, range -9.10% to +3.43%, 27 readings,
   15.5b). That covers neither living rosettes, nor leaves that overlap, nor soil or moss around
   them, and the known area of a cut leaf itself shrank 4.6% to 7.5% in 16 minutes.
@@ -482,6 +485,20 @@ metrology log backs it.
   261 to 1,382 px, outlined once by Aaron from nothing, grow from leaf cores read 1.38 to 1.80 times
   the outlined area. That is large, and in the other direction from the flat shapes. How much the
   outline itself varies at a seedling's edge is not measured.
+- **Against a camera that is not the rig** (*added 2026-11-28*, metrology log 35.2, a reference
+  comparison). Nine potato plants of experiment 18 were photographed by the rig and, 17 to 30
+  minutes later, scanned on the lab's Helios, and Aaron outlined each plant on both photos without
+  seeing any area. **Grow from leaf cores read a median of 0.788 of his outline on the rig's own
+  photo (range 0.708 to 0.881, 9 of 9 below it); the fixed green cutoff 0.387 (range 0.175 to
+  0.624).** The shortfall is about nine times the rig's own photo-to-photo spread over 30 minutes
+  (2.26% median), so it is not noise, and it is not a scale error: on the flat 20 mm green square
+  in the same photo, of known area about 398 mm², grow from leaf cores was within 1.5%, agreeing
+  with the 0.990 that section 24.4 measured on the same squares over 30 photos. What it
+  misses on a plant is thin stalks, leaf edges and the blurred rim of each leaf. The two cameras
+  agreed to 1.2% on that flat square and differed by 5.0% on the real plants, the extra being what
+  the plants standing above the mat add. **A consistent 21% shortfall is a correction that could
+  be applied; it is not, because this is nine small plants of one species on one day, outlined
+  once by one person.**
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a

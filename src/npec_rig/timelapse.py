@@ -730,6 +730,18 @@ def being_made() -> str | None:
     return video_id if state in ("choosing", "drawing") else None
 
 
+def being_made_for(experiment_id: int) -> bool:
+    """Whether the video being made is of `experiment_id`'s photos: Purge waits for it (#490)."""
+    video_id = being_made()
+    if video_id is None:
+        return False
+    try:
+        request = json.loads((_folder(video_id) / "progress.json").read_text())["request"]
+    except (OSError, ValueError, KeyError):
+        return True  # being made, but its request cannot be read: wait rather than delete under it
+    return request.get("experiment_id") == experiment_id
+
+
 def _folder(video_id: str) -> Path:
     if not _ID.match(video_id):
         return videos_root() / "not-a-video"

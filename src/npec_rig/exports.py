@@ -413,9 +413,20 @@ def part_download(export_id: int, n: int) -> tuple[str, int, Iterator[bytes]]:
 # "can Purge happen", with a reason the two can never disagree about (one candidate export, the
 # newest that finished without error and was not removed, checked the same way both times).
 
+BUSY = "busy"
 PART0_UNSENT = "part0_unsent"
 PHOTOS_ADDED = "photos_added"
 REPROCESSED = "reprocessed"
+
+
+def purge_busy(experiment_id: int) -> dict | None:
+    """Why Purge must wait while a job reads this experiment's photos (#490), as the `blocked`
+    dict `purge_status` gives (`reason` `busy`, a plain `message`); None when nothing runs. Asked
+    by the Purge route even with the override: only the page hid the button before."""
+    message = database.purge_busy(experiment_id)
+    if message is None and timelapse.being_made_for(experiment_id):
+        message = "A time lapse video of this experiment is being made. Purge when it is done."
+    return None if message is None else {"reason": BUSY, "count": None, "message": message}
 
 
 def purge_status(experiment_id: int) -> dict:
@@ -423,7 +434,8 @@ def purge_status(experiment_id: int) -> dict:
     so Purge can go ahead (#482): `export`, the export this was checked against (None: none
     exists), and `blocked`, None when Purge can go ahead, else a dict with a short `reason`
     (`part0_unsent`, `photos_added`, `reprocessed`), a `count` where one applies (else None), and
-    a plain `message`."""
+    a plain `message`. When Purge can go ahead, `covered_capture_ids` too: the photos this check
+    found covered, which the delete checks again inside its lock (#490)."""
     database.get_experiment(experiment_id)  # LookupError (404) for no such experiment
     export = database.newest_export_for_purge(experiment_id)
     if export is None or export["data"] != 1 or 0 not in database.parts_sent(export["id"]):
@@ -452,7 +464,7 @@ def purge_status(experiment_id: int) -> dict:
             "reason": PHOTOS_ADDED, "count": count,
             "message": f"{count} photos were added after this export: export again",
         }}
-    return {"export": export, "blocked": None}
+    return {"export": export, "blocked": None, "covered_capture_ids": covered}
 
 
 class _Hashed:

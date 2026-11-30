@@ -8,6 +8,7 @@ import shutil
 import sqlite3
 import time
 import uuid
+from collections.abc import Collection
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
@@ -739,13 +740,16 @@ def purge_confirmation(experiment: dict) -> str:
     return experiment["name"] or experiment["folder"]
 
 
-def purge_experiment(experiment_id: int, *, confirm: str, override_no_export: bool = False) -> dict:
+def purge_experiment(
+    experiment_id: int, *, confirm: str, override_no_export: bool = False, covered_ids: Collection[int] | None = None
+) -> dict:
     """Purge a stopped experiment (PLAN.md, *Purging an experiment*): delete its folder (photos
     and export zips) and its photo rows; its row stays as the record. Refused unless `confirm`
     matches, and, without `override_no_export`, unless `database.complete_export` finds a complete
     export (#482: a simple, conservative yes/no gate for a direct or scripted caller). The Purge
     route always passes `override_no_export=True`, having already made its own, richer check
-    (`exports.purge_status`, with a specific reason); that route is the only caller in the app."""
+    (`exports.purge_status`, with a specific reason), and the photos that check covered as
+    `covered_ids`; the delete refuses a photo outside them (#490). That route is the only caller in the app."""
     experiment = database.get_experiment(experiment_id)
     if experiment["state"] != "stopped":
         raise database.ExperimentError("only a stopped experiment can be purged")
@@ -755,12 +759,16 @@ def purge_experiment(experiment_id: int, *, confirm: str, override_no_export: bo
             f'Nothing was purged: you typed "{typed}", and purging needs exactly '
             f'"{purge_confirmation(experiment)}"'
         )
-    if not override_no_export and database.complete_export(experiment_id) is None:
-        raise database.ExperimentError(
-            "Nothing was purged: this experiment has no complete export"
-        )
+    if not override_no_export:
+        export = database.complete_export(experiment_id)
+        if export is None:
+            raise database.ExperimentError(
+                "Nothing was purged: this experiment has no complete export"
+            )
+        if covered_ids is None:
+            covered_ids = database.export_sent_coverage(export["id"])["sent_capture_ids"]
     # Rows first: if deleting files then fails, no row points at a missing photo.
-    experiment = database.purge_experiment(experiment_id, now=_now())
+    experiment = database.purge_experiment(experiment_id, now=_now(), covered_ids=covered_ids)
     folder = experiments_root() / experiment["folder"]
     try:
         shutil.rmtree(folder)

@@ -16,15 +16,11 @@ CALIBRATION_TAGS = [
     for first_id, (x0, y0) in ((325, (150, 150)), (355, (1150, 150)), (385, (150, 650)), (415, (1150, 650)))
     for d in sheet_detections(first_id, x0, y0, side_px=40.0)
 ]
+# All 4: a calibration needs every corner tag in its photo (#572).
 CORNER_TAGS = [
-    square_detection(450, 30, 30, side_px=60.0),
-    square_detection(451, 1500, 30, side_px=60.0),
-]
-
-
-FOUR_CORNER_TAGS = [
     square_detection(450, 30, 30, side_px=60.0),
     square_detection(451, 1500, 30, side_px=60.0),
     square_detection(452, 1500, 1100, side_px=60.0),
     square_detection(455, 30, 1100, side_px=60.0),
 ]
+FOUR_CORNER_TAGS = CORNER_TAGS
