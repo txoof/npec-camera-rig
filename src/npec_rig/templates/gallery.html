@@ -800,7 +800,7 @@
       return `<div class="gallery">${ordered(groups).map((g) => {
         if (!g.night) return g.items.map(itemHtml).join("");
         const open = openNights.has(g.night.from);
-        return `<div class="gallery-night-line"><span>${MOON}<b>${nightText(g.night)}</b>, ${count(g.items.length)} in this hour</span>
+        return `<div class="gallery-night-line"><span>${MOON}<span><b>${nightText(g.night)}</b>, ${count(g.items.length)} in this hour</span></span>
             <button type="button" class="btn hit" data-night-toggle="${g.night.from}" aria-expanded="${open}">${open ? "Hide photos" : "Show photos"}</button></div>
           <div class="night-photos" data-night-photos="${g.night.from}"${open ? "" : " hidden"}>${ordered(g.items).map(itemHtml).join("")}</div>`;
       }).join("")}</div>`;
