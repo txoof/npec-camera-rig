@@ -639,9 +639,10 @@ def test_tray_readings_list_the_area_methods_the_photo_has_each_named_in_words(m
     assert [m["name"] for m in methods] == ["Fixed green cutoff"]
 
 
-def test_only_the_fixed_green_cutoff_serves_a_warning_for_its_area_method(monkeypatch) -> None:
+def test_each_area_method_serves_only_the_warning_aaron_chose(monkeypatch) -> None:
     """#536 (Aaron): the page says once that the band leaves out edge errors, so grow from leaf
-    cores carries no warning of its own; the fixed green cutoff keeps its warning."""
+    cores keeps only the algae line and no word on blue mats; the fixed green cutoff keeps its
+    warning."""
     from tests.helpers import one_tray_plant_scene
 
     one_tray_plant_scene(monkeypatch)
@@ -650,7 +651,7 @@ def test_only_the_fixed_green_cutoff_serves_a_warning_for_its_area_method(monkey
     client.get(f"/api/captures/tags/{path}")
 
     methods = {m["name"]: m["warning"] for m in client.get(f"/api/captures/trays/{path}").json()["area_methods"]}
-    assert methods["Grow from leaf cores"] == ""
+    assert methods["Grow from leaf cores"] == "Algae or green soil can count as plant."
     assert "reads low" in methods["Fixed green cutoff"]
 
 

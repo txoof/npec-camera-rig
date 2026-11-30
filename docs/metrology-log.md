@@ -12912,7 +12912,9 @@ planned. What researchers see in the meantime is issue #536.
 *Development note, not a measurement (issue #536):* the Gallery now shows one line under the tray
 table saying the area is an estimate and that the ± range leaves out errors in finding the plant's
 edges, and the operator guide (*What the uncertainty column means*) now says what the numbers can
-and cannot be used for.
+and cannot be used for. The Grow from leaf cores warning quoted above ("leaf edges on blue mats
+read a little small") was removed from the page for this reason: it pointed the wrong way for flat
+squares. Only its second part, "Algae or green soil can count as plant.", stays.
 
 **Where the rest is.** Results, data and the jump table: section 51 above and
 `experiments/78-acceptance/`. The claim's scope: `docs/measurement-trust.md`, *The claim* and
