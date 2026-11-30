@@ -188,10 +188,12 @@ def _collect(experiment_id: int, keep) -> dict:
     `(time, kept)` oldest first), `lost` (tray ID to the times of lit, read photos where its
     reading cannot be used: the tray is not in the photo, or two trays carry its tag) and `shared`
     (the same, for the second reason only)."""
-    photos, rows, lost, shared = [], {}, {}, {}
+    photos, rows, lost, shared, unread = [], {}, {}, {}, set()
     read_times = []
     for t, name, read in _scan(experiment_id):
         photos.append((t, name))
+        if name is None and (not read or read["status"] != "read"):
+            unread.add(t)  # lit, but no tray was read in it: no number, so a gap
         if name is not None or not read or read["status"] != "read":
             continue
         read_times.append(t)
@@ -208,7 +210,7 @@ def _collect(experiment_id: int, keep) -> dict:
     for tray_id, kept in rows.items():
         present = {t for t, _ in kept}
         lost.setdefault(tray_id, set()).update(t for t in read_times if t not in present)
-    return {"photos": photos, "rows": rows, "lost": lost, "shared": shared}
+    return {"photos": photos, "rows": rows, "lost": lost, "shared": shared, "unread": unread}
 
 
 def _cut(events: list[tuple], darks: list[int]) -> dict:
@@ -289,8 +291,9 @@ def _span(photos: list[tuple]) -> list[int]:
 
 def _breaks(found: dict, tray_id: int, first: int, last: int) -> list[tuple]:
     """The gap events a tray has between its first and last usable photo: photos left out for a
-    reason that is not light, and lit photos where its reading cannot be used."""
-    times = {t for t, name in found["photos"] if name is not None and name not in DARK} | found["lost"].get(tray_id, set())
+    reason that is not light, lit photos with no tray read in them, and lit photos where its reading
+    cannot be used."""
+    times = {t for t, name in found["photos"] if name is not None and name not in DARK} | found["lost"].get(tray_id, set()) | found["unread"]
     return [(t, "gap") for t in times if first <= t <= last]
 
 

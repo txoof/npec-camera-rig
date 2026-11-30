@@ -450,3 +450,17 @@ def test_a_photo_read_after_the_curves_were_asked_for_is_in_the_next_answer(expe
     _photo(experiment, later, [_tray(4, {"A2": (12, 1.5)})])
 
     assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+
+
+@pytest.mark.parametrize("status", ["no trays found", "placement failed"])
+def test_a_lit_photo_that_was_not_read_into_trays_is_a_gap_the_curve_is_not_joined_across(experiment, status):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, status=status)
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (12, 1.2)})])
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 2 * minute), 1.2]]]
+    assert a2["joins"] == []
+    assert a2["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
