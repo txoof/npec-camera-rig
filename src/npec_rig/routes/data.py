@@ -238,17 +238,22 @@ def growth_series(experiment_id: int, tray_id: int) -> dict:
     photos = list(_scan(experiment_id))
     events: dict[str, list[tuple]] = {}
     seen: dict[str, list[tuple[int, int]]] = {}
+    tags: set[str] = set()
     for t, name, read in photos:
         tray = next((x for x in (read["trays"] if read else []) if x["tray_id"] == tray_id), None)
         for cell in (tray["cells"] if tray and name not in DARK else []):
-            events.setdefault(cell["cell"], []).append(
-                (t, "point", cell["grown_area_mm2"]) if cell["grown_plant_px"] else (t, "gap"))
+            series = events.setdefault(cell["cell"], [])
+            if cell["holds"] == "tag":
+                tags.add(cell["cell"])
+                continue
+            series.append((t, "point", cell["grown_area_mm2"]) if cell["grown_plant_px"] else (t, "gap"))
             seen.setdefault(cell["cell"], []).append((t, cell["grown_plant_px"]))
     darks = [t for t, name, _ in photos if name in DARK]
     cells = {}
     for cell, series in events.items():
-        first = _first_green(seen[cell])
-        status = "no green yet" if first is None else "green at first reading" if first == seen[cell][0][0] else "green"
+        first = _first_green(seen.get(cell, []))
+        status = ("tag cell" if cell in tags else "no green yet" if first is None
+                  else "green at first reading" if first == seen[cell][0][0] else "green")
         cells[cell] = {**_cut(series, darks), "status": status,
                        "first_green": None if first is None else {"time": first, "label": _local(first)}}
     return {"tray_id": tray_id, "nights": _nights(photos), "cells": cells}

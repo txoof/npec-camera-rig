@@ -313,3 +313,16 @@ def test_green_in_the_first_photo_read_is_labelled_green_at_first_reading(experi
 
     assert d2["status"] == "green at first reading"
     assert d2["first_green"]["time"] == _t(MORNING)
+
+
+def test_the_tag_cell_says_tag_cell_with_no_curve_and_a_cell_never_green_says_no_green_yet(experiment):
+    for i in range(3):
+        _photo(experiment, MORNING + i * timedelta(minutes=2),
+               [_tray(4, {"A1": "tag", "A2": (0, 0.0), "A3": (0, 0.0)})])
+
+    cells = _growth(TestClient(app), experiment, 4)["cells"]
+
+    assert cells["A1"]["status"] == "tag cell"
+    assert cells["A1"]["runs"] == [] and cells["A1"]["joins"] == []
+    assert cells["A2"]["status"] == "no green yet"
+    assert cells["A2"]["first_green"] is None
