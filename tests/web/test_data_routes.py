@@ -348,3 +348,29 @@ def test_the_overview_gives_each_trays_total_area_and_cells_with_green_per_photo
     assert trays["7"]["total"]["runs"] == [[[t[0], 0.75], [t[1], 1.0]]]
     assert trays["7"]["total"]["gaps"] == [[t[2], t[2]]]  # no plant in the tray: a gap, never a total of 0
     assert trays["7"]["green"]["runs"] == [[[t[0], 2], [t[1], 1], [t[2], 0]]]
+
+
+def test_a_photo_where_two_trays_carry_one_tag_is_a_gap_for_that_tray_not_a_point(experiment):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (90, 9.0)})])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (12, 1.2)})])
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 2 * minute), 1.2]]]
+    assert a2["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
+
+
+def test_a_cell_whose_grown_area_was_not_worked_out_says_so_and_is_not_a_gap(experiment):
+    minute = timedelta(minutes=2)
+    for i, a3 in enumerate([None, None, (10, 1.0), (12, 1.2)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"A2": None, "A3": a3})])
+
+    cells = _growth(TestClient(app), experiment, 4)["cells"]
+
+    assert cells["A2"]["status"] == "not worked out"
+    assert cells["A2"]["runs"] == [] and cells["A2"]["gaps"] == []
+    assert cells["A3"]["runs"] == [[[_t(MORNING + 2 * minute), 1.0], [_t(MORNING + 3 * minute), 1.2]]]
+    assert cells["A3"]["unworked"] == [[_t(MORNING), _t(MORNING + minute)]]
+    assert cells["A3"]["gaps"] == []

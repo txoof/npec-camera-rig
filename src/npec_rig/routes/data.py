@@ -1,5 +1,6 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
+from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
 
@@ -139,12 +140,27 @@ def build_cell_crops(request: CellCropsRequest) -> Response:
 
 
 # --- Growth curves (#441) ---------------------------------------------------------------------------
-# Photos left out because the lights were off or changing: a curve is joined across them.
+# Photos left out because the lights were off or changing: a curve is joined across them (Aaron,
+# 2026-11-20). Any other name (visit: someone at the table) leaves the photo out as a gap.
 DARK = ("lights off", "light changing")
+# Where two tray outlines or two tags share one tray (`tray_readings.capture_readings`, #302, #331):
+# neither tray's area is counted in that photo.
+SHARED_PLACEMENTS = ("two trays in one slot", "two tags in one outline")
+
+# Photos in a row with plant in a cell for its first green. A decision (Aaron, 2026-11-20), not a
+# measurement: tray 9 C4, C5, D4, D5 and tray 8 B1 of experiment 4 read 1 or 2 tiny detections in
+# one photo that never grew, and the first green is the start of the plant that stayed.
+GREEN_IN_A_ROW = 3
 
 
 def _epoch(taken_at: str) -> int:
     return int(datetime.fromisoformat(taken_at).timestamp())
+
+
+def _local(t: int) -> str:
+    """A time in Dutch local time for the page, such as "18 Nov 09:04"."""
+    local = datetime.fromtimestamp(t, timezone.utc).astimezone(timelapse.CHAMBER_TIME)
+    return f"{local.day} {local:%b %H:%M}"
 
 
 def _scan(experiment_id: int):
@@ -161,23 +177,54 @@ def _scan(experiment_id: int):
                database.tray_readings(capture["id"], history=False))
 
 
+def _collect(experiment_id: int, keep) -> dict:
+    """One pass over the experiment's photos. `keep(tray)` is what to remember of each tray in each
+    usable photo. Returns `photos` (`(time, exclusion name)` of every photo), `rows` (tray ID to
+    `(time, kept)` oldest first) and `lost` (tray ID to the times of lit, read photos where its
+    reading cannot be used: the tray is not in the photo, or two trays carry its tag)."""
+    photos, rows, lost = [], {}, {}
+    read_times = []
+    for t, name, read in _scan(experiment_id):
+        photos.append((t, name))
+        if name is not None or not read or read["status"] != "read":
+            continue
+        read_times.append(t)
+        carried = Counter(tray["tray_id"] for tray in read["trays"] if tray["tray_id"] is not None)
+        for tray in read["trays"]:
+            tray_id = tray["tray_id"]
+            if tray_id is None:
+                continue
+            if carried[tray_id] > 1 or tray["placement"] in SHARED_PLACEMENTS:
+                lost.setdefault(tray_id, set()).add(t)
+            else:
+                rows.setdefault(tray_id, []).append((t, keep(tray)))
+    for tray_id, kept in rows.items():
+        present = {t for t, _ in kept}
+        lost.setdefault(tray_id, set()).update(t for t in read_times if t not in present)
+    return {"photos": photos, "rows": rows, "lost": lost}
+
+
 def _cut(events: list[tuple], darks: list[int]) -> dict:
-    """Cut one series into what the page draws, from its events: `(time, "point", area)`, `(time, "gap")` for a photo where no plant was seen, which the curve is
-    never joined across. `darks`:
-    the times of every photo of the experiment left out for light, which the curve is joined across
-    whether or not the tray was read in them."""
-    runs, joins, gaps = [], [], []
-    run, last = None, None
-    # `open_end`: no gap since the last reading; `dark_since`: photos left out for light since it.
-    open_end = dark_since = in_gap = False
+    """Cut one series into what the page draws, from its events: `(time, "point", value)`,
+    `(time, "gap")` for a photo left out or where no plant was seen, which the curve is never joined
+    across, and `(time, "unworked")` for one whose value was not worked out. `darks`: the times of
+    every photo of the experiment left out for light, which the curve is joined across whether or
+    not the tray was read in them. Returns `runs` (solid pieces), `joins` (dotted pieces), `gaps`
+    and `unworked` (`[first, last]` times of each stretch of photos)."""
+    runs, joins = [], []
+    spans: dict[str, list[list[int]]] = {"gap": [], "unworked": []}
+    run, last, previous = None, None, None
+    # `open_end`: nothing broke the curve since the last point; `dark_since`: photos left out for
+    # light since it.
+    open_end = dark_since = False
     for event in sorted(events + [(t, "dark") for t in darks], key=lambda e: e[0]):
         kind = event[1]
-        if kind == "gap":
+        if kind in spans:
             run, open_end, dark_since = None, False, False
-            if in_gap:
-                gaps[-1][1] = event[0]
+            if previous == kind:
+                spans[kind][-1][1] = event[0]
             else:
-                gaps.append([event[0], event[0]])
+                spans[kind].append([event[0], event[0]])
         elif kind == "dark":
             run, dark_since = None, True
         else:
@@ -189,20 +236,8 @@ def _cut(events: list[tuple], darks: list[int]) -> dict:
                 runs.append(run)
             run.append(point)
             last, open_end, dark_since = point, True, False
-        in_gap = kind == "gap"
-    return {"runs": runs, "joins": joins, "gaps": gaps}
-
-
-# Photos in a row with plant in a cell for its first green. A decision (Aaron, 2026-11-20), not a
-# measurement: tray 9 C4, C5, D4, D5 and tray 8 B1 of experiment 4 read 1 or 2 tiny detections in
-# one photo that never grew, and the first green is the start of the plant that stayed.
-GREEN_IN_A_ROW = 3
-
-
-def _local(t: int) -> str:
-    """A time in Dutch local time for the page, such as "18 Nov 09:04"."""
-    local = datetime.fromtimestamp(t, timezone.utc).astimezone(timelapse.CHAMBER_TIME)
-    return f"{local.day} {local:%b %H:%M}"
+        previous = kind
+    return {"runs": runs, "joins": joins, "gaps": spans["gap"], "unworked": spans["unworked"]}
 
 
 def _first_green(seen: list[tuple[int, int]]) -> int | None:
@@ -231,55 +266,75 @@ def _nights(photos: list[tuple]) -> list[list[int]]:
     return bands
 
 
+def _breaks(found: dict, tray_id: int, first: int, last: int) -> list[tuple]:
+    """The gap events a tray has between its first and last usable photo: photos left out for a
+    reason that is not light, and lit photos where its reading cannot be used."""
+    times = {t for t, name in found["photos"] if name is not None and name not in DARK} | found["lost"].get(tray_id, set())
+    return [(t, "gap") for t in times if first <= t <= last]
+
+
 def growth_series(experiment_id: int, tray_id: int) -> dict:
     """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
     (#441). Times are epoch seconds (UTC). LookupError for an experiment or tray that is not there."""
     database.get_experiment(experiment_id)
-    photos = list(_scan(experiment_id))
+    found = _collect(experiment_id, lambda tray: [
+        (c["cell"], c["holds"], c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"]])
+    if tray_id not in found["rows"]:
+        raise LookupError(f"tray {tray_id} was not found in experiment {experiment_id}")
     events: dict[str, list[tuple]] = {}
     seen: dict[str, list[tuple[int, int]]] = {}
     tags: set[str] = set()
-    for t, name, read in photos:
-        tray = next((x for x in (read["trays"] if read else []) if x["tray_id"] == tray_id), None)
-        for cell in (tray["cells"] if tray and name not in DARK else []):
-            series = events.setdefault(cell["cell"], [])
-            if cell["holds"] == "tag":
-                tags.add(cell["cell"])
-                continue
-            series.append((t, "point", cell["grown_area_mm2"]) if cell["grown_plant_px"] else (t, "gap"))
-            seen.setdefault(cell["cell"], []).append((t, cell["grown_plant_px"]))
-    darks = [t for t, name, _ in photos if name in DARK]
+    for t, cells in found["rows"][tray_id]:
+        for cell, holds, px, area in cells:
+            series = events.setdefault(cell, [])
+            if holds == "tag":
+                tags.add(cell)
+            elif px is None:
+                series.append((t, "unworked"))
+            else:
+                series.append((t, "point", area) if px else (t, "gap"))
+                seen.setdefault(cell, []).append((t, px))
+    first, last = found["rows"][tray_id][0][0], found["rows"][tray_id][-1][0]
+    darks = [t for t, name in found["photos"] if name in DARK]
+    others = _breaks(found, tray_id, first, last)
     cells = {}
     for cell, series in events.items():
-        first = _first_green(seen.get(cell, []))
-        status = ("tag cell" if cell in tags else "no green yet" if first is None
-                  else "green at first reading" if first == seen[cell][0][0] else "green")
-        cells[cell] = {**_cut(series, darks), "status": status,
-                       "first_green": None if first is None else {"time": first, "label": _local(first)}}
-    return {"tray_id": tray_id, "nights": _nights(photos), "cells": cells}
+        first_green = _first_green(seen.get(cell, []))
+        status = ("tag cell" if cell in tags else "not worked out" if cell not in seen
+                  else "no green yet" if first_green is None
+                  else "green at first reading" if first_green == seen[cell][0][0] else "green")
+        cells[cell] = {**_cut([] if cell in tags else series + others, darks), "status": status,
+                       "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}
+    return {"tray_id": tray_id, "nights": _nights(found["photos"]), "cells": cells}
+
+
+def _total_and_green(tray: dict) -> tuple[int, float | None, int | None]:
+    """A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
+    areas and how many have plant. The sum and count are None when any was not worked out."""
+    parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
+        (tray["grown_plant_px"], tray["grown_area_mm2"])]
+    if any(px is None for px, _ in parts):
+        return len(parts), None, None
+    return len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)
 
 
 def growth_overview(experiment_id: int) -> dict:
     """Every tray's total plant area over time (the sum of its cells' grown areas, the tag cell left
-    out) and the number of its cells with plant in each photo, cut ready to draw (#441). A 1 x 1
-    tray has no cells: it counts as one. LookupError for an experiment that is not there."""
+    out) and the number of its cells with plant in each photo, cut ready to draw (#441). A tray with
+    no plant anywhere is a gap in its total, never a total of 0. LookupError for an experiment that
+    is not there."""
     database.get_experiment(experiment_id)
-    photos = list(_scan(experiment_id))
-    totals: dict[int, list[tuple]] = {}
-    greens: dict[int, list[tuple]] = {}
-    sizes: dict[int, int] = {}
-    for t, name, read in photos:
-        for tray in (read["trays"] if read and name not in DARK else []):
-            parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
-                (tray["grown_plant_px"], tray["grown_area_mm2"])]
-            sizes[tray["tray_id"]] = max(sizes.get(tray["tray_id"], 0), len(parts))
-            total = sum(area for px, area in parts if px)
-            totals.setdefault(tray["tray_id"], []).append((t, "point", total) if total else (t, "gap"))
-            greens.setdefault(tray["tray_id"], []).append((t, "point", sum(1 for px, _ in parts if px)))
-    darks = [t for t, name, _ in photos if name in DARK]
-    return {"nights": _nights(photos), "trays": {
-        str(tray): {"cells": sizes[tray], "total": _cut(totals[tray], darks), "green": _cut(greens[tray], darks)}
-        for tray in sorted(totals)}}
+    found = _collect(experiment_id, _total_and_green)
+    darks = [t for t, name in found["photos"] if name in DARK]
+    trays = {}
+    for tray_id, rows in sorted(found["rows"].items()):
+        others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
+        totals = [(t, "unworked") if total is None else (t, "point", total) if total else (t, "gap")
+                  for t, (_, total, _) in rows]
+        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, _, green) in rows]
+        trays[str(tray_id)] = {"cells": max(n for _, (n, _, _) in rows),
+                               "total": _cut(totals + others, darks), "green": _cut(greens + others, darks)}
+    return {"nights": _nights(found["photos"]), "trays": trays}
 
 
 @router.get("/api/data/growth/overview")
