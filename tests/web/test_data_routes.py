@@ -214,16 +214,17 @@ BASE = datetime(2027, 3, 2, 9, 0, tzinfo=timezone.utc)
 
 
 def _tray(tray_id: int, cells: dict, **extra) -> dict:
-    """One tray's reading. `cells`: cell name to (grown_plant_px, grown_area_mm2), None for a cell
-    whose grown area was not worked out, or "tag" for the tray tag's cell."""
+    """One tray's reading. `cells`: cell name to (grown_plant_px, grown_area_mm2) and optionally a
+    dict of more cell fields, None for a cell whose grown area was not worked out, or "tag" for the
+    tray tag's cell."""
     rows = []
     for i, (name, value) in enumerate(cells.items()):
-        grown_px, grown_area = (None, None) if value in (None, "tag") else value
+        grown_px, grown_area, *more = (None, None) if value in (None, "tag") else value
         rows.append({
             "cell": name, "holds": "tag" if value == "tag" else "plant", "centre_px": [100 + i, 100],
             "corners_px": [[0, 0], [1, 0], [1, 1], [0, 1]], "plant_px": 0, "area_mm2": 0.0,
             "over_other_cells": False, "grown_plant_px": grown_px, "grown_area_mm2": grown_area,
-            "grown_over_other_cells": False})
+            "grown_over_other_cells": False, **(more[0] if more else {})})
     return {"tray_id": tray_id, "slot": None, "a1_corner": "NE", "placement": "placed", "centre_px": [405, 466],
             "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag", "warnings": [], "outline_px": None,
             "area_mm2": 0.0, "segmenter": "green threshold, 0.1", "cells": rows, **extra}
@@ -262,8 +263,10 @@ def test_a_cell_curve_is_solid_within_the_lit_hours_and_dotted_across_the_dark_p
         else:
             _photo(experiment, BASE + i * hour, [_tray(4, {"A2": value})])
 
-    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+    growth = _growth(TestClient(app), experiment, 4)
+    a2 = growth["cells"]["A2"]
 
+    assert growth["span"] == [_t(BASE), _t(BASE + 4 * hour)]
     assert a2["runs"] == [[[_t(BASE), 50.0], [_t(BASE + hour), 60.0]], [[_t(BASE + 4 * hour), 80.0]]]
     assert a2["joins"] == [[[_t(BASE + hour), 60.0], [_t(BASE + 4 * hour), 80.0]]]
     # The band runs from half way to the last lit photo to half way to the next one.
@@ -374,3 +377,65 @@ def test_a_cell_whose_grown_area_was_not_worked_out_says_so_and_is_not_a_gap(exp
     assert cells["A3"]["runs"] == [[[_t(MORNING + 2 * minute), 1.0], [_t(MORNING + 3 * minute), 1.2]]]
     assert cells["A3"]["unworked"] == [[_t(MORNING), _t(MORNING + minute)]]
     assert cells["A3"]["gaps"] == []
+
+
+def test_the_data_page_opens_on_the_growth_tab_with_a_button_per_tray(experiment):
+    turned_tray_photo(experiment, START, tray_id=4)
+    turned_tray_photo(experiment, START + timedelta(minutes=1), tray_id=7)
+
+    page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
+
+    assert '<div data-tab-panel="growth">' in page
+    assert '<div data-tab-panel="timelapse" hidden>' in page
+    # The picker's buttons: the overview of every tray, then each tray.
+    assert 'id="gr-tray"' in page and 'data-value="7"' in page and 'data-value="all"' in page
+
+
+def test_growth_of_an_unknown_experiment_or_tray_is_not_found(experiment):
+    turned_tray_photo(experiment, START, tray_id=4)
+    client = TestClient(app)
+
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=4").status_code == 200
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=99").status_code == 404
+    assert client.get("/api/data/growth?experiment=9999&tray=4").status_code == 404
+    assert client.get("/api/data/growth/overview?experiment=9999").status_code == 404
+
+
+def test_readings_with_leaves_over_other_cells_are_their_own_pieces_apart_from_the_solid_curve(experiment):
+    over = {"grown_over_other_cells": True}
+    minute = timedelta(minutes=2)
+    for i, value in enumerate([(10, 1.0), (20, 2.0, over), (25, 2.5, over), (30, 3.0)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"B2": value})])
+
+    b2 = _growth(TestClient(app), experiment, 4)["cells"]["B2"]
+
+    assert b2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 3 * minute), 3.0]]]
+    assert b2["over_runs"] == [[[_t(MORNING + minute), 2.0], [_t(MORNING + 2 * minute), 2.5]]]
+    assert b2["joins"] == []
+
+
+def test_a_cell_where_grown_area_is_far_above_the_fixed_cutoff_is_counted_for_a_written_note(experiment):
+    minute = timedelta(minutes=2)
+    # Grown 600 mm2 against fixed 20 mm2: more than 5 times and 100 mm2 more (an empty dark pot).
+    pot = {"plant_px": 5, "area_mm2": 20.0}
+    for i, value in enumerate([(10, 150.0, {"plant_px": 5, "area_mm2": 100.0}), (60, 600.0, pot), (62, 620.0, pot)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"C3": value})])
+
+    c3 = _growth(TestClient(app), experiment, 4)["cells"]["C3"]
+
+    assert c3["flagged_photos"] == 2
+    assert len(c3["runs"][0]) == 3  # still drawn: the page warns, it does not hide
+
+
+def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for_written_notes(experiment):
+    minute = timedelta(minutes=2)
+    turned = {"warnings": ["tag turned on tray"]}
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (10, 1.0)}, **turned)])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + 3 * minute, [_tray(4, {"A2": (10, 1.0)}, **turned)])
+
+    notes = _growth(TestClient(app), experiment, 4)["notes"]
+
+    assert notes["names_unsure_since"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02"}
+    assert notes["shared_tag_photos"] == 1
