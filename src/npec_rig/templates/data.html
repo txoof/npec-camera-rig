@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% set nav_active = "data" %}
 {% block title_suffix %} — Data{% endblock %}
-{#- The experiment chooser sits in the head, so every choice and Make video fit 1024 x 600. -#}
+{#- The experiment chooser sits in the head, so every choice and Make Video fit 1024 x 600. -#}
 {% block breadcrumb %}<h1>Data</h1>
   {%- if experiment %}
   {{ ui.button(experiment.name or ("Experiment of " ~ experiment.periods[0].started_at[:16].replace("T", " ") ~ " UTC"), id="tl-experiment", icon_after="chev", attrs={"aria-label": "Experiment, choose another"}) }}
-  {#- The tabs sit in the head too: under it they would push Make video off a 1024 x 600 screen. -#}
+  {#- The tabs sit in the head too: under it they would push Make Video off a 1024 x 600 screen. -#}
   <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", ""), ("cellcrops", "Cell crops", "")], tab) }}</div>
   {%- endif %}
 {% endblock %}
@@ -19,7 +19,7 @@
   .tl-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 16px; }
   .tl-row > h3 { margin: 0; font-size: 1rem; }
   #tl-experiment { min-width: 0; max-width: 60%; }
-  /* Every row one button tall, so all five rows and Make video fit 1024 x 600. */
+  /* Every row one button tall, so all five rows and Make Video fit 1024 x 600. */
   .tl-what { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
   #tl-when { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   #tl-step { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -29,6 +29,10 @@
   #tl-example { width: 64px; height: 64px; border-radius: var(--radius); }
   .tl-days { display: grid; gap: 24px; max-width: 520px; }
   .data-tabs { margin-left: auto; }
+  /* The tab's one (?) (#602) sits under the last option, 16 px lower than the row gap: 32 px from
+     the Mask choice, 18 px between the two tap areas (10 px past the choice, 4 px past the bar).
+     Make Video is in the action bar, not here. */
+  .tl > details.help { margin-top: 16px; }
   {#- .choices's shared default (auto-fill, minmax(180px, 1fr)) only fits 2 columns in the room
       left beside the Experiment button, so a third tab wrapped onto its own row. Three fixed
       columns keep all three tabs on one line (Aaron, 2026-11-29); #data-tabs is the .choices
@@ -44,8 +48,10 @@
   /* Cell crop export (#586): every tray cell of one photo, cropped and named, with a CSV and a
      grid-assembly script a researcher runs on their own laptop. */
   .cc { display: grid; gap: 24px; max-width: 820px; }
-  .cc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 16px; }
-  .cc-row > h3 { margin: 0; font-size: 1rem; }
+  /* Top-aligned, with the name level with the first control: a row is now taller than its control
+     (a line and a (?) under it, #602), and a centred name would float. */
+  .cc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: start; gap: 16px; }
+  .cc-row > h3 { margin: 0; padding-top: 20px; font-size: 1rem; }
   .cc-photo { display: flex; align-items: center; gap: 20px; min-height: 64px; padding: 0 20px; width: 100%;
     border: 2px solid var(--fg); border-radius: var(--radius); background: var(--bg); color: var(--fg);
     font: inherit; cursor: pointer; text-align: left; }
@@ -79,6 +85,15 @@
   .cc-hours, .cc-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
   .cc-hours .btn, .cc-photos .btn { height: 64px; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
   .cc-picker h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; }
+  /* One option: its control, then one plain line (#602). The tab's one (?) sits above all the
+     options, 24 px or more from every control. */
+  .cc-opt { display: grid; gap: 8px; min-width: 0; }
+  .cc-line { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
+  /* The empty status line took a 24 px grid gap of its own. */
+  #cc-status:empty { display: none; }
+  /* 8 px more than the row gap: 32 px drawn from Make Crops, 18 px between the tap areas (10 px past
+     the button, 4 px past the bar). */
+  #cc > details.help { margin-top: 8px; }
 </style>
 {% endblock %}
 
@@ -123,6 +138,27 @@
       <img id="tl-example" src="/static/timelapse/none.gif" alt="Example: the frames with no mask">
     </div>
   </div>
+  {#- One (?) for the whole tab, under the last option, in words a researcher can act on (#602). -#}
+  {%- call ui.help("About time lapse") %}
+  <p><strong>Tray.</strong> The list holds the trays found in the latest photos of this experiment.
+    All trays makes one video per tray, in one zip, with every tray found in the time chosen.
+    All trays shows only when more than one tray is found.</p>
+  <p><strong>Cell.</strong> A cell video shows that cell with half a cell around it. It uses only
+    photos where the tray has that cell. With All trays it stays on Whole tray.</p>
+  <p><strong>Time.</strong> Day 1 is the first 24 hours of the experiment. Last 7 days and Last day
+    count back from the end of the experiment, or from when this page was opened while it runs.</p>
+  <p><strong>Frames.</strong> The first usable photo in each part of the hour is used. A photo left
+    out for lights off or changing light makes no frame, nor does one where the tray is not found
+    from its tag. The video plays 12 frames a second, so at 1 per hour a day of usable photos plays
+    in 2 seconds. More frames make a larger video. The rig refuses a video that would leave too
+    little disk space.</p>
+  <p><strong>Leaf area.</strong> The label under each frame gives the leaf area by this method.
+    Grow from leaf cores can count algae or green soil as plant. Fixed green cutoff reads low: it
+    counts about a third of each leaf, and less on small plants.</p>
+  <p><strong>Mask.</strong> Show mask draws the plant outline of the chosen leaf area method, with
+    a light fill, over each photo. It leaves out photos that have no saved mask, so the video can
+    have fewer frames.</p>
+  {%- endcall %}
   {%- endif %}
 </div>
 </div>
@@ -140,7 +176,7 @@
   <p id="ex-message" role="status"></p>
   <p>An export holds the experiment's data, its photos or both. Large exports download in parts,
     prepared on the rig while they download. To delete the experiment from the rig later (Purge,
-    on the Experiments page), first export it with its photos.</p>
+    on the Experiments page), first export it with Data and Photos both ticked and download every part.</p>
   {%- endif %}
 </div>
 </div>
@@ -154,6 +190,43 @@
 </div>
 </div>
 {%- if experiment %}
+{#- The longer texts behind each (?) of the Export dialog and the Cell crops tab (#602). Both are
+    drawn by script, so the markup is written once here, with ui.help, and the script copies it. -#}
+<template id="help-export-data">
+{%- call ui.help("About Data") %}
+  <p>One CSV file per table. captures.csv lists every photo. tray-readings.csv holds plant area per
+    tray per photo. cell-readings.csv holds plant area per cell per photo. time-in-table-location.csv
+    gives the hours each tray spent in each table location.</p>
+  <p>datapackage.json says what each column means. The data also holds experiment.json and copies
+    of the calibration and validation records the photos used.</p>
+  <p>It is much smaller than the photos. Its estimated size is shown beside it.</p>
+{%- endcall %}
+</template>
+<template id="help-export-photos">
+{%- call ui.help("About Photos") %}
+  <p>Every photo of this experiment at full size, each with its record file. Its estimated size is
+    shown beside it.</p>
+  <p>The photos download in parts of up to 1 GB each, so a part that fails can be downloaded again
+    on its own. Unzip all parts into one folder.</p>
+  <p>To delete the experiment from the rig later (Purge, on the Experiments page), first export it
+    with Data and Photos both ticked, and download every part.</p>
+{%- endcall %}
+</template>
+<template id="help-cc">
+{%- call ui.help("About crops") %}
+  <p><strong>Photo.</strong> Choose a day, then an hour, then a photo. Only days with photos can be
+    chosen. Times are UTC. The photo must have tray readings, or its cells cannot be cropped.</p>
+  <p><strong>Crop width.</strong> Each crop is 600 by 600 pixels, so a wider crop shows more of the
+    neighbouring cells in less detail. Until you change it, each tray type uses its own default. A
+    width you set applies to every tray in the photo.</p>
+  <p>1 x 1 trays have no cells and are not cropped. A tray with no readable tag, no outline, or an
+    outline that cannot be turned upright is not cropped either, and nothing says so. Trays whose
+    tag is shared with another tray, trays with two tags in one outline and two trays in one place
+    are left out too, and the README in the zip names them.</p>
+  <p><strong>Original photo.</strong> The full photo the crops came from is added at full size,
+    under stills/ in the zip. Leave it out for a smaller download.</p>
+{%- endcall %}
+</template>
 {% include "_ask_dialog.html" %}
 <script src="/static/data-export.js"></script>
 <script src="/static/cell-crops.js"></script>
@@ -275,7 +348,7 @@
       for (;;) {
         const p = await (await fetch(`/api/data/timelapse/${id}`)).json();
         const which = p.trays > 1 ? `Tray ${p.tray} of ${p.trays}: ` : "";
-        if (p.state === "choosing") status.textContent = `${which}choosing the photos…`;
+        if (p.state === "choosing") status.textContent = `${which}choosing photos…`;
         if (p.state === "drawing") status.textContent = `${which}drawing frame ${p.done} of ${p.frames}, about ${mb(p.estimated_bytes)}`
           + (p.skipped ? `. ${p.skipped} steps had no usable photo.` : ".") + unread(p);
         if (p.state === "ready") {
@@ -348,6 +421,6 @@
   {%- else %}
   <a class="btn primary hit" id="tl-download" download hidden>Download</a>
   {%- endif %}
-  {{ ui.button("Make video", "primary", id="tl-make", disabled=(unavailable or not experiment or not trays)) }}
+  {{ ui.button("Make Video", "primary", id="tl-make", disabled=(unavailable or not experiment or not trays)) }}
   </div>
 {% endblock %}

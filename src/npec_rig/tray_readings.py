@@ -18,7 +18,7 @@ import sqlite3
 import threading
 import time
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -46,6 +46,8 @@ from npec_rig.tray_placement import (
     nearest_slot,
     a1_bearing_deg,
     place_cells,
+    tag_corner,
+    tag_inside_cell,
     tag_on_tray,
     tray_outline_at,
 )
@@ -114,6 +116,12 @@ READER_LOCK_TRIES = 20
 # (Aaron, 2026-11-09), not a measurement: 5 times the largest change of a tag that stayed put.
 TAG_TURNED_DEG = 10.0
 TAG_TURNED = "tag turned on tray"
+
+# #391: unlike TAG_TURNED, neither warning below is kept for the rest of the experiment
+# (Aaron, 2026-11-30, review of #391) - each is worked out fresh for the photo being read, so it
+# shows only while the tag is currently out of place.
+TAG_OUTSIDE_A1 = "tag outside cell A1"
+TAG_OTHER_CORNER = "tag on other side of tray"
 GROWN_NOT_WORKED_OUT = "grown area not worked out"
 CELLS_NOT_WORKED_OUT = "cells not worked out"
 
@@ -266,10 +274,11 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool, held_on_l
     measured = dict(zip(map(id, outlined), measures, strict=True)) if measures else {}
     celled = dict(zip(map(id, outlined), cells, strict=True)) if measures else {}
     grew = dict(zip(map(id, outlined), grown, strict=True)) if grown else {}
-    no_cells: tuple[list, None, bool, bool] = ([], None, False, False)
+    no_cells = CellsResult(cells=[])
     trays = []
     for p in placed:
         m = measured.get(id(p))
+        cr = celled.get(id(p), no_cells)
         g, soil_level, lower_cutoff, blue_coverage = grew.get(id(p)) or (None, None, None, None)
         trays.append({
             "tray_id": p.tray_id, "slot": p.slot, "a1_corner": p.a1_corner, "placement": p.status,
@@ -280,11 +289,13 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool, held_on_l
             "calibration": calibration if m else None,
             "outside_mm": outside_mm(p, size) if size and p.outline is not None else None,
             "found": p.found,
-            "warnings": list(p.warnings) + ([TAG_TURNED] if celled.get(id(p), no_cells)[2] else [])
+            "warnings": list(p.warnings) + ([TAG_TURNED] if cr.turned else [])
+            + ([TAG_OUTSIDE_A1] if cr.outside_a1 else [])
+            + ([TAG_OTHER_CORNER] if cr.other_corner else [])
             + ([segmentation.SOIL_HIDDEN] if g and _at_the_floor(soil_level, lower_cutoff) else [])
             + ([segmentation.SOIL_GREEN] if g and _soil_reads_green(soil_level, lower_cutoff) else [])
             + ([GROWN_NOT_WORKED_OUT] if m and not g else [])
-            + ([CELLS_NOT_WORKED_OUT] if m and celled.get(id(p), no_cells)[3] else []),
+            + ([CELLS_NOT_WORKED_OUT] if m and cr.failed else []),
             "outline_px": None if p.outline is None else [list(c) for c in p.outline],
             "cells": [
                 {
@@ -296,9 +307,9 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool, held_on_l
                     "grown_plant_centre_px": list(gm.centre_px) if gm and gm.centre_px else None,
                     "grown_over_other_cells": gm.over_other_cells if gm else None,
                 }
-                for c, cm, gm in celled.get(id(p), no_cells)[0]
+                for c, cm, gm in cr.cells
             ],
-            "a1_bearing_deg": celled.get(id(p), no_cells)[1],
+            "a1_bearing_deg": cr.bearing,
             "grown_method": segmentation.GROWN_METHOD if g else None,
             "grown_area_mm2": g.area_mm2 if g else None, "grown_plant_px": g.plant_px if g else None,
             "grown_plant_centre_px": list(g.centre_px) if g and g.centre_px else None,
@@ -658,7 +669,8 @@ def _measured_cells(path, mask, grown, placed, tags, scale_field, record, strict
     out = []
     for p, wanted in zip(placed, with_grown or [True] * len(placed), strict=True):
         try:
-            [(cells, bearing, turned)] = _cells([p], tags, scale_field, record)
+            [result] = _cells([p], tags, scale_field, record)
+            cells = result.cells
             counted = segmentation.measure_cells(mask, cells, scale_field, outline_px=p.outline) if cells else []
             by_cores = [None] * len(cells)
             failed = False
@@ -670,7 +682,7 @@ def _measured_cells(path, mask, grown, placed, tags, scale_field, record, strict
                         raise
                     logger.exception("Could not work out the cells of tray %s in %s by grow from leaf cores", p.tray_id, path)
                     failed = True
-            out.append((list(zip(cells, counted, by_cores, strict=True)), bearing, turned, failed))
+            out.append(replace(result, cells=list(zip(cells, counted, by_cores, strict=True)), failed=failed))
         except Exception as exc:
             if rig_db_locked(exc):
                 raise
@@ -679,18 +691,30 @@ def _measured_cells(path, mask, grown, placed, tags, scale_field, record, strict
                     raise
                 raise NotReprocessed(f"{path}: the cells of tray {p.tray_id} not worked out: {exc!r}") from exc
             logger.exception("Could not work out the cells of tray %s in %s", p.tray_id, path)
-            out.append(([], None, False, True))
+            out.append(CellsResult(cells=[], failed=True))
     return out
 
 
-def _cells(
-    placed: list[TrayPlacement], tags: list[TagDetection], scale_field, record: dict
-) -> list[tuple[list[Cell], float | None, bool]]:
-    """Each placed tray's cells (`tray_placement.place_cells`) and, for a 2 x 2 tray, where its A1
-    lies from its tag and whether its tag has turned on the tray (`_tag_turned`), in the order of
-    `placed`. No cells for a tray with no tag, or whose tag two
-    trays carry, whose cells could belong to either (#302). A 2 x 2 tray's A1 bearing is the one
-    stored for it in the photo's experiment (`record`, its rig.db row,
+@dataclass
+class CellsResult:
+    """One tray's cells (`tray_placement.place_cells`) and what was worked out about its tag's
+    place on the tray: `bearing` only for a 2 x 2 tray's A1 (`_tag_turned` sets `turned` from it,
+    #385); `outside_a1` and `other_corner` only for a 4 x 5 tray's tag (`_tag_outside_a1`,
+    `_tag_other_corner`, #391). `failed`: this tray's cells, or their grown values, could not be
+    worked out (`_measured_cells` sets it; the tray then says CELLS_NOT_WORKED_OUT)."""
+
+    cells: list
+    bearing: float | None = None
+    turned: bool = False
+    outside_a1: bool = False
+    other_corner: bool = False
+    failed: bool = False
+
+
+def _cells(placed: list[TrayPlacement], tags: list[TagDetection], scale_field, record: dict) -> list[CellsResult]:
+    """Each placed tray's `CellsResult`, in the order of `placed`. No cells for a tray with no tag,
+    or whose tag two trays carry, whose cells could belong to either (#302). A 2 x 2 tray's A1
+    bearing is the one stored for it in the photo's experiment (`record`, its rig.db row,
     `database.first_a1_bearing`); with none yet, this photo sets it: A1 its south-west pot
     (Aaron, 2026-11-06)."""
     from npec_rig.randomization import tray_type
@@ -700,34 +724,65 @@ def _cells(
     out = []
     for p in placed:
         if p.tray_id is None or carried[p.tray_id] != 1 or p.status != "placed":
-            out.append(([], None, False))
+            out.append(CellsResult(cells=[]))
             continue
         tag = by_id[p.tray_id]
         if tray_type(p.tray_id).name != "2x2":
-            out.append((place_cells(p, tag, scale_field), None, False))
+            cells = place_cells(p, tag, scale_field)
+            a1 = next((c for c in cells if c.holds == "tag"), None)
+            outside = a1 is not None and not tag_inside_cell(a1, tag)
+            other_corner = a1 is not None and _tag_other_corner(p, tag, record)
+            out.append(CellsResult(cells=cells, outside_a1=outside, other_corner=other_corner))
             continue
         bearing = database.first_a1_bearing(record.get("experiment_id"), p.tray_id)
         cells = place_cells(p, tag, scale_field, a1_bearing_deg=bearing)
         turned = bearing is not None and _tag_turned(p, tag, scale_field, record)
-        out.append((cells, bearing if bearing is not None else a1_bearing_deg(p, tag, cells), turned))
+        out.append(CellsResult(
+            cells=cells, bearing=bearing if bearing is not None else a1_bearing_deg(p, tag, cells), turned=turned,
+        ))
     return out
+
+
+def _reference_tag(lookup, record: dict, tray_id: int) -> tuple[dict, TagDetection] | None:
+    """The row `lookup(experiment_id, tray_id)` names (`database.first_a1_reading` for a 2 x 2
+    tray's bearing, #385; `database.first_outline_reading` for a 4 x 5 tray's corner, #391) and the
+    tag it carried then, re-read from the analysis store. None when there is no earlier photo, this
+    photo is it, or that photo's tag or outline cannot be read now."""
+    first = lookup(record.get("experiment_id"), tray_id)
+    if first is None or first["path"] == record.get("path"):
+        return None
+    try:
+        then = next((t for t in photo_tags.photo_tags_for(first["path"]) if t.tag_id == tray_id), None)
+    except (photo_tags.CaptureNotFoundError, photo_tags.CaptureRefError):
+        return None
+    return None if then is None else (first, then)
+
+
+def _tag_other_corner(tray: TrayPlacement, tag: TagDetection, record: dict) -> bool:
+    """Whether a 4 x 5 tray's tag lies on a different corner of the tray than in the tray's first
+    photo with a stored outline (`_reference_tag`): its cell names may then be swapped (#391). Only
+    a move along one axis (to the corner across the short side, or the one along the long side) is
+    caught: a tray turned 180 degrees reads exactly the same as the tag moved to the diagonally
+    opposite corner (`tag_corner` changes on both axes either way), so that move is not caught, by
+    design (Aaron, 2026-11-30)."""
+    found = _reference_tag(database.first_outline_reading, record, tray.tray_id)
+    if found is None:
+        return False
+    first, then = found
+    before = tag_corner(tuple(tuple(c) for c in first["outline_px"]), then)
+    now = tag_corner(tray.outline, tag)
+    return sum(b != n for b, n in zip(before, now, strict=True)) == 1
 
 
 def _tag_turned(tray: TrayPlacement, tag: TagDetection, scale_field, record: dict) -> bool:
     """Whether a 2 x 2 tray's tag lies turned on the tray, by more than TAG_TURNED_DEG, from where
-    it lay in the photo that set the tray's A1 bearing (`database.first_a1_reading`): its cell
-    names may then be swapped (#385). Only the angle: where the tray's centre lies from the tag
-    moves by up to 22 mm with the outline found in each photo (metrology log 32.2). False when that
-    photo's tag or outline cannot be read."""
-    first = database.first_a1_reading(record.get("experiment_id"), tray.tray_id)
-    if first is None or first["path"] == record.get("path"):
+    it lay in the photo that set the tray's A1 bearing (`_reference_tag`): its cell names may then
+    be swapped (#385). Only the angle: where the tray's centre lies from the tag moves by up to
+    22 mm with the outline found in each photo (metrology log 32.2)."""
+    found = _reference_tag(database.first_a1_reading, record, tray.tray_id)
+    if found is None:
         return False
-    try:
-        then = next((t for t in photo_tags.photo_tags_for(first["path"]) if t.tag_id == tray.tray_id), None)
-    except (photo_tags.CaptureNotFoundError, photo_tags.CaptureRefError):
-        return False
-    if then is None:
-        return False
+    first, then = found
     corners = [tuple(c) for c in first["outline_px"]]
     centre = (sum(x for x, _ in corners) / 4, sum(y for _, y in corners) / 4)
     [before] = [t for t in name_trays([TrayOutline(tuple(corners), centre, 0.0, False)], [then]) if t.tray_id == tray.tray_id]

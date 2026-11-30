@@ -1006,6 +1006,33 @@ def test_tray_readings_csv_gives_each_trays_warnings_as_the_gallery_shows_them()
     assert rows["4"]["warnings"] == ""
 
 
+def test_tray_readings_csv_gives_a_tag_that_has_left_cell_a1() -> None:
+    """#391: a 4 x 5 tray's tag outside cell A1 or on another corner of the tray is a warning word
+    like any other, carried as stored: it does not persist like "names may be swapped" does, so a
+    tray with neither reads empty even next to one with both."""
+    from datetime import UTC, datetime
+
+    from npec_rig import tray_readings
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Left A1")["id"])
+    path = table_photo(experiment["id"], datetime(2026, 10, 2, tzinfo=UTC), {3: "NW", 4: "NE"},
+                       areas={3: 900.0, 4: 900.0})
+    capture_id = database.captures_by_path([path])[path]["id"]
+    stored = database.tray_readings(capture_id)["trays"]
+    for tray in stored:
+        if tray["tray_id"] == 3:
+            tray["warnings"] = [tray_readings.TAG_OUTSIDE_A1, tray_readings.TAG_OTHER_CORNER]
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=stored)
+    captures.stop_experiment(experiment["id"])
+
+    _export, files = _unzipped(experiment["id"])
+    rows = {r["tray"]: r for r in csv.DictReader(io.StringIO(files["tray-readings.csv"].decode()))}
+    assert rows["3"]["warnings"] == "tag outside cell A1 | tag on other side of tray"
+    assert rows["4"]["warnings"] == ""
+
+
 def test_cell_readings_csv_gives_each_cell_its_trays_warnings() -> None:
     """#516: cell-readings.csv has a tray_warnings column. Every cell row of a tray whose soil is
     hidden under mats carries the tray's warning words; the cells of a tray with none are empty."""

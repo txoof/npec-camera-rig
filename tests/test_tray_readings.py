@@ -944,6 +944,28 @@ def _turned_tag(tag_id: int, x: float, y: float, deg: float) -> TagDetection:
     return TagDetection(tag_id, corners, (x, y))
 
 
+# --- A tag that has left cell A1 (#391) -----------------------------------------------------------
+# The 4 x 5 tray of `_cells_scene`: A1's centre (389.75, 1812), B2's (738.25, 1463.5), as worked by
+# hand above.
+
+
+def test_a_tag_moved_off_cell_a1_warns_tag_outside_a1(monkeypatch) -> None:
+    """A tag moved to B2 is still in the south-west quarter of the tray, so `place_cells` still
+    calls that corner A1 and no cell name changes - yet the tag has left cell A1, and the plant
+    read there is really B2's."""
+    _cells_scene(monkeypatch, [_a1_tag(5, 738.25, 1463.5)], [])
+    [tray] = tray_readings.read_photo(_photo())["trays"]
+    assert tray_readings.TAG_OUTSIDE_A1 in tray["warnings"]
+
+
+def test_a_tag_turned_in_place_inside_cell_a1_does_not_warn_tag_outside_a1(monkeypatch) -> None:
+    """A tag turned on the spot inside A1 must never warn (the issue's own goal, #391): only its
+    position is checked, never its heading."""
+    _cells_scene(monkeypatch, [_turned_tag(5, 389.75, 1812.0, 45.0)], [])
+    [tray] = tray_readings.read_photo(_photo())["trays"]
+    assert tray_readings.TAG_OUTSIDE_A1 not in tray["warnings"]
+
+
 def test_a_2x2_trays_cells_keep_their_names_when_the_tray_is_turned_round_between_photos(monkeypatch) -> None:
     """Aaron, 2026-11-06: 2 x 2 tags are glued at any angle; A1 is the south-west pot in the
     tray's first photo of the experiment. Pots of the tray centred at (912.5, 1115): south-west at
@@ -1038,6 +1060,53 @@ def test_a_2x2_trays_names_stay_marked_for_the_rest_of_the_experiment_whatever_o
         tray = next(t for t in tray_readings.photo_readings(path)["trays"] if t["tray_id"] == 80)
         marked.append(label in tray["warnings"])
     assert marked == [False, False, True, True]
+
+
+def test_a_4x5_tag_moved_to_an_adjacent_corner_warns_tag_on_other_side_of_tray_until_it_returns(monkeypatch) -> None:
+    """#391: a tag moved to a different corner changes every cell name, with nothing in today's
+    naming to say so. A1's centre (389.75, 1812), A5's (389.75, 936.0) and D5's (1435.25, 936.0),
+    worked by hand above (column and row pitch both 348.5 px). Unlike TAG_TURNED this warning does
+    not persist: it is worked out fresh for each photo (Aaron, 2026-11-30), so it is gone again
+    once the tag is back, and a tray turned 180 degrees (which reads the same as the tag moved to
+    the diagonally opposite corner, D5) is not warned, by design."""
+    experiment = database.create_experiment(uuid="u-391", created_at="2026-11-30T00:00:00+00:00")
+    database.start_experiment(experiment["id"], now="2026-11-30T00:00:00+00:00", folder="u-391")
+    _cells_scene(monkeypatch, [_a1_tag(5, 389.75, 1812.0)], [])
+    first = _photo()  # the reference once stored: no earlier photo exists yet
+    assert tray_readings.TAG_OTHER_CORNER not in _readings_of(first, 5)["warnings"]
+
+    _cells_scene(monkeypatch, [_a1_tag(5, 389.75, 936.0)], [])  # moved to A5: one axis only
+    moved = _photo()
+    assert tray_readings.TAG_OTHER_CORNER in _readings_of(moved, 5)["warnings"]
+
+    _cells_scene(monkeypatch, [_a1_tag(5, 1435.25, 936.0)], [])  # D5: both axes, as a 180 turn reads
+    opposite = _photo()
+    assert tray_readings.TAG_OTHER_CORNER not in _readings_of(opposite, 5)["warnings"]
+
+    _cells_scene(monkeypatch, [_a1_tag(5, 389.75, 1812.0)], [])  # back at A1
+    back = _photo()
+    assert tray_readings.TAG_OTHER_CORNER not in _readings_of(back, 5)["warnings"]
+
+
+def test_a_4x5_tags_other_corner_follows_the_earliest_taken_photo_whatever_order_photos_are_read_in(monkeypatch) -> None:
+    """#391, as #385's equivalent test above: photos are read out of order (older ones on demand,
+    Reprocess). The reference is the earliest-taken photo among those already stored, not
+    whichever was read first: here the photo with the tag moved is read last, between two photos
+    read earlier that keep the tag at A1."""
+    experiment = database.create_experiment(uuid="u-391b", created_at="2026-11-30T00:00:00+00:00")
+    database.start_experiment(experiment["id"], now="2026-11-30T00:00:00+00:00", folder="u-391b")
+    _cells_scene(monkeypatch, [_a1_tag(5, 389.75, 1812.0)], [])
+    photos = [_photo() for _ in range(4)]
+    for path in (photos[0], photos[1], photos[3]):
+        tray_readings.read_photo(path)
+    _cells_scene(monkeypatch, [_a1_tag(5, 389.75, 936.0)], [])  # photos[2]: moved to A5
+    tray_readings.read_photo(photos[2])
+
+    marked = []
+    for path in photos:
+        tray = next(t for t in tray_readings.photo_readings(path)["trays"] if t["tray_id"] == 5)
+        marked.append(tray_readings.TAG_OTHER_CORNER in tray["warnings"])
+    assert marked == [False, False, True, False]
 
 
 def _warning_searches(monkeypatch) -> list[str]:
