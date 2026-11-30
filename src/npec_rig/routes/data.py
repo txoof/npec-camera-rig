@@ -60,7 +60,10 @@ def data_page(request: Request, experiment: int | None = None, tab: str = "timel
         context["trays"] = timelapse.experiment_trays(chosen["id"])
         context["tray_options"] = [(str(t), f"Tray {t}", "") for t in context["trays"]] + (
             [(timelapse.ALL_TRAYS, "All trays", "one video per tray, in one zip")] if len(context["trays"]) > 1 else [])
-        context["growth_options"] = [("all", "All trays", "")] + [(str(t), f"Tray {t}", "") for t in context["trays"]]
+        # Every tray with a reading in any photo, not only those in the latest few (#441).
+        every = timelapse.experiment_trays(chosen["id"], start=datetime(2000, 1, 1, tzinfo=timezone.utc),
+                                           end=datetime(3000, 1, 1, tzinfo=timezone.utc))
+        context["growth_options"] = [("all", "All trays", "")] + [(str(t), f"Tray {t}", "") for t in every]
         context["first"] = chosen["periods"][0]["started_at"]
         context["last"] = chosen["periods"][-1]["ended_at"] or datetime.now(timezone.utc).isoformat()
     return templates.TemplateResponse(request, "data.html", context)

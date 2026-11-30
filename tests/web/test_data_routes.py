@@ -512,3 +512,15 @@ def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_see
 
     assert trays["4"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 0}  # not the older 1.0
     assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 1.5}
+
+
+def test_the_growth_tab_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):
+    from npec_rig import timelapse
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {})])
+    for i in range(1, timelapse.RECENT_PHOTOS + 2):  # the latest photos have no trays in them
+        _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
+
+    page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
+
+    assert "<strong>Tray 4</strong>" in page and "<strong>Tray 7</strong>" in page

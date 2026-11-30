@@ -229,8 +229,8 @@
 <div class="gr" id="gr">
   {%- if not experiment %}
   <p class="lead">No experiment has been started yet, so there are no growth curves.</p>
-  {%- elif not trays %}
-  <p class="lead">No tray has been found in this experiment's latest photos.</p>
+  {%- elif growth_options | length < 2 %}
+  <p class="lead">No tray has been found in this experiment's photos.</p>
   {%- else %}
   {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
   <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Dutch local time.</p>
