@@ -207,21 +207,22 @@ window.cellCrops = (() => {
     root = el;
     experimentId = id;
     bounds = experimentBounds;
-    // The (?) texts are templates in data.html (ui.help), copied here so the markup exists once.
-    // Each (?) sits outside the checkbox's label, so a tap on it never ticks the box.
-    const help = (hid) => document.getElementById(hid)?.innerHTML ?? "";
-    el.innerHTML = `<div id="cc-status" role="status"></div>
+    // The tab's one (?) is a template in data.html (ui.help), copied here so the markup exists
+    // once. It sits at the top, 24 px or more from the first control, and never beside a checkbox
+    // or Make the crops.
+    const help = document.getElementById("help-cc")?.innerHTML ?? "";
+    el.innerHTML = `${help}<div id="cc-status" role="status"></div>
       <div class="cc-row"><h3>Photo</h3><div class="cc-opt"><button type="button" class="cc-photo hit" id="cc-photo-btn"></button>
-        <p class="cc-line">The one photo whose cells are cropped.</p>${help("help-cc-photo")}</div></div>
+        <p class="cc-line">The one photo whose cells are cropped.</p></div></div>
       <div class="cc-row" id="cc-width-row"><h3>Crop width</h3><div class="cc-opt">
         <div style="display:flex;align-items:center;gap:16px">
           <span id="cc-width-wrap"></span>
           <p style="margin:0;font-size:0.85rem;color:var(--fg-2);max-width:260px">Default is one and a half cell
             openings: 89 mm on a 4 x 5 tray, 163 mm on a 2 x 2 one.</p></div>
-        <p class="cc-line">How much of the tray around each cell is kept.</p>${help("help-cc-width")}</div></div>
+        <p class="cc-line">How much of the tray around each cell is kept.</p></div></div>
       <div class="cc-row"><h3>Also include</h3><div class="cc-opt"><label class="cc-check"><input type="checkbox" id="cc-include-photo" checked>
         The original photo</label>
-        <p class="cc-line">The full photo the crops came from.</p>${help("help-cc-original")}</div></div>
+        <p class="cc-line">The full photo the crops came from.</p></div></div>
       <div class="cc-actions"><button type="button" class="btn primary hit" id="cc-make">Make the crops</button></div>`;
     status = el.querySelector("#cc-status");
     photoButton = el.querySelector("#cc-photo-btn");

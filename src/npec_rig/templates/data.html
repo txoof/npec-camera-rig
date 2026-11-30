@@ -81,10 +81,14 @@
   .cc-hours, .cc-photos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px; }
   .cc-hours .btn, .cc-photos .btn { height: 64px; min-width: 0; padding: 0 4px; font-size: 0.85rem; }
   .cc-picker h3 { margin: 0 0 8px; font-size: 0.9rem; font-weight: 700; }
-  /* One option: its control, one plain line, then the (?) that opens the longer text (#602). The
-     (?) sits outside any label, so a tap on it never ticks a box. */
+  /* One option: its control, then one plain line (#602). The tab's one (?) sits above all the
+     options, 24 px or more from every control. */
   .cc-opt { display: grid; gap: 8px; min-width: 0; }
   .cc-line { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
+  /* The empty status line took a 24 px grid gap of its own. */
+  #cc-status:empty { display: none; }
+  /* The (?) bar's tap area reaches 4 px past it: 8 px more keeps 28 px clear of the Photo button. */
+  #cc > details.help { margin-bottom: 8px; }
 </style>
 {% endblock %}
 
@@ -182,28 +186,19 @@
     with Data and Photos both ticked, and download every part.</p>
 {%- endcall %}
 </template>
-<template id="help-cc-photo">
-{%- call ui.help("About the photo") %}
-  <p>Choose a day, then an hour, then a photo. Only days with photos can be chosen. Times are UTC.</p>
-  <p>The photo must have tray readings, or its cells cannot be cropped.</p>
-{%- endcall %}
-</template>
-<template id="help-cc-width">
-{%- call ui.help("About crop width") %}
-  <p>Each crop is 600 by 600 pixels, so a wider crop shows more of the neighbouring cells in less
-    detail.</p>
-  <p>Until you change it, each tray type uses its own default. A width you set applies to every
-    tray in the photo.</p>
+<template id="help-cc">
+{%- call ui.help("About the crops") %}
+  <p><strong>Photo.</strong> Choose a day, then an hour, then a photo. Only days with photos can be
+    chosen. Times are UTC. The photo must have tray readings, or its cells cannot be cropped.</p>
+  <p><strong>Crop width.</strong> Each crop is 600 by 600 pixels, so a wider crop shows more of the
+    neighbouring cells in less detail. Until you change it, each tray type uses its own default. A
+    width you set applies to every tray in the photo.</p>
   <p>1 x 1 trays have no cells and are not cropped. A tray with no readable tag, no outline, or an
-    outline that cannot be turned upright is not cropped either, and nothing says so.</p>
-  <p>Trays whose tag is shared with another tray, trays with two tags in one outline and two trays
-    in one place are left out too, and the README in the zip names them.</p>
-{%- endcall %}
-</template>
-<template id="help-cc-original">
-{%- call ui.help("About the original photo") %}
-  <p>The full photo the crops came from is added at full size, under stills/ in the zip. Leave it
-    out for a smaller download.</p>
+    outline that cannot be turned upright is not cropped either, and nothing says so. Trays whose
+    tag is shared with another tray, trays with two tags in one outline and two trays in one place
+    are left out too, and the README in the zip names them.</p>
+  <p><strong>The original photo.</strong> The full photo the crops came from is added at full size,
+    under stills/ in the zip. Leave it out for a smaller download.</p>
 {%- endcall %}
 </template>
 {% include "_ask_dialog.html" %}
