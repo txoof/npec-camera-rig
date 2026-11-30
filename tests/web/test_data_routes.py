@@ -326,3 +326,25 @@ def test_the_tag_cell_says_tag_cell_with_no_curve_and_a_cell_never_green_says_no
     assert cells["A1"]["runs"] == [] and cells["A1"]["joins"] == []
     assert cells["A2"]["status"] == "no green yet"
     assert cells["A2"]["first_green"] is None
+
+
+def test_the_overview_gives_each_trays_total_area_and_cells_with_green_per_photo(experiment):
+    photos = [
+        (_tray(4, {"A1": "tag", "A2": (10, 1.0), "A3": (0, 0.0)}), _tray(7, {"B1": (5, 0.5), "B2": (5, 0.25)})),
+        (_tray(4, {"A1": "tag", "A2": (20, 3.0), "A3": (4, 0.5)}), _tray(7, {"B1": (5, 1.0), "B2": (0, 0.0)})),
+        (_tray(4, {"A1": "tag", "A2": (30, 4.0), "A3": (8, 1.5)}), _tray(7, {"B1": (0, 0.0), "B2": (0, 0.0)})),
+    ]
+    for i, trays in enumerate(photos):
+        _photo(experiment, MORNING + i * timedelta(minutes=2), list(trays))
+    t = [_t(MORNING + i * timedelta(minutes=2)) for i in range(3)]
+
+    response = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}")
+
+    assert response.status_code == 200, response.text
+    trays = response.json()["trays"]
+    assert trays["4"]["cells"] == 2 and trays["7"]["cells"] == 2  # the tag cell is not counted
+    assert trays["4"]["total"]["runs"] == [[[t[0], 1.0], [t[1], 3.5], [t[2], 5.5]]]
+    assert trays["4"]["green"]["runs"] == [[[t[0], 1], [t[1], 2], [t[2], 2]]]
+    assert trays["7"]["total"]["runs"] == [[[t[0], 0.75], [t[1], 1.0]]]
+    assert trays["7"]["total"]["gaps"] == [[t[2], t[2]]]  # no plant in the tray: a gap, never a total of 0
+    assert trays["7"]["green"]["runs"] == [[[t[0], 2], [t[1], 1], [t[2], 0]]]

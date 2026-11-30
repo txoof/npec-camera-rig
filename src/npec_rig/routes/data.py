@@ -259,6 +259,37 @@ def growth_series(experiment_id: int, tray_id: int) -> dict:
     return {"tray_id": tray_id, "nights": _nights(photos), "cells": cells}
 
 
+def growth_overview(experiment_id: int) -> dict:
+    """Every tray's total plant area over time (the sum of its cells' grown areas, the tag cell left
+    out) and the number of its cells with plant in each photo, cut ready to draw (#441). A 1 x 1
+    tray has no cells: it counts as one. LookupError for an experiment that is not there."""
+    database.get_experiment(experiment_id)
+    photos = list(_scan(experiment_id))
+    totals: dict[int, list[tuple]] = {}
+    greens: dict[int, list[tuple]] = {}
+    sizes: dict[int, int] = {}
+    for t, name, read in photos:
+        for tray in (read["trays"] if read and name not in DARK else []):
+            parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
+                (tray["grown_plant_px"], tray["grown_area_mm2"])]
+            sizes[tray["tray_id"]] = max(sizes.get(tray["tray_id"], 0), len(parts))
+            total = sum(area for px, area in parts if px)
+            totals.setdefault(tray["tray_id"], []).append((t, "point", total) if total else (t, "gap"))
+            greens.setdefault(tray["tray_id"], []).append((t, "point", sum(1 for px, _ in parts if px)))
+    darks = [t for t, name, _ in photos if name in DARK]
+    return {"nights": _nights(photos), "trays": {
+        str(tray): {"cells": sizes[tray], "total": _cut(totals[tray], darks), "green": _cut(greens[tray], darks)}
+        for tray in sorted(totals)}}
+
+
+@router.get("/api/data/growth/overview")
+def growth_overview_route(experiment: int) -> dict:
+    try:
+        return growth_overview(experiment)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
 @router.get("/api/data/growth")
 def growth(experiment: int, tray: int) -> dict:
     try:
