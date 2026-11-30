@@ -450,3 +450,34 @@ def test_a_manual_capture_whose_owner_lookup_meets_a_locked_rig_db_stays_in_the_
     assert len(list((captures.experiments_root() / experiment["folder"]).rglob("*.jpg"))) == 1
     captures.adopt_unrecorded_photos(experiment)  # the row may have met the lock too: it is added later
     assert [c["path"] for c in database.captures_for_experiment(experiment["id"])] == [path]
+
+
+def test_a_manual_capture_with_no_experiment_running_is_a_rig_photo_when_rig_db_is_locked_at_its_owner_lookup(
+    monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
+) -> None:
+    """#566: Capture with no experiment running is the ordinary Focus page case. The route read
+    "no experiment" before the photo, and a lock on the owner lookup afterwards must not turn that
+    into an error: nothing runs, so the photo belongs in rig/, as it did before #566."""
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    camera = LockingBackend(threading.Event())
+    CameraManager.set_instance(CameraManager(camera))
+    settings.photo_quality_in_use()  # the JPEG setting is saved once on a new rig.db, before a lock
+    client = TestClient(app, raise_server_exceptions=False)  # a failure is a 500 to assert on
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.005)
+    try:
+        with caplog.at_level("WARNING", logger="npec_rig.database"):
+            response = client.post("/capture")
+    finally:
+        camera.release_the_lock()
+        monkeypatch.setattr(settings, "LOCK_WAIT_S", 10.0)
+
+    assert camera.lock_was_up
+    assert any(
+        r.getMessage().startswith("running_experiment:") and "rig.db was locked" in r.getMessage()
+        for r in caplog.records
+    ), "the owner lookup never met the lock"
+    assert response.status_code == 200, response.text
+    assert response.json()["path"].startswith("rig/")
+    assert len(list((tmp_path / "rig").rglob("*.jpg"))) == 1
+    assert list((tmp_path / "experiments").rglob("*.jpg")) == []

@@ -11,7 +11,7 @@ import uuid
 from collections.abc import Collection
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import numpy as np
 
@@ -184,29 +184,41 @@ def _photo_dir(timestamp: datetime, experiment: dict | None) -> tuple[Path, str,
     return experiments_root() / stills, f"experiments/{stills}", f"/experiment-files/{stills}"
 
 
-def _photo_owner(purpose: str, expected_owner: dict | None = None) -> dict | None:
+# The default of `expected_owner`: the caller named nothing. None is a real answer ("the caller
+# read the experiment and none was running"), so it cannot also mean "not given" (#566).
+_NOT_GIVEN: Any = object()
+
+
+def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict | None:
     """The running experiment a photo belongs to, or None for a rig photo. Only Capture photos
     belong to an experiment: calibration, validation and tripwire photos stay in rig/, where
     their pages look for them, and no experiment's purge can reach them.
 
     rig.db is read first, so a Stop pressed during the photo still files it as a rig photo. When
     that read meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
-    nothing the database does may discard it (#481): with an `expected_owner` (the experiment
-    the scheduler took the photo for) the photo is filed there, because a rig photo cannot be
-    moved into the experiment later. A caller that passes no `expected_owner` gets the error
-    raised, so it does not get a photo filed in a place nobody chose. The scheduler and the
-    manual Capture route both pass one (#566)."""
+    nothing the database does may discard it (#481): the photo is filed where the caller read it
+    belonged before the photo, because a rig photo cannot be moved into an experiment later. That
+    is `expected_owner`, an experiment, or None when none was running. On that path the photo
+    goes to that experiment even if it was stopped meanwhile: the sidecar, the folder and the row
+    all come from the same owner, so they agree. A caller that passes no `expected_owner` gets
+    the error raised, so it does not get a photo filed in a place nobody chose. The scheduler and
+    the manual Capture route both pass one (#566)."""
     if purpose not in _MEASURED_PURPOSES:
         return None
     try:
         return database.running_experiment()
     except (sqlite3.Error, RuntimeError):
-        if expected_owner is None:
+        if expected_owner is _NOT_GIVEN:
             raise
+        where = (
+            "a rig photo (none was running)"
+            if expected_owner is None
+            else f"experiment {expected_owner['id']}"
+        )
         logger.warning(
-            "Could not read the running experiment (rig.db was locked), saving the photo under "
-            "experiment %s, the one the scheduler took it for",
-            expected_owner["id"],
+            "Could not read the running experiment (rig.db was locked), saving the photo as %s, "
+            "which is what the caller read before the photo",
+            where,
             exc_info=True,
         )
         return expected_owner
@@ -217,16 +229,16 @@ REPLAY_FLAG_PREFIX = "replayed from "
 
 
 def take_photo(
-    purpose: str, extra: dict | None = None, *, expected_owner: dict | None = None
+    purpose: str, extra: dict | None = None, *, expected_owner: dict | None = _NOT_GIVEN
 ) -> tuple[np.ndarray, dict]:
     """The one way to take a full-resolution still: take it, build its sidecar, save both.
 
     Every still (Capture, validation round, calibration, tripwire check) comes through here, so
     a check added to the sidecar reaches every photo. `extra` adds caller fields to the sidecar
-    (e.g. the validation session). `expected_owner` is the running experiment the caller took the
-    photo for (the scheduler and the Capture route read it before the photo): if rig.db is
-    locked when the photo's owner is looked up, the photo is filed under it; a caller that passes
-    none gets that error raised (#566). Returns the frame and the saved record; the caller drops
+    (e.g. the validation session). `expected_owner` is what the caller read before the photo (the
+    scheduler and the Capture route do): the running experiment, or None when none was running.
+    If rig.db is locked when the photo's owner is looked up, the photo is filed there; a caller
+    that passes none gets that error raised (#566). Returns the frame and the saved record; the caller drops
     the frame as soon as it can (a 64MP frame is about 190 MB).
     CameraBusyError and CameraFaultError (the camera stopped responding, camera_process.py) are
     not caught.
