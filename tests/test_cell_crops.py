@@ -387,3 +387,18 @@ def test_picks_csv_is_a_blank_template_beside_the_worked_example(experiment):
     assert list(csv.reader(io.StringIO(picks_text)))[0] == ["tray", "cell", "label"]
     assert example_rows  # the worked example still has real rows from this export's own crops
     assert "picks.csv" in readme
+
+
+def test_the_readme_leads_with_uv_and_prints_its_install_page_in_full(experiment):
+    """Many researchers have no Python (#602): the README names uv, prints its install page and
+    gives the run command for the worked example. The strings come from the issue."""
+    turned_tray_photo(experiment, TAKEN)
+    path = database.captures_for_experiment(experiment)[0]["path"]
+
+    data = cell_crops.build(path)
+
+    with zipfile.ZipFile(io.BytesIO(data)) as zf:
+        readme = zf.read("README.txt").decode()
+
+    assert "https://docs.astral.sh/uv/getting-started/installation/" in [line.strip() for line in readme.splitlines()]
+    assert "uv run assemble_grid.py example.csv" in readme
