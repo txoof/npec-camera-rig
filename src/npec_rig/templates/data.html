@@ -146,7 +146,7 @@
   <p id="ex-message" role="status"></p>
   <p>An export holds the experiment's data, its photos or both. Large exports download in parts,
     prepared on the rig while they download. To delete the experiment from the rig later (Purge,
-    on the Experiments page), first export it with Data and Photos both ticked.</p>
+    on the Experiments page), first export it with Data and Photos both ticked and download every part.</p>
   {%- endif %}
 </div>
 </div>
@@ -194,8 +194,10 @@
     detail.</p>
   <p>Until you change it, each tray type uses its own default. A width you set applies to every
     tray in the photo.</p>
-  <p>1 x 1 trays have no cells and are not cropped. A tray whose tag is shared with another tray
-    is left out too, and the README in the zip says which.</p>
+  <p>1 x 1 trays have no cells and are not cropped. A tray with no readable tag, no outline, or an
+    outline that cannot be turned upright is not cropped either, and nothing says so.</p>
+  <p>Trays whose tag is shared with another tray, trays with two tags in one outline and two trays
+    in one place are left out too, and the README in the zip names them.</p>
 {%- endcall %}
 </template>
 <template id="help-cc-original">

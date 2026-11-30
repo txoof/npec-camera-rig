@@ -206,23 +206,27 @@ Files:
 
 Building a grid of chosen cells
 --------------------------------
-1. Install uv, a small free tool that runs Python scripts and fetches Python and Pillow by
-   itself, so you need neither. Its install page, which covers macOS, Windows and Linux (on
-   Windows with WSL, follow the Linux instructions), is:
+1. Unzip the download, then open a terminal in the folder it made (the one holding this
+   README). The commands below only work from inside that folder.
+2. Install uv, a small free tool that runs Python scripts and fetches Python and Pillow by
+   itself, so you need neither. Its install page has instructions for macOS, Windows and Linux:
      https://docs.astral.sh/uv/getting-started/installation/
+   Windows has its own installer on that page. If you use WSL, follow the Linux instructions
+   instead. On Windows, close the terminal and open a new one in this folder after installing
+   uv, or the command uv is not found.
    Already have Python 3.9 or later? You can skip uv: run "pip install pillow" once, then use
    the "With pip instead" commands below.
-2. Try the worked example first, to see it work before changing anything:
+3. Try the worked example first, to see it work before changing anything:
      uv run assemble_grid.py example.csv out.png
    With pip instead: python assemble_grid.py example.csv out.png
-3. Open picks.csv in a spreadsheet or text editor. Each row is one cell to put in the grid:
+4. Open picks.csv in a spreadsheet or text editor. Each row is one cell to put in the grid:
      tray,cell,label
      T7,C3,control
      T9,A2,drought
    tray is the tray's number as it appears in cells.csv (T7 or 7, either works). cell is one of
    A1 to D5 (a 4 x 5 tray) or A1 to B2 (a 2 x 2 tray), from cells.csv. label is the caption shown
    under that cell's picture: anything you like.
-4. Run it on your own picks:
+5. Run it on your own picks:
      uv run assemble_grid.py picks.csv mine.png
    With pip instead: python assemble_grid.py picks.csv mine.png
    Four rows make a 2 x 2 grid; the shape otherwise follows how many rows you give it. Add

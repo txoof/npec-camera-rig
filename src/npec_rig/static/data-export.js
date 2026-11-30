@@ -4,7 +4,12 @@
 // dialog (_ask_dialog.html, static/ask-dialog.js).
 window.dataExport = (() => {
   const ask = window.askDialog;
-  const openAsk = ask.open;
+  // The dialog is as wide as its content needs: the Export dialog is wider than the shared 480 px,
+  // and every other dialog opens at the shared width again.
+  const openAsk = (options, maxWidth = "") => {
+    ask.dialog.style.maxWidth = maxWidth;
+    return ask.open(options);
+  };
   let experimentId = null;
   let e = null;  // the experiment, as /api/experiments gives it
   let poll = null;
@@ -110,18 +115,18 @@ window.dataExport = (() => {
     // The (?) is outside the label: a tap on it must not tick the box. Its text is the template
     // in data.html (ui.help), copied here so the markup exists once.
     const help = (id) => document.getElementById(id)?.innerHTML ?? "";
+    // The plain line sits between the label and the (?): a tap a little high on the (?) lands on
+    // text, not on the label, so it never ticks or unticks the box.
     const tick = (id, label, note, helpId) =>
-      `<div style="margin-bottom: 24px">`
-      + `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; margin-bottom: 8px; cursor: pointer">`
+      `<div style="margin-bottom: 8px">`
+      + `<label for="${id}" style="display: flex; gap: 16px; align-items: center; min-height: 64px; cursor: pointer">`
       + `<input type="checkbox" id="${id}" checked style="width: 32px; height: 32px; flex: none">`
-      + `<span><strong>${label}</strong><br>${note}</span></label>${help(helpId)}</div>`;
+      + `<strong>${label}</strong></label>`
+      + `<p style="margin: 4px 0 8px">${note}</p>${help(helpId)}</div>`;
     const expected = (key) => (sizes ? ` About ${about(sizes[key])}.` : "");
     const minutes = e.interval_s ? Math.round(e.interval_s / 60) : 0;
-    const taken = (e.state === "running" ? "Taken so far" : "Taken")
-      + (minutes ? ` at ${minutes} minute intervals` : "") + ".";
-    // Wider than the shared dialog's 480 px, so each line and its (?) fit 1024 x 600 with Export
-    // and Cancel on screen.
-    ask.dialog.style.maxWidth = "720px";
+    const when = e.state === "running" ? "Taken so far" : minutes ? "Taken" : "";
+    const taken = when ? ` ${when}${minutes ? ` at ${minutes} minute intervals` : ""}.` : "";
     openAsk({
       title: `Export ${displayName(e)}`,
       body: "<p>What goes in the export?</p>"
@@ -129,10 +134,10 @@ window.dataExport = (() => {
           `The numbers: one CSV file per table, and a file that says what each column means.${expected("data_bytes")}`,
           "help-export-data")
         + tick("export-photos", "Photos",
-          `Every photo of this experiment, at full size. ${taken}${expected("photos_bytes")}`,
+          `Every photo of this experiment, at full size.${taken}${expected("photos_bytes")}`,
           "help-export-photos")
         + "<p>To delete this experiment from the rig later (Purge), first export it with Data and "
-        + "Photos both ticked, so a copy of every photo exists.</p>",
+        + "Photos both ticked and download every part, so a copy of every photo exists.</p>",
       ok: "Export",
       action: () => {
         const data = ask.body.querySelector("#export-data").checked;
@@ -141,7 +146,7 @@ window.dataExport = (() => {
         return call("POST", `/api/experiments/${e.id}/export`, { data, photos })
           .then((made) => () => partsAsk(e, made.id));
       },
-    });
+    }, "920px");
   }
 
   // The parts of an export (#368): each a large download link, zipped on the rig while it
