@@ -171,7 +171,7 @@ lid_nut_h    = 2.4;   // ISO 4032 M3 nut, height
 nut_fit      = 0.3;   // added to the nut's flats and height for the pocket
 lid_nut_down = 5.0;   // from the lug top to the top of the nut pocket
 lug_wall     = 1.6;   // plastic around the nut pocket, inside and outside
-lid_screw_past = 7.5; // screw hole below the nut pocket: 4 (REV 4) plus 3.5 (REV 16)
+lid_screw_past = 10; // screw hole below the nut pocket: 4 (REV 4) plus 3.5 (REV 16)
 
 /* [Cutouts] */
 port_gap = 0.5;     // added on every side. A little more generous than in
@@ -246,7 +246,7 @@ cam_margin = 1.5;   // added on every side of the connector footprint
 cam_r      = 2.0;   // radius of the two inner corners
 
 /* [Revision] */
-revision  = "RV1.0";  // revision stamp, engraved in the y = 0 (USB-C) wall, under the part name ("" = none)
+revision  = "RV1.1";  // revision stamp, engraved in the y = 0 (USB-C) wall, under the part name ("" = none)
 rev_size  = 5;       // text cap height, mm  [2:0.5:12]
 rev_depth = 0.6;     // how far the text is inset below the surface, mm; the wall is 2.4 mm  [0.4:0.1:1.2]
 
