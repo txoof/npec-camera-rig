@@ -598,6 +598,45 @@ def test_a_4x5_tray_tilted_10_degrees_has_its_cells_turned_with_it() -> None:
     assert cells["D5"].centre == pytest.approx((3796.68, 1138.73), abs=0.01)
 
 
+# --- A tag that has left cell A1 (#391) -----------------------------------------------------------
+
+
+def test_a_tag_in_cell_a1s_opening_is_not_outside_it() -> None:
+    from npec_rig.calibration import scale_field_from_dict
+    from npec_rig.tray_placement import place_cells, tag_inside_cell
+
+    tag = _tag_at(5, 1479.5, 3724.0)  # A1's centre, as above
+    cells = {c.name: c for c in place_cells(_named(_box_outline(1000, 500), tag), tag, scale_field_from_dict(EVEN_10))}
+    assert tag_inside_cell(cells["A1"], tag) is True
+
+
+def test_a_tag_past_cell_a1s_opening_is_outside_it() -> None:
+    from npec_rig.calibration import scale_field_from_dict
+    from npec_rig.tray_placement import place_cells, tag_inside_cell
+
+    # A1's opening reaches 297.5 px either side of its centre (the test above): a tag 310 px east
+    # of it has crossed the printed line, though still well short of the next cell.
+    tag = _tag_at(5, 1479.5 + 310, 3724.0)
+    cells = {c.name: c for c in place_cells(_named(_box_outline(1000, 500), tag), tag, scale_field_from_dict(EVEN_10))}
+    assert tag_inside_cell(cells["A1"], tag) is False
+
+
+def test_tag_corner_tells_apart_a_single_axis_move_but_not_the_opposite_corner() -> None:
+    """A1, D1, A5 and D5's tag positions, worked by hand in the test above and in
+    `test_a_4x5_tray_turned_round_has_a1_at_the_north_east_and_d5_at_the_south_west`. A move from
+    A1 to D1 (across the short side) or to A5 (along the long side) changes one sign; a move to
+    the diagonally opposite corner D5 changes both, the same as the whole tray turned round (#391)."""
+    from npec_rig.tray_placement import tag_corner
+
+    outline = _box_outline(1000, 500).corners
+    a1, d1, a5, d5 = (tag_corner(outline, _tag_at(5, x, y)) for x, y in (
+        (1479.5, 3724.0), (3570.5, 3724.0), (1479.5, 936.0), (3570.5, 936.0),
+    ))
+    assert d1 == (not a1[0], a1[1])
+    assert a5 == (a1[0], not a1[1])
+    assert d5 == (not a1[0], not a1[1])
+
+
 def test_a_2x2_tray_has_four_pots_named_from_the_south_west_of_the_photo() -> None:
     from npec_rig.calibration import scale_field_from_dict
     from npec_rig.tray_placement import place_cells

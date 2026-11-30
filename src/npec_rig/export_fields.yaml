@@ -189,10 +189,15 @@ package:
               separated by " | ". Examples: "mats covering soil; area measured with a less precise
               fallback" (blue mats cover the soil, so grow from leaf cores uses the lowest cutoff,
               -0.045, and its area is less precise; the fixed green cutoff area is unaffected),
-              "soil looks unusually green; plant area unaffected", and "names may be swapped since
+              "soil looks unusually green; plant area unaffected", "names may be swapped since
               2026-11-03 10:15 UTC" (the tray's tag first lay turned on the tray in the photo taken
               at that time, so its cell names may be swapped from then on; the same time as
-              names_unsure_since in cell-readings.csv). Some warnings repeat partly_outside,
+              names_unsure_since in cell-readings.csv), "tag outside cell A1" (a 4 x 5 tray's tag
+              has moved off its printed cell, in this photo only: unlike "names may be swapped"
+              this is not kept for later photos, so it shows only while it is true) and "tag on
+              other side of tray" (the same tray's tag lies on a different corner of the tray than
+              in its first photo, so every cell name may be swapped in this photo; also not kept
+              for later photos). Some warnings repeat partly_outside,
               not_counted or cells_flagged in words. A warning does not remove the tray's areas:
               they count unless not_counted says otherwise or the area is empty. Empty when there
               is none.
