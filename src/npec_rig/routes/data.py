@@ -1,5 +1,7 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
+import json
+import threading
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -236,9 +238,10 @@ def _cut(events: list[tuple], darks: list[int]) -> dict:
             if previous != "over":
                 over_run = []
                 over_runs.append(over_run)
-            over_run.append([event[0], event[2]])
+            over_run.append([event[0], round(event[2], 2)])
         else:
-            point = [event[0], event[2]]
+            # To 0.01 (mm2 or a count): far finer than any area here is known, and a third of the text.
+            point = [event[0], round(event[2], 2)]
             if open_end and dark_since:
                 joins.append([last, point])
             if run is None:
@@ -288,23 +291,31 @@ def _breaks(found: dict, tray_id: int, first: int, last: int) -> list[tuple]:
     return [(t, "gap") for t in times if first <= t <= last]
 
 
-def growth_series(experiment_id: int, tray_id: int) -> dict:
-    """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
-    (#441). Times are epoch seconds (UTC). LookupError for an experiment or tray that is not there."""
-    database.get_experiment(experiment_id)
-    found = _collect(experiment_id, lambda tray: [
+def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]]:
+    """What the curves need of one tray in one photo: each cell's reading, and the tray's totals."""
+    cells = [
         (c["cell"], c["holds"], c["grown_plant_px"], c["grown_area_mm2"], bool(c["grown_over_other_cells"]),
          # The rule of the Gallery's "grown and fixed areas disagree" warning, on this cell.
          tray_readings._grown_far_above_fixed(
              c["grown_area_mm2"] if c["grown_plant_px"] else None, c["area_mm2"] if c["plant_px"] else None))
-        for c in tray["cells"]])
-    if tray_id not in found["rows"]:
-        raise LookupError(f"tray {tray_id} was not found in experiment {experiment_id}")
+        for c in tray["cells"]]
+    # A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
+    # areas and how many have plant. The sum and count are None when any was not worked out.
+    parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
+        (tray["grown_plant_px"], tray["grown_area_mm2"])]
+    if any(px is None for px, _ in parts):
+        return cells, (len(parts), None, None)
+    return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px))
+
+
+def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
+    """Tray `tray_id`'s plant area per cell over time, cut ready to draw."""
+    rows = found["rows"][tray_id]
     events: dict[str, list[tuple]] = {}
     seen: dict[str, list[tuple[int, int]]] = {}
     tags: set[str] = set()
     flagged: dict[str, int] = {}
-    for t, cells in found["rows"][tray_id]:
+    for t, (cells, _) in rows:
         for cell, holds, px, area, over, far in cells:
             series = events.setdefault(cell, [])
             if holds == "tag":
@@ -315,9 +326,8 @@ def growth_series(experiment_id: int, tray_id: int) -> dict:
                 series.append((t, "over" if over and px else "point", area) if px else (t, "gap"))
                 seen.setdefault(cell, []).append((t, px))
                 flagged[cell] = flagged.get(cell, 0) + far
-    first, last = found["rows"][tray_id][0][0], found["rows"][tray_id][-1][0]
     darks = [t for t, name in found["photos"] if name in DARK]
-    others = _breaks(found, tray_id, first, last)
+    others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
     cells = {}
     for cell, series in events.items():
         first_green = _first_green(seen.get(cell, []))
@@ -336,46 +346,85 @@ def growth_series(experiment_id: int, tray_id: int) -> dict:
             "notes": notes}
 
 
-def _total_and_green(tray: dict) -> tuple[int, float | None, int | None]:
-    """A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
-    areas and how many have plant. The sum and count are None when any was not worked out."""
-    parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
-        (tray["grown_plant_px"], tray["grown_area_mm2"])]
-    if any(px is None for px, _ in parts):
-        return len(parts), None, None
-    return len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)
-
-
-def growth_overview(experiment_id: int) -> dict:
+def _overview(found: dict) -> dict:
     """Every tray's total plant area over time (the sum of its cells' grown areas, the tag cell left
-    out) and the number of its cells with plant in each photo, cut ready to draw (#441). A tray with
-    no plant anywhere is a gap in its total, never a total of 0. LookupError for an experiment that
-    is not there."""
-    database.get_experiment(experiment_id)
-    found = _collect(experiment_id, _total_and_green)
+    out) and the number of its cells with plant in each photo, cut ready to draw. A tray with no
+    plant anywhere is a gap in its total, never a total of 0."""
     darks = [t for t, name in found["photos"] if name in DARK]
     trays = {}
     for tray_id, rows in sorted(found["rows"].items()):
         others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
         totals = [(t, "unworked") if total is None else (t, "point", total) if total else (t, "gap")
-                  for t, (_, total, _) in rows]
-        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, _, green) in rows]
-        trays[str(tray_id)] = {"cells": max(n for _, (n, _, _) in rows),
+                  for t, (_, (_, total, _)) in rows]
+        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green)) in rows]
+        trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _)) in rows),
                                "total": _cut(totals + others, darks), "green": _cut(greens + others, darks)}
     return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "trays": trays}
 
 
+# One pass over an experiment's photos takes about 4 ms a photo (database.tray_readings, measured on
+# the controller: 600 photos in 2 s, so about 15 s for the 3,800 photos of a 2-week experiment at one
+# photo in 5 minutes). Every tray's curves and the overview come from that one pass, and the answer
+# is kept as JSON text (about 230 kB a tray, where the same lists in Python took about 5 times as
+# much) until a photo is read, read again or has its light worked out again. The latest two
+# experiments are kept.
+_growth_kept: dict[tuple, dict[str, str]] = {}
+_growth_lock = threading.Lock()
+
+
+def _growth_all(experiment_id: int) -> dict[str, str]:
+    """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID)."""
+    database.get_experiment(experiment_id)
+    reads = database.experiment_tray_reads(experiment_id)
+    names = database.experiment_exclusions(experiment_id)
+    key = (database.db_path(), experiment_id, len(reads), max(reads.values(), default=""),
+           len(names), hash(tuple((n["taken_at"], n["name"], n["worked_out"]) for n in names)))
+    with _growth_lock:
+        if key not in _growth_kept:
+            found = _collect(experiment_id, _keep)
+            built = {"overview": json.dumps(_overview(found), separators=(",", ":"))}
+            built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
+                          for tray_id in found["rows"]})
+            for old in [k for k in _growth_kept if k[:2] == key[:2]]:
+                del _growth_kept[old]
+            while len(_growth_kept) >= 2:
+                del _growth_kept[next(iter(_growth_kept))]
+            _growth_kept[key] = built
+        return _growth_kept[key]
+
+
+def growth_series(experiment_id: int, tray_id: int) -> dict:
+    """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
+    (#441). Times are epoch seconds (UTC). LookupError for an experiment or tray that is not there."""
+    kept = _growth_all(experiment_id)
+    if str(tray_id) not in kept:
+        raise LookupError(f"tray {tray_id} was not found in experiment {experiment_id}")
+    return json.loads(kept[str(tray_id)])
+
+
+def growth_overview(experiment_id: int) -> dict:
+    """The overview of every tray (#441). LookupError for an experiment that is not there."""
+    return json.loads(_growth_all(experiment_id)["overview"])
+
+
+def _json(text: str) -> Response:
+    return Response(text, media_type="application/json")
+
+
 @router.get("/api/data/growth/overview")
-def growth_overview_route(experiment: int) -> dict:
+def growth_overview_route(experiment: int) -> Response:
     try:
-        return growth_overview(experiment)
+        return _json(_growth_all(experiment)["overview"])
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
 
 
 @router.get("/api/data/growth")
-def growth(experiment: int, tray: int) -> dict:
+def growth(experiment: int, tray: int) -> Response:
     try:
-        return growth_series(experiment, tray)
+        kept = _growth_all(experiment)
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
+    if str(tray) not in kept:
+        raise HTTPException(404, f"tray {tray} was not found in experiment {experiment}")
+    return _json(kept[str(tray)])

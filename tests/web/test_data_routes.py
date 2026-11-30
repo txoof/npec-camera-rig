@@ -439,3 +439,14 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
 
     assert notes["names_unsure_since"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02"}
     assert notes["shared_tag_photos"] == 1
+
+
+def test_a_photo_read_after_the_curves_were_asked_for_is_in_the_next_answer(experiment):
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = TestClient(app)
+    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]
+
+    later = MORNING + timedelta(minutes=2)
+    _photo(experiment, later, [_tray(4, {"A2": (12, 1.5)})])
+
+    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
