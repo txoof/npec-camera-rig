@@ -68,11 +68,13 @@ METHODS = {"green threshold, 0.1": "fixed green cutoff"}
 # Each plant area method a reading can hold, for the Gallery's choice (#363, Aaron, 2026-11-11),
 # in the order offered, the first the default. `stored`: the tray field set when the method was
 # run; `area`, `cell_area`, `cell_status`: where its numbers are; `floor`: the tray field of its
-# floor (#288), None without one. A new method is one more entry.
+# floor (#288), None without one; `warning`: the line the page shows with the method, empty for
+# none (grow from leaf cores has none since #536: the page says once that the band leaves out
+# edge errors). A new method is one more entry.
 AREA_METHODS = (
     {"key": "grown", "name": "Grow from leaf cores", "stored": "grown_method", "area": "grown_area_mm2",
      "cell_area": "grown_area_mm2", "cell_status": "grown_status", "floor": None,
-     "warning": "leaf edges on blue mats read a little small, and algae or green soil can count as plant."},
+     "warning": ""},
     {"key": "fixed", "name": "Fixed green cutoff", "stored": "segmenter", "area": "area_mm2",
      "cell_area": "area_mm2", "cell_status": "status", "floor": "floor_mm2",
      # Against hand outlines it counts 0.31 of the leaf area on average, 0.07 on the smallest

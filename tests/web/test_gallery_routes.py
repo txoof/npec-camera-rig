@@ -628,7 +628,7 @@ def test_tray_readings_list_the_area_methods_the_photo_has_each_named_in_words(m
 
     methods = client.get(f"/api/captures/trays/{path}").json()["area_methods"]
     assert [m["name"] for m in methods] == ["Grow from leaf cores", "Fixed green cutoff"]
-    assert all(m["key"] and m["warning"] for m in methods)
+    assert all(m["key"] for m in methods)
 
     capture_id = database.captures_by_path([path])[path]["id"]
     saved = database.tray_readings(capture_id)
@@ -637,6 +637,21 @@ def test_tray_readings_list_the_area_methods_the_photo_has_each_named_in_words(m
     database.record_tray_readings(capture_id, read_at=saved["read_at"], status=saved["status"], trays=older)
     methods = client.get(f"/api/captures/trays/{path}").json()["area_methods"]
     assert [m["name"] for m in methods] == ["Fixed green cutoff"]
+
+
+def test_only_the_fixed_green_cutoff_serves_a_warning_for_its_area_method(monkeypatch) -> None:
+    """#536 (Aaron): the page says once that the band leaves out edge errors, so grow from leaf
+    cores carries no warning of its own; the fixed green cutoff keeps its warning."""
+    from tests.helpers import one_tray_plant_scene
+
+    one_tray_plant_scene(monkeypatch)
+    client = TestClient(app)
+    path = client.post("/capture").json()["path"]
+    client.get(f"/api/captures/tags/{path}")
+
+    methods = {m["name"]: m["warning"] for m in client.get(f"/api/captures/trays/{path}").json()["area_methods"]}
+    assert methods["Grow from leaf cores"] == ""
+    assert "reads low" in methods["Fixed green cutoff"]
 
 
 def test_the_photo_list_carries_only_what_each_card_shows(monkeypatch) -> None:

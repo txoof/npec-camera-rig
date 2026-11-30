@@ -259,10 +259,13 @@
       const rows = [...measured].sort((a, b) => (a.tray_id ?? 1e9) - (b.tray_id ?? 1e9)).map((t) =>
         `<tr><td>${t.tray_id ?? "No tag"}</td><td>${value(t)}${t[m.area] != null ? edge(t) + counted(t) : ""}</td><td>${band(t)}</td></tr>`).join("");
       // Height above the tray top: about 0.145 % per mm (metrology log, CLAUDE.md), rounded.
-      return `<div class="banner" style="margin: 8px 0">${ui.icon("warn")}<p><strong>Warning:</strong> ${ui.esc(m.warning)}</p></div>`
+      const warning = m.warning
+        ? `<div class="banner" style="margin: 8px 0">${ui.icon("warn")}<p><strong>Warning:</strong> ${ui.esc(m.warning)}</p></div>` : "";
+      return warning
         + `<table class="data-table" style="max-width: 760px; margin-top: 8px"><thead><tr><th>Tray</th>`
         + `<th style="white-space: normal">${ui.esc(m.name)} (mm²)</th><th>Scale error at tray top (±%)</th></tr></thead><tbody>${rows}</tbody></table>`
         + "<p>Plant height adds about 0.15% per mm above the tray top.</p>"
+        + "<p>This area is an estimate. The ± range leaves out errors in finding the plant's edges, which were larger than the range in tests.</p>"
         + measured.filter((t) => t.cells?.length).map((t) => cellsHtml(t, m)).join("");
     }
 
