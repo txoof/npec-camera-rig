@@ -206,3 +206,110 @@ def test_a_video_asked_for_during_an_export_or_a_reprocess_is_refused_with_the_r
 
     assert refused.status_code == 409
     assert words in refused.json()["detail"]
+
+
+# --- The Growth tab (#441) ---------------------------------------------------------------------
+# Chamber local time is UTC+1 on these dates (before the last Sunday of March), so 09:00 UTC is 10:00.
+BASE = datetime(2027, 3, 2, 9, 0, tzinfo=timezone.utc)
+
+
+def _tray(tray_id: int, cells: dict, **extra) -> dict:
+    """One tray's reading. `cells`: cell name to (grown_plant_px, grown_area_mm2), None for a cell
+    whose grown area was not worked out, or "tag" for the tray tag's cell."""
+    rows = []
+    for i, (name, value) in enumerate(cells.items()):
+        grown_px, grown_area = (None, None) if value in (None, "tag") else value
+        rows.append({
+            "cell": name, "holds": "tag" if value == "tag" else "plant", "centre_px": [100 + i, 100],
+            "corners_px": [[0, 0], [1, 0], [1, 1], [0, 1]], "plant_px": 0, "area_mm2": 0.0,
+            "over_other_cells": False, "grown_plant_px": grown_px, "grown_area_mm2": grown_area,
+            "grown_over_other_cells": False})
+    return {"tray_id": tray_id, "slot": None, "a1_corner": "NE", "placement": "placed", "centre_px": [405, 466],
+            "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag", "warnings": [], "outline_px": None,
+            "area_mm2": 0.0, "segmenter": "green threshold, 0.1", "cells": rows, **extra}
+
+
+def _photo(experiment_id: int, taken: datetime, trays: list[dict] | None = None, exclusion: str | None = None,
+           status: str = "read") -> int:
+    """A photo with its tray readings and its saved exclusion, as the rig stores them."""
+    capture_id = database.record_capture(
+        taken_at=taken.isoformat(), path=f"rig/{taken:%Y-%m-%d}/{taken:%H%M%S}", purpose="capture",
+        experiment_id=experiment_id, calibration=None, validation=None, lens_position=None,
+        focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[])
+    database.record_tray_readings(capture_id, read_at=taken.isoformat(), status=status, trays=trays or [])
+    database.record_exclusions([{"capture_id": capture_id, "name": exclusion, "norm_e": None, "limit_fraction": None}],
+                               worked_out_at=taken.isoformat())
+    return capture_id
+
+
+def _t(taken: datetime) -> int:
+    return int(taken.timestamp())
+
+
+def _growth(client: TestClient, experiment_id: int, tray_id: int) -> dict:
+    response = client.get(f"/api/data/growth?experiment={experiment_id}&tray={tray_id}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_a_cell_curve_is_solid_within_the_lit_hours_and_dotted_across_the_dark_photos_between(experiment):
+    hour = timedelta(hours=1)
+    areas = [(1, 50.0), (1, 60.0), None, None, (1, 80.0)]
+    for i, value in enumerate(areas):
+        # Dark photos are often "no trays found": no tray in them at all.
+        if value is None:
+            _photo(experiment, BASE + i * hour, exclusion="lights off", status="no trays found")
+        else:
+            _photo(experiment, BASE + i * hour, [_tray(4, {"A2": value})])
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(BASE), 50.0], [_t(BASE + hour), 60.0]], [[_t(BASE + 4 * hour), 80.0]]]
+    assert a2["joins"] == [[[_t(BASE + hour), 60.0], [_t(BASE + 4 * hour), 80.0]]]
+    # The band runs from half way to the last lit photo to half way to the next one.
+    assert _growth(TestClient(app), experiment, 4)["nights"] == [[_t(BASE + 90 * timedelta(minutes=1)), _t(BASE + 210 * timedelta(minutes=1))]]
+
+
+def test_a_lit_photo_where_no_plant_was_seen_is_a_gap_the_curve_is_not_joined_across(experiment):
+    minute = timedelta(minutes=5)
+    for i, value in enumerate([(300, 40.0), (0, 0.0), (310, 44.0)]):
+        _photo(experiment, BASE + i * minute, [_tray(4, {"A3": value})])
+
+    a3 = _growth(TestClient(app), experiment, 4)["cells"]["A3"]
+
+    assert a3["runs"] == [[[_t(BASE), 40.0]], [[_t(BASE + 2 * minute), 44.0]]]
+    assert a3["joins"] == []
+    assert a3["gaps"] == [[_t(BASE + minute), _t(BASE + minute)]]
+
+
+MORNING = datetime(2026, 11, 18, 8, 0, tzinfo=timezone.utc)  # 09:00 in the chamber: UTC+1 after 25 October
+
+
+def _cell_over_time(experiment_id: int, pixels: list[int], cell: str = "B2", start: datetime = MORNING) -> dict:
+    """One cell read in photos two minutes apart, with `pixels` grown plant pixels in each (the area
+    is 0.1 mm2 a pixel), and its growth curve."""
+    for i, px in enumerate(pixels):
+        _photo(experiment_id, start + i * timedelta(minutes=2), [_tray(4, {cell: (px, px / 10)})])
+    return _growth(TestClient(app), experiment_id, 4)["cells"][cell]
+
+
+def test_first_green_is_the_first_photo_of_three_in_a_row_with_plant_in_the_cell_in_dutch_time(experiment):
+    b2 = _cell_over_time(experiment, [0, 0, 50, 80, 120])
+
+    assert b2["first_green"] == {"time": _t(MORNING + timedelta(minutes=4)), "label": "18 Nov 09:04"}
+    assert b2["status"] == "green"
+
+
+def test_one_photo_with_a_few_plant_pixels_that_does_not_continue_is_not_a_first_green(experiment):
+    c4 = _cell_over_time(experiment, [0, 3, 0, 0, 40, 60], cell="C4")
+
+    # Plant in the second photo alone, and only two photos with plant at the end: no run of three.
+    assert c4["first_green"] is None
+    assert c4["status"] == "no green yet"
+
+
+def test_green_in_the_first_photo_read_is_labelled_green_at_first_reading(experiment):
+    d2 = _cell_over_time(experiment, [40, 60, 90, 100], cell="D2")
+
+    assert d2["status"] == "green at first reading"
+    assert d2["first_green"]["time"] == _t(MORNING)
