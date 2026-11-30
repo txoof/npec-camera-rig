@@ -23,6 +23,8 @@ import sqlite3
 import sys
 import os
 
+from datetime import datetime, timedelta, timezone
+
 import numpy as np
 import cv2
 
@@ -30,6 +32,26 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from npec_rig.calibration import scale_field_from_dict
 from npec_rig.tray_placement import Cell
 from helios_grid import grid, TAG_MM, PITCH_SIDES
+
+# Dutch local time is UTC+1 from the last Sunday of October (25 Oct 2026) to the last Sunday of
+# March -- both scan dates here (6 and 12 Nov 2026) fall in that window (CLAUDE.md, Facts).
+LOCAL_UTC_OFFSET = timedelta(hours=1)
+
+
+def nearest_role(tray_tag, date, pairs, brackets):
+    """Which rig photo -- 'before' or 'after' -- is closer in time to the actual Helios scan of
+    this tray on this date, not just whichever the hand outline happened to be drawn from
+    (Aaron, 2026-11-30: "use the photos as close as possible to when the trays went through
+    Helios"). Returns (role, seconds_before, seconds_after)."""
+    pair = next(p for p in pairs if p['tag'] == tray_tag and p['scan_local'].startswith(date))
+    scan_utc = datetime.fromisoformat(pair['scan_local']) - LOCAL_UTC_OFFSET
+    scan_utc = scan_utc.replace(tzinfo=timezone.utc)
+    b = next(x for x in brackets if x['tray_tag'] == tray_tag and x['date'] == date)
+    before_dt = datetime.fromisoformat(b['before_at'])
+    after_dt = datetime.fromisoformat(b['after_at'])
+    sec_before = abs((scan_utc - before_dt).total_seconds())
+    sec_after = abs((scan_utc - after_dt).total_seconds())
+    return ('before' if sec_before <= sec_after else 'after', sec_before, sec_after)
 
 DB = CALDIR = RIGDIR = HELDIR = BRACKET = OUT = ''
 if len(sys.argv) >= 7:
