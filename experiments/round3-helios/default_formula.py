@@ -113,15 +113,29 @@ def twin_of(stem):
     return twins[-1] if twins else pathlib.Path(CALDIR) / f'{stem}.json'
 
 
+_CLOSE_KERNEL = np.ones((5, 5), np.uint8)
+
+
+def fill_holes(mask):
+    """A naive hole filler: a small morphological closing, for gaps "just a few px each"
+    (Aaron, 2026-11-30). Not border-seeded flood fill -- tried first, and abandoned: the raw
+    formula is unstable on very dark pixels (dividing by R+G+B near zero), so a rig photo's
+    corner (outside the lit tray area) can itself read as "plant" by chance, leaving the flood
+    fill no background to anchor to and filling the *entire* photo. A 5x5 closing is local and
+    cannot cascade that way; the kernel size is a decision, not a measurement."""
+    return cv2.morphologyEx(mask.astype(np.uint8), cv2.MORPH_CLOSE, _CLOSE_KERNEL).astype(bool)
+
+
 def default_formula_mask(rgb):
-    """4G-3B-R > 0.1, each channel normalised by R+G+B (assumed; see module docstring)."""
+    """4G-3B-R > 0.1, each channel normalised by R+G+B (assumed; see module docstring), with
+    small enclosed holes filled."""
     mask = np.empty(rgb.shape[:2], dtype=bool)
     for top in range(0, rgb.shape[0], 512):
         r, g, b = (rgb[top:top + 512, :, i].astype(np.float32) for i in range(3))
         total = r + g + b + 1e-6
         idx = (4 * g - 3 * b - r) / total
         mask[top:top + 512] = idx > THRESHOLD
-    return mask
+    return fill_holes(mask)
 
 
 def helios_cells(hcells, side, a, b):
