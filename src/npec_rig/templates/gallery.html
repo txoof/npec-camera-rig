@@ -190,13 +190,14 @@
     }
 
     // Each exclusion but lights off (#288, GLOSSARY.md), in plain words: in Info, and the
-    // shorter line under the thumbnail. "Chamber activity": the rig cannot tell a person from a
-    // notebook left on a tray (Aaron, 2026-10-27).
+    // shorter line under the thumbnail. A visit is taken to be a person at the table: the rig
+    // cannot tell a person from a notebook left on a tray, and every visit is flagged as a person
+    // (Aaron, 2026-11-30, #474).
     const EXCLUDED = {
       "light changing": { info: "Light changing", card: "Light changing" },
       "light disturbed": { info: "Light briefly changed", card: "Light briefly changed" },
       "light off norm": { info: "Light not at its usual level", card: "Light not at its usual level" },
-      "visit": { info: "Chamber activity detected", card: "Chamber activity" },
+      "visit": { info: "Person at the table", card: "Person at the table" },
     };
 
     function traysHtml(trays, purpose) {

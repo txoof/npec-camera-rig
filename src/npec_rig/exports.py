@@ -48,7 +48,7 @@ from pathlib import Path
 
 import yaml
 
-from npec_rig import database, dwell, timelapse, tray_readings
+from npec_rig import database, dwell, exclusions, timelapse, tray_readings
 from npec_rig.calibration_store import calibration_root
 from npec_rig.captures import adopt_quietly, experiments_root
 from npec_rig.validation_store import validations_root
@@ -137,10 +137,11 @@ def _build(export_id: int, stop: threading.Event) -> None:
         # be named in it: the same list is only saved to export_part_file once the zip is whole.
         # Inside the try (#482 review): an error here must still fail the export, not leave it
         # stuck "being prepared" forever and blocking every later export of the experiment.
-        photo_parts_list = _build_parts(captures, experiment["folder"]) if export["photos"] else []
+        photos = _without_people(experiment["id"], captures)
+        photo_parts_list = _build_parts(photos, experiment["folder"]) if export["photos"] else []
         folder.mkdir(parents=True, exist_ok=True)
         with building.open("wb") as out:
-            for chunk in _part_zero(export, top, stop, captures, photo_parts_list):
+            for chunk in _part_zero(export, top, stop, captures, photo_parts_list, photos):
                 out.write(chunk)
         if export["photos"]:
             database.save_export_part_files(export_id, photo_parts_list)
@@ -244,6 +245,13 @@ def _top(export: dict) -> str:
     slug = slugify(experiment["name"])
     stamp = datetime.fromisoformat(export["started_at"]).strftime("%Y%m%dT%H%M%S")
     return f"{slug + '_' if slug else ''}{experiment['folder']}_export_{stamp}"
+
+
+def _without_people(experiment_id: int, captures: list[dict]) -> list[dict]:
+    """The photos whose pictures an export holds: all but those marked as a visit, taken to show
+    a person at the table (#474, Aaron, 2026-11-30). Their plant areas stay in the readings."""
+    people = database.captures_excluded_as(experiment_id, exclusions.VISIT)
+    return [row for row in captures if row["id"] not in people]
 
 
 def _build_parts(captures: list[dict], experiment_folder: str) -> list[list[tuple[int, str, int | None]]]:
@@ -491,7 +499,7 @@ class _Lines:
 
 def _part_zero(
     export: dict, top: str, stop: threading.Event, captures: list[dict],
-    photo_parts: list[list[tuple[int, str, int | None]]],
+    photo_parts: list[list[tuple[int, str, int | None]]], photos: list[dict],
 ) -> Iterator[bytes]:
     """Part 0, made while it is sent: the README and, with Data ticked, the data, for the export's
     fixed list of `captures` (#482: the same list the photo parts are packed from). `photo_parts`
@@ -519,7 +527,7 @@ def _part_zero(
 
         if export["data"]:
             whole("experiment.json", (folder / "experiment.json").read_bytes())
-            whole("captures.csv", _captures_csv(captures, experiment["folder"]))
+            whole("captures.csv", _captures_csv(photos, experiment["folder"]))
             whole("time-in-table-location.csv", _time_in_table_location_csv(experiment["id"], until))
             yield pipe.take()
             experiments_root().mkdir(parents=True, exist_ok=True)
@@ -570,7 +578,7 @@ def _part_zero(
             whole("datapackage.json", _data_package(_fields(), names))
         held = names | ({"stills/"} if export["photos"] else set())
         parts = 1 + len(photo_parts)
-        whole("README.txt", _readme(experiment, len(captures), missing, until, held, parts, not_read).encode())
+        whole("README.txt", _readme(experiment, len(photos), missing, until, held, parts, not_read, len(captures) - len(photos)).encode())
         zf.writestr(f"{top}/MANIFEST-part00.sha256", "".join(sums))
     yield pipe.take()
 
@@ -594,7 +602,8 @@ def expected_sizes(experiment_id: int) -> dict:
     it, so the user knows whether it takes minutes or hours (#65)."""
     experiment = database.get_experiment(experiment_id)
     folder = experiments_root() / experiment["folder"]
-    captures = database.captures_for_experiment(experiment_id)
+    every = database.captures_for_experiment(experiment_id)
+    captures = _without_people(experiment_id, every)
     # Every photo's size took several seconds for production's 41,740 photos before the dialog
     # opened (#437): photos spread evenly through the experiment stand for the rest.
     step = max(1, len(captures) // _SIZE_SAMPLE)
@@ -607,7 +616,7 @@ def expected_sizes(experiment_id: int) -> dict:
             if source.exists():
                 sample_bytes += source.stat().st_size
     photos_bytes = round(sample_bytes * len(captures) / len(sample)) if sample else 0
-    return {"photos": len(captures), "photos_bytes": photos_bytes, "data_bytes": _data_bytes(experiment_id, captures)}
+    return {"photos": len(captures), "photos_bytes": photos_bytes, "data_bytes": _data_bytes(experiment_id, every)}
 
 
 def _data_bytes(experiment_id: int, captures: list[dict]) -> int:
@@ -672,6 +681,10 @@ def _rounded(value: float | None, digits: int) -> float | None:
     return None if value is None else round(value, digits)
 
 
+# What photo_excluded says for a photo marked as a visit (#474): the photo's picture is not in the
+# export, its areas are.
+PERSON_AT_TABLE = "person at the table"
+
 # Joins one tray's warnings in a cell: two of them hold "; " themselves, so "; " could not be split.
 WARNINGS_SEP = " | "
 
@@ -691,6 +704,11 @@ def _rounded(value: float | None, digits: int) -> float | None:
     return None if value is None else round(value, digits)
 
 
+def _excluded_in_words(name: str | None) -> str | None:
+    """The photo's exclusion as the export says it: a visit is a person at the table (#474)."""
+    return PERSON_AT_TABLE if name == exclusions.VISIT else name
+
+
 def _tray_rows(row: dict, readings: dict, folder: str) -> Iterator[dict]:
     """tray-readings.csv's lines for one photo read for its trays (`row`: its rig.db row,
     `readings`: its `tray_readings.capture_readings`): one per tray, with its plant area by both
@@ -707,7 +725,7 @@ def _tray_rows(row: dict, readings: dict, folder: str) -> Iterator[dict]:
             "plant_area_fixed_green_cutoff_mm2": _rounded(tray["area_mm2"], 1),
             "not_counted": "; ".join(tray["not_counted"]),
             "warnings": WARNINGS_SEP.join(tray["warnings"]),
-            "photo_excluded": readings["exclusion"],
+            "photo_excluded": _excluded_in_words(readings["exclusion"]),
             "partly_outside": tray["partly_outside"],
             "scale_error_pct": _rounded(band["band_pct"], 1),
             "validation_slot": band["slot"],
@@ -754,7 +772,7 @@ def _cell_rows(row: dict, readings: dict, folder: str) -> Iterator[dict]:
                 "status_fixed_green_cutoff": cell["status"],
                 "tray_not_counted": "; ".join(tray["not_counted"]),
                 "tray_warnings": WARNINGS_SEP.join(tray["warnings"]),
-                "photo_excluded": readings["exclusion"],
+                "photo_excluded": _excluded_in_words(readings["exclusion"]),
                 "names_unsure_since": tray["names_unsure_since"],
                 "grown_fixed_disagree": GROWN_FIXED_DISAGREE if cell.get("flagged") else "",
                 "scale_error_pct": _rounded(band["band_pct"], 1),
@@ -784,7 +802,7 @@ def _records(captures: list[dict]) -> tuple[list[tuple[str, bytes]], list[str]]:
 
 def _readme(
     experiment: dict, photos: int, missing: list[str], until: str, held: set[str], parts: int,
-    not_read: int | None = None,
+    not_read: int | None = None, people: int = 0,
 ) -> str:
     """The README: the experiment, how to put its `parts` together, then what each file holds and
     what each CSV column means, from `export_fields.yaml`, for the files `held` only. `not_read`
@@ -806,6 +824,7 @@ def _readme(
         f"Experiment ID: {experiment['uuid']}",
         f"Exported: {_now()}",
         f"Photos: {photos}",
+        *([f"Photos left out, a person at the table: {people}"] if people else []),
         *([f"Photos not yet read: {not_read}"] if not_read is not None else []),
         "Running periods (UTC):",
         periods,

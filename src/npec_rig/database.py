@@ -993,6 +993,18 @@ def exclusion(capture_id: int) -> dict | None:
     return dict(row) if row else None
 
 
+def captures_excluded_as(experiment_id: int, name: str) -> set[int]:
+    """The ids of the experiment's photos whose saved exclusion is `name` (`exclusions.VISIT`
+    for those showing a person, #474)."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT capture.id FROM capture JOIN exclusion ON exclusion.capture_id = capture.id"
+            " WHERE capture.experiment_id = ? AND exclusion.name = ?",
+            (experiment_id, name),
+        ).fetchall()
+    return {row["id"] for row in rows}
+
+
 def experiment_exclusions(experiment_id: int) -> list[dict]:
     """The experiment's photos taken as captures, oldest first: `taken_at`, the saved
     exclusion `name` (None for none, or when none has been worked out) and `worked_out` (False

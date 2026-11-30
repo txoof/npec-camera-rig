@@ -22,7 +22,8 @@ package:
       title: Photos
       description: >-
         One line per photo of the experiment: when it was taken, the camera settings, and the
-        calibration and validation it was measured under.
+        calibration and validation it was measured under. A photo with a person at the table is
+        left out here and has no picture in the export; its plant areas stay in the readings files.
       schema:
         missingValues: [""]
         fields:
@@ -206,7 +207,8 @@ package:
             description: >-
               Why the whole photo's areas are left out: "lights off" (the camera's automatic
               exposure still searching in the dark), "light changing" (its exposure still moving
-              one way, as while the light ramps) or "visit" (someone working in the chamber).
+              one way, as while the light ramps) or "person at the table" (a person was working in
+              the chamber: the photo itself is not in the export, only these readings of it).
               Experiments not worked out again since the November 2026 update may also hold "light
               disturbed" or "light off norm", from an earlier rule. Empty when the photo counts.
           - name: partly_outside

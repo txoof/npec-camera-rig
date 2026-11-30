@@ -516,7 +516,7 @@ norm of 17.8.
 | Column | Type | Meaning |
 |---|---|---|
 | `capture_id` | integer | The photo's `capture` row |
-| `name` | text | `lights off`, `light changing` or `visit` (chamber activity, metrology log 17.9); NULL for none. `light disturbed` and `light off norm` came from the light norm (17.8, before #382) and remain on experiments not worked out again since |
+| `name` | text | `lights off`, `light changing` or `visit` (chamber activity, metrology log 17.9; since #474 a visit is taken to show a person, so exports leave its picture out and keep its areas); NULL for none. `light disturbed` and `light off norm` came from the light norm (17.8, before #382) and remain on experiments not worked out again since |
 | `norm_e` | real | Unused since #382, written NULL: the light norm (E) of 17.8. Removed in #384 |
 | `limit_fraction` | real | Unused since #382, written NULL: how far from the norm counted as off it. Removed in #384 |
 | `worked_out_at` | text | When it was worked out, UTC |

@@ -1176,3 +1176,99 @@ def test_a_photo_saved_while_rig_db_was_locked_is_in_the_export_started_after_it
 
     rows = list(csv.DictReader(io.StringIO(files["captures.csv"].decode())))
     assert sorted(r["path"] for r in rows) == sorted([first["path"], late["path"]])
+
+
+def _three_table_photos_with_second_excluded(name: str | None) -> tuple[dict, list[str]]:
+    """An experiment of three photos with their picture and record files in the experiment's
+    stills, each read with tray 3 at plant area 900 mm2, the second one stored as excluded under
+    `name` (None: not excluded). Returns it and the three photos' names in the zip, oldest
+    first."""
+    from datetime import UTC, datetime
+
+    from PIL import Image
+
+    from tests.helpers import TABLE_CENTRES, TABLE_STEM, table_calibration
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Person")["id"])
+    stills = captures.experiments_root() / experiment["folder"] / "stills" / "2026-10-02"
+    stills.mkdir(parents=True)
+    ids, names = [], []
+    for minute in (0, 1, 2):
+        taken = datetime(2026, 10, 2, 8, minute, tzinfo=UTC)
+        stem = f"0800{minute:02d}_000000"
+        Image.new("RGB", (900, 600)).save(stills / f"{stem}.jpg")
+        (stills / f"{stem}.json").write_bytes(b"{}")
+        capture_id = database.record_capture(
+            taken_at=taken.isoformat(), path=f"experiments/{experiment['folder']}/stills/2026-10-02/{stem}",
+            purpose="capture", experiment_id=experiment["id"], calibration=TABLE_STEM, validation=None,
+            lens_position=None, focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
+        )
+        database.record_tray_readings(capture_id, read_at=taken.isoformat(), status="read", trays=[
+            {"tray_id": 3, "slot": None, "a1_corner": None, "placement": "placed",
+             "centre_px": list(TABLE_CENTRES["NW"]), "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag",
+             "warnings": [], "outline_px": None, "area_mm2": 900.0, "segmenter": "green threshold, 0.1"}])
+        ids.append(capture_id)
+        names.append(f"stills/2026-10-02/{stem}")
+    database.record_exclusions(
+        [{"capture_id": i, "name": name if k == 1 else None, "norm_e": None, "limit_fraction": None}
+         for k, i in enumerate(ids)],
+        worked_out_at="2026-10-02T09:00:00+00:00",
+    )
+    return captures.stop_experiment(experiment["id"]), names
+
+
+def test_a_photo_marked_as_a_visit_is_left_out_of_the_photos_but_its_areas_stay() -> None:
+    """#474: a photo the visit rule marks shows a person. Its picture is not exported, not in the
+    photo parts nor in captures.csv; its plant areas stay in the readings, marked as taken with a
+    person at the table. The two unmarked photos are exported whole."""
+    experiment, names = _three_table_photos_with_second_excluded("visit")
+
+    export, files = _unzipped(experiment["id"])
+
+    stills = {n for n in files if n.startswith("stills/") and n.endswith(".jpg")}
+    first, visit, last = (f"{n}.jpg" for n in names)
+    assert stills == {first, last}
+    captured = {r["file"] for r in csv.DictReader(io.StringIO(files["captures.csv"].decode()))}
+    assert captured == {first, last}
+    rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    assert [(r["file"], r["plant_area_fixed_green_cutoff_mm2"], r["photo_excluded"]) for r in rows] == [
+        (first, "900.0", ""), (visit, "900.0", "person at the table"), (last, "900.0", "")]
+    cells = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    assert {r["photo_excluded"] for r in cells if r["file"] == visit} <= {"person at the table"}
+    assert export["parts"][1]["photos"] == 2
+
+
+@pytest.mark.parametrize("light", ["lights off", "light changing"])
+def test_a_photo_excluded_for_its_light_is_exported_with_its_picture(light: str) -> None:
+    """#474: only a visit takes a photo's picture out of an export. A photo excluded for its light
+    keeps its picture and record, and its readings say why they are left out, as before."""
+    experiment, names = _three_table_photos_with_second_excluded(light)
+
+    export, files = _unzipped(experiment["id"])
+
+    stills = {n for n in files if n.startswith("stills/") and n.endswith(".jpg")}
+    assert stills == {f"{n}.jpg" for n in names}
+    captured = {r["file"] for r in csv.DictReader(io.StringIO(files["captures.csv"].decode()))}
+    assert captured == stills
+    rows = list(csv.DictReader(io.StringIO(files["tray-readings.csv"].decode())))
+    assert [r["photo_excluded"] for r in rows] == ["", light, ""]
+    assert export["parts"][1]["photos"] == 3
+
+
+def test_the_expected_size_of_an_export_counts_no_photo_marked_as_a_visit() -> None:
+    """#474: the Export dialog's photo count is the photos the export will hold, 2 of the 3."""
+    experiment, _names = _three_table_photos_with_second_excluded("visit")
+
+    assert exports.expected_sizes(experiment["id"])["photos"] == 2
+
+
+def test_the_readme_says_how_many_photos_were_left_out_for_a_person() -> None:
+    """#474: the export says that it left photos out, so a missing picture is not taken for a fault."""
+    experiment, _names = _three_table_photos_with_second_excluded("visit")
+
+    _export, files = _unzipped(experiment["id"])
+
+    readme = files["README.txt"].decode()
+    assert "Photos: 2\n" in readme
+    assert "Photos left out, a person at the table: 1\n" in readme

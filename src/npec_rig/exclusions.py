@@ -32,6 +32,10 @@ VISIT_USUAL = 10
 # One visit's marks were up to 4 photos apart (the tray move of 26 October, 17.9): the photos
 # between two marks at most this far apart are part of the same visit. A decision (Aaron).
 VISIT_GAP = 4
+# The name saved in `exclusion` for a photo marked as a visit. Since #474 such a photo is taken to
+# show a person (Aaron, 2026-11-30: "we can flag any visit as a person"): its picture is left out
+# of exports, its areas stay.
+VISIT = "visit"
 
 
 def _e(photo: dict) -> float | None:
@@ -145,7 +149,7 @@ def update(capture: dict) -> None:
         ])
         for i, visit in zip(own, seen):
             if visit:
-                names[i] = "visit"
+                names[i] = VISIT
     database.record_exclusions(
         # norm_e and limit_fraction belong to the norm of 17.8, gone since #382: saved empty, the
         # columns removed in #384.
