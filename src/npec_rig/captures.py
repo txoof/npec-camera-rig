@@ -193,8 +193,9 @@ def _photo_owner(purpose: str, expected_owner: dict | None = None) -> dict | Non
     that read meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
     nothing the database does may discard it (#481): with an `expected_owner` (the experiment
     the scheduler took the photo for) the photo is filed there, because a rig photo cannot be
-    moved into the experiment later. Without one the error is raised, so the caller does not
-    get a photo filed in a place nobody chose (#566)."""
+    moved into the experiment later. A caller that passes no `expected_owner` gets the error
+    raised, so it does not get a photo filed in a place nobody chose. The scheduler and the
+    manual Capture route both pass one (#566)."""
     if purpose not in _MEASURED_PURPOSES:
         return None
     try:
@@ -223,9 +224,10 @@ def take_photo(
     Every still (Capture, validation round, calibration, tripwire check) comes through here, so
     a check added to the sidecar reaches every photo. `extra` adds caller fields to the sidecar
     (e.g. the validation session). `expected_owner` is the running experiment the caller took the
-    photo for (the scheduler's): if rig.db is locked when the photo's owner is looked up, the
-    photo is filed under it; without one that lookup raises (#566). Returns the frame and the
-    saved record; the caller drops the frame as soon as it can (a 64MP frame is about 190 MB).
+    photo for (the scheduler and the Capture route read it before the photo): if rig.db is
+    locked when the photo's owner is looked up, the photo is filed under it; a caller that passes
+    none gets that error raised (#566). Returns the frame and the saved record; the caller drops
+    the frame as soon as it can (a 64MP frame is about 190 MB).
     CameraBusyError and CameraFaultError (the camera stopped responding, camera_process.py) are
     not caught.
     """

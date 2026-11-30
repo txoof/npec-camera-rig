@@ -561,9 +561,10 @@ def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path,
 def test_a_photo_with_no_expected_owner_raises_when_its_owner_lookup_meets_a_locked_rig_db(
     monkeypatch: pytest.MonkeyPatch, tmp_path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """#566: a manual Capture has no experiment the caller took it for. A lock on the owner lookup
-    used to file it in rig/ for good, though the experiment is running. It now raises, so the
-    operator sees the error and takes it again, and nothing is saved in the wrong place.
+    """#566: a caller that names no experiment it took the photo for (`expected_owner`) had a lock
+    on the owner lookup file the photo in rig/ for good, though the experiment is running. It now
+    raises, and nothing is saved in the wrong place. The scheduler and the Capture route both
+    name one; this is the contract for a caller that does not.
 
     The error has to be the lock met by the owner lookup, not any other failure: the lock was
     really up, the error is sqlite's "database is locked", and `running_experiment` is the query
@@ -584,16 +585,18 @@ def test_a_photo_with_no_expected_owner_raises_when_its_owner_lookup_meets_a_loc
 
 
 @pytest.mark.parametrize("purpose", ["calibration", "validation", "tripwire", "layout check"])
-def test_a_photo_that_never_belongs_to_an_experiment_is_saved_in_rig_whatever_rig_db_does(
+def test_a_photo_that_never_belongs_to_an_experiment_does_not_look_up_its_owner(
     monkeypatch: pytest.MonkeyPatch, tmp_path, purpose: str
 ) -> None:
-    """#566: only Capture photos look up an owner. The others stay in rig/ and are not stopped by
-    a lock at the time a Capture photo would have asked."""
-    record, _experiment, camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
+    """#566: only Capture photos look up an owner. Calibration, validation, tripwire and layout
+    check photos are saved in rig/ and no read of the running experiment is made for them. The
+    lock `LockingBackend` puts up at the owner lookup is there to catch a lookup made anyway: a
+    regression guard for the purposes list, which does not claim to exercise the lock handling
+    (the Capture tests above do)."""
+    record, _experiment, _camera = _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(
         monkeypatch, tmp_path, purpose
     )
 
-    assert camera.lock_was_up
     assert isinstance(record, dict), record
     assert record["path"].startswith("rig/")
     assert len(list(photos_root().rglob("*.jpg"))) == 1

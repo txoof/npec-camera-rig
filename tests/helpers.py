@@ -562,6 +562,18 @@ class LockingBackend(SyntheticBackend):
         self._lock = contextlib.ExitStack()
         self._taken = False
         self.lock_was_up = False  # set once the lock is really held, so a test can say it was met
+        self._stills = 0
+
+    def capture_full_res(self):
+        # Every still after the first waits until the lock has ended, and the wait is capped. The
+        # first photo takes the lock; if its owner lookup never meets it (a lock that does not stop
+        # readers), a scheduler left to take photos at the slot rate piled up memory at about
+        # 100 MB a second until earlyoom ended the whole run at 24 s, and the cap on the test's own
+        # wait was never reached (#566, #576).
+        if self._stills:
+            self._lock_ends.wait(60)
+        self._stills += 1
+        return super().capture_full_res()
 
     def _sensor_metadata(self) -> dict:
         backend = self
