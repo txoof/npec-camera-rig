@@ -57,23 +57,12 @@ default did not.
 `pyproject.toml` sets `addopts = -m unit`. Expensive tiers are opt-in and unreachable by accident.
 
 ```
-pytest                 # unit only, no hardware, 4 workers in parallel (-n 0: serial)
+pytest                 # unit only, no hardware, budget <15s, 4 workers in parallel (-n 0: serial)
 pytest -m hardware     # needs the camera
 pytest -m hailo        # needs the accelerator
 pytest -m integration  # full pipeline against fixture images
 pytest -m slow         # soak
 ```
-
-Measured on 2026-11-26, after #547: **47 s in parallel, 151 s serially**, 1067 tests, on an
-8-core/16-thread AMD Ryzen 7 5700X. Before #547 the same suite was 83 s and 254 s. On the
-Arm64 CI runner (#546) it is 50 s. The Pi controller has not been re-measured since; it was over
-300 s before. `tests/conftest.py` carries
-the same figures, and they are updated together.
-
-The `budget <15s` that stood here came from #169, when `tests/` was 5,565 lines, a third of its
-present size. It had been unreachable for weeks, so nobody checked it. A budget nobody can hit is
-a budget nobody reads: when these figures go stale again, re-measure and rewrite them rather than
-leaving a number that is only aspiration.
 
 | Change | Run |
 |---|---|
@@ -87,16 +76,6 @@ leaving a number that is only aspiration.
 | Milestone sign-off | Full suite plus the physical acceptance tests |
 
 No pre-commit hook that runs tests. Formatting and linting hooks are fine.
-
-**A failing unit test blocks.** There is no accepted-failure category: not "known flaky", not
-"it is a race in the test, not in the rig", not "CI was green". A unit test that fails on any run
-is a bug, and it is fixed before the commit. A test whose result depends on machine load is a bug
-in the test, and almost always one of two bugs: it asserts something the code does not promise, or
-it races the code for a moment it should be holding still. Fix the assertion to the guarantee the
-code actually makes, and reach the moment on purpose rather than by luck
-(`tests/test_scheduler.py`, `HeldBackend`, #570). Writing the failure off in a PR body and moving
-on teaches everyone to read red as noise, and the next real failure goes through with it
-(Aaron, 2026-11-27).
 
 ### Test-first
 
@@ -217,9 +196,12 @@ development (health OK and a live snapshot) **and** Aaron has approved that upda
   If `curl -s 10.248.49.102:8000/api/experiments` shows an experiment `"state": "running"`, ask
   Aaron first.
 
-**A migration goes one way (#521, #524).** Mechanics, the restart loop and the error text, and
-recovery, are in `docs/database.md`, *Upgrading* and *Emergency recovery*. Before a branch goes on
-development or production:
+**A migration goes one way (#521, #524).** The app brings `rig.db` up to the schema version its
+own code knows the first time it starts, and nothing migrates downwards. An older app meeting the
+migrated file refuses to start (`RuntimeError: rig.db is at schema version N, this app knows up to
+N-1`), systemd starts it again 5 s later, and the rig sits in that loop: no pages, no scheduled
+photos. Checking out the earlier commit does not undo it; the database is already migrated. So,
+before a branch goes on development or production:
 
 1. **Check for a new migration.** `git diff <commit>..<branch> -- src/npec_rig/database.py`, with
    `<commit>` the version the rig runs
@@ -229,8 +211,18 @@ development or production:
 2. **Say so upfront** when there is one, in the reply that asks Aaron to try the branch, in the PR
    body and in the `hardware` claim comment: "this branch migrates `rig.db` to version N; the rig
    cannot go back to `<commit>` once it has run".
-3. **Never delete, move or empty `rig.db` to make an older app start.** The way out is always
-   forward: put the newer code back on the rig, never hunt for a way to run the older code.
+3. **The way out is forward.** A rig in the restart loop is put right by putting the newer code
+   back on it: the migrated file is the one that code expects. Do not hunt for a way to run the
+   older code.
+4. **Never delete, move or empty `rig.db` to make an older app start.** It is the one move that
+   always works and it throws the rig's whole record away: the focus lock and the camera settings,
+   experiment records, scheduled photos, tray and cell readings, exclusions and tray layouts.
+   Development's record is not scratch; it is what the work is tried against.
+
+Running older code again on a rig that has already migrated is emergency recovery, not a step in
+normal work. It needs a copy of the database from before the migration, which is not routinely
+taken, and it loses everything written since. The method is in `docs/database.md`,
+*Emergency recovery*. On production it is Aaron's decision (Aaron, 2026-11-26).
 
 ## Parallel work
 
@@ -255,8 +247,16 @@ issues in the round Aaron names. If he names none, use the current round (the on
 cover today). An issue with no Round is started only when Aaron asks for it.
 
 **Picking an issue.** When Aaron names no issue ("pick the next task"), list the current round's
-Todo cards (command in `docs/agents/project-board.md`), then read the milestone descriptions: they
-hold the triage and the order he decided.
+Todo cards, then read the milestone descriptions: they hold the triage and the order he decided.
+
+```bash
+gh project item-list 5 --owner txoof --limit 500 --format json \
+  --jq '.items[] | select(.round != null and .status == "Todo")
+    | select((.round.startDate | strptime("%Y-%m-%d") | mktime) as $s
+        | now >= $s and now < $s + .round.duration * 86400)
+    | [.round.title, .priority, .content.number, .title] | @tsv'
+gh api repos/txoof/npec-camera-rig/milestones --jq '.[] | "\(.title)\n\(.description)\n"'
+```
 
 Take the unclaimed issue with the highest board Priority (High, Medium, Low) whose Area does not
 overlap a claimed issue. Within one priority, follow the order in the milestone description, then
@@ -324,16 +324,19 @@ runs unit tests with the synthetic camera on the controller, then waits for the 
 uses the production camera or server.
 
 **Restarting the production server.** Only on a promotion Aaron approved, on `d6-daylight`, over
-ssh. Production runs the app as the `npec-rig` service since #513, restarted through systemd, not
-by hand, never by PID:
+ssh. Production runs the app as the `npec-rig` service since #513, so it is restarted through
+systemd, not by hand:
 
 ```bash
 sudo systemctl restart npec-rig
 ```
 
-Mechanics (the graceful-shutdown window, why not to stop it by PID) are in `deploy/README.md`,
-*Stop or restart*. A server run by hand, which happens on development and never on production, is
-stopped with SIGTERM too, never SIGINT or Ctrl+C: a second SIGINT makes uvicorn skip the app's
+The unit stops it with SIGTERM and launches uvicorn with `--timeout-graceful-shutdown 5`, so the
+camera is closed cleanly and open browser tabs with a live view hold the restart for 5 s at most
+instead of until they are closed (#139). Never stop the app by its PID: the service starts the
+main checkout again 5 s later, and the two fight over port 8000 and the camera
+(`deploy/README.md`). A server run by hand, which happens on development and never on production,
+is stopped with SIGTERM too, never SIGINT or Ctrl+C: a second SIGINT makes uvicorn skip the app's
 shutdown and the camera is not closed.
 
 **Area map.** Which files a task may change. A test file goes with its module.
@@ -351,9 +354,10 @@ shutdown and the camera is not closed.
 | web-photo-quality | `routes/photo_quality.py` (the JPEG setting of full-size photos through the API, #359), `photo_size.py` (the photo quality presets and the estimate of photo size and disk use per setting, from metrology log 26.1, #473), `tests/web/test_photo_quality_routes.py`, `tests/test_photo_size.py` |
 | web-randomize | `routes/randomize.py`, `templates/randomize.html` (the Randomize page, #343) |
 | web-about | `about.py` (the facts the About page shows, read when asked), `routes/about.py`, `templates/about.html` (the About page from the (i) button at the foot of the rail, later also manuals and links, #390) |
-| web-data | `routes/data.py`, `templates/data.html`, `tests/web/test_data_routes.py` (the Data page from the Data tab on the rail: time lapse videos, later exports, #64) |
+| web-data | `routes/data.py`, `templates/data.html`, `static/cell-crops.js`, `tests/web/test_data_routes.py`, `tests/web/test_cell_crops_routes.py` (the Data page from the Data tab on the rail: time lapse videos, exports, and the Cell crops tab, #64, #586) |
 | images | `images.py`, `text_render.py` |
 | timelapse | `timelapse.py` (time lapse videos: which photos become frames, each frame drawn upright with its label, the video made in a child process and kept until downloaded, #64) |
+| cell-crops | `cell_crops.py` (every tray cell of one photo, cropped and named, with a CSV, the researcher's own grid-assembly script in `resources/`, a README and a checksum manifest, #586), `resources/`, `tests/test_cell_crops.py` |
 | segmentation | `segmentation.py` (plant masks: the `Segmenter` interface, the green threshold and the Hailo stub, #74) |
 | randomization | `randomization.py` (restricted randomization of the tray layout and the check against it, #343) |
 | database | `database.py` (the experiment's tables in `rig.db` and their migrations) |
@@ -419,18 +423,68 @@ After the merge, remove the worktree and the local branch.
 
 **The board.** Columns Todo, In Progress, In Review, Done. Move the cards for the issue and its PR:
 In Progress when claimed, In Review when the PR is opened, back to Todo when a claim is released
-unfinished. Closing and merging move cards to Done by themselves. Field and option ids, and the
-commands to look up or add a card and set its column, Priority and Round, are in
-`docs/agents/project-board.md`.
+unfinished. Closing and merging move cards to Done by themselves. The board may already hold the
+card (it can add new issues on its own), and `item-add` then fails with "Content already exists".
+So look the card up first and add it only when it is missing:
+
+```bash
+url=<issue-or-PR-URL>
+item=$(gh project item-list 5 --owner txoof --limit 500 --format json \
+  --jq ".items[] | select(.content.url==\"$url\") | .id")
+[ -n "$item" ] || item=$(gh project item-add 5 --owner txoof --url "$url" --format json --jq .id)
+gh project item-edit --project-id PVT_kwHOANmg6c4BmGmA --id "$item" \
+  --field-id PVTSSF_lAHOANmg6c4BmGmAzhkw6FQ --single-select-option-id <column-id>
+```
+
+Column ids: Todo `2ddd622b`, In Progress `3d30af1f`, In Review `822c51c8`, Done `d284367f`.
+
+Priority: field id `PVTSSF_lAHOANmg6c4BmGmAzhk3jzA`, option ids High `dc5dda64`, Medium `80dc29a9`,
+Low `feb93a98`. Set it with the same `item-edit` command.
+
+Round: field id `PVTIF_lAHOANmg6c4BmGmAzhl5GEo`, iteration ids Round 1 (15 to 22 Oct) `5fb3e246`,
+Round 2 (23 Oct to 5 Nov) `6f459427`, Round 3 (6 to 19 Nov) `62ef7908`, Round 4 (20 Nov to 3 Dec)
+`bc9ee329`, Round 5 (4 to 24 Dec) `bca6f5ab`. Set it with `item-edit` and `--iteration-id <id>` in place of
+`--single-select-option-id`.
 
 **Email.** Every GitHub action emails Aaron. Push in batches, post one combined comment, and do not
 switch labels, draft state or reviews back and forth.
 
 ## Web pages
 
-Rules for building or changing a page on the chamber touch screens (big targets, no hover, scroll
-gutter, and the rest), and the before/after snapshot requirement. Read before any web/web-* task.
-See `docs/agents/web-pages.md`.
+The pages are used on the chamber PCs: Windows touch screens at 1024x768, where the taskbar and
+browser bar leave about 1024x600, worked with a stylus. Touch calibration is poor and differs
+between the 15 screens. Aaron has checked one; its error says nothing about the others, so no page
+is designed around a direction or size of touch error. The pages must also work on a phone. A
+redesign of the whole interface is in progress (#125); until its components land, every new or
+changed page follows these rules (Aaron, 2026-10-12). The numbers below are starting points, not
+limits: where one does not work for a page, choose what does and say why in the PR.
+
+- **Big targets, wide gaps.** Make tapped controls large, about 64px tall, with about 24px between
+  them, so a missed tap lands on nothing instead of on a neighbor.
+- **No hover, no small sliders, drag only where moving is the task.** Nothing is reachable only
+  by hovering. Use buttons (a stepper) and a typed value instead of range inputs. Drag only with
+  large handles, and only where moving something is the task itself, such as the squareness
+  guides; every drag also has a keyboard alternative (for example W A S D or the arrow keys).
+- **Scroll gutter.** Keep a lane on the right of scrolling content free of controls (about 64px on
+  the chamber screen), so a stylus can scroll without pressing anything. Do not center wide
+  content into it.
+- **Fit the screen.** At 1024x600 the controls that finish a task (Submit, Next, Save) stay on
+  screen without scrolling.
+- **Never color alone.** Every status carries a word and a shape as well as its color. Text meets
+  WCAG AA contrast (4.5:1).
+- **Show and hide with `hidden`.** Start hidden with the `hidden` attribute and toggle
+  `el.hidden`, not `style.display`.
+- **Keep typing to a minimum.** The Windows on-screen keyboard is unusable on these screens. Prefer
+  choices and steppers over free text. The redesign adds an on-page keypad.
+- **Before and after pictures.** When developing a page, adding a feature to one or debugging
+  one, take a picture of it before the change and after it, and save both in
+  `~/development-snapshots/`. Log each pair in `~/development-snapshots/LOG.md`: the commit id,
+  the date and time (UTC), what the picture shows and what was changed (Aaron, 2026-10-13).
+  Picture the whole page, and the changed part closer where it helps.
+  `~/development-snapshots/tools/snapshot.py PATH OUT.png [--js "goToStep(3)"]` takes a
+  whole-page picture from a local copy of the page; its docstring says what it can not show.
+- **Do not restyle the site.** Colors, navigation, `base.html` and the shared rules in `style.css`
+  change only under the redesign issues. A feature page uses the classes that exist.
 
 ## Facts not to rediscover
 
@@ -482,8 +536,7 @@ See `docs/agents/web-pages.md`.
   2026-11-03 09:22 UTC (#349, metrology log 31), production since the tags were moved there
   (#404). Keep trays off them; no distance is set, a calibration names any hidden tag (31.3).
   Moving a tag needs a new calibration: the old corner baseline means nothing after it. A
-  calibration whose photo misses one is refused, not saved, and names it (#572, Aaron,
-  2026-11-29): a calibration is made on a clear table.
+  calibration whose photo misses one is saved and names it (#397).
 - **Trays touch.** Researchers will not reliably leave gaps, so tray splitting must work with trays
   touching (`reference/trays.md`).
 

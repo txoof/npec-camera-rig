@@ -192,6 +192,23 @@ def _tray(tray_id: int, slot: str = "N1") -> dict:
     }
 
 
+def test_captures_in_range_only_fetches_what_is_asked_for() -> None:
+    """Found in review (2026-11-30): the Cell crops picker (routes/data.py) called
+    captures_for_experiment, with no `until`, on every calendar click -- a full scan and full
+    deserialisation of the experiment's whole capture history to answer one month or one day.
+    captures_in_range bounds the query at both ends in SQL."""
+    experiment_id = 9001
+    before = _photo("2026-10-01T10:00:00+00:00", experiment_id)
+    inside_1 = _photo("2026-10-21T07:00:00+00:00", experiment_id)
+    inside_2 = _photo("2026-10-21T08:00:00+00:00", experiment_id)
+    after = _photo("2026-11-01T10:00:00+00:00", experiment_id)
+
+    rows = database.captures_in_range(experiment_id, "2026-10-21T00:00:00+00:00", "2026-10-22T00:00:00+00:00")
+
+    assert [r["id"] for r in rows] == [inside_1, inside_2]
+    assert before not in [r["id"] for r in rows] and after not in [r["id"] for r in rows]
+
+
 def test_a_photos_tray_readings_are_saved_and_read_back() -> None:
     capture_id = _photo("2026-10-21T07:00:00+00:00")
     database.record_tray_readings(
