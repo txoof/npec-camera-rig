@@ -128,6 +128,7 @@
   .gr-plot { display: block; width: 100%; height: auto; }
   .gr-svg text { font-family: var(--font-ui); font-size: 10px; fill: var(--fg-2); }
   .gr-svg .gr-first-text { fill: var(--fail); font-weight: 700; }
+  .gr-svg .gr-axis-title { font-size: 8px; }
   .gr-svg .night { fill: var(--line); opacity: 0.7; }
   .gr-svg .base { stroke: var(--line); stroke-width: 1; }
   .gr-svg .run { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -395,10 +396,16 @@
       // One plot on the axis 0 to `top`, both written at its left edge: `pieces` holds runs, joins and
       // over_runs; `first`: the first green, or null. `count`: a count of cells, drawn shorter and
       // without dates under it.
-      function plot(pieces, view, { first = null, top, count = false }) {
+      function plot(pieces, view, { first = null, top, count = false, axisTitle = "", alignTop = null }) {
         const [t0, t1] = view.span;
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
-        const x = (t) => LEFT + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);  // one photo time: the middle
+        // The top of the axis is written with its unit ("5,000 mm²", "19 cells"), so the left margin grows to
+        // the text (about 5.6 units a character), and the plot keeps its width. A rotated title takes 12 more.
+        const topText = count ? `${top} ${top === 1 ? "cell" : "cells"}` : `${number(top)} mm²`;
+        // `alignTop`: the top of the plot above, so two plots of a card start at the same left edge.
+        const leftFor = (text, titled) => Math.ceil(text.length * 5.6) + 6 + (titled ? 12 : 0);
+        const LEFTP = Math.max(LEFT, leftFor(topText, axisTitle), alignTop === null ? 0 : leftFor(`${number(alignTop)} mm²`, true)), WP = LEFTP + (W - LEFT);
+        const x = (t) => LEFTP + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (WP - PAD - LEFTP);  // one photo time: the middle
         const y = (v) => H - BOTTOM - (v / top) * (H - TOP - BOTTOM);
         // A piece of one point is a short straight tick, 4 units wide: still no dots or markers.
         const line = (cls, pts) => {
@@ -406,22 +413,23 @@
           const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
           return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
         };
-        let svg = `<svg class="gr-plot gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
+        let svg = `<svg class="gr-plot gr-svg" viewBox="0 0 ${WP} ${H}" role="img" aria-label="Growth curve">`;
         for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
-        svg += `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`
-          + `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${TOP}" y2="${TOP}"/>`;
+        svg += `<line class="base" x1="${LEFTP}" x2="${WP - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`
+          + `<line class="base" x1="${LEFTP}" x2="${WP - PAD}" y1="${TOP}" y2="${TOP}"/>`;
         for (const pts of pieces.over_runs || []) svg += line("over", pts);
         for (const pts of pieces.joins) svg += line("join", pts);
         for (const pts of pieces.runs) svg += line("run", pts);
         if (first) {
-          const fx = x(first.time), left = W - PAD - fx >= 90;  // the text goes right of the line when it fits
+          const fx = x(first.time), left = WP - PAD - fx >= 90;  // the text goes right of the line when it fits
           svg += `<line class="first" x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${TOP - 4}" y2="${H - BOTTOM}"/>`
             + `<text class="gr-first-text" x="${(fx + (left ? 3 : -3)).toFixed(1)}" y="${TOP + 14}" text-anchor="${left ? "start" : "end"}">${ui.esc(first.label)}</text>`;
         }
-        // The axis, written: 0 at the bottom and the top value at the top.
-        svg += `<text x="${LEFT - 3}" y="${TOP + 3}" text-anchor="end">${number(top)}</text>`
-          + `<text x="${LEFT - 3}" y="${H - BOTTOM + 3}" text-anchor="end">0</text>`
-          + (count ? "" : `<text x="${LEFT}" y="${H - 3}">${day(t0)}</text><text x="${W - PAD}" y="${H - 3}" text-anchor="end">${day(t1)}</text>`) + "</svg>";
+        // The axis, written: 0 at the bottom and the top value, with its unit, at the top.
+        svg += `<text x="${LEFTP - 3}" y="${TOP + 3}" text-anchor="end">${topText}</text>`
+          + `<text x="${LEFTP - 3}" y="${H - BOTTOM + 3}" text-anchor="end">0</text>`
+          + (axisTitle ? `<text class="gr-axis-title" transform="rotate(-90)" x="${-(TOP + (H - TOP - BOTTOM) / 2)}" y="9" text-anchor="middle">${ui.esc(axisTitle)}</text>` : "")
+          + (count ? "" : `<text x="${LEFTP}" y="${H - 3}">${day(t0)}</text><text x="${WP - PAD}" y="${H - 3}" text-anchor="end">${day(t1)}</text>`) + "</svg>";
         return svg;
       }
 
@@ -536,8 +544,8 @@
           const warn = noteList(t.notes).map((n) => n.short).join(", ");
           return `<button type="button" class="gr-card hit" data-tray="${ui.esc(id)}" aria-label="Tray ${ui.esc(id)}, show its cells">`
             + `<span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${warn ? checkMark : ""}</span>`
-            + plot(t.total, overview, { top: overview.total_top })
-            + plot(t.green, overview, { top: t.cells, count: true })
+            + plot(t.total, overview, { top: overview.total_top, axisTitle: "Plant area (mm²)" })
+            + plot(t.green, overview, { top: t.cells, count: true, alignTop: overview.total_top })
             + `<span class="gr-cap">${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
             + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.`
             + (warn ? `<br><span class="gr-warn">Check: ${ui.esc(warn)}.</span>` : "") + `</span></button>`;
@@ -602,12 +610,32 @@
         for (let v = 0; v <= top + step / 1000; v += step) ticks.push(Number(v.toPrecision(10)));
         return ticks;
       }
+      // Font sizes shrink with the picture's scale k; the top tick of an axis is written with its unit.
+      const fsOf = (k, base) => Math.round(k >= 0.9 ? base : Math.max(11, base * Math.max(k, 0.42) * 1.2));
+      const topLabel = (v, unit) => unit === "cells" ? `${number(v)} ${v === 1 ? "cell" : "cells"}` : `${number(v)} ${unit}`;
+      // The size of a rotated axis title along a plot `plotH` tall, or 0 when it does not fit (no title is drawn).
+      function axisTitleSize(k, plotH, text) {
+        if (!text) return 0;
+        for (let size = fsOf(k, 22); size >= 10; size--) {
+          scratch.font = `${size}px ${FONT}`;
+          if (scratch.measureText(text).width <= plotH - 8) return size;
+        }
+        return 0;
+      }
+      // The zone the footer names, written under the time labels: "Date and time, Central European Time (CET)".
+      const zoneCaption = (built) => `Date and time, ${built.trim().endsWith("CEST") ? "Central European Summer Time (CEST)" : "Central European Time (CET)"}`;
       const triangle = (ctx, x, y, s) => { ctx.beginPath(); ctx.moveTo(x + s / 2, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); };
       // The room round a plot of width plotW at scale k: left, above (a title, a caption, the first green
       // label) and below (the clock labels), and the picture's width and height.
       function margins(k, plotW, plotH, o) {
         const kk = Math.max(k, 0.55);
-        const left = 130 * Math.max(k, 0.5), above = ((o.title ? 60 : 12) + (o.caption ? 34 : 0) + (o.reserveFirst ? 70 : 0)) * kk;
+        // The left margin grows only as far as the tick text needs: the top tick with its unit (`o.unit`, `o.top`)
+        // and, where it fits, the rotated axis title (`o.axisTitle`). `o.left` makes plots above each other agree.
+        const titleSize = axisTitleSize(k, plotH, o.axisTitle);
+        scratch.font = `${fsOf(k, 24)}px ${FONT}`;
+        const labelW = o.unit && o.top !== undefined ? scratch.measureText(topLabel(o.top, o.unit)).width : 0;
+        const need = labelW ? labelW + 18 * kk + (titleSize ? titleSize + 14 : 6) : 0;
+        const left = Math.max(o.left || 0, 130 * Math.max(k, 0.5), need), above = ((o.title ? 60 : 12) + (o.caption ? 34 : 0) + (o.reserveFirst ? 70 : 0)) * kk;
         const below = o.noAxis ? 14 : 140 * Math.max(k, 0.6);
         return { left, above, below, right: 40 * Math.max(k, 0.3), width: left + plotW + 40 * Math.max(k, 0.3), height: above + plotH + below };
       }
@@ -616,7 +644,7 @@
       // for the first green label), noAxis (no clock labels), full (00:00 and 12:00 written).
       function drawPlot(ctx, ox, oy, c, view, k, o) {
         const m = margins(k, o.plotW, o.plotH, o);
-        const fs = (base) => Math.round(k >= 0.9 ? base : Math.max(11, base * Math.max(k, 0.42) * 1.2));
+        const fs = (base) => fsOf(k, base);
         const unit = Math.max(k, 0.5), kk = Math.max(k, 0.6);
         const [t0, t1] = view.span, top = o.top;
         const px = ox + m.left, py = oy + m.above, ph = o.plotH, pw = o.plotW;
@@ -641,7 +669,15 @@
         line(px, py, px, py + ph, AXIS, 2);
         // The area values: short ticks on the axis only.
         ctx.fillStyle = INK; ctx.font = `${fs(24)}px ${FONT}`; ctx.textAlign = "right";
-        for (const v of o.ticks) { line(px - 12 * kk, y(v), px, y(v), AXIS, 2); ctx.fillText(number(v), px - 18 * kk, y(v) + fs(24) / 3); }
+        const highest = o.ticks[o.ticks.length - 1];
+        for (const v of o.ticks) { line(px - 12 * kk, y(v), px, y(v), AXIS, 2); ctx.fillText(v === highest && o.unit ? topLabel(v, o.unit) : number(v), px - 18 * kk, y(v) + fs(24) / 3); }
+        // The axis title, rotated along the left of the plot, where it fits.
+        const titleSize = axisTitleSize(k, ph, o.axisTitle);
+        if (titleSize) {
+          ctx.save(); ctx.translate(ox + titleSize, py + ph / 2); ctx.rotate(-Math.PI / 2);
+          ctx.fillStyle = INK; ctx.font = `${titleSize}px ${FONT}`; ctx.textAlign = "center"; ctx.fillText(o.axisTitle, 0, 0);
+          ctx.restore(); ctx.textAlign = "right";
+        }
         // The curves: leaves over other cells, dotted joins, solid runs; one point is a short straight tick.
         const lw = Math.max(1.6, 3 * unit);
         const path = (pts, dash, alpha, colour) => {
@@ -677,10 +713,12 @@
         const every = Math.max(1, Math.ceil((ctx.measureText("12 Nov").width + 6) / (pw / Math.max(1, midnights.length))));
         const dateY = o.full ? axisY + 30 * kk + hourFont + dayFont : axisY + 20 * kk + dayFont;
         midnights.forEach((h, i) => { if (i % every === 0) ctx.fillText(h.date, x(h.t), dateY); });
+        // One line says what the bottom axis is: the zone of the times and dates.
+        if (o.xCaption) { ctx.font = `${fs(22)}px ${FONT}`; ctx.fillText(o.xCaption, px + pw / 2, dateY + fs(22) + 14); }
         ctx.textAlign = "left";
       }
       // The key, below the plots: a shape and a word each, drawn on the canvas.
-      const keyItems = () => [...KEY.map(([kind, full]) => [kind, kind === "check" ? "Check: see README.txt" : full]), [null, "Areas are in mm²"]];
+      const keyItems = () => [...KEY.map(([kind, full]) => [kind, kind === "check" ? "Check: see README.txt" : full]), [null, "Plant area is in mm², the top of each axis is written"]];
       function keyLayout(ctx, width, size) {
         ctx.font = `${size}px ${FONT}`;
         let cx = 0, row = 0;
@@ -712,11 +750,12 @@
       }
       // A picture: an optional heading, the tiles in `cols` columns of `cellW` by `cellH`, then the key and
       // the foot line. Its canvas is freed at once.
-      async function compose({ heading, tiles, cols, cellW, cellH, built }) {
+      async function compose({ heading, tiles, cols, cellW, cellH, built, caption = "" }) {
         const side = heading ? 10 : 0, head = heading ? 56 : 0;
         const width = cols * cellW + (heading ? 20 : 0);
         const key = keyLayout(scratch, width - 40, 22);
-        const keyY = head + Math.ceil(tiles.length / cols) * cellH + 14, height = keyY + key.height + 40;
+        const tilesEnd = head + Math.ceil(tiles.length / cols) * cellH;
+        const keyY = tilesEnd + (caption ? 34 : 0) + 14, height = keyY + key.height + 40;
         // At 2 times, or smaller when that would pass the canvas limits (the whole-tray picture is the one that does).
         const scale = Math.min(SCALE, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_AREA / (width * height)));
         if (!(scale >= 1)) throw new TooLarge();
@@ -729,6 +768,7 @@
         ctx.fillRect(0, 0, width, height);
         if (heading) { ctx.fillStyle = INK; ctx.font = `bold 34px ${FONT}`; ctx.fillText(heading, 20, 38); }
         for (const [i, tile] of tiles.entries()) await tile(ctx, side + (i % cols) * cellW, head + Math.floor(i / cols) * cellH);
+        if (caption) { ctx.fillStyle = INK; ctx.font = `22px ${FONT}`; ctx.fillText(caption, 20, tilesEnd + 24); }
         drawKey(ctx, key, 20, keyY, 22);
         // The foot: when the numbers were made, as the page says, not when the picture was saved.
         ctx.fillStyle = "#5b636d";
@@ -785,11 +825,11 @@
         // picture share the tray's, the largest cell's. The top is written on the axis either way.
         const opts = (name, k, plotW, plotH, title, extra = {}) => {
           const top = extra.top ?? view.cells[name].top;
-          return { title, warn: cellWarnings(view.cells[name]).length > 0, top, ticks: yTicks(top), plotW, plotH,
+          return { title, warn: cellWarnings(view.cells[name]).length > 0, top, unit: "mm²", ticks: yTicks(top), plotW, plotH,
             colour: BLUE, reserveFirst: true, ...extra };
         };
         // The combined picture: each cell's design scaled to a tile; no 00:00 and 12:00 text, ticks kept.
-        const kTile = TILE_W / PLOT_W, tileM = margins(kTile, TILE_W, PLOT_H * kTile, { title: true, reserveFirst: true });
+        const kTile = TILE_W / PLOT_W, tileM = margins(kTile, TILE_W, PLOT_H * kTile, { title: true, reserveFirst: true, unit: "mm²", top: view.tray_top });
         const tile = (name) => async (ctx, x, y) => {
           const c = view.cells[name];
           if (!c) return;
@@ -803,17 +843,21 @@
           try { files.push({ name: `tray-${id}/${name}`, data: await make() }); } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push(`tray-${id}/${name}`); }
         };
         await add("combined.png", () => compose({ heading: `Tray ${id}`, tiles: grid.map(tile), cols: letters.length,
-          cellW: tileM.width + 16, cellH: tileM.height + 16, built }));
+          cellW: tileM.width + 16, cellH: tileM.height + 16, built, caption: zoneCaption(built) }));
         // A cell's own picture: the plot is widened when the experiment is long, so labels never touch, and
         // narrowed only as far as the canvas limits need (that wins over the wish).
         const halfDays = (view.span[1] - view.span[0]) / 43200, wish = Math.max(PLOT_W, Math.ceil(MIN_SLOT_PX * halfDays));
-        const room = margins(1, wish, PLOT_H, { title: true, reserveFirst: true });
+        // The widest label of the tops of the cells' own axes sets the room on the left of every cell picture.
+        const widest = Math.max(...names.filter((n) => !noCurve(view.cells[n])).map((n) => view.cells[n].top), 1);
+        const cellEdge = { title: true, reserveFirst: true, unit: "mm²", axisTitle: "Plant area (mm²)" };
+        const room = margins(1, wish, PLOT_H, { ...cellEdge, top: widest });
         const taller = room.height + 6 + 14 + keyLayout(scratch, 2000, 22).height + 40;  // the height of the whole picture
         const plotW = Math.min(wish, Math.floor(Math.min(MAX_SIDE / SCALE, MAX_AREA / (SCALE * SCALE * taller)) - room.left - room.right));
-        const full = margins(1, plotW, PLOT_H, { title: true, reserveFirst: true });
         for (const name of names) {
           if (noCurve(view.cells[name])) continue;
-          const cell = (ctx, x, y) => drawPlot(ctx, x, y, view.cells[name], view, 1, opts(name, 1, plotW, PLOT_H, `Tray ${id}, cell ${name}`, { full: true }));
+          const full = margins(1, plotW, PLOT_H, { ...cellEdge, top: view.cells[name].top });
+          const cell = (ctx, x, y) => drawPlot(ctx, x, y, view.cells[name], view, 1,
+            opts(name, 1, plotW, PLOT_H, `Tray ${id}, cell ${name}`, { full: true, axisTitle: "Plant area (mm²)", xCaption: zoneCaption(built) }));
           await add(`${safe(name)}.png`, () => compose({ tiles: [cell], cols: 1, cellW: full.width, cellH: full.height + 6, built }));
         }
         const checked = names.filter((n) => cellWarnings(view.cells[n]).length)
@@ -829,8 +873,8 @@
         "The top of each plot's axis is its own largest value rounded up to a clean number, and it is written on the axis. A cell's own picture is on the cell's top. The cell plots of one tray (the page and combined.png) share the top of the tray's largest cell, so cells of one tray can be compared by eye. The tray totals of All trays (the page and overview.png) share the top of the largest tray total. Nothing is cut off or left out of a top. Plots of different trays or pictures are not on the same axis: read the number at the top.",
         ZONE, "",
         "HOW TO READ A PLOT",
-        "- Along the left: ticks mark the area values (0 up to the top value). There are no grid lines.",
-        "- Along the bottom: a tick at every midnight and noon of the chamber's clock, labelled 00:00 and 12:00, with the date in bold under each 00:00. On the small plots of tray-<n>/combined.png and overview.png the 00:00 and 12:00 text is left out (the ticks stay) and the dates are shown every few days.",
+        "- Along the left: ticks mark the area values, 0 up to the top value, and the top tick carries its unit (mm², or cells for the cells with green). A cell's own picture and the cards of overview.png also carry a rotated axis title, Plant area (mm²) or Cells with green, where it fits. The small plots of combined.png have the unit on the top tick only. There are no grid lines.",
+        "- Along the bottom: a tick at every midnight and noon of the chamber's clock, labelled 00:00 and 12:00, with the date in bold under each 00:00, and under them the line Date and time with the zone (once under the tiles of combined.png and overview.png). On the small plots of tray-<n>/combined.png and overview.png the 00:00 and 12:00 text is left out (the ticks stay) and the dates are shown every few days.",
         "- On a long experiment a cell's own picture is made wider so the labels never touch.",
         ...KEY.map(([kind, full]) => `- ${kind === "check" ? "Check: the cell or tray has a warning, listed below" : full}`),
         "- No line: no plant was seen in a photo, or the photo was left out for a reason other than light. The line is not joined across it.",
@@ -859,22 +903,28 @@
             // The overview: each tray's total and, under it, its cells with green, in the same style (no
             // grid lines, values as ticks on the axis, dates under midnights), small enough for three a row.
             const kCard = 0.25, cardW = 500, totalH = 225, countH = 90;
-            const totalM = margins(kCard, cardW, totalH, { title: true, caption: true });
-            const countM = margins(kCard, cardW, countH, { noAxis: true });
+            // The two plots of a card share their left edge: the margin is the wider of the two (the cell count is at
+            // most two digits).
+            const totalOpts = { title: true, caption: true, unit: "mm²", top: overview.total_top, axisTitle: "Plant area (mm²)" };
+            const countOpts = { noAxis: true, unit: "cells", axisTitle: "Cells with green" };
+            const cardLeft = Math.max(margins(kCard, cardW, totalH, totalOpts).left, margins(kCard, cardW, countH, { ...countOpts, top: 99 }).left);
+            const totalM = margins(kCard, cardW, totalH, { ...totalOpts, left: cardLeft });
+            const countM = margins(kCard, cardW, countH, { ...countOpts, top: 99, left: cardLeft });
             const card = (id) => (ctx, x, y) => {
               const t = overview.trays[id];
               const last = t.last.total === null ? "Not worked out at the last reading" : t.last.total === 0 ? "No plant seen at the last reading"
                 : `${number(t.last.total)} mm² at the last reading`;
               drawPlot(ctx, x, y, t.total, overview, kCard, { title: `Tray ${id}`, warn: noteList(t.notes).length > 0, caption: last,
-                top: overview.total_top, ticks: yTicks(overview.total_top), plotW: cardW, plotH: totalH, colour: BLUE });
+                top: overview.total_top, unit: "mm²", axisTitle: "Plant area (mm²)", left: cardLeft, ticks: yTicks(overview.total_top),
+                plotW: cardW, plotH: totalH, colour: BLUE });
               ctx.fillStyle = INK; ctx.font = "16px Arial, Helvetica, sans-serif"; ctx.textAlign = "left";
               ctx.fillText("Cells with green", x + 10, y + totalM.height + 14);
-              drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, ticks: [...new Set([0, t.cells])],
-                plotW: cardW, plotH: countH, colour: GREEN, noAxis: true });
+              drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, unit: "cells", axisTitle: "Cells with green",
+                left: cardLeft, ticks: [...new Set([0, t.cells])], plotW: cardW, plotH: countH, colour: GREEN, noAxis: true });
             };
             try {
               files.push({ name: "overview.png", data: await compose({ heading: "All trays", tiles: ids.map(card), cols: Math.min(3, Math.max(1, ids.length)),
-                cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built }) });
+                cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built, caption: zoneCaption(built) }) });
             } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push("overview.png"); }
             for (const id of Object.keys(overview.trays)) {
               const t = overview.trays[id], notes = noteList(t.notes).map((n) => n.text);
