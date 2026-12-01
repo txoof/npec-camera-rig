@@ -53,7 +53,9 @@ function samplePoints(label, imageName) {
     waitForUser("Pick " + label + " pixels  --  " + imageName,
       "Using the multi-point tool (already selected), click several " + label + " pixels.\n" +
       "Spread the clicks around rather than one tight cluster.\n \n" +
-      "Click OK when you have placed at least 3 points.");
+      "Click OK when you have placed at least 3 points.\n \n" +
+      "After OK, ImageJ may ask to 'Delete this multi-point selection... Restore using Edit>...' -- " +
+      "click Yes/OK. That's normal here; your points are already recorded by then.");
     if (selectionType() == 10) {
       getSelectionCoordinates(xs, ys);
       if (xs.length >= 3) { ok = true; }
