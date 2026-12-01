@@ -230,8 +230,10 @@ def focus_roi_stream(request: Request) -> StreamingResponse:
 
 @router.get("/focus/status")
 def focus_status() -> dict:
-    """Whether focus is locked, and the lens position it was locked at."""
-    return CameraManager.instance().focus_status()
+    """Whether focus is locked, the lens position it was locked at, and what the camera is: its
+    model and whether it has a lens motor (#515)."""
+    manager = CameraManager.instance()
+    return {**manager.focus_status(), **manager.camera_facts()}
 
 
 class PeakingSetting(BaseModel):

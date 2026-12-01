@@ -144,6 +144,10 @@ class CameraBackend(ABC):
         """Close and reopen the camera connection, which is also what controls the lens. Nothing
         to do for a camera without one."""
 
+    def camera_model(self) -> str | None:
+        """The sensor model libcamera reports (for example "imx477"), or None when not known."""
+        return None
+
     @abstractmethod
     def capture_array(self) -> np.ndarray:
         """A full frame from the main stream, for on-demand snapshots and the focus aid."""
@@ -312,6 +316,9 @@ class SyntheticBackend(CameraBackend):
 class SyntheticHQBackend(SyntheticBackend):
     """The Raspberry Pi HQ Camera (IMX477, #515) without hardware: its lens is set by hand, so
     libcamera advertises no `LensPosition` (nor `AfMode`) for it."""
+
+    def camera_model(self) -> str:
+        return "imx477"
 
     def available_controls(self) -> dict[str, tuple]:
         return {k: v for k, v in SYNTHETIC_CONTROL_RANGES.items() if k != "LensPosition"}
@@ -1230,6 +1237,14 @@ class CameraManager:
         return {
             "locked": self._locked_lens_position is not None,
             "lens_position": self._locked_lens_position,
+        }
+
+    def camera_facts(self) -> dict:
+        """What the camera is: its model, and whether it has a lens motor. A motor exists when
+        the camera advertises LensPosition (#515); the HQ camera's lens is set by hand."""
+        return {
+            "lens_motor": "LensPosition" in self.available_controls(),
+            "model": self._backend.camera_model(),
         }
 
     def _capture_full_res(self) -> tuple[np.ndarray, dict]:

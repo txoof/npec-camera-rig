@@ -12,6 +12,7 @@ from npec_rig.camera import (
     CameraManager,
     SIMULATED_AUTOFOCUS_POSITION,
     SyntheticBackend,
+    SyntheticHQBackend,
 )
 from npec_rig.routes.focus import _mjpeg_frames, focus_roi_stream, preview
 from tests.helpers import LockingBackend
@@ -315,10 +316,23 @@ def test_focus_lock_and_unlock() -> None:
     assert response.json() == {"locked": True, "lens_position": 6.3}
 
     response = client.get("/focus/status")
-    assert response.json() == {"locked": True, "lens_position": 6.3}
+    assert response.json() == {
+        "locked": True, "lens_position": 6.3, "lens_motor": True, "model": None
+    }
 
     response = client.post("/focus/unlock")
     assert response.json() == {"locked": False, "lens_position": None}
+
+
+def test_focus_status_says_the_hq_camera_has_no_lens_motor() -> None:
+    # "imx477" is the model name libcamera reports for the Raspberry Pi HQ Camera (rpicam-hello
+    # --list-cameras on d5-daylight, 2026-12-01, #515).
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    status = TestClient(app).get("/focus/status").json()
+
+    assert status["lens_motor"] is False
+    assert status["model"] == "imx477"
 
 
 def test_capture_sidecar_lens_check_follows_the_lock() -> None:
