@@ -55,6 +55,11 @@ def focus_problem(focus: dict, artifact: CalibrationArtifact) -> str | None:
     if not focus.get("locked"):
         return "focus is not locked"
     locked_at = focus.get("lens_position")
+    if locked_at is None and artifact.lens_position is not None:
+        # Locked by hand (the HQ camera, #515), but the calibration came from a lens position.
+        return (
+            f"focus is locked by hand, the calibration was taken at {artifact.lens_position:.2f}"
+        )
     if (
         artifact.lens_position is not None
         and abs(locked_at - artifact.lens_position) > CALIBRATION_LENS_TOLERANCE
@@ -185,7 +190,7 @@ def photo_check(focus: dict) -> dict:
     artifact = load_current_calibration()
     if artifact is None:
         return {"session": None, "flagged": True, "reason": "no calibration"}
-    if focus["lens_position"] is None:
+    if not focus["locked"]:
         return {"session": None, "flagged": False, "reason": None}
     problem = focus_problem(focus, artifact)
     if problem:

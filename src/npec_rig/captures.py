@@ -261,7 +261,11 @@ def take_photo(
     uptime = uptime_record()
     database_s = time.monotonic() - started
     checks = {
-        "lens_check": lens_check(sensor_metadata.get("LensPosition"), focus["lens_position"]),
+        "lens_check": lens_check(
+            sensor_metadata.get("LensPosition"),
+            focus["lens_position"],
+            hand_locked=focus["locked"] and focus["lens_position"] is None,
+        ),
         "uptime": uptime,
         "camera_fault": health.camera_fault_check(),
     }
