@@ -98,6 +98,11 @@
   #gr-tray { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   #gr-tray .choice { padding: 8px; }
   .gr-method { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
+  /* The plots are made in the background: a bar with the percent written beside it, and one plain line. */
+  .gr-making { display: grid; gap: 8px; }
+  .gr-making p { margin: 0; }
+  .gr-bar { height: 16px; border: 2px solid var(--line); border-radius: 8px; background: var(--surface); overflow: hidden; }
+  .gr-bar > div { height: 100%; width: 0; background: var(--accent); }
   .gr-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.9rem; }
   .gr-notes li { color: var(--warn); }
   .gr-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
@@ -241,7 +246,11 @@
   {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
   <p class="gr-method" id="gr-built" hidden></p>
   <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.</p>
-  <p id="gr-status" role="status">Making the plots. A long experiment can take up to a minute.</p>
+  <p id="gr-status" role="status">Making the plots: 0%</p>
+  <div class="gr-making" id="gr-making">
+    <div class="gr-bar" id="gr-bar" role="progressbar" aria-label="Making the plots" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 percent"><div></div></div>
+    <p class="gr-method">A long experiment can take several minutes.</p>
+  </div>
   <ul class="gr-notes" id="gr-notes" hidden></ul>
   <div class="gr-overview" id="gr-overview" hidden></div>
   <div class="gr-grid" id="gr-grid" hidden></div>
@@ -328,6 +337,8 @@
       const picker = document.getElementById("gr-tray");
       if (!root || !picker) return { start() {} };
       const statusEl = document.getElementById("gr-status");
+      const makingEl = document.getElementById("gr-making");
+      const barEl = document.getElementById("gr-bar");
       const notesEl = document.getElementById("gr-notes");
       const overviewEl = document.getElementById("gr-overview");
       const gridEl = document.getElementById("gr-grid");
@@ -859,7 +870,7 @@
           }
           for (const [i, id] of trayIds.entries()) {
             doneEl.textContent = single ? "Drawing the images…" : `Making tray ${i + 1} of ${trayIds.length}`;
-            const view = single ? single.view : tray[id] || await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            const view = single ? single.view : tray[id] || await ready(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`, { where: doneEl });
             if (view.built_at !== overview.built_at) throw new Remade();
             const made = await trayFiles(id, view, built);
             files.push(...made.files);
@@ -879,7 +890,7 @@
             // The rig made its numbers again: draw the page from the new ones, and say so, so the next tap works.
             for (const id of Object.keys(tray)) delete tray[id];
             try {
-              overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+              overview = await ready(`/api/data/growth/overview?experiment=${experimentId}`, { where: doneEl });
               await select(pressed());
             } catch (_) { /* the page keeps what it has: the message below still holds */ }
             doneEl.textContent = "The plots were made again. Tap Download images to download the new ones.";
@@ -890,9 +901,11 @@
       // Refresh: the rig makes the numbers again now; every plot is drawn again from them.
       async function refresh() {
         downloadBtn.disabled = refreshBtn.disabled = true;
-        doneEl.textContent = "Making the plots. A long experiment can take up to a minute.";
+        showMaking(0, doneEl);
         try {
-          const got = await get(`/api/data/growth/refresh?experiment=${experimentId}`, { method: "POST" });
+          // 202 with a percent while the rig makes them; then the new overview, asked for again every 3 seconds.
+          const got = await ready(`/api/data/growth/refresh?experiment=${experimentId}`, {
+            options: { method: "POST" }, pollUrl: `/api/data/growth/overview?experiment=${experimentId}`, where: doneEl });
           if (got.up_to_date) {
             doneEl.innerHTML = `${ui.chip("ok", "Done")} Already up to date. ${ui.esc(madeLine(got))}.`;
           } else {
@@ -908,6 +921,37 @@
       }
       refreshBtn.addEventListener("click", refresh);
 
+      // The plots are made by the rig in the background: its routes answer 202 with a percent until
+      // they are ready. `ready` asks again every 3 seconds and shows the percent, then gives the answer.
+      // `pollUrl`: where to ask again when the first request was a POST. `alive()` false: a newer
+      // choice was made, stop asking. A failed build throws its reason in words.
+      class Failed extends Error {}
+      function showMaking(percent, where) {
+        const text = `Making the plots: ${percent}%`;
+        where.textContent = text;
+        barEl.setAttribute("aria-valuenow", String(percent));
+        barEl.setAttribute("aria-valuetext", `${percent} percent`);
+        barEl.firstElementChild.style.width = `${percent}%`;
+        makingEl.hidden = false;
+      }
+      async function ready(url, { options, pollUrl = url, alive = () => true, where = statusEl } = {}) {
+        for (let next = url, opts = options; ; next = pollUrl, opts = undefined) {
+          const r = await fetch(next, opts);
+          if (!r.ok) {
+            makingEl.hidden = true;
+            let why = `The rig answered with error ${r.status}.`;
+            try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
+            throw new Error(why);
+          }
+          const body = await r.json();
+          if (body.failed) { makingEl.hidden = true; throw new Failed(body.failed); }
+          if (r.status !== 202) { makingEl.hidden = true; return body; }
+          if (!alive()) return null;
+          showMaking(body.percent, where);
+          await new Promise((done) => setTimeout(done, 3000));
+          if (!alive()) return null;
+        }
+      }
       async function get(url, options) {
         const r = await fetch(url, options);
         if (!r.ok) {
@@ -923,27 +967,36 @@
         actionsEl.hidden = true;
         try {
           if (!overview) {
-            statusEl.textContent = "Making the plots. A long experiment can take up to a minute.";
-            const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+            showMaking(0, statusEl);
+            const got = await ready(`/api/data/growth/overview?experiment=${experimentId}`, { alive: () => mine === latest });
+            if (!got || mine !== latest) return;
             overview = got;
-            if (mine !== latest) return;
           }
           if (id === "all") return showOverview();
           if (!tray[id]) {
             statusEl.textContent = `Reading tray ${id}.`;
-            const got = await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            const got = await ready(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`, { alive: () => mine === latest });
+            if (!got || mine !== latest) return;
             tray[id] = got;
-            if (mine !== latest) return;
             // The rig made its numbers again since the overview was fetched: draw from the new ones.
             if (got.built_at !== overview.built_at) {
               for (const other of Object.keys(tray)) if (other !== id) delete tray[other];
-              overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
-              if (mine !== latest) return;
+              const again = await ready(`/api/data/growth/overview?experiment=${experimentId}`, { alive: () => mine === latest });
+              if (!again || mine !== latest) return;
+              overview = again;
             }
           }
           showTray(id);
         } catch (err) {
-          if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
+          if (mine !== latest) return;
+          makingEl.hidden = true;
+          statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
+          if (err instanceof Failed) {
+            // The plots could not be made: the reason is written, and Refresh tries again.
+            downloadBtn.hidden = true;
+            actionsEl.hidden = false;
+            doneEl.textContent = "Tap Refresh to try again.";
+          }
         }
       }
       ui.bindChoices(picker, select);

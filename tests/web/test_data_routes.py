@@ -5,13 +5,27 @@ import time
 from datetime import datetime, timedelta, timezone
 
 import pytest
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient as RawClient
 
 from npec_rig import database
 from npec_rig.app import app
 from tests.helpers import needs_ffmpeg, turned_tray_photo
 
 pytestmark = pytest.mark.unit
+
+
+class TestClient(RawClient):
+    """The Growth routes answer 202 with a percent while the numbers are being made in the background
+    (#613). Most tests are about the numbers, so this client asks again until the answer is not 202;
+    the tests about the 202 itself use `RawClient`."""
+
+    def get(self, url, **kwargs):
+        response = super().get(url, **kwargs)
+        deadline = time.monotonic() + 60
+        while response.status_code == 202 and "/api/data/growth" in url and time.monotonic() < deadline:
+            time.sleep(0.02)
+            response = super().get(url, **kwargs)
+        return response
 
 START = datetime(2027, 3, 1, 10, 0, tzinfo=timezone.utc)
 
@@ -462,12 +476,17 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
 
 
 @pytest.fixture(autouse=True)
-def _growth_not_kept(monkeypatch):
-    """Unless a test is about it, the Growth numbers are made again on every request, so no test reads
-    numbers made for another. The cache tests set the hour themselves."""
+def _growth_state_of_this_test():
+    """No test reads numbers, a running build or a failure left by another. The tests about the hour
+    set it themselves. A build thread still running when a test ends is waited for, so it never
+    reads the next test's database."""
     from npec_rig.routes import data
 
-    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
+    for state in (data._growth_kept, data._growth_running, data._growth_failed):
+        state.clear()
+    yield
+    for running in list(data._growth_running.values()):
+        running["thread"].join(30)
 
 
 def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, datetime]:
@@ -499,6 +518,8 @@ def test_after_the_hour_the_next_request_makes_the_numbers_again(experiment, mon
     monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
     client, first, later = _later_photo_after_a_first_request(experiment)
     monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+    assert RawClient.get(client, f"/api/data/growth?experiment={experiment}&tray=4").status_code == 202  # making them again
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)  # the new numbers are good for an hour again
 
     again = _growth(client, experiment, 4)
 
@@ -514,10 +535,13 @@ def test_refresh_makes_the_numbers_again_at_once_and_says_when(experiment, monke
 
     refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
 
-    assert refreshed.status_code == 200, refreshed.text
-    assert refreshed.json()["built_at"] > first["built_at"]
-    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
-    assert _growth(client, experiment, 4)["built_at"] == refreshed.json()["built_at"]
+    # The numbers are made in the background: the answer is 202 with a percent, not the new numbers.
+    assert refreshed.status_code == 202, refreshed.text
+    assert refreshed.json()["making"] is True and 0 <= refreshed.json()["percent"] < 100
+    again = _growth(client, experiment, 4)
+    assert again["built_at"] > first["built_at"]
+    assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+    assert _growth(client, experiment, 4)["built_at"] == again["built_at"]
 
 
 def test_refresh_of_an_unknown_experiment_is_not_found():
@@ -662,6 +686,113 @@ def test_a_tray_missing_from_lit_photos_across_window_edges_is_a_gap_for_the_pho
     assert a2["gaps"] == [[_t(MORNING + 2 * minute), _t(MORNING + 3 * minute)]]
 
 
+# --- The numbers are made in the background, with a percent (#613) ---------------------------------
+
+
+@pytest.fixture
+def slow_build(monkeypatch):
+    """Windows of 2 photos and a pause after each, so a build lasts long enough to be asked about."""
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_WINDOW_PHOTOS", 2)
+    monkeypatch.setattr(data, "GROWTH_WINDOW_DELAY_S", 0.25)
+
+
+def _six_lit_photos(experiment) -> None:
+    for i in range(6):
+        _photo(experiment, MORNING + i * timedelta(minutes=2), [_tray(4, {"A2": (10 + i, 1.0 + i)})])
+
+
+def _until_done(client: RawClient, url: str, seen: list) -> dict:
+    """Ask again every 50 ms until the answer is not 202; each 202 answer is added to `seen`."""
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        response = client.get(url)
+        if response.status_code != 202:
+            return response
+        seen.append(response.json())
+        time.sleep(0.05)
+    raise AssertionError("the build did not finish")
+
+
+def test_while_the_numbers_are_made_the_routes_answer_202_with_a_percent_between_0_and_100_then_the_numbers(experiment, slow_build):
+    _six_lit_photos(experiment)
+    client = RawClient(app)
+    url = f"/api/data/growth/overview?experiment={experiment}"
+    first = client.get(url)
+
+    assert first.status_code == 202 and first.json()["making"] is True
+    seen = [first.json()]
+    done = _until_done(client, url, seen)
+
+    assert done.status_code == 200
+    # Some answer in between had made progress and none claimed to be done.
+    assert any(0 < answer["percent"] < 100 for answer in seen) and all(answer["percent"] < 100 for answer in seen)
+    # The numbers are the hand-worked ones: tray 4's total area of its one cell in 6 photos.
+    assert done.json()["photos"] == 6 and list(done.json()["trays"]) == ["4"]
+    assert done.json()["trays"]["4"]["last"]["total"] == 6.0
+    # A reload, a tray route and another client all see the finished numbers.
+    assert RawClient(app).get(f"/api/data/growth?experiment={experiment}&tray=4").json()["cells"]["A2"]["runs"] == [
+        [[_t(MORNING + i * timedelta(minutes=2)), 1.0 + i] for i in range(6)]]
+
+
+def test_a_request_while_the_numbers_are_made_does_not_start_a_second_build(experiment, slow_build):
+    _six_lit_photos(experiment)
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    tray = f"/api/data/growth?experiment={experiment}&tray=4"
+
+    assert client.get(overview).status_code == 202
+    assert client.get(tray).status_code == 202  # the tray route joins the build, it does not start another
+    assert client.post(f"/api/data/growth/refresh?experiment={experiment}").status_code == 202
+    built_at = _until_done(client, overview, []).json()["built_at"]
+    time.sleep(1.2)  # long enough for a second build to have finished, had one been started
+
+    again = client.get(overview)
+    assert again.status_code == 200 and again.json()["built_at"] == built_at
+
+
+def test_a_refresh_with_new_photos_answers_202_with_a_percent_and_the_page_asks_again_until_the_new_numbers(experiment, slow_build, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    first = _until_done(client, overview, []).json()
+    _photo(experiment, datetime.now(timezone.utc) + timedelta(hours=1), [_tray(4, {"A2": (12, 1.5)})])
+
+    refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+
+    assert refreshed.status_code == 202 and refreshed.json()["making"] is True
+    again = _until_done(client, overview, [])
+    assert again.status_code == 200 and again.json()["built_at"] > first["built_at"]
+
+
+def test_a_build_that_fails_is_not_kept_and_the_routes_say_why_until_a_refresh_tries_again(experiment):
+    import sqlite3
+
+    from npec_rig import settings
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    with sqlite3.connect(settings.db_path()) as conn:  # a reading the build cannot make sense of
+        conn.execute("UPDATE tray_reading SET warnings = 'not json'")
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+
+    failed = _until_done(client, overview, [])
+
+    assert failed.status_code == 200
+    assert failed.json()["making"] is False and failed.json()["failed"]  # a reason, in words
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=4").json()["making"] is False
+    assert client.get(overview).json()["failed"] == failed.json()["failed"]  # a reload sees it too
+    with sqlite3.connect(settings.db_path()) as conn:
+        conn.execute("UPDATE tray_reading SET warnings = '[]'")
+    refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+    assert refreshed.status_code == 202
+    assert _until_done(client, overview, []).json()["photos"] == 1
+
+
 def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_clean_number(experiment):
     # Largest cell 1234.5 mm2 (tray 4 A2): the next clean number up is 1500. Largest tray total
     # 1234.5 + 800 = 2034.5 (tray 4): the next clean number up is 2500. Tray 7 is far below both.
@@ -705,8 +836,9 @@ def test_refresh_does_nothing_when_no_photo_is_newer_than_the_numbers_and_rebuil
     assert same["built_at"] == first["built_at"] and same["up_to_date"] is True
     future = datetime.now(timezone.utc) + timedelta(hours=1)  # a photo taken after the numbers were made
     _photo(experiment, future, [_tray(4, {"A2": (12, 1.5)})])
-    newer = client.post(f"/api/data/growth/refresh?experiment={experiment}").json()
-    assert newer["built_at"] > first["built_at"] and newer["up_to_date"] is False
+    newer = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+    assert newer.status_code == 202 and newer.json()["making"] is True
+    assert client.get(f"/api/data/growth/overview?experiment={experiment}").json()["built_at"] > first["built_at"]
     assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(future), 1.5]]]
 
 

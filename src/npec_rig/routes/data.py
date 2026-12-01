@@ -1,6 +1,7 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
 import json
+import logging
 import math
 import threading
 import time
@@ -20,6 +21,7 @@ from npec_rig.tray_placement import BLOCK_SUSPECT
 from npec_rig.routes.shared import templates
 
 router = APIRouter()
+_log = logging.getLogger(__name__)
 
 
 class CellCropsRequest(BaseModel):
@@ -183,6 +185,9 @@ def _local(t: int) -> str:
 # 20 cells is 48,000 cells, about 20 MB) are in memory only while it is reduced. A module constant
 # so tests can make the windows two photos wide.
 GROWTH_WINDOW_PHOTOS = 200
+# A pause after each window, 0 on a rig. A test makes it longer, so that a build lasts long enough
+# to ask how far it has got.
+GROWTH_WINDOW_DELAY_S = 0.0
 
 
 def _context(experiment_id: int) -> dict:
@@ -267,14 +272,14 @@ def _add_reading(data: dict, t: int, capture_id: int, group: list[dict], ctx: di
         counts[flag] = counts.get(flag, 0) + 1
 
 
-def _read_trays(experiment_id: int, ctx: dict, tray_ids: list[int]) -> dict[int, dict]:
+def _read_trays(experiment_id: int, ctx: dict, tray_ids: list[int], progress=None) -> dict[int, dict]:
     """The numbers of every tray in `tray_ids` (`_new_tray`), reduced in one pass over the experiment's
     readings, a window of photos at a time: each window's rows of all trays are read once, added to
     each tray's arrays and let go. Trays are read together, not one after the other, because one pass
     for each tray read the whole of a month's cell table again for each (725 s for 50,000 photos, of
-    which 171 s were work, #613)."""
+    which 171 s were work, #613). `progress(done, total)` is called after each window."""
     trays = {tray_id: _new_tray() for tray_id in tray_ids}
-    for start, end in ctx["windows"]:
+    for done, (start, end) in enumerate(ctx["windows"], 1):
         readings = database.growth_readings(experiment_id, None, start, end)
         for capture_id, photo in groupby(readings, key=itemgetter("capture_id")):
             t = ctx["lit_read"].get(capture_id)
@@ -283,6 +288,10 @@ def _read_trays(experiment_id: int, ctx: dict, tray_ids: list[int]) -> dict[int,
             for tray_id, group in groupby(photo, key=itemgetter("tray_id")):
                 if tray_id in trays:
                     _add_reading(trays[tray_id], t, capture_id, list(group), ctx)
+        if GROWTH_WINDOW_DELAY_S:
+            time.sleep(GROWTH_WINDOW_DELAY_S)
+        if progress:
+            progress(done, len(ctx["windows"]))
     return trays
 
 
@@ -507,16 +516,27 @@ def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_a
     return series, card
 
 
-def _build_growth(experiment_id: int, built_at: float) -> dict[str, str]:
+# Of the percent a build shows, reading the photos takes this many and writing the texts the rest up
+# to 99. The split follows where a build spends its time (3 s of 4 at 5,000 photos, profile in #613);
+# it is for the bar, not a measurement of anything.
+READ_SHARE = 75
+
+
+def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[str, str]:
     """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID) of an
     experiment. Every tray's readings are reduced into compact arrays, a window of photos at a time
     (`_read_trays`); then each tray in turn is written out as text and its arrays let go (#613). The
     two axis tops every plot shares need every tray: only each tray's largest are kept, and the tops
-    are put into the texts at the end."""
+    are put into the texts at the end. `progress(percent)`, when given, is told how far the build has
+    got: reading the windows counts as the first READ_SHARE percent, writing the trays' texts as the
+    rest up to 99, so it is never 100 before the numbers are kept."""
+    say = progress or (lambda percent: None)
     ctx = _context(experiment_id)
     series, cards, cell_top, total_top = {}, {}, None, None
-    trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id))
-    for tray_id in sorted(trays):
+    trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id),
+                        lambda done, total: say(READ_SHARE * done // total))
+    for written, tray_id in enumerate(sorted(trays)):
+        say(READ_SHARE + (99 - READ_SHARE) * written // len(trays))
         data = trays.pop(tray_id)
         if not data["times"] and not data["shared"]:
             continue  # only in photos left out for light: no card
@@ -539,18 +559,21 @@ def _build_growth(experiment_id: int, built_at: float) -> dict[str, str]:
     return texts
 
 
-# The build reads each tray's readings, a window of photos at a time (`_build_growth`), and keeps the
-# answer as JSON text (about 230 kB a tray for 3,800 photos, where the same lists in Python took
-# about 5 times as much) in memory only. The first version read every photo with
-# `database.tray_readings` (4 ms a photo) and held a tuple for every cell of every photo: 2 GB for a
-# month of photos a minute (#613, where the timings and memory of both are).
-# It is reused for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron, 2026-12-01); the first
-# request after that makes it again, and the Refresh button makes it at once. The latest two
-# experiments are kept.
+# The numbers are made in a background thread (one at a time for an experiment) and kept as JSON
+# text (about 230 kB a tray for 3,800 photos, where the same lists in Python took about 5 times as
+# much) in memory only. The first version read every photo with `database.tray_readings` (4 ms a
+# photo) and held a tuple for every cell of every photo: 2 GB for a month of photos a minute (#613,
+# where the timings and memory of both are). A request never waits for a build: it is answered with
+# the numbers when they are kept, else with 202 and how far the build has got. The numbers are reused
+# for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron, 2026-12-01); the first request after
+# that makes them again, and the Refresh button makes them at once. The latest two experiments are
+# kept.
 GROWTH_KEPT_S = 3600.0
 _growth_kept: dict[tuple, dict] = {}
-_growth_locks: dict[tuple, threading.Lock] = {}
-_growth_locks_guard = threading.Lock()
+_growth_running: dict[tuple, dict] = {}  # key to the build running: its `percent` and `thread`
+_growth_failed: dict[tuple, str] = {}  # key to why its last build failed, until a Refresh tries again
+# Held only to read or write the three dicts above, never while a build runs or a request waits.
+_growth_guard = threading.Lock()
 
 
 class _Unknown(LookupError):
@@ -558,97 +581,113 @@ class _Unknown(LookupError):
     KeyError or IndexError from a bug in the build is not this, and is not hidden as a 404."""
 
 
-def _lock_for(key: tuple) -> threading.Lock:
-    """One lock for each experiment, so a long build of one does not hold up another."""
-    with _growth_locks_guard:
-        return _growth_locks.setdefault(key, threading.Lock())
-
-
 def _newest_photo(experiment_id: int) -> float | None:
     taken = database.experiment_exclusions(experiment_id)
     return _epoch(taken[-1]["taken_at"]) if taken else None
 
 
-def _growth_entry(experiment_id: int, *, refresh: bool = False) -> tuple[dict, bool]:
-    """The kept numbers of the experiment (`built_at`, and `texts`: the JSON text of the overview, key
-    "overview", and of each tray's curves, key: its ID), made by one pass, and whether they were
-    already up to date when a refresh was asked for. One build at a time for an experiment: a request
-    that waits for the lock while another is building uses that build, unless it is a refresh asked
-    for after that build began, which makes one more (and the refreshes waiting behind it use that).
-    A refresh is ignored when the numbers were made after the newest photo was taken. `built_at` is
-    when the pass began, so the numbers never claim a photo newer than the pass could see. A build
-    that fails is not kept and does not hold the lock."""
+def _run_build(key: tuple, experiment_id: int, running: dict) -> None:
+    """The build thread: makes the numbers and keeps them, or records why it could not. `built_at` is
+    when the build began, so the numbers never claim a photo newer than it could see. A build that
+    fails is not kept."""
+    started = time.time()
+    try:
+        texts = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
+    except Exception as exc:  # noqa: BLE001 - whatever it was, the page is told in words
+        _log.exception("The growth plots of experiment %s could not be made", experiment_id)
+        with _growth_guard:
+            _growth_failed[key] = f"The plots could not be made: {exc or type(exc).__name__}."
+            _growth_running.pop(key, None)
+        return
+    with _growth_guard:
+        _growth_kept.pop(key, None)
+        while len(_growth_kept) >= 2:
+            del _growth_kept[next(iter(_growth_kept))]
+        _growth_kept[key] = {"built_at": started, "texts": texts}
+        _growth_running.pop(key, None)
+
+
+def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
+    """Where the experiment's numbers stand, never waiting for a build: `("kept", entry, up_to_date)`
+    with the entry (`built_at`, and `texts`: the JSON text of the overview, key "overview", and of
+    each tray's curves, key: its ID), `("making", percent)` while a build runs, or `("failed",
+    reason)`. A build is started in the background when there is none and the numbers are not kept
+    or are older than GROWTH_KEPT_S; a refresh starts one when a photo is newer than the numbers
+    (`up_to_date` is True when none is) and clears an earlier failure; a failure is otherwise
+    answered until a refresh. `_Unknown` for an experiment that is not there."""
     try:
         database.get_experiment(experiment_id)
     except LookupError as exc:
         raise _Unknown(f"There is no experiment {experiment_id}.") from exc
     asked = time.time()
     key = (database.db_path(), experiment_id)
-    with _lock_for(key):
+    newest = None
+    if refresh and key in _growth_kept:
+        newest = _newest_photo(experiment_id)  # reads every photo's time: not under the guard
+    with _growth_guard:
+        running = _growth_running.get(key)
+        if running is not None:
+            return ("making", running["percent"])
         kept = _growth_kept.get(key)
-        if kept is not None and refresh:
-            newest = _newest_photo(experiment_id)
-            if newest is None or newest <= kept["built_at"]:
-                return kept, True
-        stale = kept is None or (kept["built_at"] < asked if refresh else asked - kept["built_at"] >= GROWTH_KEPT_S)
-        if stale:
-            started = time.time()
-            built = _build_growth(experiment_id, started)
-            _growth_kept.pop(key, None)
-            while len(_growth_kept) >= 2:
-                del _growth_kept[next(iter(_growth_kept))]
-            kept = _growth_kept[key] = {"built_at": started, "texts": built}
-        return kept, False
+        if refresh:
+            _growth_failed.pop(key, None)
+            if kept is not None and (newest is None or newest <= kept["built_at"]):
+                return ("kept", kept, True)
+        else:
+            if kept is not None and asked - kept["built_at"] < GROWTH_KEPT_S:
+                return ("kept", kept, False)
+            if key in _growth_failed:
+                return ("failed", _growth_failed[key])
+        running = _growth_running[key] = {"percent": 0}
+        running["thread"] = threading.Thread(
+            target=_run_build, args=(key, experiment_id, running), name=f"growth-{experiment_id}", daemon=True)
+        running["thread"].start()
+        return ("making", 0)
 
 
-def _growth_all(experiment_id: int, *, refresh: bool = False) -> dict[str, str]:
-    return _growth_entry(experiment_id, refresh=refresh)[0]["texts"]
+def _json(text: str, status: int = 200) -> Response:
+    return Response(text, status_code=status, media_type="application/json")
 
 
-def growth_series(experiment_id: int, tray_id: int) -> dict:
-    """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
-    (#441). Times are epoch seconds (UTC). `_Unknown` (a LookupError) for an experiment or tray that is
-    not there."""
-    kept = _growth_all(experiment_id)
-    if str(tray_id) not in kept:
-        raise _Unknown(f"Tray {tray_id} was not found in the photos of this experiment.")
-    return json.loads(kept[str(tray_id)])
-
-
-def growth_overview(experiment_id: int) -> dict:
-    """The overview of every tray (#441). `_Unknown` for an experiment that is not there."""
-    return json.loads(_growth_all(experiment_id)["overview"])
-
-
-def _json(text: str) -> Response:
-    return Response(text, media_type="application/json")
+def _not_ready(state: tuple) -> Response | None:
+    """The answer for numbers that are not kept: 202 with the percent while they are made, or the
+    reason a build failed (status 200, `making` false). None when they are kept."""
+    if state[0] == "making":
+        return _json(json.dumps({"making": True, "percent": state[1]}), 202)
+    if state[0] == "failed":
+        return _json(json.dumps({"making": False, "failed": state[1]}))
+    return None
 
 
 @router.get("/api/data/growth/overview")
 def growth_overview_route(experiment: int) -> Response:
     try:
-        return _json(_growth_all(experiment)["overview"])
+        state = _growth_state(experiment)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
+    return _not_ready(state) or _json(state[1]["texts"]["overview"])
 
 
 @router.post("/api/data/growth/refresh")
 def growth_refresh(experiment: int) -> Response:
-    """Make the Growth numbers again now: the new overview, with its `built_at` and `up_to_date`
-    (true when nothing was done because no photo is newer than the numbers)."""
+    """Make the Growth numbers again now, in the background: 202 with the percent. When no photo is
+    newer than the numbers nothing is done: the overview, with its `built_at` and `up_to_date` true."""
     try:
-        kept, up_to_date = _growth_entry(experiment, refresh=True)
+        state = _growth_state(experiment, refresh=True)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
-    return _json(json.dumps({**json.loads(kept["texts"]["overview"]), "up_to_date": up_to_date}, separators=(",", ":")))
+    return _not_ready(state) or _json(
+        json.dumps({**json.loads(state[1]["texts"]["overview"]), "up_to_date": state[2]}, separators=(",", ":")))
 
 
 @router.get("/api/data/growth")
 def growth(experiment: int, tray: int) -> Response:
     try:
-        kept = _growth_all(experiment)
+        state = _growth_state(experiment)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
-    if str(tray) not in kept:
+    if (answer := _not_ready(state)) is not None:
+        return answer
+    if str(tray) not in state[1]["texts"]:
         raise HTTPException(404, f"Tray {tray} was not found in the photos of this experiment.")
-    return _json(kept[str(tray)])
+    return _json(state[1]["texts"][str(tray)])
