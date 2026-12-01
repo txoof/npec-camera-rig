@@ -396,7 +396,7 @@ def test_a_cell_whose_grown_area_was_not_worked_out_says_so_and_is_not_a_gap(exp
     assert cells["A3"]["gaps"] == []
 
 
-def test_the_data_page_opens_on_the_growth_tab_with_a_button_per_tray(experiment):
+def test_the_data_page_opens_on_the_growth_tab_with_the_overview_button_only_and_no_scan_of_the_photos(experiment):
     turned_tray_photo(experiment, START, tray_id=4)
     turned_tray_photo(experiment, START + timedelta(minutes=1), tray_id=7)
 
@@ -404,8 +404,11 @@ def test_the_data_page_opens_on_the_growth_tab_with_a_button_per_tray(experiment
 
     assert '<div data-tab-panel="growth">' in page
     assert '<div data-tab-panel="timelapse" hidden>' in page
-    # The picker's buttons: the overview of every tray, then each tray.
-    assert 'id="gr-tray"' in page and 'data-value="7"' in page and 'data-value="all"' in page
+    # The picker starts with the overview of every tray. The tray buttons come from the overview
+    # answer, not from a scan of every photo when the page opens (#613).
+    growth_tray = page[page.index('id="gr-tray"'):]
+    growth_tray = growth_tray[:growth_tray.index("</div>")]
+    assert 'data-value="all"' in growth_tray and 'data-value="7"' not in growth_tray and 'data-value="4"' not in growth_tray
 
 
 def test_growth_of_an_unknown_experiment_or_tray_is_not_found(experiment):
@@ -583,16 +586,80 @@ def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_see
     assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET", "total": 1.5}
 
 
-def test_the_growth_tab_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):
+def test_the_overview_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):
     from npec_rig import timelapse
 
     _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {})])
     for i in range(1, timelapse.RECENT_PHOTOS + 2):  # the latest photos have no trays in them
         _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
 
-    page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
+    overview = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()
 
-    assert "<strong>Tray 4</strong>" in page and "<strong>Tray 7</strong>" in page
+    assert list(overview["trays"]) == ["4", "7"]
+
+
+# --- The build reads one tray at a time, a window of photos at a time (#613) ----------------------
+# With a window of 2 photos the readings arrive in many short reads, so every series, gap and first
+# green below crosses a window edge. The expected values are worked by hand, as for a long window.
+
+
+@pytest.fixture
+def two_photo_windows(monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_WINDOW_PHOTOS", 2)
+
+
+def test_dark_photos_between_lit_ones_still_split_and_join_a_curve_when_the_readings_come_in_windows(experiment, two_photo_windows):
+    # Photos 0 to 7, an hour apart: lit, lit, dark, lit, lit, dark, dark, lit. Windows: [0 1] [2 3] [4 5] [6 7].
+    hour = timedelta(hours=1)
+    values = [(1, 50.0), (1, 60.0), None, (1, 70.0), (1, 75.0), None, None, (1, 90.0)]
+    for i, value in enumerate(values):
+        if value is None:
+            _photo(experiment, BASE + i * hour, exclusion="lights off", status="no trays found")
+        else:
+            _photo(experiment, BASE + i * hour, [_tray(4, {"A2": value})])
+
+    growth = _growth(TestClient(app), experiment, 4)
+    a2 = growth["cells"]["A2"]
+
+    t = [_t(BASE + i * hour) for i in range(8)]
+    assert a2["runs"] == [[[t[0], 50.0], [t[1], 60.0]], [[t[3], 70.0], [t[4], 75.0]], [[t[7], 90.0]]]
+    assert a2["joins"] == [[[t[1], 60.0], [t[3], 70.0]], [[t[4], 75.0], [t[7], 90.0]]]
+    assert a2["gaps"] == [] and a2["status"] == "green at first reading"
+    assert growth["span"] == [t[0], t[7]]
+
+
+def test_a_first_green_run_that_crosses_a_window_edge_is_found_at_its_first_photo(experiment, two_photo_windows):
+    # Photos 0 to 6, two minutes apart; plant from photo 4 on. Windows [0 1] [2 3] [4 5] [6]: the three
+    # in a row (4, 5, 6) cross the edge between 5 and 6, and the first of them is photo 4.
+    b2 = _cell_over_time(experiment, [0, 0, 0, 0, 50, 80, 120])
+
+    assert b2["first_green"] == {"time": _t(MORNING + 8 * timedelta(minutes=1)), "label": "18 Nov 09:08 CET"}
+    assert b2["status"] == "green"
+
+
+def test_a_run_of_gaps_that_crosses_window_edges_is_one_gap(experiment, two_photo_windows):
+    # Photos 0 to 5, two minutes apart, 0.1 mm2 a pixel: plant, then no plant in 1, 2 and 3 (windows [0 1] [2 3] [4 5]).
+    a3 = _cell_over_time(experiment, [100, 0, 0, 0, 120, 130], cell="A3")
+
+    minute = timedelta(minutes=2)
+    assert a3["gaps"] == [[_t(MORNING + minute), _t(MORNING + 3 * minute)]]
+    assert a3["runs"] == [[[_t(MORNING), 10.0]], [[_t(MORNING + 4 * minute), 12.0], [_t(MORNING + 5 * minute), 13.0]]]
+
+
+def test_a_tray_missing_from_lit_photos_across_window_edges_is_a_gap_for_the_photos_it_missed(experiment, two_photo_windows):
+    # Tray 7 is in all of photos 0 to 5; tray 4 is out of photos 2 and 3 (a window of its own).
+    minute = timedelta(minutes=2)
+    for i in range(6):
+        trays = [_tray(7, {"A2": (10, 1.0)})] + ([] if i in (2, 3) else [_tray(4, {"A2": (10 + i, 1.0 + i)})])
+        _photo(experiment, MORNING + i * minute, trays)
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(MORNING), 1.0], [_t(MORNING + minute), 2.0]],
+                          [[_t(MORNING + 4 * minute), 5.0], [_t(MORNING + 5 * minute), 6.0]]]
+    assert a2["gaps"] == [[_t(MORNING + 2 * minute), _t(MORNING + 3 * minute)]]
 
 
 def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_clean_number(experiment):

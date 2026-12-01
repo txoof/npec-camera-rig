@@ -241,7 +241,7 @@
   {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
   <p class="gr-method" id="gr-built" hidden></p>
   <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.</p>
-  <p id="gr-status" role="status">Making the plots. This can take up to 20 seconds.</p>
+  <p id="gr-status" role="status">Making the plots. A long experiment can take up to a minute.</p>
   <ul class="gr-notes" id="gr-notes" hidden></ul>
   <div class="gr-overview" id="gr-overview" hidden></div>
   <div class="gr-grid" id="gr-grid" hidden></div>
@@ -439,7 +439,23 @@
 
       // When the numbers were made (not when they were looked at), in the chamber's zone.
       const madeLine = (data) => `Plots made ${data.built_label}`;
+      // The picker starts with All trays only. A button for each tray is added from the overview's own
+      // trays, so opening the page does not scan every photo of a long experiment to list them (#613).
+      function addTrayButtons() {
+        const have = new Set([...picker.querySelectorAll("[data-value]")].map((b) => b.dataset.value));
+        for (const id of Object.keys(overview.trays)) {
+          if (have.has(id)) continue;
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "choice hit";
+          button.dataset.value = id;
+          button.setAttribute("aria-pressed", String(id === current));
+          button.innerHTML = `<strong>Tray ${ui.esc(id)}</strong>`;
+          picker.append(button);
+        }
+      }
       function showTray(id) {
+        addTrayButtons();
         const view = tray[id];
         builtEl.textContent = madeLine(view);
         builtEl.hidden = false;
@@ -482,6 +498,7 @@
       }
 
       function showOverview() {
+        addTrayButtons();
         builtEl.textContent = madeLine(overview);
         builtEl.hidden = false;
         gridEl.hidden = true;
@@ -873,7 +890,7 @@
       // Refresh: the rig makes the numbers again now; every plot is drawn again from them.
       async function refresh() {
         downloadBtn.disabled = refreshBtn.disabled = true;
-        doneEl.textContent = "Updating, takes up to 20 seconds.";
+        doneEl.textContent = "Making the plots. A long experiment can take up to a minute.";
         try {
           const got = await get(`/api/data/growth/refresh?experiment=${experimentId}`, { method: "POST" });
           if (got.up_to_date) {
@@ -906,7 +923,7 @@
         actionsEl.hidden = true;
         try {
           if (!overview) {
-            statusEl.textContent = "Making the plots. This can take up to 20 seconds.";
+            statusEl.textContent = "Making the plots. A long experiment can take up to a minute.";
             const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
             overview = got;
             if (mine !== latest) return;
