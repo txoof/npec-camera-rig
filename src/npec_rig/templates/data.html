@@ -452,21 +452,30 @@
       const madeLine = (data) => `Plots made ${data.built_label}`;
       // The picker starts with All trays only. A button for each tray is added from the overview's own
       // trays, so opening the page does not scan every photo of a long experiment to list them (#613).
-      function addTrayButtons() {
-        const have = new Set([...picker.querySelectorAll("[data-value]")].map((b) => b.dataset.value));
-        for (const id of Object.keys(overview.trays)) {
-          if (have.has(id)) continue;
-          const button = document.createElement("button");
-          button.type = "button";
-          button.className = "choice hit";
-          button.dataset.value = id;
-          button.setAttribute("aria-pressed", String(id === current));
-          button.innerHTML = `<strong>Tray ${ui.esc(id)}</strong>`;
-          picker.append(button);
+      function syncTrayButtons() {
+        // From the overview each time it arrives: a tray that is no longer in it has no button, a new
+        // one gets one, in tray order, and the button pressed stays pressed.
+        const wanted = Object.keys(overview.trays);
+        const buttons = new Map();
+        for (const b of [...picker.querySelectorAll("[data-value]")]) {
+          if (b.dataset.value !== "all" && !wanted.includes(b.dataset.value)) b.remove();
+          else buttons.set(b.dataset.value, b);
+        }
+        for (const id of wanted) {
+          if (!buttons.has(id)) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "choice hit";
+            button.dataset.value = id;
+            button.setAttribute("aria-pressed", String(id === current));
+            button.innerHTML = `<strong>Tray ${ui.esc(id)}</strong>`;
+            buttons.set(id, button);
+          }
+          picker.append(buttons.get(id));
         }
       }
       function showTray(id) {
-        addTrayButtons();
+        syncTrayButtons();
         const view = tray[id];
         builtEl.textContent = madeLine(view);
         builtEl.hidden = false;
@@ -509,7 +518,7 @@
       }
 
       function showOverview() {
-        addTrayButtons();
+        syncTrayButtons();
         builtEl.textContent = madeLine(overview);
         builtEl.hidden = false;
         gridEl.hidden = true;
@@ -931,30 +940,49 @@
       // `pollUrl`: where to ask again when the first request was a POST. `alive()` false: a newer
       // choice was made, stop asking. A failed build throws its reason in words.
       class Failed extends Error {}
-      function showMaking(percent, where) {
-        const text = `Making the plots: ${percent}%`;
+      // Only the newest poll writes the bar: two polls at once (a tray and the overview, or a refresh) would
+      // make it jump between their percents.
+      let pollToken = 0;
+      function showMaking(percent, where, waiting = false) {
+        const text = waiting ? "Waiting for another build" : `Making the plots: ${percent}%`;
         where.textContent = text;
         barEl.setAttribute("aria-valuenow", String(percent));
-        barEl.setAttribute("aria-valuetext", `${percent} percent`);
+        barEl.setAttribute("aria-valuetext", waiting ? "waiting" : `${percent} percent`);
         barEl.firstElementChild.style.width = `${percent}%`;
         makingEl.hidden = false;
       }
+      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+      // A network error or an error from the rig itself is asked again 3 times, 2 seconds apart, before it
+      // is told as a plain message.
       async function ready(url, { options, pollUrl = url, alive = () => true, where = statusEl } = {}) {
-        for (let next = url, opts = options; ; next = pollUrl, opts = undefined) {
-          const r = await fetch(next, opts);
+        const token = ++pollToken, newest = () => token === pollToken;
+        const hide = () => { if (newest()) makingEl.hidden = true; };
+        let next = url, opts = options, tries = 0;
+        for (;;) {
+          let r = null;
+          try { r = await fetch(next, opts); } catch (_) { /* no answer: handled below */ }
+          if (!r || r.status >= 500) {
+            if (++tries >= 4) { hide(); throw new Error("The rig did not answer. Tap Refresh to try again."); }
+            await wait(2000);
+            if (!alive()) return null;
+            continue;
+          }
+          tries = 0;
           if (!r.ok) {
-            makingEl.hidden = true;
+            hide();
             let why = `The rig answered with error ${r.status}.`;
             try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
             throw new Error(why);
           }
           const body = await r.json();
-          if (body.failed) { makingEl.hidden = true; throw new Failed(body.failed); }
-          if (r.status !== 202) { makingEl.hidden = true; return body; }
+          if (body.failed) { hide(); throw new Failed(body.failed); }
+          if (r.status !== 202) { hide(); return body; }
           if (!alive()) return null;
-          showMaking(body.percent, where);
-          await new Promise((done) => setTimeout(done, 3000));
+          if (newest()) showMaking(body.percent, where, body.waiting);
+          await wait(3000);
           if (!alive()) return null;
+          next = pollUrl;
+          opts = undefined;
         }
       }
       async function get(url, options) {
@@ -996,12 +1024,10 @@
           if (mine !== latest) return;
           makingEl.hidden = true;
           statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
-          if (err instanceof Failed) {
-            // The plots could not be made: the reason is written, and Refresh tries again.
-            downloadBtn.hidden = true;
-            actionsEl.hidden = false;
-            doneEl.textContent = "Tap Refresh to try again.";
-          }
+          // Whatever went wrong, the reason is written and Refresh tries again.
+          downloadBtn.hidden = true;
+          actionsEl.hidden = false;
+          doneEl.textContent = "Tap Refresh to try again.";
         }
       }
       ui.bindChoices(picker, select);
