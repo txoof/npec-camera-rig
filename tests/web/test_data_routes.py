@@ -354,11 +354,20 @@ def test_the_overview_gives_each_trays_total_area_and_cells_with_green_per_photo
     assert response.status_code == 200, response.text
     trays = response.json()["trays"]
     assert trays["4"]["cells"] == 2 and trays["7"]["cells"] == 2  # the tag cell is not counted
+    assert trays["4"]["has_cells"] and trays["7"]["has_cells"]
     assert trays["4"]["total"]["runs"] == [[[t[0], 1.0], [t[1], 3.5], [t[2], 5.5]]]
     assert trays["4"]["green"]["runs"] == [[[t[0], 1], [t[1], 2], [t[2], 2]]]
     assert trays["7"]["total"]["runs"] == [[[t[0], 0.75], [t[1], 1.0]]]
     assert trays["7"]["total"]["gaps"] == [[t[2], t[2]]]  # no plant in the tray: a gap, never a total of 0
     assert trays["7"]["green"]["runs"] == [[[t[0], 2], [t[1], 1], [t[2], 0]]]
+
+
+def test_a_tray_with_no_cells_is_marked_so_in_the_overview(experiment):
+    _photo(experiment, MORNING, [_tray(4, {}, grown_plant_px=10, grown_area_mm2=5.0)])
+
+    tray = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]["4"]
+
+    assert tray["cells"] == 1 and not tray["has_cells"]  # a 1 x 1 tray counts as one cell, has none
 
 
 def test_a_photo_where_two_trays_carry_one_tag_is_a_gap_for_that_tray_not_a_point(experiment):

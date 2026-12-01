@@ -412,6 +412,7 @@ def _overview(found: dict, experiment_id: int) -> dict:
                   for t, (_, (_, total, _), _) in rows]
         greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green), _) in rows]
         trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _), _) in rows),
+                               "has_cells": any(cells for _, (cells, _, _) in rows),
                                "total": _cut(totals + others, darks), "green": _cut(greens + others, darks),
                                "notes": _notes(found, experiment_id, tray_id),
                                # The tray's latest photo, not its latest number: total None is not worked out.
