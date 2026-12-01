@@ -1,6 +1,7 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
 import json
+import math
 import threading
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
@@ -342,6 +343,26 @@ def _notes(found: dict, experiment_id: int, tray_id: int) -> dict:
             **{f"{flag}_photos": counts[flag] for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
 
 
+# The steps a shared axis may top out at, times a power of 10: the next one up from the largest area.
+CLEAN_STEPS = (1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10)
+
+
+def _clean_top(value: float) -> float:
+    """`value` rounded up to a clean number: 1234.5 gives 1500, 2034.5 gives 2500."""
+    if value <= 0:
+        return 1
+    scale = 10 ** math.floor(math.log10(value))
+    return next(step * scale for step in CLEAN_STEPS if step * scale >= value)
+
+
+def _tops(found: dict) -> dict:
+    """The top of the one axis every cell plot shares and of the one every tray total shares, over
+    the whole experiment and all its trays, so plots can be compared by eye."""
+    rows = [kept for tray_rows in found["rows"].values() for _, kept in tray_rows]
+    return {"cell": _clean_top(max((c[3] for cells, _, _ in rows for c in cells if c[2]), default=0)),
+            "total": _clean_top(max((total or 0 for _, (_, total, _), _ in rows), default=0))}
+
+
 def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
     """Tray `tray_id`'s plant area per cell over time, cut ready to draw."""
     rows = found["rows"][tray_id]
@@ -374,7 +395,7 @@ def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
                        "flagged_photos": flagged.get(cell, 0),
                        "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}
     return {"tray_id": tray_id, "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": cells,
-            "notes": _notes(found, experiment_id, tray_id)}
+            "tops": found["tops"], "notes": _notes(found, experiment_id, tray_id)}
 
 
 def _overview(found: dict, experiment_id: int) -> dict:
@@ -393,7 +414,7 @@ def _overview(found: dict, experiment_id: int) -> dict:
                                "notes": _notes(found, experiment_id, tray_id),
                                # The tray's latest photo, not its latest number: total None is not worked out.
                                "last": {"time": rows[-1][0], "label": _local(rows[-1][0]), "total": rows[-1][1][1][1]}}
-    return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "trays": trays}
+    return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "tops": found["tops"], "trays": trays}
 
 
 # One pass over an experiment's photos takes about 4 ms a photo (database.tray_readings, measured on
@@ -416,6 +437,7 @@ def _growth_all(experiment_id: int) -> dict[str, str]:
     with _growth_lock:
         if key not in _growth_kept:
             found = _collect(experiment_id, _keep)
+            found["tops"] = _tops(found)
             built = {"overview": json.dumps(_overview(found, experiment_id), separators=(",", ":"))}
             built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
                           for tray_id in found["rows"]})

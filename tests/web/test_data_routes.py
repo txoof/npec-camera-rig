@@ -532,3 +532,16 @@ def test_the_growth_tab_lists_every_tray_read_in_the_experiment_not_only_those_i
     page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
 
     assert "<strong>Tray 4</strong>" in page and "<strong>Tray 7</strong>" in page
+
+
+def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_clean_number(experiment):
+    # Largest cell 1234.5 mm2 (tray 4 A2): the next clean number up is 1500. Largest tray total
+    # 1234.5 + 800 = 2034.5 (tray 4): the next clean number up is 2500. Tray 7 is far below both.
+    _photo(experiment, MORNING, [_tray(4, {"A1": "tag", "A2": (10, 1234.5), "A3": (10, 800.0)}),
+                                 _tray(7, {"B1": (10, 420.0), "B2": (10, 300.0)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    assert overview["tops"] == {"cell": 1500, "total": 2500}
+    assert _growth(client, experiment, 7)["tops"] == {"cell": 1500, "total": 2500}  # tray 7's own largest is 420
