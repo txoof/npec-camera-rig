@@ -459,13 +459,12 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
 
 
 @pytest.fixture(autouse=True)
-def _no_kept_growth():
-    """The kept Growth numbers belong to one run of the app, not to a test."""
+def _growth_not_kept(monkeypatch):
+    """Unless a test is about it, the Growth numbers are made again on every request, so no test reads
+    numbers made for another. The cache tests set the hour themselves."""
     from npec_rig.routes import data
 
-    data._growth_kept.clear()
-    yield
-    data._growth_kept.clear()
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
 
 
 def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, datetime]:
@@ -478,7 +477,10 @@ def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, da
     return client, first, later
 
 
-def test_the_numbers_are_kept_for_an_hour_so_a_new_photo_does_not_change_them(experiment):
+def test_the_numbers_are_kept_for_an_hour_so_a_new_photo_does_not_change_them(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
     client, first, _ = _later_photo_after_a_first_request(experiment)
 
     again = _growth(client, experiment, 4)
@@ -491,6 +493,7 @@ def test_the_numbers_are_kept_for_an_hour_so_a_new_photo_does_not_change_them(ex
 def test_after_the_hour_the_next_request_makes_the_numbers_again(experiment, monkeypatch):
     from npec_rig.routes import data
 
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
     client, first, later = _later_photo_after_a_first_request(experiment)
     monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
 
@@ -500,7 +503,10 @@ def test_after_the_hour_the_next_request_makes_the_numbers_again(experiment, mon
     assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
 
 
-def test_refresh_makes_the_numbers_again_at_once_and_says_when(experiment):
+def test_refresh_makes_the_numbers_again_at_once_and_says_when(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
     client, first, later = _later_photo_after_a_first_request(experiment)
 
     refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
