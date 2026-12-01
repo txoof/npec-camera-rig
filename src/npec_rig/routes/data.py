@@ -1,22 +1,29 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
+import itertools
 import json
+import logging
 import math
+import sqlite3
 import threading
 import time
-from collections import Counter
+from array import array
+from bisect import bisect_left, bisect_right
 from datetime import date, datetime, timedelta, timezone
+from itertools import groupby
+from operator import itemgetter
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from npec_rig import cell_crops, database, exclusions, timelapse, tray_readings
+from npec_rig import cell_crops, database, exclusions, images, timelapse, tray_readings
 from npec_rig.tray_placement import BLOCK_SUSPECT
 from npec_rig.routes.shared import templates
 
 router = APIRouter()
+_log = logging.getLogger(__name__)
 
 
 class CellCropsRequest(BaseModel):
@@ -62,10 +69,10 @@ def data_page(request: Request, experiment: int | None = None, tab: str = "timel
         context["trays"] = timelapse.experiment_trays(chosen["id"])
         context["tray_options"] = [(str(t), f"Tray {t}", "") for t in context["trays"]] + (
             [(timelapse.ALL_TRAYS, "All trays", "one video per tray, in one zip")] if len(context["trays"]) > 1 else [])
-        # Every tray with a reading in any photo, not only those in the latest few (#441).
-        every = timelapse.experiment_trays(chosen["id"], start=datetime(2000, 1, 1, tzinfo=timezone.utc),
-                                           end=datetime(3000, 1, 1, tzinfo=timezone.utc))
-        context["growth_options"] = [("all", "All trays", "")] + [(str(t), f"Tray {t}", "") for t in every]
+        # The Growth tab starts with the overview of every tray; its tray buttons are added by the page
+        # from the overview answer. Listing every tray read in any photo here scanned all of a long
+        # experiment's photos on every page load (#613).
+        context["growth_options"] = [("all", "All trays", "")]
         context["first"] = chosen["periods"][0]["started_at"]
         context["last"] = chosen["periods"][-1]["ended_at"] or datetime.now(timezone.utc).isoformat()
     return templates.TemplateResponse(request, "data.html", context)
@@ -175,55 +182,123 @@ def _local(t: int) -> str:
     return f"{local.day} {local:%b %H:%M} {local.tzname()}"
 
 
-def _scan(experiment_id: int):
-    """The experiment's photos taken as captures, oldest first, each as `(taken_at in epoch seconds,
-    exclusion name or None, tray readings or None)`. The readings come from `database.tray_readings`
-    without its history search: one photo at a time, so a long experiment is never held whole."""
-    captures = [c for c in database.captures_for_experiment(experiment_id) if c["purpose"] == "capture"]
-    saved = {e["taken_at"]: e for e in database.experiment_exclusions(experiment_id)}
-    # A photo with no saved exclusion is judged from its own exposure and its neighbours.
-    worked_out = exclusions.light_exclusions(captures)["exclusions"]
-    for capture, fresh in zip(captures, worked_out):
-        row = saved.get(capture["taken_at"])
-        yield (_epoch(capture["taken_at"]), row["name"] if row and row["worked_out"] else fresh,
-               database.tray_readings(capture["id"], history=False), exclusions.lights_checked(capture))
+# The photos asked of rig.db at a time, for every tray (`database.growth_readings`): short reads, so
+# no read holds the file's snapshot for long (#439), and a window's rows (200 photos of 12 trays of
+# 20 cells is 48,000 cells, about 20 MB) are in memory only while it is reduced. A module constant
+# so tests can make the windows two photos wide.
+GROWTH_WINDOW_PHOTOS = 200
+# A pause after each window and after each tray's text, 0 on a rig. A test makes it longer, so that a
+# build lasts long enough to ask how far it has got.
+GROWTH_WINDOW_DELAY_S = 0.0
 
 
-def _collect(experiment_id: int, keep) -> dict:
-    """One pass over the experiment's photos. `keep(tray)` is what to remember of each tray in each
-    usable photo. Returns `photos` (`(time, exclusion name)` of every photo), `rows` (tray ID to
-    `(time, kept)` oldest first), `lost` (tray ID to the times of lit, read photos where its
-    reading cannot be used: the tray is not in the photo, or two trays carry its tag) and `shared`
-    (the same, for the second reason only), `unread` (times of lit photos with no tray read) and
-    `counts` (tray ID to how many usable photos carry each of the flags `keep` returns, and
-    "unchecked" for auto exposure off)."""
-    photos, rows, lost, shared, unread, counts = [], {}, {}, {}, set(), {}
-    read_times = []
-    for t, name, read, checked in _scan(experiment_id):
+def _context(experiment_id: int) -> dict:
+    """What every tray's build shares, from one lean row per photo (`database.growth_photos`): `photos`
+    (`(time, exclusion name)` of every photo), `lit_read` (photo ID to time, for the lit photos with
+    trays read), `read_times` (the same times), `unchecked` (IDs of those where auto exposure was off,
+    so the rig could not tell lights off, #507), `darks` (times of photos left out for light, sorted),
+    `gap_times` (sorted times of photos that are a gap for every tray: left out for a reason that is
+    not light, and lit photos with no tray read), `waiting` (how many lit photos have not been read
+    yet, which the kept numbers' expiry needs), `windows`, the `[start, end)` of each read of a
+    tray's readings, and the time axis `span` and grey `nights` every plot shares. A photo with no
+    saved exclusion is judged from its own exposure and its neighbours."""
+    rows = database.growth_photos(experiment_id)
+    worked_out = exclusions.light_exclusions(rows)["exclusions"]
+    photos, lit_read, unchecked, unread, other_gaps = [], {}, set(), set(), set()
+    waiting = 0  # lit photos whose trays have not been read yet: the numbers are not final while there are any
+    for row, fresh in zip(rows, worked_out):
+        t = _epoch(row["taken_at"])
+        name = row["exclusion"] if row["worked_out"] else fresh
         photos.append((t, name))
-        if name is None and (not read or read["status"] != "read"):
-            unread.add(t)  # lit, but no tray was read in it: no number, so a gap
-        if name is not None or not read or read["status"] != "read":
-            continue
-        read_times.append(t)
-        carried = Counter(tray["tray_id"] for tray in read["trays"] if tray["tray_id"] is not None)
-        for tray in read["trays"]:
-            tray_id = tray["tray_id"]
-            if tray_id is None:
-                continue
-            if carried[tray_id] > 1 or tray["placement"] in SHARED_PLACEMENTS:
-                lost.setdefault(tray_id, set()).add(t)
-                shared.setdefault(tray_id, set()).add(t)
+        if name is None:
+            if row["status"] == "read":
+                lit_read[row["id"]] = t
+                if not exclusions.lights_checked(row):
+                    unchecked.add(row["id"])
             else:
-                kept = keep(tray)
-                rows.setdefault(tray_id, []).append((t, kept))
-                # Photos where this tray carries a warning, and photos where auto exposure was off,
-                # so the rig could not tell lights off (#507), counted for the page's written notes.
-                counts.setdefault(tray_id, Counter()).update(kept[2] + (() if checked else ("unchecked",)))
-    for tray_id, kept in rows.items():
-        present = {t for t, _ in kept}
-        lost.setdefault(tray_id, set()).update(t for t in read_times if t not in present)
-    return {"photos": photos, "rows": rows, "lost": lost, "shared": shared, "unread": unread, "counts": counts}
+                unread.add(t)  # lit, but no tray was read in it: no number, so a gap
+                waiting += row["status"] is None
+        elif name not in DARK:
+            other_gaps.add(t)
+    starts = [None] + [rows[i]["taken_at"] for i in range(GROWTH_WINDOW_PHOTOS, len(rows), GROWTH_WINDOW_PHOTOS)]
+    return {"photos": photos, "lit_read": lit_read, "read_times": set(lit_read.values()), "unchecked": unchecked,
+            "darks": sorted(t for t, name in photos if name in DARK), "gap_times": sorted(unread | other_gaps),
+            "windows": list(zip(starts, starts[1:] + [None])), "span": _span(photos), "nights": _nights(photos),
+            "waiting": waiting}
+
+
+def _new_tray() -> dict:
+    """The compact numbers of one tray, filled by `_add_reading`: `times`, `totals`, `greens` (one for
+    each usable photo: its time, the sum of its cells' grown areas and how many have plant), `cells`
+    (cell name to `[is the tag cell, index into times, grown plant pixels, grown area, flags]`, the
+    last four arrays, where -1 and NaN mean not worked out and flags are 1 for leaves over other
+    cells and 2 for a grown area far above the fixed one), `shared` (times where its tag was carried
+    twice or its outline shared), `counts` (photos with each warning), the largest cell area and
+    tray total, and the numbers the overview card shows. A Python tuple for every cell of every
+    photo was 2 GB for a month of photos a minute (#613); these are about 17 bytes a cell."""
+    return {"times": array("q"), "totals": array("d"), "greens": array("i"), "cells": {}, "shared": set(),
+            "counts": {}, "cell_top": None, "total_top": None, "last_total": None, "max_n": 0, "has_cells": False}
+
+
+def _add_reading(data: dict, t: int, capture_id: int, group: list[dict], ctx: dict) -> None:
+    """Add one photo's reading of one tray, `group`: the tray's rows in photo `capture_id` taken at
+    `t`. A tray carried by two tags, or placed in a shared slot, is not counted
+    (`tray_readings.capture_readings`, #302, #331)."""
+    if len(group) > 1 or group[0]["placement"] in SHARED_PLACEMENTS:
+        data["shared"].add(t)
+        return
+    nan = float("nan")
+    kept_cells, (n, total, green), flags = _keep(group[0])
+    times, cells = data["times"], data["cells"]
+    index = len(times)
+    times.append(t)
+    data["totals"].append(nan if total is None else total)
+    data["greens"].append(-1 if green is None else green)
+    data["max_n"], data["last_total"] = max(data["max_n"], n), total
+    data["has_cells"] = data["has_cells"] or bool(kept_cells)
+    if (total or 0) > (data["total_top"] if data["total_top"] is not None else -1):
+        data["total_top"] = total or 0
+    for name, holds, px, area, over, far in kept_cells:
+        record = cells.get(name)
+        if record is None:
+            record = cells[name] = [False, array("i"), array("q"), array("d"), array("b")]
+        if holds == "tag":
+            record[0] = True
+            continue
+        record[1].append(index)
+        record[2].append(-1 if px is None else px)
+        record[3].append(nan if area is None else area)
+        record[4].append(int(over) | int(far) << 1)
+        if px and (data["cell_top"] is None or area > data["cell_top"]):
+            data["cell_top"] = area
+    # Photos where this tray carries a warning, and photos where auto exposure was off,
+    # so the rig could not tell lights off (#507), counted for the page's written notes.
+    counts = data["counts"]
+    for flag in flags + (() if capture_id not in ctx["unchecked"] else ("unchecked",)):
+        counts[flag] = counts.get(flag, 0) + 1
+
+
+def _read_trays(experiment_id: int, ctx: dict, tray_ids: list[int], progress=None) -> dict[int, dict]:
+    """The numbers of every tray in `tray_ids` (`_new_tray`), reduced in one pass over the experiment's
+    readings, a window of photos at a time: each window's rows of all trays are read once, added to
+    each tray's arrays and let go. Trays are read together, not one after the other, because one pass
+    for each tray read the whole of a month's cell table again for each (725 s for 50,000 photos, of
+    which 171 s were work, #613). `progress(done, total)` is called after each window."""
+    trays = {tray_id: _new_tray() for tray_id in tray_ids}
+    for done, (start, end) in enumerate(ctx["windows"], 1):
+        readings = database.growth_readings(experiment_id, None, start, end)
+        for capture_id, photo in groupby(readings, key=itemgetter("capture_id")):
+            t = ctx["lit_read"].get(capture_id)
+            if t is None:
+                continue  # a photo left out for its light, or not read: the photo lists name them
+            for tray_id, group in groupby(photo, key=itemgetter("tray_id")):
+                if tray_id in trays:
+                    _add_reading(trays[tray_id], t, capture_id, list(group), ctx)
+        if GROWTH_WINDOW_DELAY_S:
+            time.sleep(GROWTH_WINDOW_DELAY_S)
+        if progress:
+            progress(done, len(ctx["windows"]))
+    return trays
 
 
 def _short(value: float) -> float:
@@ -231,30 +306,37 @@ def _short(value: float) -> float:
 
 
 def _cut(events: list[tuple], darks: list[int]) -> dict:
-    """Cut one series into what the page draws, from its events: `(time, "point", value)`,
+    """Cut one series into what the page draws, from its events, oldest first: `(time, "point", value)`,
     `(time, "gap")` for a photo left out or where no plant was seen, which the curve is never joined
     across, `(time, "over", value)` for a reading with leaves over other cells, drawn apart from the
-    solid curve, and `(time, "unworked")` for one whose value was not worked out. `darks`: the times of
-    every photo of the experiment left out for light, which the curve is joined across whether or
-    not the tray was read in them. Returns `runs` (solid pieces), `joins` (dotted pieces), `over_runs`
-    (the leaves-over pieces) and `gaps` and `unworked` (`[first, last]` times of each stretch of
-    photos)."""
+    solid curve, and `(time, "unworked")` for one whose value was not worked out. `darks`: the times
+    of every photo of the experiment left out for light, sorted, which the curve is joined across
+    whether or not the tray was read in them. Returns `runs` (solid pieces), `joins` (dotted pieces),
+    `over_runs` (the leaves-over pieces) and `gaps` and `unworked` (`[first, last]` times of each
+    stretch of photos).
+
+    The photos left out for light are not walked one by one: a bisection says whether any lies between
+    one event and the next (at the same time as an event, after it), and one that does breaks the
+    solid piece and stands for the dark photo in between."""
     runs, joins, over_runs = [], [], []
     spans: dict[str, list[list[int]]] = {"gap": [], "unworked": []}
     run, over_run, last, previous = None, None, None, None
     # `open_end`: nothing broke the curve since the last point; `dark_since`: photos left out for
-    # light since it.
+    # light since it. `seen_darks`: how many photos left out for light are before the last event.
     open_end = dark_since = False
-    for event in sorted(events + [(t, "dark") for t in darks], key=lambda e: e[0]):
+    seen_darks = 0
+    for event in events:
         kind = event[1]
+        before = bisect_left(darks, event[0], seen_darks)
+        if before > seen_darks:
+            run, dark_since, previous = None, True, "dark"
+            seen_darks = before
         if kind in spans:
             run, open_end, dark_since = None, False, False
             if previous == kind:
                 spans[kind][-1][1] = event[0]
             else:
                 spans[kind].append([event[0], event[0]])
-        elif kind == "dark":
-            run, dark_since = None, True
         elif kind == "over":
             run, open_end, dark_since = None, False, False
             if previous != "over":
@@ -276,13 +358,29 @@ def _cut(events: list[tuple], darks: list[int]) -> dict:
     return {"runs": runs, "joins": joins, "over_runs": over_runs, "gaps": spans["gap"], "unworked": spans["unworked"]}
 
 
-def _first_green(seen: list[tuple[int, int]]) -> int | None:
-    """The time of the first photo that starts GREEN_IN_A_ROW photos in a row with plant, from a
-    cell's usable photos `(time, grown plant pixels)` oldest first. None when none does."""
-    for i in range(len(seen) - GREEN_IN_A_ROW + 1):
-        if all(px > 0 for _, px in seen[i:i + GREEN_IN_A_ROW]):
-            return seen[i][0]
-    return None
+def _first_green(times: array, indexes: array, pixels: array, flags: array) -> tuple[int | None, int | None]:
+    """A cell's first green and its first usable photo, from its readings (`_read_tray`: `indexes`
+    into `times`, grown plant pixels, flags). The usable photos are those with a number that is not
+    leaves over other cells (a plant of another cell may be what shows there). The first green is the
+    time of the first photo that starts GREEN_IN_A_ROW usable photos in a row with plant. Each is
+    None when there is none."""
+    first_seen = first_green = start = None
+    in_a_row = 0
+    for index, px, flag in zip(indexes, pixels, flags):
+        if px < 0 or flag & 1:
+            continue
+        if first_seen is None:
+            first_seen = times[index]
+        if px > 0:
+            if in_a_row == 0:
+                start = times[index]
+            in_a_row += 1
+            if in_a_row == GREEN_IN_A_ROW:
+                first_green = start
+                break
+        else:
+            in_a_row = 0
+    return first_green, first_seen
 
 
 def _nights(photos: list[tuple]) -> list[list[int]]:
@@ -307,18 +405,27 @@ def _span(photos: list[tuple]) -> list[int]:
     return [photos[0][0], photos[-1][0]] if photos else [0, 0]
 
 
-def _breaks(found: dict, tray_id: int, first: int, last: int) -> list[tuple]:
-    """The gap events a tray has between its first and last usable photo: photos left out for a
-    reason that is not light, lit photos with no tray read in them, and lit photos where its reading
-    cannot be used."""
-    times = {t for t, name in found["photos"] if name is not None and name not in DARK} | found["lost"].get(tray_id, set()) | found["unread"]
-    return [(t, "gap") for t in times if first <= t <= last]
+def _breaks(ctx: dict, lost: set[int], first: int, last: int) -> list[tuple]:
+    """The gap events a tray has between its first and last usable photo `first` and `last`: photos
+    left out for a reason that is not light, lit photos with no tray read in them (`ctx["gap_times"]`,
+    the same for every tray) and lit photos where its reading cannot be used (`lost`)."""
+    gaps = ctx["gap_times"]
+    times = set(gaps[bisect_left(gaps, first):bisect_right(gaps, last)])
+    times.update(t for t in lost if first <= t <= last)
+    return [(t, "gap") for t in sorted(times)]
+
+
+def _worked(px: int | None, area: float | None) -> int | None:
+    """A reading's plant pixels as the curves use them: None, not worked out, when plant pixels have no
+    area to go with them. Such a reading never becomes an area, a sum or a top (NaN in the text)."""
+    return None if px and area is None else px
 
 
 def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]]:
     """What the curves need of one tray in one photo: each cell's reading, and the tray's totals."""
     cells = [
-        (c["cell"], c["holds"], c["grown_plant_px"], c["grown_area_mm2"], bool(c["grown_over_other_cells"]),
+        (c["cell"], c["holds"], _worked(c["grown_plant_px"], c["grown_area_mm2"]), c["grown_area_mm2"],
+         bool(c["grown_over_other_cells"]),
          # The rule of the Gallery's "grown and fixed areas disagree" warning, on this cell.
          tray_readings.grown_far_above_fixed(
              c["grown_area_mm2"] if c["grown_plant_px"] else None, c["area_mm2"] if c["plant_px"] else None))
@@ -332,22 +439,21 @@ def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]
          or (tray["outside_mm"] or 0) > tray_readings.PAST_EDGE_MM)) if on)
     # A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
     # areas and how many have plant. The sum and count are None when any was not worked out.
-    parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
-        (tray["grown_plant_px"], tray["grown_area_mm2"])]
+    parts = [(c[2], c[3]) for c in plants] or [
+        (_worked(tray["grown_plant_px"], tray["grown_area_mm2"]), tray["grown_area_mm2"])]
     if any(px is None for px, _ in parts):
         return cells, (len(parts), None, None), flags
     return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)), flags
 
 
-def _notes(found: dict, experiment_id: int, tray_id: int) -> dict:
+def _notes(experiment_id: int, tray_id: int, data: dict) -> dict:
     """What a tray's numbers must be read with, as counts of photos the page writes out."""
     # From its first photo with the tag turned, for the rest of the experiment (#385).
     since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
     since = None if since is None else _epoch(since)
-    counts = found["counts"].get(tray_id, Counter())
     return {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
-            "shared_tag_photos": len(found["shared"].get(tray_id, ())),
-            **{f"{flag}_photos": counts[flag] for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
+            "shared_tag_photos": len(data["shared"]),
+            **{f"{flag}_photos": data["counts"].get(flag, 0) for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
 
 
 # The steps a shared axis may top out at, times a power of 10: the next one up from the largest area.
@@ -362,92 +468,136 @@ def _clean_top(value: float) -> float:
     return float(f"{next(step * scale for step in CLEAN_STEPS if step * scale >= value):.6g}")
 
 
-def _tops(found: dict) -> dict:
-    """The top of the one axis every cell plot shares and of the one every tray total shares, over
-    the whole experiment and all its trays, so plots can be compared by eye."""
-    rows = [kept for tray_rows in found["rows"].values() for _, kept in tray_rows]
-    return {"cell": _clean_top(max((c[3] for cells, _, _ in rows for c in cells if c[2] and c[1] != "tag"), default=0)),
-            "total": _clean_top(max((total or 0 for _, (_, total, _), _ in rows), default=0))}
+def _json_text(value) -> str:
+    return json.dumps(value, separators=(",", ":"))
 
 
-def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
-    """Tray `tray_id`'s plant area per cell over time, cut ready to draw."""
-    if tray_id not in found["rows"]:
+def _merged(events: list[tuple], others: list[tuple]) -> list[tuple]:
+    """`events` and the gap events `others` as one list in time order. At the same time an event comes
+    first (a stable sort), as the sort of both lists together did."""
+    return sorted(events + others, key=itemgetter(0)) if others else events
+
+
+def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_at: float) -> tuple:
+    """Tray `tray_id`'s answers as JSON text, made from its `data` (`_read_tray`) and then no longer
+    needed: `(series, card)`. `series`: its plant area per cell over time, cut ready to draw, each
+    cell with its own `top` (its largest area, rounded up to a clean number) and the tray with its
+    `tray_top`, the top of its largest cell (#615). `card`: its entry in the overview, the total
+    plant area over time (the sum of its cells' grown areas, the tag cell left out) and the number of
+    its cells with plant in each photo. A tray with
+    no plant anywhere is a gap in its total, never a total of 0. A tray seen only in photos where
+    its tag was shared has a card with the reason and no plot."""
+    head = ",".join(f"{_json_text(key)}:{_json_text(value)}" for key, value in (
+        ("tray_id", tray_id), ("built_at", built_at), ("built_label", _local(int(built_at))),
+        ("span", ctx["span"]), ("nights", ctx["nights"])))
+    notes = _notes(experiment_id, tray_id, data)
+    times = data["times"]
+    if not times:
         # Its tag was shared in every photo it was seen in, so no reading of it is counted.
-        return {"tray_id": tray_id, "built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
-                "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": {}, "tops": found["tops"],
-                "notes": _notes(found, experiment_id, tray_id), "not_counted": "shared tag"}
-    rows = found["rows"][tray_id]
-    events: dict[str, list[tuple]] = {}
-    seen: dict[str, list[tuple[int, int]]] = {}
-    tags, worked = set(), set()
-    flagged: dict[str, int] = {}
-    for t, (cells, _, _) in rows:
-        for cell, holds, px, area, over, far in cells:
-            series = events.setdefault(cell, [])
-            if holds == "tag":
-                tags.add(cell)
-            elif px is None:
-                series.append((t, "unworked"))
-            else:
-                series.append((t, "over" if over and px else "point", area) if px else (t, "gap"))
-                worked.add(cell)
-                if not over:  # a plant of another cell may be what shows here: not a first green
-                    seen.setdefault(cell, []).append((t, px))
-                flagged[cell] = flagged.get(cell, 0) + far
-    darks = [t for t, name in found["photos"] if name in DARK]
-    others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
-    cells = {}
-    for cell, series in events.items():
-        first_green = _first_green(seen.get(cell, []))
-        status = ("tag cell" if cell in tags else "not worked out" if cell not in worked
+        card = _json_text({"cells": 0, "has_cells": False, "not_counted": "shared tag", "notes": notes})
+        series = "{" + head + f',"cells":{{}},"tray_top":{_json_text(_clean_top(0))},"notes":{_json_text(notes)},"not_counted":"shared tag"' + "}"
+        return series, card
+    lost = ctx["read_times"] - set(times)
+    others = _breaks(ctx, lost, times[0], times[-1])
+    darks = ctx["darks"]
+    pieces = []
+    for cell, (is_tag, indexes, pixels, areas, flags) in data["cells"].items():
+        first_green, first_seen = _first_green(times, indexes, pixels, flags)
+        worked = any(px >= 0 for px in pixels)
+        status = ("tag cell" if is_tag else "not worked out" if not worked
                   else "no green yet" if first_green is None
-                  else "green at first reading" if first_green == seen[cell][0][0] else "green")
-        cells[cell] = {**_cut([] if cell in tags else series + others, darks), "status": status,
-                       "flagged_photos": flagged.get(cell, 0),
-                       "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}
-    return {"tray_id": tray_id, "built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
-            "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": cells,
-            "tops": found["tops"], "notes": _notes(found, experiment_id, tray_id)}
+                  else "green at first reading" if first_green == first_seen else "green")
+        events = []
+        if not is_tag:
+            for index, px, area, flag in zip(indexes, pixels, areas, flags):
+                t = times[index]
+                events.append((t, "unworked") if px < 0 else (t, "over" if flag & 1 else "point", area) if px else (t, "gap"))
+            events = _merged(events, others)
+        # A reading's grown area far above the fixed one, counted for a written note, but not for a cell
+        # whose number was not worked out.
+        flagged = sum(1 for px, flag in zip(pixels, flags) if px >= 0 and flag & 2)
+        pieces.append(f"{_json_text(cell)}:" + _json_text({
+            **_cut(events, darks), "status": status, "flagged_photos": flagged,
+            "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)},
+            # This cell's own axis: its largest area of any reading drawn, the tag cell none (#615).
+            "top": None if is_tag else _clean_top(max((a for px, a in zip(pixels, areas) if px > 0), default=0))}))
+    series = ("{" + head + ',"cells":{' + ",".join(pieces) + f'}},"tray_top":{_json_text(_clean_top(data["cell_top"] or 0))},'
+              f'"notes":{_json_text(notes)}' + "}")
+    totals = [(t, "unworked") if total != total else (t, "point", total) if total else (t, "gap")
+              for t, total in zip(times, data["totals"])]
+    greens = [(t, "unworked") if green < 0 else (t, "point", green) for t, green in zip(times, data["greens"])]
+    card = _json_text({"cells": data["max_n"], "has_cells": data["has_cells"],
+                       "total": _cut(_merged(totals, others), darks), "green": _cut(_merged(greens, others), darks),
+                       "notes": notes,
+                       # The tray's latest photo, not its latest number: total None is not worked out.
+                       "last": {"time": times[-1], "label": _local(times[-1]), "total": data["last_total"]}})
+    return series, card
 
 
-def _overview(found: dict, experiment_id: int) -> dict:
-    """Every tray's total plant area over time (the sum of its cells' grown areas, the tag cell left
-    out) and the number of its cells with plant in each photo, cut ready to draw. A tray with no
-    plant anywhere is a gap in its total, never a total of 0."""
-    darks = [t for t, name in found["photos"] if name in DARK]
-    trays = {}
-    for tray_id, rows in sorted(found["rows"].items()):
-        others = _breaks(found, tray_id, rows[0][0], rows[-1][0])
-        totals = [(t, "unworked") if total is None else (t, "point", total) if total else (t, "gap")
-                  for t, (_, (_, total, _), _) in rows]
-        greens = [(t, "unworked") if green is None else (t, "point", green) for t, (_, (_, _, green), _) in rows]
-        trays[str(tray_id)] = {"cells": max(n for _, (_, (n, _, _), _) in rows),
-                               "has_cells": any(cells for _, (cells, _, _) in rows),
-                               "total": _cut(totals + others, darks), "green": _cut(greens + others, darks),
-                               "notes": _notes(found, experiment_id, tray_id),
-                               # The tray's latest photo, not its latest number: total None is not worked out.
-                               "last": {"time": rows[-1][0], "label": _local(rows[-1][0]), "total": rows[-1][1][1][1]}}
-    # A tray seen only in photos where its tag was shared: a card with the reason, and no plot.
-    for tray_id in set(found["shared"]) - set(found["rows"]):
-        trays[str(tray_id)] = {"cells": 0, "has_cells": False, "not_counted": "shared tag", "notes": _notes(found, experiment_id, tray_id)}
-    trays = dict(sorted(trays.items(), key=lambda item: int(item[0])))
-    return {"built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
-            "photos": len(found["photos"]), "span": _span(found["photos"]), "nights": _nights(found["photos"]),
-            "tops": found["tops"], "trays": trays}
+# Of the percent a build shows, reading the photos takes this many and writing the texts the rest up
+# to 99. The split follows where a build spends its time (3 s of 4 at 5,000 photos, profile in #613);
+# it is for the bar, not a measurement of anything.
+READ_SHARE = 75
 
 
-# One pass over an experiment's photos takes about 4 ms a photo (database.tray_readings, measured on
-# the controller: 600 photos in 2 s, so about 15 s for the 3,800 photos of a 2-week experiment at one
-# photo in 5 minutes). Every tray's curves and the overview come from that one pass, and the answer
-# is kept as JSON text (about 230 kB a tray, where the same lists in Python took about 5 times as
-# much) in memory only. It is reused for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron,
-# 2026-12-01); the first request after that makes it again, and the Refresh button makes it at once.
-# The latest two experiments are kept.
+def _build_growth(experiment_id: int, built_at: float, progress=None) -> tuple[dict[str, str], int]:
+    """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID) of an
+    experiment. Every tray's readings are reduced into compact arrays, a window of photos at a time
+    (`_read_trays`); then each tray in turn is written out as text and its arrays let go (#613). The
+    one top the overview's plots share, the largest tray total, needs every tray: only each tray's
+    largest is kept, and it is put into the overview's text at the end (#615). `progress(percent)`, when given, is told how far the build has
+    got: reading the windows counts as the first READ_SHARE percent, writing the trays' texts as the
+    rest up to 99, so it is never 100 before the numbers are kept. Returns the texts and how many lit
+    photos had not been read when the build began."""
+    say = progress or (lambda percent: None)
+    ctx = _context(experiment_id)
+    texts, cards, total_top = {}, {}, None
+    trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id),
+                        lambda done, total: say(READ_SHARE * done // total))
+    tray_count = len(trays)  # once: `trays` shrinks as each tray is written
+    for written, tray_id in enumerate(sorted(trays)):
+        say(READ_SHARE + (99 - READ_SHARE) * written // tray_count)
+        if GROWTH_WINDOW_DELAY_S:
+            time.sleep(GROWTH_WINDOW_DELAY_S)
+        data = trays.pop(tray_id)
+        if not data["times"] and not data["shared"]:
+            continue  # only in photos left out for light: no card
+        if data["total_top"] is not None and (total_top is None or data["total_top"] > total_top):
+            total_top = data["total_top"]
+        texts[str(tray_id)], cards[tray_id] = _tray_texts(ctx, experiment_id, tray_id, data, built_at)
+        del data
+    head = ",".join(f"{_json_text(key)}:{_json_text(value)}" for key, value in (
+        ("built_at", built_at), ("built_label", _local(int(built_at))), ("photos", len(ctx["photos"])),
+        ("span", ctx["span"]), ("nights", ctx["nights"])))
+    trays = ",".join(f"{_json_text(str(tray_id))}:{cards[tray_id]}" for tray_id in sorted(cards))
+    texts["overview"] = "{" + head + f',"total_top":{_json_text(_clean_top(total_top or 0))},"trays":{{' + trays + "}}"
+    images.release_freed_memory()  # the arrays are gone: hand the pages back (the app stays small, #348)
+    return texts, ctx["waiting"]
+
+
+# The numbers are made in a background thread (one at a time for an experiment) and kept as JSON
+# text (about 230 kB a tray for 3,800 photos, where the same lists in Python took about 5 times as
+# much) in memory only. The first version read every photo with `database.tray_readings` (4 ms a
+# photo) and held a tuple for every cell of every photo: 2 GB for a month of photos a minute (#613,
+# where the timings and memory of both are). A request never waits for a build: it is answered with
+# the numbers when they are kept, else with 202 and how far the build has got. The numbers are reused
+# for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron, 2026-12-01); the first request after
+# that makes them again, and the Refresh button makes them at once. That hour applies only while the
+# experiment runs or a lit photo of it is still to be read: the numbers of a stopped experiment with
+# every photo read are kept until the app restarts. The latest two experiments are kept.
 GROWTH_KEPT_S = 3600.0
 _growth_kept: dict[tuple, dict] = {}
-_growth_locks: dict[tuple, threading.Lock] = {}
-_growth_locks_guard = threading.Lock()
+# Key to the build running or waiting its turn: its `percent`, `turn`, `started` (when its build began,
+# None while it waits), `again` (a photo newer than the build was found: one more build follows) and
+# `thread`.
+_growth_running: dict[tuple, dict] = {}
+# Key to `(why its last build failed, when)`, until a Refresh tries again or GROWTH_KEPT_S has passed.
+_growth_failed: dict[tuple, tuple[str, float]] = {}
+# Held only to read or write the dicts above, never while a build runs or a request waits. The
+# condition is on the same lock: a build waits on it for its turn.
+_growth_guard = threading.Lock()
+_growth_turn = threading.Condition(_growth_guard)
+_growth_turns = itertools.count()
 
 
 class _Unknown(LookupError):
@@ -455,102 +605,155 @@ class _Unknown(LookupError):
     KeyError or IndexError from a bug in the build is not this, and is not hidden as a 404."""
 
 
-def _lock_for(key: tuple) -> threading.Lock:
-    """One lock for each experiment, so a long build of one does not hold up another."""
-    with _growth_locks_guard:
-        return _growth_locks.setdefault(key, threading.Lock())
+def _plain_reason(exc: Exception) -> str:
+    """Why a build failed, for the page: always the same plain sentence, with a short cause only
+    for the few that a researcher can act on. The exception's own text is for the log."""
+    if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc):
+        return "The plots could not be made. The rig database was busy."
+    if isinstance(exc, MemoryError):
+        return "The plots could not be made. The rig ran out of memory."
+    return "The plots could not be made."
 
 
-def _newest_photo(experiment_id: int) -> float | None:
-    taken = database.experiment_exclusions(experiment_id)
-    return _epoch(taken[-1]["taken_at"]) if taken else None
-
-
-def _growth_entry(experiment_id: int, *, refresh: bool = False) -> tuple[dict, bool]:
-    """The kept numbers of the experiment (`built_at`, and `texts`: the JSON text of the overview, key
-    "overview", and of each tray's curves, key: its ID), made by one pass, and whether they were
-    already up to date when a refresh was asked for. One build at a time for an experiment: a request
-    that waits for the lock while another is building uses that build, unless it is a refresh asked
-    for after that build began, which makes one more (and the refreshes waiting behind it use that).
-    A refresh is ignored when the numbers were made after the newest photo was taken. `built_at` is
-    when the pass began, so the numbers never claim a photo newer than the pass could see. A build
-    that fails is not kept and does not hold the lock."""
+def _run_build(key: tuple, experiment_id: int, running: dict) -> None:
+    """The build thread. One build runs at a time on the rig, whatever the experiment: three long
+    experiments built at once would hold three builds in memory on a 4 GB Pi, so a build waits its
+    turn (first asked, first built). It makes the numbers and keeps them, and makes them once more
+    when a Refresh found a photo newer than the build; or it records why it could not. `built_at` is
+    when the build began, so the numbers never claim a photo newer than it could see. A build that
+    fails is not kept. However it ends, nothing is left running."""
+    failure = None
     try:
-        database.get_experiment(experiment_id)
+        with _growth_turn:
+            while min(other["turn"] for other in _growth_running.values()) != running["turn"]:
+                _growth_turn.wait()
+        while True:
+            started = time.time()
+            with _growth_guard:
+                running.update(started=started, again=False, percent=0)
+            texts, waiting = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
+            with _growth_guard:
+                _growth_kept.pop(key, None)
+                while len(_growth_kept) >= 2:
+                    del _growth_kept[next(iter(_growth_kept))]
+                _growth_kept[key] = {"built_at": started, "texts": texts, "waiting": waiting}
+                if not running["again"]:
+                    _growth_running.pop(key, None)  # decided with the last look at `again`: a Refresh is never lost
+                    return
+    except Exception as exc:  # noqa: BLE001 - whatever it was, the page is told in plain words
+        _log.exception("The growth plots of experiment %s could not be made", experiment_id)
+        failure = _plain_reason(exc)
+    finally:
+        with _growth_turn:
+            if failure is not None:
+                _growth_failed[key] = (failure, time.time())
+            if _growth_running.get(key) is running:
+                del _growth_running[key]
+            _growth_turn.notify_all()
+
+
+def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
+    """Where the experiment's numbers stand, never waiting for a build: `("kept", entry, up_to_date)`
+    with the entry (`built_at`, and `texts`: the JSON text of the overview, key "overview", and of
+    each tray's curves, key: its ID), `("making", percent, waiting)` while a build runs (`waiting`:
+    another experiment's build has the turn) or `("failed", reason)`. A build is started in the
+    background when there is none and the numbers are not kept or are older than GROWTH_KEPT_S; a
+    refresh starts one when a photo is newer than the numbers (`up_to_date` is True when none is) and
+    clears an earlier failure. A refresh asked while a build runs joins it, unless a photo is newer
+    than that build began: then one more build follows it. A failure is answered until a refresh or
+    until GROWTH_KEPT_S has passed. `_Unknown` for an experiment that is not there."""
+    try:
+        experiment = database.get_experiment(experiment_id)
     except LookupError as exc:
         raise _Unknown(f"There is no experiment {experiment_id}.") from exc
     asked = time.time()
     key = (database.db_path(), experiment_id)
-    with _lock_for(key):
+    newest = None
+    if refresh:
+        # Always asked, never only when numbers are kept: None here means the experiment has no photo.
+        # One index seek, made before the guard so no request waits on the database for the others.
+        taken = database.newest_photo_time(experiment_id)
+        newest = None if taken is None else _epoch(taken)
+    with _growth_guard:
+        running = _growth_running.get(key)
+        if running is not None:
+            if refresh and newest is not None and running["started"] is not None and newest > running["started"]:
+                running["again"] = True
+            turns = [other["turn"] for other in _growth_running.values()]
+            return ("making", running["percent"], running["turn"] != min(turns))
         kept = _growth_kept.get(key)
-        if kept is not None and refresh:
-            newest = _newest_photo(experiment_id)
-            if newest is None or newest <= kept["built_at"]:
-                return kept, True
-        stale = kept is None or (kept["built_at"] < asked if refresh else asked - kept["built_at"] >= GROWTH_KEPT_S)
-        if stale:
-            started = time.time()
-            found = _collect(experiment_id, _keep)
-            found["tops"] = _tops(found)
-            found["built_at"] = started
-            built = {"overview": json.dumps(_overview(found, experiment_id), separators=(",", ":"))}
-            built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
-                          for tray_id in set(found["rows"]) | set(found["shared"])})
-            _growth_kept.pop(key, None)
-            while len(_growth_kept) >= 2:
-                del _growth_kept[next(iter(_growth_kept))]
-            kept = _growth_kept[key] = {"built_at": started, "texts": built}
-        return kept, False
+        if refresh:
+            _growth_failed.pop(key, None)
+            if kept is not None and (newest is None or newest <= kept["built_at"]):
+                return ("kept", kept, True)
+        else:
+            # The hour applies while the experiment runs, or a lit photo was still to be read when the
+            # numbers were made. Otherwise nothing can change them: they are kept until the app restarts
+            # (Aaron, 2026-12-01).
+            if kept is not None:
+                final = experiment["state"] != "running" and kept["waiting"] == 0
+                if final or asked - kept["built_at"] < GROWTH_KEPT_S:
+                    return ("kept", kept, False)
+            failed = _growth_failed.get(key)
+            if failed is not None:
+                if asked - failed[1] < GROWTH_KEPT_S:
+                    return ("failed", failed[0])
+                del _growth_failed[key]  # long enough: one busy moment must not stick
+        running = {"percent": 0, "turn": next(_growth_turns), "started": None, "again": False}
+        waiting = bool(_growth_running)
+        # Registered only once the thread is running: a thread that could not start leaves nothing behind.
+        thread = threading.Thread(
+            target=_run_build, args=(key, experiment_id, running), name=f"growth-{experiment_id}", daemon=True)
+        thread.start()
+        running["thread"] = thread
+        _growth_running[key] = running
+        return ("making", 0, waiting)
 
 
-def _growth_all(experiment_id: int, *, refresh: bool = False) -> dict[str, str]:
-    return _growth_entry(experiment_id, refresh=refresh)[0]["texts"]
+def _json(text: str, status: int = 200) -> Response:
+    return Response(text, status_code=status, media_type="application/json")
 
 
-def growth_series(experiment_id: int, tray_id: int) -> dict:
-    """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
-    (#441). Times are epoch seconds (UTC). `_Unknown` (a LookupError) for an experiment or tray that is
-    not there."""
-    kept = _growth_all(experiment_id)
-    if str(tray_id) not in kept:
-        raise _Unknown(f"Tray {tray_id} was not found in the photos of this experiment.")
-    return json.loads(kept[str(tray_id)])
-
-
-def growth_overview(experiment_id: int) -> dict:
-    """The overview of every tray (#441). `_Unknown` for an experiment that is not there."""
-    return json.loads(_growth_all(experiment_id)["overview"])
-
-
-def _json(text: str) -> Response:
-    return Response(text, media_type="application/json")
+def _not_ready(state: tuple) -> Response | None:
+    """The answer for numbers that are not kept: 202 with the percent while they are made (and
+    `waiting` while another experiment's build has the turn), or the reason a build failed (status
+    200, `making` false). None when they are kept."""
+    if state[0] == "making":
+        return _json(json.dumps({"making": True, "percent": state[1], **({"waiting": True} if state[2] else {})}), 202)
+    if state[0] == "failed":
+        return _json(json.dumps({"making": False, "failed": state[1]}))
+    return None
 
 
 @router.get("/api/data/growth/overview")
 def growth_overview_route(experiment: int) -> Response:
     try:
-        return _json(_growth_all(experiment)["overview"])
+        state = _growth_state(experiment)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
+    return _not_ready(state) or _json(state[1]["texts"]["overview"])
 
 
 @router.post("/api/data/growth/refresh")
 def growth_refresh(experiment: int) -> Response:
-    """Make the Growth numbers again now: the new overview, with its `built_at` and `up_to_date`
-    (true when nothing was done because no photo is newer than the numbers)."""
+    """Make the Growth numbers again now, in the background: 202 with the percent. When no photo is
+    newer than the numbers nothing is done: the overview, with its `built_at` and `up_to_date` true."""
     try:
-        kept, up_to_date = _growth_entry(experiment, refresh=True)
+        state = _growth_state(experiment, refresh=True)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
-    return _json(json.dumps({**json.loads(kept["texts"]["overview"]), "up_to_date": up_to_date}, separators=(",", ":")))
+    return _not_ready(state) or _json(
+        json.dumps({**json.loads(state[1]["texts"]["overview"]), "up_to_date": state[2]}, separators=(",", ":")))
 
 
 @router.get("/api/data/growth")
 def growth(experiment: int, tray: int) -> Response:
     try:
-        kept = _growth_all(experiment)
+        state = _growth_state(experiment)
     except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
-    if str(tray) not in kept:
+    if (answer := _not_ready(state)) is not None:
+        return answer
+    if str(tray) not in state[1]["texts"]:
         raise HTTPException(404, f"Tray {tray} was not found in the photos of this experiment.")
-    return _json(kept[str(tray)])
+    return _json(state[1]["texts"][str(tray)])
