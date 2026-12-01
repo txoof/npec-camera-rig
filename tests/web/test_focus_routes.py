@@ -400,6 +400,43 @@ def test_capture_sidecar_lens_check_follows_the_lock() -> None:
     assert set(record["uptime"]) >= {"boot_id", "pi_up_s", "app_up_s", "app_start", "flagged"}
 
 
+def test_a_photo_of_the_hq_camera_is_the_full_sensor_size() -> None:
+    # 4056x3040 is the IMX477's full-resolution mode (rpicam-hello --list-cameras on d5-daylight,
+    # 2026-12-01, #515), and it is the size of the still rpicam-still saved there.
+    from PIL import Image
+
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    with Image.open(captures.photo_file(record["path"])) as image:
+        assert image.size == (4056, 3040)
+
+
+def test_a_photo_of_the_hq_camera_reports_no_lens_position() -> None:
+    # The sidecar of the capture taken on d5-daylight holds "LensPosition": null (2026-12-01).
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    assert record["sensor_metadata"]["LensPosition"] is None
+
+
+def test_a_photo_of_the_hand_locked_hq_camera_is_not_flagged_for_its_lens() -> None:
+    # The HQ camera reports no lens position and has none to lock: the operator's lock is the
+    # whole check (#515). Unlocked, the photo is flagged as before.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+    client = TestClient(app)
+    assert client.post("/capture").json()["lens_check"]["reason"] == "focus not locked"
+
+    client.post("/focus/lock")
+    record = client.post("/capture").json()
+    client.post("/focus/unlock")
+
+    assert record["lens_check"]["flagged"] is False
+    assert "focus not locked" not in record["flags"]
+
+
 def test_health_says_opening_until_the_app_start_has_opened_the_camera() -> None:
     """#252: a camera nothing has opened is never reported "ok". Starting the app opens it, in the
     background, and health then reports it working. Health itself only reads the state."""

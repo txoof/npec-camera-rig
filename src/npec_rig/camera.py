@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_LENS_POSITION = 1.0
 MAIN_SIZE = (1536, 1152)  # (width, height) — must match Picamera2Backend's video config `main`
 LORES_SIZE = (320, 240)
+HQ_SENSOR_SIZE = (4056, 3040)  # the Raspberry Pi HQ Camera's (IMX477) full-resolution mode
 DEFAULT_ROI_SIZE = 200
 SIMULATED_AUTOFOCUS_POSITION = 6.3  # synthetic backend has no real optics; matches the old rig's
 # known-good position so the UI has something plausible to demo against
@@ -320,6 +321,15 @@ class SyntheticHQBackend(SyntheticBackend):
     def camera_model(self) -> str:
         return "imx477"
 
+    def capture_full_res(self) -> tuple[np.ndarray, dict]:
+        # The IMX477's full-resolution mode, as libcamera lists it (#515).
+        self._maybe_hang("capture_full_res")
+        return self._pattern(*HQ_SENSOR_SIZE, channels=3), self._sensor_metadata()
+
+    def _sensor_metadata(self) -> dict:
+        # The camera has no lens to report: libcamera sends no LensPosition (#515).
+        return {**super()._sensor_metadata(), "LensPosition": None}
+
     def available_controls(self) -> dict[str, tuple]:
         return {k: v for k, v in SYNTHETIC_CONTROL_RANGES.items() if k != "LensPosition"}
 
@@ -612,7 +622,9 @@ class Picamera2Backend(CameraBackend):
             self._picam2.set_controls({"ExposureTime": 0, "AnalogueGain": 0})
 
 
-def lens_check(reported: float | None, locked: float | None) -> dict:
+def lens_check(
+    reported: float | None, locked: float | None, hand_locked: bool = False
+) -> dict:
     """Whether a photo was taken at the locked lens position, for its sidecar.
 
     `reported` is the LensPosition in the photo's own metadata, `locked` the focus lock (None when
@@ -620,7 +632,11 @@ def lens_check(reported: float | None, locked: float | None) -> dict:
     position, or when the two differ by more than LENS_REPORT_TOLERANCE. Limit: a camera that
     ignores lens writes reports the old position, so this catches a lens the camera reports
     elsewhere (after a reopen or restart), not a lens that moved while the report did not.
+    `hand_locked`: the operator locked a lens set by hand (the HQ camera, #515): there is no
+    position to compare, so the photo is not flagged.
     """
+    if hand_locked:
+        return {"reported": reported, "locked": None, "flagged": False, "reason": None}
     if locked is None:
         reason = "focus not locked"
     elif reported is None:
@@ -931,6 +947,10 @@ class CameraManager:
         confirmation must not carry over.
         """
         if not persisted.get("FocusConfirmed"):
+            return
+        if "LensPosition" not in self._backend.available_controls():
+            # A hand-set lens stays where it was set: a restart or reboot does not move it (#515).
+            self._locked_by_hand = True
             return
         confirmed_position = persisted.get("FocusConfirmedLensPosition")
         current_position = persisted.get("LensPosition")

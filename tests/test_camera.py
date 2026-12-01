@@ -853,6 +853,16 @@ def test_camera_manager_restores_focus_confirmation_when_position_still_matches(
     assert manager.focus_status() == {"locked": True, "lens_position": 6.3}
 
 
+def test_the_hand_lock_of_the_hq_camera_survives_an_app_restart() -> None:
+    # A hand-set lens does not move when the app restarts or the Pi reboots (Aaron, 2026-12-01,
+    # #515), so the operator's lock stays: a new manager is what an app restart makes.
+    CameraManager(camera_module.SyntheticHQBackend()).lock_focus()
+
+    restarted = CameraManager(camera_module.SyntheticHQBackend())
+
+    assert restarted.focus_status() == {"locked": True, "lens_position": None}
+
+
 def test_camera_manager_does_not_restore_focus_confirmation_when_position_mismatches() -> None:
     # Something moved the lens since the last confirm (or the two values were never in sync) --
     # the mismatch is exactly the case a restored confirmation must not be trusted for.
