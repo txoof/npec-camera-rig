@@ -900,6 +900,15 @@ def test_camera_manager_autofocus() -> None:
     assert manager.get_lens_position() == SIMULATED_AUTOFOCUS_POSITION
 
 
+def test_hq_camera_offers_no_lens_position_control() -> None:
+    # The Raspberry Pi HQ Camera (IMX477) has a hand-set lens: libcamera on d5-daylight advertises
+    # no AfMode or LensPosition for it (journal, 2026-12-01, #515), so the manager must not either.
+    manager = CameraManager(camera_module.SyntheticHQBackend())
+    assert set(manager.available_controls()) == {
+        "ExposureTime", "AnalogueGain", "AwbEnable", "AeEnable"
+    }
+
+
 def test_synthetic_backend_controls_round_trip() -> None:
     backend = SyntheticBackend()
     assert backend.available_controls() == SYNTHETIC_CONTROL_RANGES

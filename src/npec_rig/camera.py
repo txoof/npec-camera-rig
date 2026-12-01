@@ -309,6 +309,14 @@ class SyntheticBackend(CameraBackend):
         return frame
 
 
+class SyntheticHQBackend(SyntheticBackend):
+    """The Raspberry Pi HQ Camera (IMX477, #515) without hardware: its lens is set by hand, so
+    libcamera advertises no `LensPosition` (nor `AfMode`) for it."""
+
+    def available_controls(self) -> dict[str, tuple]:
+        return {k: v for k, v in SYNTHETIC_CONTROL_RANGES.items() if k != "LensPosition"}
+
+
 class ReplayBackend(SyntheticBackend):
     """Saved photos taken again as new stills, for a test bench with no rig table under its
     camera (#279): each still is the next JPEG of `folder` in name order, starting over after
