@@ -226,6 +226,10 @@ def _collect(experiment_id: int, keep) -> dict:
     return {"photos": photos, "rows": rows, "lost": lost, "shared": shared, "unread": unread, "counts": counts}
 
 
+def _short(value: float) -> float:
+    return float(f"{value:.4g}")
+
+
 def _cut(events: list[tuple], darks: list[int]) -> dict:
     """Cut one series into what the page draws, from its events: `(time, "point", value)`,
     `(time, "gap")` for a photo left out or where no plant was seen, which the curve is never joined
@@ -256,10 +260,11 @@ def _cut(events: list[tuple], darks: list[int]) -> dict:
             if previous != "over":
                 over_run = []
                 over_runs.append(over_run)
-            over_run.append([event[0], round(event[2], 2)])
+            over_run.append([event[0], _short(event[2])])
         else:
-            # To 0.01 (mm2 or a count): far finer than any area here is known, and a third of the text.
-            point = [event[0], round(event[2], 2)]
+            # To 4 significant digits (mm2 or a count): far finer than any area here is known, a third of the
+            # text, and small areas keep their value.
+            point = [event[0], _short(event[2])]
             if open_end and dark_since:
                 joins.append([last, point])
             if run is None:
@@ -299,7 +304,7 @@ def _nights(photos: list[tuple]) -> list[list[int]]:
 
 def _span(photos: list[tuple]) -> list[int]:
     """The time axis every plot shares: from the experiment's first photo to its last."""
-    return [photos[0][0], photos[-1][0]]
+    return [photos[0][0], photos[-1][0]] if photos else [0, 0]
 
 
 def _breaks(found: dict, tray_id: int, first: int, last: int) -> list[tuple]:
@@ -318,8 +323,9 @@ def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]
          tray_readings.grown_far_above_fixed(
              c["grown_area_mm2"] if c["grown_plant_px"] else None, c["area_mm2"] if c["plant_px"] else None))
         for c in tray["cells"]]
+    plants = [c for c in cells if c[1] != "tag"]  # the tag cell holds no plant, as in the Gallery
     flags = tuple(flag for flag, on in (
-        ("flagged", any(c[5] for c in cells)), ("over", any(c[4] and c[2] for c in cells)),
+        ("flagged", any(c[5] for c in plants)), ("over", any(c[4] and c[2] for c in plants)),
         # The Gallery's own warnings, by their stored names (tray_placement.BLOCK_SUSPECT).
         ("suspect", BLOCK_SUSPECT in tray["warnings"]),
         ("outside", "partly outside the photo" in tray["warnings"]
@@ -338,7 +344,7 @@ def _notes(found: dict, experiment_id: int, tray_id: int) -> dict:
     # From its first photo with the tag turned, for the rest of the experiment (#385).
     since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
     since = None if since is None else _epoch(since)
-    counts = found["counts"][tray_id]
+    counts = found["counts"].get(tray_id, Counter())
     return {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
             "shared_tag_photos": len(found["shared"].get(tray_id, ())),
             **{f"{flag}_photos": counts[flag] for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
@@ -353,19 +359,24 @@ def _clean_top(value: float) -> float:
     if value <= 0:
         return 1
     scale = 10 ** math.floor(math.log10(value))
-    return next(step * scale for step in CLEAN_STEPS if step * scale >= value)
+    return float(f"{next(step * scale for step in CLEAN_STEPS if step * scale >= value):.6g}")
 
 
 def _tops(found: dict) -> dict:
     """The top of the one axis every cell plot shares and of the one every tray total shares, over
     the whole experiment and all its trays, so plots can be compared by eye."""
     rows = [kept for tray_rows in found["rows"].values() for _, kept in tray_rows]
-    return {"cell": _clean_top(max((c[3] for cells, _, _ in rows for c in cells if c[2]), default=0)),
+    return {"cell": _clean_top(max((c[3] for cells, _, _ in rows for c in cells if c[2] and c[1] != "tag"), default=0)),
             "total": _clean_top(max((total or 0 for _, (_, total, _), _ in rows), default=0))}
 
 
 def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
     """Tray `tray_id`'s plant area per cell over time, cut ready to draw."""
+    if tray_id not in found["rows"]:
+        # Its tag was shared in every photo it was seen in, so no reading of it is counted.
+        return {"tray_id": tray_id, "built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
+                "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": {}, "tops": found["tops"],
+                "notes": _notes(found, experiment_id, tray_id), "not_counted": "shared tag"}
     rows = found["rows"][tray_id]
     events: dict[str, list[tuple]] = {}
     seen: dict[str, list[tuple[int, int]]] = {}
@@ -417,8 +428,13 @@ def _overview(found: dict, experiment_id: int) -> dict:
                                "notes": _notes(found, experiment_id, tray_id),
                                # The tray's latest photo, not its latest number: total None is not worked out.
                                "last": {"time": rows[-1][0], "label": _local(rows[-1][0]), "total": rows[-1][1][1][1]}}
+    # A tray seen only in photos where its tag was shared: a card with the reason, and no plot.
+    for tray_id in set(found["shared"]) - set(found["rows"]):
+        trays[str(tray_id)] = {"cells": 0, "has_cells": False, "not_counted": "shared tag", "notes": _notes(found, experiment_id, tray_id)}
+    trays = dict(sorted(trays.items(), key=lambda item: int(item[0])))
     return {"built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
-            "span": _span(found["photos"]), "nights": _nights(found["photos"]), "tops": found["tops"], "trays": trays}
+            "photos": len(found["photos"]), "span": _span(found["photos"]), "nights": _nights(found["photos"]),
+            "tops": found["tops"], "trays": trays}
 
 
 # One pass over an experiment's photos takes about 4 ms a photo (database.tray_readings, measured on
@@ -430,44 +446,79 @@ def _overview(found: dict, experiment_id: int) -> dict:
 # The latest two experiments are kept.
 GROWTH_KEPT_S = 3600.0
 _growth_kept: dict[tuple, dict] = {}
-_growth_lock = threading.Lock()
+_growth_locks: dict[tuple, threading.Lock] = {}
+_growth_locks_guard = threading.Lock()
 
 
-def _growth_all(experiment_id: int, *, refresh: bool = False) -> dict[str, str]:
-    """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID), made
-    by one pass. All requests share one build: a request that waits for the lock while another is
-    building uses that build, and never starts a second (a refresh asks for numbers made after it
-    was asked for)."""
-    database.get_experiment(experiment_id)
+class _Unknown(LookupError):
+    """A missing experiment or tray, in plain words: the one lookup the routes answer with 404. A
+    KeyError or IndexError from a bug in the build is not this, and is not hidden as a 404."""
+
+
+def _lock_for(key: tuple) -> threading.Lock:
+    """One lock for each experiment, so a long build of one does not hold up another."""
+    with _growth_locks_guard:
+        return _growth_locks.setdefault(key, threading.Lock())
+
+
+def _newest_photo(experiment_id: int) -> float | None:
+    taken = database.experiment_exclusions(experiment_id)
+    return _epoch(taken[-1]["taken_at"]) if taken else None
+
+
+def _growth_entry(experiment_id: int, *, refresh: bool = False) -> tuple[dict, bool]:
+    """The kept numbers of the experiment (`built_at`, and `texts`: the JSON text of the overview, key
+    "overview", and of each tray's curves, key: its ID), made by one pass, and whether they were
+    already up to date when a refresh was asked for. One build at a time for an experiment: a request
+    that waits for the lock while another is building uses that build, unless it is a refresh asked
+    for after that build began, which makes one more (and the refreshes waiting behind it use that).
+    A refresh is ignored when the numbers were made after the newest photo was taken. `built_at` is
+    when the pass began, so the numbers never claim a photo newer than the pass could see. A build
+    that fails is not kept and does not hold the lock."""
+    try:
+        database.get_experiment(experiment_id)
+    except LookupError as exc:
+        raise _Unknown(f"There is no experiment {experiment_id}.") from exc
     asked = time.time()
     key = (database.db_path(), experiment_id)
-    with _growth_lock:
+    with _lock_for(key):
         kept = _growth_kept.get(key)
-        if kept is None or (kept["built_at"] < asked if refresh else asked - kept["built_at"] >= GROWTH_KEPT_S):
+        if kept is not None and refresh:
+            newest = _newest_photo(experiment_id)
+            if newest is None or newest <= kept["built_at"]:
+                return kept, True
+        stale = kept is None or (kept["built_at"] < asked if refresh else asked - kept["built_at"] >= GROWTH_KEPT_S)
+        if stale:
+            started = time.time()
             found = _collect(experiment_id, _keep)
             found["tops"] = _tops(found)
-            found["built_at"] = time.time()
+            found["built_at"] = started
             built = {"overview": json.dumps(_overview(found, experiment_id), separators=(",", ":"))}
             built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
-                          for tray_id in found["rows"]})
+                          for tray_id in set(found["rows"]) | set(found["shared"])})
             _growth_kept.pop(key, None)
             while len(_growth_kept) >= 2:
                 del _growth_kept[next(iter(_growth_kept))]
-            kept = _growth_kept[key] = {"built_at": found["built_at"], "texts": built}
-        return kept["texts"]
+            kept = _growth_kept[key] = {"built_at": started, "texts": built}
+        return kept, False
+
+
+def _growth_all(experiment_id: int, *, refresh: bool = False) -> dict[str, str]:
+    return _growth_entry(experiment_id, refresh=refresh)[0]["texts"]
 
 
 def growth_series(experiment_id: int, tray_id: int) -> dict:
     """Tray `tray_id`'s plant area per cell over time, by grow from leaf cores, cut ready to draw
-    (#441). Times are epoch seconds (UTC). LookupError for an experiment or tray that is not there."""
+    (#441). Times are epoch seconds (UTC). `_Unknown` (a LookupError) for an experiment or tray that is
+    not there."""
     kept = _growth_all(experiment_id)
     if str(tray_id) not in kept:
-        raise LookupError(f"tray {tray_id} was not found in experiment {experiment_id}")
+        raise _Unknown(f"Tray {tray_id} was not found in the photos of this experiment.")
     return json.loads(kept[str(tray_id)])
 
 
 def growth_overview(experiment_id: int) -> dict:
-    """The overview of every tray (#441). LookupError for an experiment that is not there."""
+    """The overview of every tray (#441). `_Unknown` for an experiment that is not there."""
     return json.loads(_growth_all(experiment_id)["overview"])
 
 
@@ -479,25 +530,27 @@ def _json(text: str) -> Response:
 def growth_overview_route(experiment: int) -> Response:
     try:
         return _json(_growth_all(experiment)["overview"])
-    except LookupError as exc:
+    except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
 
 
 @router.post("/api/data/growth/refresh")
 def growth_refresh(experiment: int) -> Response:
-    """Make the Growth numbers again now; the new overview, with its `built_at`."""
+    """Make the Growth numbers again now: the new overview, with its `built_at` and `up_to_date`
+    (true when nothing was done because no photo is newer than the numbers)."""
     try:
-        return _json(_growth_all(experiment, refresh=True)["overview"])
-    except LookupError as exc:
+        kept, up_to_date = _growth_entry(experiment, refresh=True)
+    except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
+    return _json(json.dumps({**json.loads(kept["texts"]["overview"]), "up_to_date": up_to_date}, separators=(",", ":")))
 
 
 @router.get("/api/data/growth")
 def growth(experiment: int, tray: int) -> Response:
     try:
         kept = _growth_all(experiment)
-    except LookupError as exc:
+    except _Unknown as exc:
         raise HTTPException(404, str(exc)) from exc
     if str(tray) not in kept:
-        raise HTTPException(404, f"tray {tray} was not found in experiment {experiment}")
+        raise HTTPException(404, f"Tray {tray} was not found in the photos of this experiment.")
     return _json(kept[str(tray)])

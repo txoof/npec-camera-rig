@@ -472,7 +472,7 @@ def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, da
     client = TestClient(app)
     first = _growth(client, experiment, 4)
     assert first["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]
-    later = MORNING + timedelta(minutes=2)
+    later = datetime.now(timezone.utc) + timedelta(hours=1)  # taken after the numbers were made
     _photo(experiment, later, [_tray(4, {"A2": (12, 1.5)})])
     return client, first, later
 
@@ -606,3 +606,76 @@ def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_cle
 
     assert overview["tops"] == {"cell": 1500, "total": 2500}
     assert _growth(client, experiment, 7)["tops"] == {"cell": 1500, "total": 2500}  # tray 7's own largest is 420
+
+
+def test_an_experiment_with_no_photos_gets_an_empty_answer_not_an_error(experiment):
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}")
+
+    assert overview.status_code == 200, overview.text
+    assert overview.json()["trays"] == {} and overview.json()["photos"] == 0
+    assert client.post(f"/api/data/growth/refresh?experiment={experiment}").status_code == 200
+
+
+def test_a_missing_experiment_is_not_found_in_plain_words(experiment):
+    missing = TestClient(app).get("/api/data/growth/overview?experiment=9999")
+
+    assert missing.status_code == 404
+    assert "9999" in missing.json()["detail"] and "LookupError" not in missing.json()["detail"]
+
+
+def test_refresh_does_nothing_when_no_photo_is_newer_than_the_numbers_and_rebuilds_when_one_is(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = TestClient(app)
+    first = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    same = client.post(f"/api/data/growth/refresh?experiment={experiment}").json()  # the only photo is older
+
+    assert same["built_at"] == first["built_at"] and same["up_to_date"] is True
+    future = datetime.now(timezone.utc) + timedelta(hours=1)  # a photo taken after the numbers were made
+    _photo(experiment, future, [_tray(4, {"A2": (12, 1.5)})])
+    newer = client.post(f"/api/data/growth/refresh?experiment={experiment}").json()
+    assert newer["built_at"] > first["built_at"] and newer["up_to_date"] is False
+    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(future), 1.5]]]
+
+
+def test_a_tray_seen_only_in_photos_where_its_tag_was_shared_is_in_the_overview_with_the_reason(experiment):
+    for i in range(2):
+        _photo(experiment, MORNING + i * timedelta(minutes=2), [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (12, 1.2)}), _tray(7, {"B1": (5, 0.5)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]
+    series = client.get(f"/api/data/growth?experiment={experiment}&tray=4")
+
+    assert overview["4"]["not_counted"] == "shared tag" and overview["4"]["has_cells"] is False
+    assert "not_counted" not in overview["7"]
+    assert series.status_code == 200 and series.json()["not_counted"] == "shared tag" and series.json()["cells"] == {}
+
+
+def test_a_tag_cell_with_plant_pixels_does_not_raise_the_axis_or_the_trays_warnings(experiment):
+    # The tag cell A1 reads 500 px and 99999 mm2 against a fixed area of 20: a Gallery tag cell is never plant.
+    tag = {"holds": "tag", "plant_px": 5, "area_mm2": 20.0, "grown_over_other_cells": True}
+    _photo(experiment, MORNING, [_tray(4, {"A1": (500, 99999.0, tag), "A2": (10, 80.0)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    assert overview["tops"] == {"cell": 80, "total": 80}  # 80 mm2 is the largest, and 80 is itself a clean number
+    notes = overview["trays"]["4"]["notes"]
+    assert notes["flagged_photos"] == 0 and notes["over_photos"] == 0
+    assert overview["trays"]["4"]["total"]["runs"] == [[[_t(MORNING), 80.0]]]
+
+
+def test_a_tiny_area_gets_a_real_axis_top_and_keeps_its_value(experiment):
+    _photo(experiment, MORNING, [_tray(4, {"A2": (3, 0.16), "A3": (1, 0.0123)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+    series = _growth(client, experiment, 4)
+
+    assert overview["tops"]["cell"] == 0.2  # 0.16 is the largest: the next clean number is 0.2
+    assert series["cells"]["A3"]["runs"] == [[[_t(MORNING), 0.0123]]]  # not rounded to 0.01
