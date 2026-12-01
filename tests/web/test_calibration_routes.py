@@ -18,7 +18,8 @@ from npec_rig.calibration_store import (
     save_calibration,
     saved_calibration_path,
 )
-from npec_rig.camera import array_to_jpeg
+from npec_rig import validation
+from npec_rig.camera import CameraManager, SyntheticHQBackend, array_to_jpeg
 from npec_rig.captures import photos_root
 from npec_rig.tags import ASSUMED_CALIBRATION_TAG_SIZE_MM
 from npec_rig.tripwire import CornerBaseline
@@ -168,6 +169,26 @@ def test_calibration_readiness_reports_ready_once_locked_with_four_corner_tags(
         "corner_tags_required": 4,
         "ready": True,
     }
+
+
+def test_a_calibration_made_on_the_hand_locked_hq_camera_holds_no_lens_position(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    # Code review of #515: the calibration took the 1.0 default for a camera with no lens, so a
+    # hand lock could never match it and every measured photo was flagged. Nothing in the
+    # calibration or the focus lock then names a lens position, and the photo check agrees.
+    monkeypatch.setattr(calibration_run, "readiness", _REAL_CALIBRATION_READINESS)
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + FOUR_CORNER_TAGS)
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+    client = TestClient(app)
+    client.post("/focus/lock")
+
+    result = client.post("/calibration/run").json()
+
+    assert "error" not in result
+    assert client.get("/calibration/current").json()["lens_position"] is None
+    check = validation.photo_check(client.get("/focus/status").json())
+    assert check["reason"] == "no finished validation of this calibration"
 
 
 def test_run_calibration_refuses_without_a_lock_and_can_be_overridden(

@@ -54,7 +54,8 @@ def _steps(focus: dict, local_times: dict) -> list[dict]:
     return [
         {"title": "Focus & Square", "href": "/setup/focus",
          "status": ("ok", "Locked") if focus["locked"] else ("warn", "Not locked"),
-         "meta": [f"Lens {lens:.2f}" if lens is not None else "Lens not locked"]},
+         "meta": [f"Lens {lens:.2f}" if lens is not None
+                  else "Lens set by hand" if focus["locked"] else "Lens not locked"]},
         {"title": "Calibration", "href": "/setup/calibration",
          "status": ("ok", "Active") if calibration else (None if calibration is False else ("warn", "None")),
          "meta": [saved]},
@@ -152,7 +153,8 @@ def _page_context() -> dict:
         # The warnings follow a running experiment; its name is optional.
         "running": running is not None,
         # focus_status gives the lens position only while it is locked.
-        "lens": f"{lens:.2f}, locked" if lens is not None else "Not locked, see Focus & Square",
+        "lens": (f"{lens:.2f}, locked" if lens is not None
+                 else "Set by hand, locked" if focus["locked"] else "Not locked, see Focus & Square"),
     }
 
 

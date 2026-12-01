@@ -397,8 +397,10 @@
       if (!focus.locked) {
         return '<span class="validation-problem">Focus: not locked.</span> Lock it on Setup / Focus &amp; Square.';
       }
-      const at = focus.lens_position.toFixed(2);
-      if (calibrationLens != null && Math.abs(focus.lens_position - calibrationLens) > 0.005) {
+      // A camera with no lens motor is locked by hand (#515): no lens position to show or match.
+      const byHand = focus.lens_position == null;
+      const at = byHand ? "by hand" : focus.lens_position.toFixed(2);
+      if (calibrationLens != null && (byHand || Math.abs(focus.lens_position - calibrationLens) > 0.005)) {
         return `<span class="validation-problem">Focus: locked ${at}, not the calibration's ` +
           `${calibrationLens.toFixed(2)}.</span>`;
       }

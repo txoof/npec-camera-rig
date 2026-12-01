@@ -152,6 +152,23 @@ def test_the_newest_complete_validation_applies() -> None:
     assert validation.photo_check(LOCKED) == {"session": "20261009T100000000000", "flagged": False, "reason": None}
 
 
+def test_a_photo_under_a_hand_lock_is_covered_by_the_validation_of_its_calibration() -> None:
+    # The HQ camera has no lens position: a calibration made on it holds none, and the operator's
+    # lock is the whole focus check (#515). An unlocked HQ camera is still left to the lens check.
+    _calibrate(lens_position=None)
+    stored_validation("20261009T080000000000", STEM)
+    hand_locked = {"locked": True, "lens_position": None}
+    assert validation.photo_check(hand_locked) == {
+        "session": "20261009T080000000000", "flagged": False, "reason": None
+    }
+
+
+def test_a_hand_lock_does_not_match_a_calibration_taken_at_a_lens_position() -> None:
+    # A calibration from a camera with a lens motor, then the HQ camera: the two never match.
+    problem = validation.focus_problem({"locked": True, "lens_position": None}, ARTIFACT)
+    assert problem == "focus is locked by hand, the calibration was taken at 6.05"
+
+
 def test_a_newer_validation_that_is_not_complete_does_not_replace_the_current_one() -> None:
     # Aaron, 2026-10-16: a validation started by mistake must not take away the good one.
     _calibrate()
