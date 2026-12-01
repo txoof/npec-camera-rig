@@ -369,6 +369,22 @@ def test_autofocus_on_the_hq_camera_is_refused() -> None:
     assert response.json()["detail"]
 
 
+def test_the_operator_locks_the_focus_of_the_hq_camera_by_hand() -> None:
+    # The lens is set and tightened by hand; pressing Lock is the operator's word that the camera
+    # is locked at the focus they want (Aaron, 2026-12-01, #515), so there is no lens position.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+    client = TestClient(app)
+    assert client.get("/focus/status").json()["locked"] is False
+
+    response = client.post("/focus/lock")
+
+    assert response.status_code == 200
+    assert response.json() == {"locked": True, "lens_position": None}
+    assert client.get("/focus/status").json()["locked"] is True
+
+    assert client.post("/focus/unlock").json() == {"locked": False, "lens_position": None}
+
+
 def test_capture_sidecar_lens_check_follows_the_lock() -> None:
     client = TestClient(app)
     unlocked = client.post("/capture").json()["lens_check"]

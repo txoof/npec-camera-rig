@@ -850,6 +850,9 @@ class CameraManager:
         width, height = MAIN_SIZE
         self._roi = {"x": width // 2, "y": height // 2, "size": DEFAULT_ROI_SIZE}
         self._locked_lens_position: float | None = None
+        # Locked by the operator's word, for a camera whose lens is set by hand (#515): there is
+        # no lens position to lock.
+        self._locked_by_hand = False
         # The last position this app set: what the lens is driven back to when focus is locked.
         # Not the camera's report, which can lag a move by about 45 s after a full-res capture.
         self._commanded_lens_position: float | None = None
@@ -1208,7 +1211,14 @@ class CameraManager:
         it there."""
         # Unlocked first: the lens is about to move, so an older lock must not survive a failure.
         self._locked_lens_position = None
+        self._locked_by_hand = False
         save_setting("FocusConfirmed", False)
+        if "LensPosition" not in self.available_controls():
+            # No lens motor: nothing to drive or confirm. Pressing Lock is the operator's word
+            # that the focus ring is locked at the focus they want (#515).
+            self._locked_by_hand = True
+            save_setting("FocusConfirmed", True)
+            return self.focus_status()
         target = self._commanded_lens_position
         if target is None:
             target = self.get_lens_position()
@@ -1246,12 +1256,13 @@ class CameraManager:
 
     def unlock_focus(self) -> dict:
         self._locked_lens_position = None
+        self._locked_by_hand = False
         save_setting("FocusConfirmed", False)
         return self.focus_status()
 
     def focus_status(self) -> dict:
         return {
-            "locked": self._locked_lens_position is not None,
+            "locked": self._locked_lens_position is not None or self._locked_by_hand,
             "lens_position": self._locked_lens_position,
         }
 
