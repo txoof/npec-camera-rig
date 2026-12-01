@@ -237,8 +237,6 @@
 <div class="gr" id="gr">
   {%- if not experiment %}
   <p class="lead">No experiment has been started yet, so there are no growth curves.</p>
-  {%- elif growth_options | length < 2 %}
-  <p class="lead">No tray has been found in this experiment's photos.</p>
   {%- else %}
   {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
   <p class="gr-method" id="gr-built" hidden></p>
@@ -341,7 +339,9 @@
       const refreshBtn = document.getElementById("gr-refresh");
       const W = 200, PAD = 4, LEFT = 40, TOP = 16;
       const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
-      const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : String(Math.round(v * 10) / 10);
+      // An area as it reads: whole above 100, one decimal above 1, and below 1 its first two digits (0.15 stays 0.15).
+      const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : v >= 1 ? String(Math.round(v * 10) / 10) : v > 0 ? String(Number(v.toPrecision(2))) : "0";
+      const NOT_COUNTED = "Not counted: its tag was shared in every photo.";
       const photos = (n) => `${n} ${n === 1 ? "photo" : "photos"}`;
       const ZONE = "Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.";
       const METHOD = "Plant area by Grow from leaf cores, in mm². Algae or green soil can count as plant.";
@@ -350,6 +350,8 @@
       let started = false;
       let latest = 0;  // the newest choice: a slower answer to an older one is ignored
       let shown = null;  // the tray page on screen: its id and curves, for Download images
+      let current = "all";  // the tray or All trays chosen last, whether or not a button of the picker shows it
+      const pressed = () => current;
 
       // What a tray's numbers must be read with: a sentence for the tray's page and the README, a
       // short phrase for its card in the overview.
@@ -385,7 +387,7 @@
       function plot(pieces, view, { first = null, top, count = false }) {
         const [t0, t1] = view.span;
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
-        const x = (t) => LEFT + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);
+        const x = (t) => LEFT + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);  // one photo time: the middle
         const y = (v) => H - BOTTOM - (v / top) * (H - TOP - BOTTOM);
         // A piece of one point is a short straight tick, 4 units wide: still no dots or markers.
         const line = (cls, pts) => {
@@ -451,13 +453,13 @@
         if (!names.length) {
           // A 1 x 1 tray has no cells: its total is the one curve.
           gridEl.style.setProperty("--cols", "1");
-          gridEl.innerHTML = `<p class="lead">This tray has no cells. The overview shows its total area.</p>`;
+          gridEl.innerHTML = `<p class="lead">${view.not_counted ? NOT_COUNTED : "This tray has no cells. The overview shows its total area."}</p>`;
           gridEl.hidden = false;
           keyEl.hidden = true;
           downloadBtn.hidden = true;
           actionsEl.hidden = false;
           doneEl.textContent = "";
-          statusEl.textContent = `Tray ${id}: no cells, so its total area is on its card in All trays.`;
+          statusEl.textContent = view.not_counted ? `Tray ${id}: ${NOT_COUNTED}` : `Tray ${id}: no cells, so its total area is on its card in All trays.`;
           return;
         }
         const cols = [...new Set(names.map((n) => n[0]))].sort();
@@ -488,6 +490,10 @@
         const ids = Object.keys(overview.trays);
         overviewEl.innerHTML = ids.map((id) => {
           const t = overview.trays[id];
+          if (t.not_counted) {
+            // Seen only in photos where two trays carried its tag: a card with the reason, and no plot.
+            return `<div class="gr-card gr-none"><span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${checkMark}</span><span class="gr-cap gr-warn">${NOT_COUNTED}</span></div>`;
+          }
           const last = t.last.total === null ? "Not worked out at the last reading"
             : t.last.total === 0 ? "No plant seen at the last reading" : `${number(t.last.total)} mm² at the last reading`;
           const warn = noteList(t.notes).map((n) => n.short).join(", ");
@@ -505,6 +511,13 @@
         actionsEl.hidden = false;
         doneEl.textContent = "One zip file: a picture of every tray and a folder for each tray.";
         statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}.`;
+        if (!ids.length) {
+          // Nothing to draw or download: say why.
+          keyEl.hidden = true;
+          downloadBtn.hidden = true;
+          doneEl.textContent = "";
+          statusEl.textContent = overview.photos ? "No tray has been found in this experiment's photos." : "No photos yet.";
+        }
       }
 
       // ---- Download images: the browser draws each plot straight on a canvas at 2 times and bundles
@@ -516,6 +529,10 @@
       const FONT = "Arial, Helvetica, sans-serif", SCALE = 2;
       const PLOT_W = 2000, PLOT_H = 900;   // a cell's own picture, at 1 times
       const TILE_W = 470;                  // a cell's plot on the combined picture
+      // What a canvas can hold in the browsers in use: 16,384 px a side and about 16 million pixels in all.
+      const MAX_SIDE = 16384, MAX_AREA = 16e6;
+      class TooLarge extends Error { constructor() { super("This picture is too large for this browser."); } }
+      class Remade extends Error {}  // the rig made its numbers again while the images were drawn
       const MIN_SLOT_PX = 55;              // room for one 00:00 or 12:00 label: a longer experiment widens the plot
       const scratch = document.createElement("canvas").getContext("2d");
       // Midnights, noons and dates are the chamber's (CET or CEST) from the zone, never the browser's.
@@ -540,12 +557,12 @@
       // The area values written on the axis: a step of 1, 2, 2.5 or 5 times a power of 10, at most 6 lines.
       function yTicks(top) {
         let step = top;
-        for (const scale of [1, 10, 100, 1000, 10000, 100000, 1000000]) {
+        for (const scale of [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000, 100000, 1000000]) {
           const found = [1, 2, 2.5, 5].map((m) => m * scale).find((s) => top / s <= 6);
           if (found) { step = found; break; }
         }
         const ticks = [];
-        for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+        for (let v = 0; v <= top + step / 1000; v += step) ticks.push(Number(v.toPrecision(10)));
         return ticks;
       }
       const triangle = (ctx, x, y, s) => { ctx.beginPath(); ctx.moveTo(x + s / 2, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); };
@@ -566,7 +583,7 @@
         const unit = Math.max(k, 0.5), kk = Math.max(k, 0.6);
         const [t0, t1] = view.span, top = o.top;
         const px = ox + m.left, py = oy + m.above, ph = o.plotH, pw = o.plotW;
-        const x = (t) => px + (t - t0) / (t1 - t0) * pw, y = (v) => py + ph - Math.min(v, top) / top * ph;
+        const x = (t) => px + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * pw, y = (v) => py + ph - Math.min(v, top) / top * ph;
         const line = (x1, y1, x2, y2, colour, w) => { ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
         ctx.textAlign = "left";
         if (o.title) {
@@ -615,7 +632,10 @@
         halves.forEach((h) => line(x(h.t), axisY, x(h.t), axisY + (h.hour ? 10 : 16) * kk, AXIS, 2));
         ctx.fillStyle = INK; ctx.textAlign = "center";
         const hourFont = fs(18), dayFont = fs(22);
-        if (o.full) { ctx.font = `${hourFont}px ${FONT}`; halves.forEach((h) => ctx.fillText(`${String(h.hour).padStart(2, "0")}:00`, x(h.t), axisY + 20 * kk + hourFont)); }
+        ctx.font = `${hourFont}px ${FONT}`;
+        // The 00:00 and 12:00 text only where a label has room (the plot is widened for a long experiment first).
+        const room = ctx.measureText("12:00").width + 8 <= pw / Math.max(1, halves.length);
+        if (o.full && room) { halves.forEach((h) => ctx.fillText(`${String(h.hour).padStart(2, "0")}:00`, x(h.t), axisY + 20 * kk + hourFont)); }
         ctx.font = `bold ${dayFont}px ${FONT}`;
         const every = Math.max(1, Math.ceil((ctx.measureText("12 Nov").width + 6) / (pw / Math.max(1, midnights.length))));
         const dateY = o.full ? axisY + 30 * kk + hourFont + dayFont : axisY + 20 * kk + dayFont;
@@ -660,11 +680,14 @@
         const width = cols * cellW + (heading ? 20 : 0);
         const key = keyLayout(scratch, width - 40, 22);
         const keyY = head + Math.ceil(tiles.length / cols) * cellH + 14, height = keyY + key.height + 40;
+        // At 2 times, or smaller when that would pass the canvas limits (the whole-tray picture is the one that does).
+        const scale = Math.min(SCALE, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_AREA / (width * height)));
+        if (!(scale >= 1)) throw new TooLarge();
         const canvas = document.createElement("canvas");
-        canvas.width = Math.ceil(width * SCALE);
-        canvas.height = Math.ceil(height * SCALE);
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(height * scale);
         const ctx = canvas.getContext("2d");
-        ctx.scale(SCALE, SCALE);
+        ctx.scale(scale, scale);
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, width, height);
         if (heading) { ctx.fillStyle = INK; ctx.font = `bold 34px ${FONT}`; ctx.fillText(heading, 20, 38); }
@@ -676,6 +699,7 @@
         ctx.fillText(built, 20, height - 14);
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
         canvas.width = canvas.height = 0;
+        if (!blob) throw new TooLarge();
         return new Uint8Array(await blob.arrayBuffer());
       }
       const crcTable = Array.from({ length: 256 }, (_, n) => {
@@ -732,22 +756,30 @@
             ctx.font = `18px ${FONT}`; ctx.fillText(noCurve(c), x + 10, y + 56);
           } else drawPlot(ctx, x, y, c, view, kTile, opts(name, kTile, TILE_W, PLOT_H * kTile, name));
         };
-        const files = [{ name: `tray-${id}/combined.png`, data: await compose({ heading: `Tray ${id}`, tiles: grid.map(tile), cols: letters.length,
-          cellW: tileM.width + 16, cellH: tileM.height + 16, built }) }];
-        // A cell's own picture: the plot is widened when the experiment is long, so labels never touch.
-        const halfDays = (view.span[1] - view.span[0]) / 43200, plotW = Math.max(PLOT_W, Math.ceil(MIN_SLOT_PX * halfDays));
+        const files = [], skipped = [];
+        const add = async (name, make) => {
+          try { files.push({ name: `tray-${id}/${name}`, data: await make() }); } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push(`tray-${id}/${name}`); }
+        };
+        await add("combined.png", () => compose({ heading: `Tray ${id}`, tiles: grid.map(tile), cols: letters.length,
+          cellW: tileM.width + 16, cellH: tileM.height + 16, built }));
+        // A cell's own picture: the plot is widened when the experiment is long, so labels never touch, and
+        // narrowed only as far as the canvas limits need (that wins over the wish).
+        const halfDays = (view.span[1] - view.span[0]) / 43200, wish = Math.max(PLOT_W, Math.ceil(MIN_SLOT_PX * halfDays));
+        const room = margins(1, wish, PLOT_H, { title: true, reserveFirst: true });
+        const taller = room.height + 6 + 14 + keyLayout(scratch, 2000, 22).height + 40;  // the height of the whole picture
+        const plotW = Math.min(wish, Math.floor(Math.min(MAX_SIDE / SCALE, MAX_AREA / (SCALE * SCALE * taller)) - room.left - room.right));
         const full = margins(1, plotW, PLOT_H, { title: true, reserveFirst: true });
         for (const name of names) {
           if (noCurve(view.cells[name])) continue;
           const cell = (ctx, x, y) => drawPlot(ctx, x, y, view.cells[name], view, 1, opts(name, 1, plotW, PLOT_H, `Tray ${id}, cell ${name}`, { full: true }));
-          files.push({ name: `tray-${id}/${safe(name)}.png`, data: await compose({ tiles: [cell], cols: 1, cellW: full.width, cellH: full.height + 6, built }) });
+          await add(`${safe(name)}.png`, () => compose({ tiles: [cell], cols: 1, cellW: full.width, cellH: full.height + 6, built }));
         }
         const checked = names.filter((n) => cellWarnings(view.cells[n]).length)
           .map((n) => `  Cell ${n}:\n${cellWarnings(view.cells[n]).map((w) => `    - ${w}`).join("\n")}`);
         const warnings = [...trayNotes(view).map((n) => `  - ${n}`), ...checked];
-        return { files, readme: `Tray ${id}\n${warnings.length ? warnings.join("\n") : "  No warnings."}` };
+        return { files, skipped, readme: `Tray ${id}\n${warnings.length ? warnings.join("\n") : "  No warnings."}` };
       }
-      const readmeText = (sections, withOverview, built) => [
+      const readmeText = (sections, withOverview, built, skipped = []) => [
         `Growth curves of ${experimentLabel}`,
         `${built}. That is when the numbers were made, not when the images were saved.`, "",
         "WHAT THE PLOTS SHOW",
@@ -766,6 +798,7 @@
         ...(withOverview ? ["overview.png: every tray, with its total area and its cells with green."] : []),
         "tray-<n>/combined.png: the whole tray, cells laid out as the tray is seen from above (A at the left, row 1 at the bottom).",
         "tray-<n>/<cell>.png: one cell. Only cells with a curve are saved on their own. 1 x 1 trays have no cells and are in overview.png only.", "",
+        ...(skipped.length ? ["NOT MADE", "These pictures were too large for the browser and are left out:", ...skipped.map((n) => `- ${n}`), ""] : []),
         "WARNINGS, WITH THE NUMBER OF PHOTOS",
         ...sections.flatMap((s) => [s, ""]),
       ].join("\n");
@@ -773,13 +806,14 @@
       async function downloadImages() {
         const single = shown;
         const built = madeLine(single ? single.view : overview);
-        const trayIds = single ? [single.id] : Object.keys(overview.trays).filter((id) => overview.trays[id].has_cells);
+        const counted = Object.keys(overview.trays).filter((id) => !overview.trays[id].not_counted);
+        const trayIds = single ? [single.id] : counted.filter((id) => overview.trays[id].has_cells);
         downloadBtn.disabled = refreshBtn.disabled = true;
         try {
-          const files = [], sections = [];
+          const files = [], sections = [], skipped = [];
           if (!single) {
             doneEl.textContent = "Making the overview";
-            const ids = Object.keys(overview.trays);
+            const ids = counted;
             // The overview: each tray's total and, under it, its cells with green, in the same style (no
             // grid lines, values as ticks on the axis, dates under midnights), small enough for three a row.
             const kCard = 0.25, cardW = 500, totalH = 225, countH = 90;
@@ -796,30 +830,43 @@
               drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, ticks: [...new Set([0, t.cells])],
                 plotW: cardW, plotH: countH, colour: GREEN, noAxis: true });
             };
-            files.push({ name: "overview.png", data: await compose({ heading: "All trays", tiles: ids.map(card), cols: Math.min(3, ids.length),
-              cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built }) });
-            for (const id of ids) {
-              const notes = noteList(overview.trays[id].notes);
-              if (!overview.trays[id].has_cells) sections.push(`Tray ${id}\n${notes.length ? notes.map((n) => `  - ${n.text}`).join("\n") : "  No warnings."}`);
+            try {
+              files.push({ name: "overview.png", data: await compose({ heading: "All trays", tiles: ids.map(card), cols: Math.min(3, Math.max(1, ids.length)),
+                cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built }) });
+            } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push("overview.png"); }
+            for (const id of Object.keys(overview.trays)) {
+              const t = overview.trays[id], notes = noteList(t.notes).map((n) => n.text);
+              if (t.not_counted) sections.push(`Tray ${id}\n  - ${NOT_COUNTED}`);
+              else if (!t.has_cells) sections.push(`Tray ${id}\n${notes.length ? notes.map((n) => `  - ${n}`).join("\n") : "  No warnings."}`);
             }
           }
           for (const [i, id] of trayIds.entries()) {
             doneEl.textContent = single ? "Drawing the images…" : `Making tray ${i + 1} of ${trayIds.length}`;
             const view = single ? single.view : tray[id] || await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
-            if (view.built_at !== (single ? single.view : overview).built_at) throw new Error("The numbers were made again while the images were drawn. Tap Download images again.");
+            if (view.built_at !== overview.built_at) throw new Remade();
             const made = await trayFiles(id, view, built);
             files.push(...made.files);
+            skipped.push(...made.skipped);
             sections.push(made.readme);
           }
-          files.unshift({ name: "README.txt", data: new TextEncoder().encode(readmeText(sections, !single, built)) });
+          files.unshift({ name: "README.txt", data: new TextEncoder().encode(readmeText(sections, !single, built, skipped)) });
           const link = document.createElement("a");
           link.href = URL.createObjectURL(zipOf(files));
           link.download = single ? `${safe(experimentLabel)}-tray-${safe(single.id)}.zip` : `${safe(experimentLabel)}-all-trays.zip`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length - 1} images in ${ui.esc(link.download)}.`;
+          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length - 1} images in ${ui.esc(link.download)}.`
+            + (skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? "picture was" : "pictures were"} too large for this browser and ${skipped.length === 1 ? "is" : "are"} left out. README.txt lists ${skipped.length === 1 ? "it" : "them"}.` : "");
         } catch (err) {
-          doneEl.innerHTML = `${ui.chip("fail", "Not made")} ${ui.esc(err.message)}`;
+          if (err instanceof Remade) {
+            // The rig made its numbers again: draw the page from the new ones, and say so, so the next tap works.
+            for (const id of Object.keys(tray)) delete tray[id];
+            try {
+              overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+              await select(pressed());
+            } catch (_) { /* the page keeps what it has: the message below still holds */ }
+            doneEl.textContent = "The plots were made again. Tap Download images to download the new ones.";
+          } else doneEl.innerHTML = `${ui.chip("fail", "Not made")} ${ui.esc(err.message)}`;
         } finally { downloadBtn.disabled = refreshBtn.disabled = false; }
       }
       downloadBtn.addEventListener("click", downloadImages);
@@ -828,11 +875,16 @@
         downloadBtn.disabled = refreshBtn.disabled = true;
         doneEl.textContent = "Updating, takes up to 20 seconds.";
         try {
-          overview = await get(`/api/data/growth/refresh?experiment=${experimentId}`, { method: "POST" });
-          for (const id of Object.keys(tray)) delete tray[id];
-          await select(picker.querySelector('[aria-pressed="true"]').dataset.value);
-          doneEl.innerHTML = `${ui.chip("ok", "Done")} ${ui.esc(madeLine(overview))}.`;
-          actionsEl.hidden = false;
+          const got = await get(`/api/data/growth/refresh?experiment=${experimentId}`, { method: "POST" });
+          if (got.up_to_date) {
+            doneEl.innerHTML = `${ui.chip("ok", "Done")} Already up to date. ${ui.esc(madeLine(got))}.`;
+          } else {
+            overview = got;
+            for (const id of Object.keys(tray)) delete tray[id];
+            await select(pressed());
+            doneEl.innerHTML = `${ui.chip("ok", "Done")} ${ui.esc(madeLine(overview))}.`;
+            actionsEl.hidden = false;
+          }
         } catch (err) {
           doneEl.innerHTML = `${ui.chip("fail", "Not updated")} ${ui.esc(err.message)}`;
         } finally { downloadBtn.disabled = refreshBtn.disabled = false; }
@@ -850,6 +902,7 @@
       }
       async function select(id) {
         const mine = ++latest;
+        current = id;
         actionsEl.hidden = true;
         try {
           if (!overview) {
@@ -887,7 +940,7 @@
         picker.querySelectorAll("[data-value]").forEach((b) => b.setAttribute("aria-pressed", "false"));
         select(card.dataset.tray);
       });
-      return { start() { if (!started) { started = true; select(picker.querySelector('[aria-pressed="true"]').dataset.value); } } };
+      return { start() { if (!started) { started = true; select(pressed()); } } };
     }
     const growth = mountGrowth({{ experiment.id }}, {{ (experiment.name or ('experiment-' ~ experiment.id)) | tojson }});
     // Tabs: the Time lapse buttons under the page show on its tab only; the address keeps the tab,
