@@ -793,17 +793,35 @@ def test_a_build_that_fails_is_not_kept_and_the_routes_say_why_until_a_refresh_t
     assert _until_done(client, overview, []).json()["photos"] == 1
 
 
-def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_clean_number(experiment):
-    # Largest cell 1234.5 mm2 (tray 4 A2): the next clean number up is 1500. Largest tray total
-    # 1234.5 + 800 = 2034.5 (tray 4): the next clean number up is 2500. Tray 7 is far below both.
-    _photo(experiment, MORNING, [_tray(4, {"A1": "tag", "A2": (10, 1234.5), "A3": (10, 800.0)}),
+def test_each_cell_has_its_own_top_and_the_tray_the_top_of_its_largest_cell(experiment):
+    # Tops are the largest value rounded up to the next of 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8 or 10 times a
+    # power of 10. Huge cell A2, 1234.5 mm2: power 1000, 1.5 x 1000 = 1500 is the first step at or above it.
+    # Small cell A3, 12.3 mm2: power 10, 1.5 x 10 = 15 is the first step at or above it. The tray's top
+    # is its largest cell's: 1500. On tray 7, B1 at 420 (power 100: 5 x 100 = 500) and B2 at 300 (3 x 100 = 300,
+    # on a step, so it stays) give a tray top of 500.
+    _photo(experiment, MORNING, [_tray(4, {"A1": "tag", "A2": (10, 1234.5), "A3": (10, 12.3)}),
                                  _tray(7, {"B1": (10, 420.0), "B2": (10, 300.0)})])
+    client = TestClient(app)
+
+    tray4, tray7 = _growth(client, experiment, 4), _growth(client, experiment, 7)
+
+    assert (tray4["cells"]["A2"]["top"], tray4["cells"]["A3"]["top"], tray4["tray_top"]) == (1500, 15, 1500)
+    assert (tray7["cells"]["B1"]["top"], tray7["cells"]["B2"]["top"], tray7["tray_top"]) == (500, 300, 500)
+    # The tops of the whole experiment are gone: no plot is drawn on another tray's axis.
+    assert "tops" not in tray4 and "tops" not in client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+
+def test_the_overview_has_one_top_for_every_tray_total_the_largest_total_rounded_up(experiment):
+    # Tray 4's one cell is 800 mm2 (power 100: 8 x 100 = 800, on a step) and tray 7's is 3000 mm2 (power 1000:
+    # 3 x 1000 = 3000, on a step). The totals are those areas (one cell each), so the overview's top is the
+    # larger, 3000, and tray 4's own tray top stays 800.
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 800.0)}), _tray(7, {"A2": (10, 3000.0)})])
     client = TestClient(app)
 
     overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
 
-    assert overview["tops"] == {"cell": 1500, "total": 2500}
-    assert _growth(client, experiment, 7)["tops"] == {"cell": 1500, "total": 2500}  # tray 7's own largest is 420
+    assert overview["total_top"] == 3000
+    assert (_growth(client, experiment, 4)["tray_top"], _growth(client, experiment, 7)["tray_top"]) == (800, 3000)
 
 
 def test_an_experiment_with_no_photos_gets_an_empty_answer_not_an_error(experiment):
@@ -863,7 +881,8 @@ def test_a_tag_cell_with_plant_pixels_does_not_raise_the_axis_or_the_trays_warni
 
     overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
 
-    assert overview["tops"] == {"cell": 80, "total": 80}  # 80 mm2 is the largest, and 80 is itself a clean number
+    # 80 mm2 is the largest, and 80 is itself a clean number: 8 x 10.
+    assert overview["total_top"] == 80 and _growth(client, experiment, 4)["tray_top"] == 80
     notes = overview["trays"]["4"]["notes"]
     assert notes["flagged_photos"] == 0 and notes["over_photos"] == 0
     assert overview["trays"]["4"]["total"]["runs"] == [[[_t(MORNING), 80.0]]]
@@ -876,5 +895,6 @@ def test_a_tiny_area_gets_a_real_axis_top_and_keeps_its_value(experiment):
     overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
     series = _growth(client, experiment, 4)
 
-    assert overview["tops"]["cell"] == 0.2  # 0.16 is the largest: the next clean number is 0.2
+    assert series["tray_top"] == 0.2  # 0.16 is the largest: power 0.1, 2 x 0.1 = 0.2 is the next clean number
+    assert series["cells"]["A3"]["top"] == 0.015  # 0.0123: power 0.01, 1.5 x 0.01 = 0.015
     assert series["cells"]["A3"]["runs"] == [[[_t(MORNING), 0.0123]]]  # not rounded to 0.01

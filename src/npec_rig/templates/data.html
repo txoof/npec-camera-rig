@@ -444,7 +444,7 @@
         const none = noCurve(c);
         const title = `<div class="gr-title"><strong>${ui.esc(name)}</strong>${cellWarnings(c).length ? checkMark : ""}</div>`;
         if (none) return `<figure class="gr-cell">${title}<div class="gr-none"><span>${none}</span></div></figure>`;
-        return `<figure class="gr-cell">${title}${plot(c, view, { first: c.first_green, top: view.tops.cell })}`
+        return `<figure class="gr-cell">${title}${plot(c, view, { first: c.first_green, top: view.tray_top })}`
           + `<figcaption>${ui.esc(captionOf(c))}</figcaption></figure>`;
       }
 
@@ -527,7 +527,7 @@
           const warn = noteList(t.notes).map((n) => n.short).join(", ");
           return `<button type="button" class="gr-card hit" data-tray="${ui.esc(id)}" aria-label="Tray ${ui.esc(id)}, show its cells">`
             + `<span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${warn ? checkMark : ""}</span>`
-            + plot(t.total, overview, { top: overview.tops.total })
+            + plot(t.total, overview, { top: overview.total_top })
             + plot(t.green, overview, { top: t.cells, count: true })
             + `<span class="gr-cap">${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
             + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.`
@@ -772,8 +772,13 @@
         // Laid out like the tray: A at the left, row 1 at the bottom.
         const grid = [];
         for (let r = rows; r >= 1; r--) for (const col of letters) grid.push(`${col}${r}`);
-        const opts = (name, k, plotW, plotH, title, extra = {}) => ({ title, warn: cellWarnings(view.cells[name]).length > 0, top: view.tops.cell,
-          ticks: yTicks(view.tops.cell), plotW, plotH, colour: BLUE, reserveFirst: true, ...extra });
+        // The top of a plot's axis (#615): a cell's own picture is on its own top; the tiles of the combined
+        // picture share the tray's, the largest cell's. The top is written on the axis either way.
+        const opts = (name, k, plotW, plotH, title, extra = {}) => {
+          const top = extra.top ?? view.cells[name].top;
+          return { title, warn: cellWarnings(view.cells[name]).length > 0, top, ticks: yTicks(top), plotW, plotH,
+            colour: BLUE, reserveFirst: true, ...extra };
+        };
         // The combined picture: each cell's design scaled to a tile; no 00:00 and 12:00 text, ticks kept.
         const kTile = TILE_W / PLOT_W, tileM = margins(kTile, TILE_W, PLOT_H * kTile, { title: true, reserveFirst: true });
         const tile = (name) => async (ctx, x, y) => {
@@ -782,7 +787,7 @@
           if (noCurve(c)) {
             ctx.fillStyle = INK; ctx.font = `bold 20px ${FONT}`; ctx.fillText(name, x + 10, y + 28);
             ctx.font = `18px ${FONT}`; ctx.fillText(noCurve(c), x + 10, y + 56);
-          } else drawPlot(ctx, x, y, c, view, kTile, opts(name, kTile, TILE_W, PLOT_H * kTile, name));
+          } else drawPlot(ctx, x, y, c, view, kTile, opts(name, kTile, TILE_W, PLOT_H * kTile, name, { top: view.tray_top }));
         };
         const files = [], skipped = [];
         const add = async (name, make) => {
@@ -812,7 +817,7 @@
         `${built}. That is when the numbers were made, not when the images were saved.`, "",
         "WHAT THE PLOTS SHOW",
         "Plant area in each cell of a tray over time, in mm², measured by the method Grow from leaf cores. Algae or green soil can count as plant.",
-        "The axis of every cell plot runs from 0 to the same top value across the whole experiment, so plots can be compared by eye. Tray totals share one axis in the same way.",
+        "The top of each plot's axis is its own largest value rounded up to a clean number, and it is written on the axis. A cell's own picture is on the cell's top. The cell plots of one tray (the page and combined.png) share the top of the tray's largest cell, so cells of one tray can be compared by eye. The tray totals of All trays (the page and overview.png) share the top of the largest tray total. Nothing is cut off or left out of a top. Plots of different trays or pictures are not on the same axis: read the number at the top.",
         ZONE, "",
         "HOW TO READ A PLOT",
         "- Along the left: ticks mark the area values (0 up to the top value). There are no grid lines.",
@@ -852,7 +857,7 @@
               const last = t.last.total === null ? "Not worked out at the last reading" : t.last.total === 0 ? "No plant seen at the last reading"
                 : `${number(t.last.total)} mm² at the last reading`;
               drawPlot(ctx, x, y, t.total, overview, kCard, { title: `Tray ${id}`, warn: noteList(t.notes).length > 0, caption: last,
-                top: overview.tops.total, ticks: yTicks(overview.tops.total), plotW: cardW, plotH: totalH, colour: BLUE });
+                top: overview.total_top, ticks: yTicks(overview.total_top), plotW: cardW, plotH: totalH, colour: BLUE });
               ctx.fillStyle = INK; ctx.font = "16px Arial, Helvetica, sans-serif"; ctx.textAlign = "left";
               ctx.fillText("Cells with green", x + 10, y + totalM.height + 14);
               drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, ticks: [...new Set([0, t.cells])],

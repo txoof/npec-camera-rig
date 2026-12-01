@@ -467,10 +467,11 @@ def _merged(events: list[tuple], others: list[tuple]) -> list[tuple]:
 
 def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_at: float) -> tuple:
     """Tray `tray_id`'s answers as JSON text, made from its `data` (`_read_tray`) and then no longer
-    needed: `(series, card)`. `series` is `(text before the shared tops, text after them)`, so the
-    tops, which need every tray, are put in at the end; `card` is its entry in the overview. `series`: its plant area per cell over time, cut
-    ready to draw; `overview`: its card, the total plant area over time (the sum of its cells' grown
-    areas, the tag cell left out) and the number of its cells with plant in each photo. A tray with
+    needed: `(series, card)`. `series`: its plant area per cell over time, cut ready to draw, each
+    cell with its own `top` (its largest area, rounded up to a clean number) and the tray with its
+    `tray_top`, the top of its largest cell (#615). `card`: its entry in the overview, the total
+    plant area over time (the sum of its cells' grown areas, the tag cell left out) and the number of
+    its cells with plant in each photo. A tray with
     no plant anywhere is a gap in its total, never a total of 0. A tray seen only in photos where
     its tag was shared has a card with the reason and no plot."""
     head = ",".join(f"{_json_text(key)}:{_json_text(value)}" for key, value in (
@@ -481,7 +482,8 @@ def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_a
     if not times:
         # Its tag was shared in every photo it was seen in, so no reading of it is counted.
         card = _json_text({"cells": 0, "has_cells": False, "not_counted": "shared tag", "notes": notes})
-        return ("{" + head + ',"cells":{},"tops":', f',"notes":{_json_text(notes)},"not_counted":"shared tag"' + "}"), card
+        series = "{" + head + f',"cells":{{}},"tray_top":{_json_text(_clean_top(0))},"notes":{_json_text(notes)},"not_counted":"shared tag"' + "}"
+        return series, card
     lost = ctx["read_times"] - set(times)
     others = _breaks(ctx, lost, times[0], times[-1])
     darks = ctx["darks"]
@@ -503,8 +505,11 @@ def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_a
         flagged = sum(1 for px, flag in zip(pixels, flags) if px >= 0 and flag & 2)
         pieces.append(f"{_json_text(cell)}:" + _json_text({
             **_cut(events, darks), "status": status, "flagged_photos": flagged,
-            "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}))
-    series = ("{" + head + ',"cells":{' + ",".join(pieces) + '},"tops":', f',"notes":{_json_text(notes)}' + "}")
+            "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)},
+            # This cell's own axis: its largest area of any reading drawn, the tag cell none (#615).
+            "top": None if is_tag else _clean_top(max((a for px, a in zip(pixels, areas) if px > 0), default=0))}))
+    series = ("{" + head + ',"cells":{' + ",".join(pieces) + f'}},"tray_top":{_json_text(_clean_top(data["cell_top"] or 0))},'
+              f'"notes":{_json_text(notes)}' + "}")
     totals = [(t, "unworked") if total != total else (t, "point", total) if total else (t, "gap")
               for t, total in zip(times, data["totals"])]
     greens = [(t, "unworked") if green < 0 else (t, "point", green) for t, green in zip(times, data["greens"])]
@@ -526,13 +531,13 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
     """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID) of an
     experiment. Every tray's readings are reduced into compact arrays, a window of photos at a time
     (`_read_trays`); then each tray in turn is written out as text and its arrays let go (#613). The
-    two axis tops every plot shares need every tray: only each tray's largest are kept, and the tops
-    are put into the texts at the end. `progress(percent)`, when given, is told how far the build has
+    one top the overview's plots share, the largest tray total, needs every tray: only each tray's
+    largest is kept, and it is put into the overview's text at the end (#615). `progress(percent)`, when given, is told how far the build has
     got: reading the windows counts as the first READ_SHARE percent, writing the trays' texts as the
     rest up to 99, so it is never 100 before the numbers are kept."""
     say = progress or (lambda percent: None)
     ctx = _context(experiment_id)
-    series, cards, cell_top, total_top = {}, {}, None, None
+    texts, cards, total_top = {}, {}, None
     trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id),
                         lambda done, total: say(READ_SHARE * done // total))
     for written, tray_id in enumerate(sorted(trays)):
@@ -540,21 +545,15 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
         data = trays.pop(tray_id)
         if not data["times"] and not data["shared"]:
             continue  # only in photos left out for light: no card
-        if data["cell_top"] is not None and (cell_top is None or data["cell_top"] > cell_top):
-            cell_top = data["cell_top"]
         if data["total_top"] is not None and (total_top is None or data["total_top"] > total_top):
             total_top = data["total_top"]
-        series[tray_id], cards[tray_id] = _tray_texts(ctx, experiment_id, tray_id, data, built_at)
+        texts[str(tray_id)], cards[tray_id] = _tray_texts(ctx, experiment_id, tray_id, data, built_at)
         del data
-    tops = _json_text({"cell": _clean_top(cell_top or 0), "total": _clean_top(total_top or 0)})
     head = ",".join(f"{_json_text(key)}:{_json_text(value)}" for key, value in (
         ("built_at", built_at), ("built_label", _local(int(built_at))), ("photos", len(ctx["photos"])),
         ("span", ctx["span"]), ("nights", ctx["nights"])))
     trays = ",".join(f"{_json_text(str(tray_id))}:{cards[tray_id]}" for tray_id in sorted(cards))
-    texts = {"overview": "{" + head + ',"tops":' + tops + ',"trays":{' + trays + "}}"}
-    for tray_id in sorted(series):
-        before, after = series.pop(tray_id)
-        texts[str(tray_id)] = before + tops + after
+    texts["overview"] = "{" + head + f',"total_top":{_json_text(_clean_top(total_top or 0))},"trays":{{' + trays + "}}"
     images.release_freed_memory()  # the arrays are gone: hand the pages back (the app stays small, #348)
     return texts
 
