@@ -151,3 +151,15 @@ def test_each_photo_of_an_experiment_comes_as_one_lean_row_with_its_light_its_ex
         (a, _iso(0), 5000, 1.0, "idle", "visit", True, "read"),
         (b, _iso(1), 64000, 4.0, "searching", None, False, "no trays found"),
         (unread, _iso(3), None, None, None, None, False, None)]
+
+
+def test_the_newest_photo_time_is_that_of_the_experiments_latest_capture_or_none_without_photos():
+    experiment = _experiment("g10")
+    other = _experiment("g11", started=False)
+    assert database.newest_photo_time(experiment) is None
+    _photo(experiment, 0, [])
+    _photo(experiment, 3, [], status="no trays found")
+    _photo(experiment, 9, [], purpose="validation")  # not a capture: left out
+    _photo(other, 20, [])  # another experiment: left out
+
+    assert database.newest_photo_time(experiment) == _iso(3)

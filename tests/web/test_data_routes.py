@@ -487,6 +487,7 @@ def _growth_state_of_this_test():
     yield
     for running in list(data._growth_running.values()):
         running["thread"].join(30)
+        assert not running["thread"].is_alive(), "a growth build was still running 30 s after its test ended"
 
 
 def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, datetime]:
@@ -691,16 +692,17 @@ def test_a_tray_missing_from_lit_photos_across_window_edges_is_a_gap_for_the_pho
 
 @pytest.fixture
 def slow_build(monkeypatch):
-    """Windows of 2 photos and a pause after each, so a build lasts long enough to be asked about."""
+    """Windows of 2 photos and a pause after each window and each tray written, so a build lasts long
+    enough to be asked about: the tests wait until they see it, never for a fixed time."""
     from npec_rig.routes import data
 
     monkeypatch.setattr(data, "GROWTH_WINDOW_PHOTOS", 2)
-    monkeypatch.setattr(data, "GROWTH_WINDOW_DELAY_S", 0.25)
+    monkeypatch.setattr(data, "GROWTH_WINDOW_DELAY_S", 0.3)
 
 
-def _six_lit_photos(experiment) -> None:
+def _six_lit_photos(experiment, trays: tuple[int, ...] = (4,), start: datetime = MORNING) -> None:
     for i in range(6):
-        _photo(experiment, MORNING + i * timedelta(minutes=2), [_tray(4, {"A2": (10 + i, 1.0 + i)})])
+        _photo(experiment, start + i * timedelta(minutes=2), [_tray(t, {"A2": (10 + i, 1.0 + i)}) for t in trays])
 
 
 def _until_done(client: RawClient, url: str, seen: list) -> dict:
@@ -715,6 +717,20 @@ def _until_done(client: RawClient, url: str, seen: list) -> dict:
     raise AssertionError("the build did not finish")
 
 
+def _until_seen(client: RawClient, url: str, seen: list, wanted) -> None:
+    """Ask again every 50 ms until a 202 answer is one `wanted` accepts (it is added to `seen`, as are the
+    answers before it). The build is held by the pause after each window, so it is still running."""
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        response = client.get(url)
+        assert response.status_code == 202, f"the build ended before the answer wanted was seen: {response.text[:200]}"
+        seen.append(response.json())
+        if wanted(seen[-1]):
+            return
+        time.sleep(0.05)
+    raise AssertionError("the answer wanted never came")
+
+
 def test_while_the_numbers_are_made_the_routes_answer_202_with_a_percent_between_0_and_100_then_the_numbers(experiment, slow_build):
     _six_lit_photos(experiment)
     client = RawClient(app)
@@ -723,11 +739,11 @@ def test_while_the_numbers_are_made_the_routes_answer_202_with_a_percent_between
 
     assert first.status_code == 202 and first.json()["making"] is True
     seen = [first.json()]
+    _until_seen(client, url, seen, lambda answer: 0 < answer["percent"] < 100)
     done = _until_done(client, url, seen)
 
     assert done.status_code == 200
-    # Some answer in between had made progress and none claimed to be done.
-    assert any(0 < answer["percent"] < 100 for answer in seen) and all(answer["percent"] < 100 for answer in seen)
+    assert all(answer["percent"] < 100 for answer in seen)
     # The numbers are the hand-worked ones: tray 4's total area of its one cell in 6 photos.
     assert done.json()["photos"] == 6 and list(done.json()["trays"]) == ["4"]
     assert done.json()["trays"]["4"]["last"]["total"] == 6.0
@@ -736,7 +752,25 @@ def test_while_the_numbers_are_made_the_routes_answer_202_with_a_percent_between
         [[_t(MORNING + i * timedelta(minutes=2)), 1.0 + i] for i in range(6)]]
 
 
+def test_the_percent_with_several_trays_stays_between_0_and_99_and_never_goes_down(experiment, slow_build):
+    from npec_rig.routes import data
+
+    _six_lit_photos(experiment, trays=(4, 7, 9))
+    client = RawClient(app)
+    url = f"/api/data/growth/overview?experiment={experiment}"
+    seen: list = []
+
+    done = _until_done(client, url, seen)
+
+    percents = [answer["percent"] for answer in seen]
+    assert len(percents) > 4 and all(0 <= p <= 99 for p in percents) and percents == sorted(percents)
+    assert done.status_code == 200 and list(done.json()["trays"]) == ["4", "7", "9"]
+    assert data._growth_running == {}
+
+
 def test_a_request_while_the_numbers_are_made_does_not_start_a_second_build(experiment, slow_build):
+    from npec_rig.routes import data
+
     _six_lit_photos(experiment)
     client = RawClient(app)
     overview = f"/api/data/growth/overview?experiment={experiment}"
@@ -744,12 +778,62 @@ def test_a_request_while_the_numbers_are_made_does_not_start_a_second_build(expe
 
     assert client.get(overview).status_code == 202
     assert client.get(tray).status_code == 202  # the tray route joins the build, it does not start another
+    # No photo is newer than this build, so a refresh joins it too.
     assert client.post(f"/api/data/growth/refresh?experiment={experiment}").status_code == 202
     built_at = _until_done(client, overview, []).json()["built_at"]
-    time.sleep(1.2)  # long enough for a second build to have finished, had one been started
 
+    # Nothing is running or waiting to run: the one build was all there was.
+    assert data._growth_running == {}
     again = client.get(overview)
     assert again.status_code == 200 and again.json()["built_at"] == built_at
+
+
+def test_a_refresh_while_a_build_runs_that_began_before_the_newest_photo_makes_one_more_build_after_it(experiment, slow_build):
+    _six_lit_photos(experiment)
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    seen: list = []
+    assert client.get(overview).status_code == 202
+    # A photo taken after that build began: the build cannot have it.
+    _photo(experiment, datetime.now(timezone.utc) + timedelta(hours=1), [_tray(4, {"A2": (30, 3.0)})])
+
+    refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+    done = _until_done(client, overview, seen)
+
+    assert refreshed.status_code == 202 and refreshed.json()["making"] is True
+    assert done.status_code == 200 and done.json()["photos"] == 7  # the one more build saw the new photo
+    assert all(answer["percent"] < 100 for answer in seen)
+    # The percent started again for the second build: it fell at some point.
+    percents = [answer["percent"] for answer in seen]
+    assert any(later < earlier for earlier, later in zip(percents, percents[1:]))
+
+
+def test_two_experiments_asked_at_once_are_built_one_after_the_other(experiment, slow_build):
+    other = database.create_experiment(uuid="u-613-other", created_at=START.isoformat())["id"]  # not started: only its photos matter
+    _six_lit_photos(experiment)
+    _six_lit_photos(other, start=MORNING + timedelta(days=1))
+    client = RawClient(app)
+    first_url = f"/api/data/growth/overview?experiment={experiment}"
+    second_url = f"/api/data/growth/overview?experiment={other}"
+    answers = {}
+
+    assert client.get(first_url).status_code == 202
+    second = client.get(second_url)
+    assert second.status_code == 202 and second.json()["percent"] == 0 and second.json()["waiting"] is True
+    deadline = time.monotonic() + 60
+    while len(answers) < 2 and time.monotonic() < deadline:
+        for name, url in (("first", first_url), ("second", second_url)):
+            response = client.get(url)
+            if response.status_code == 202:
+                # While the first build runs, the second one has not begun.
+                if name == "second" and "first" not in answers:
+                    assert response.json()["percent"] == 0 and response.json()["waiting"] is True
+            else:
+                answers[name] = response.json()
+        time.sleep(0.05)
+
+    assert set(answers) == {"first", "second"}
+    assert answers["first"]["built_at"] < answers["second"]["built_at"]
 
 
 def test_a_refresh_with_new_photos_answers_202_with_a_percent_and_the_page_asks_again_until_the_new_numbers(experiment, slow_build, monkeypatch):
@@ -769,28 +853,98 @@ def test_a_refresh_with_new_photos_answers_202_with_a_percent_and_the_page_asks_
     assert again.status_code == 200 and again.json()["built_at"] > first["built_at"]
 
 
-def test_a_build_that_fails_is_not_kept_and_the_routes_say_why_until_a_refresh_tries_again(experiment):
+def _break_stored_warnings(value: str) -> None:
+    """A stored reading the build cannot make sense of ('not json'), or good again ('[]'): direct SQL on
+    the test's database, so the build fails for a real reason and no function is replaced."""
     import sqlite3
 
     from npec_rig import settings
 
+    with sqlite3.connect(settings.db_path()) as conn:
+        conn.execute("UPDATE tray_reading SET warnings = ?", (value,))
+
+
+def test_a_build_that_fails_is_not_kept_and_the_routes_say_why_in_plain_words_until_a_refresh_tries_again(experiment):
+    from npec_rig.routes import data
+
     _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
-    with sqlite3.connect(settings.db_path()) as conn:  # a reading the build cannot make sense of
-        conn.execute("UPDATE tray_reading SET warnings = 'not json'")
+    _break_stored_warnings("not json")
     client = RawClient(app)
     overview = f"/api/data/growth/overview?experiment={experiment}"
 
     failed = _until_done(client, overview, [])
 
     assert failed.status_code == 200
-    assert failed.json()["making"] is False and failed.json()["failed"]  # a reason, in words
+    # A short plain reason: the exception's own text is for the log, not the page.
+    assert failed.json() == {"making": False, "failed": "The plots could not be made."}
+    assert data._growth_running == {}  # the build that died left nothing running
     assert client.get(f"/api/data/growth?experiment={experiment}&tray=4").json()["making"] is False
-    assert client.get(overview).json()["failed"] == failed.json()["failed"]  # a reload sees it too
-    with sqlite3.connect(settings.db_path()) as conn:
-        conn.execute("UPDATE tray_reading SET warnings = '[]'")
+    assert client.get(overview).json() == failed.json()  # a reload sees it too
+    _break_stored_warnings("[]")
     refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
     assert refreshed.status_code == 202
     assert _until_done(client, overview, []).json()["photos"] == 1
+
+
+def test_a_failure_is_forgotten_after_the_hour_so_one_busy_moment_does_not_stick(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _break_stored_warnings("not json")
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    assert _until_done(client, overview, []).json()["making"] is False
+    _break_stored_warnings("[]")  # the cause has passed
+    assert client.get(overview).json()["making"] is False  # but within the hour the failure is still answered
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+    assert client.get(overview).status_code == 202  # a new build began
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+
+    assert _until_done(client, overview, []).json()["photos"] == 1
+
+
+def test_a_cell_with_plant_pixels_and_no_area_is_not_worked_out_never_a_number_or_a_nan(experiment):
+    import sqlite3
+
+    from npec_rig import settings
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0), "A3": (20, 2.0)})])
+    with sqlite3.connect(settings.db_path()) as conn:
+        conn.execute("UPDATE cell_reading SET grown_area_mm2 = NULL WHERE cell = 'A2'")  # px 10, no area
+    client = RawClient(app)
+
+    overview = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}")
+    tray = TestClient(app).get(f"/api/data/growth?experiment={experiment}&tray=4")
+
+    assert "NaN" not in tray.text and "NaN" not in overview.text
+    a2, a3 = tray.json()["cells"]["A2"], tray.json()["cells"]["A3"]
+    assert a2["status"] == "not worked out" and a2["unworked"] == [[_t(MORNING), _t(MORNING)]] and a2["runs"] == []
+    assert a3["runs"] == [[[_t(MORNING), 2.0]]]
+    # The tray's total needs every cell worked out: it is not worked out, not the sum of the others.
+    assert overview.json()["trays"]["4"]["total"]["unworked"] == [[_t(MORNING), _t(MORNING)]]
+    assert tray.json()["tray_top"] == 2  # the largest area drawn: A3's 2.0 (power 1, 2 x 1 = 2)
+
+
+def test_shared_tag_and_auto_exposure_off_photos_are_counted_when_they_straddle_a_window_edge(experiment, two_photo_windows):
+    # Photos 0 to 3, two minutes apart. Windows [0 1] [2 3]. Tray 4's tag is carried twice in photo 1 (the last
+    # of its window) and auto exposure is off in photo 2 (the first of the next): one photo of each.
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (11, 1.1)}), _tray(4, {"A2": (90, 9.0)}), _tray(7, {"A2": (11, 1.1)})])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (12, 1.2)}), _tray(7, {"A2": (12, 1.2)})], ae_state="idle")
+    _photo(experiment, MORNING + 3 * minute, [_tray(4, {"A2": (13, 1.3)}), _tray(7, {"A2": (13, 1.3)})])
+    client = TestClient(app)
+
+    four = _growth(client, experiment, 4)
+    seven = _growth(client, experiment, 7)
+
+    assert (four["notes"]["shared_tag_photos"], four["notes"]["unchecked_photos"]) == (1, 1)
+    assert (seven["notes"]["shared_tag_photos"], seven["notes"]["unchecked_photos"]) == (0, 1)
+    # Photo 1 is a gap for tray 4 and a point for tray 7.
+    assert four["cells"]["A2"]["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
+    assert len(seven["cells"]["A2"]["runs"][0]) == 4
 
 
 def test_each_cell_has_its_own_top_and_the_tray_the_top_of_its_largest_cell(experiment):

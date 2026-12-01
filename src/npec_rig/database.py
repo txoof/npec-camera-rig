@@ -1087,6 +1087,16 @@ def growth_photos(experiment_id: int) -> list[dict]:
     return [{**dict(row), "worked_out": bool(row["worked_out"])} for row in rows]
 
 
+def newest_photo_time(experiment_id: int) -> str | None:
+    """The `taken_at` of the experiment's latest photo taken as a capture, None when it has none. One
+    seek on the index of (experiment, time): no photo is read (the Growth tab asks on every Refresh)."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT MAX(taken_at) FROM capture WHERE experiment_id = ? AND purpose = 'capture'", (experiment_id,)
+        ).fetchone()
+    return row[0]
+
+
 def experiment_tray_ids(experiment_id: int) -> list[int]:
     """The tray IDs with a reading in any of the experiment's read photos taken as captures, once
     each, in order (the Growth tab, #441, #613). A tray with no tag has no ID and is left out."""

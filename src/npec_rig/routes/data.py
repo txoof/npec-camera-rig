@@ -1,8 +1,10 @@
 """The Data page (#64): time lapse videos of an experiment's trays. Exports move here later."""
 
+import itertools
 import json
 import logging
 import math
+import sqlite3
 import threading
 import time
 from array import array
@@ -185,8 +187,8 @@ def _local(t: int) -> str:
 # 20 cells is 48,000 cells, about 20 MB) are in memory only while it is reduced. A module constant
 # so tests can make the windows two photos wide.
 GROWTH_WINDOW_PHOTOS = 200
-# A pause after each window, 0 on a rig. A test makes it longer, so that a build lasts long enough
-# to ask how far it has got.
+# A pause after each window and after each tray's text, 0 on a rig. A test makes it longer, so that a
+# build lasts long enough to ask how far it has got.
 GROWTH_WINDOW_DELAY_S = 0.0
 
 
@@ -409,10 +411,17 @@ def _breaks(ctx: dict, lost: set[int], first: int, last: int) -> list[tuple]:
     return [(t, "gap") for t in sorted(times)]
 
 
+def _worked(px: int | None, area: float | None) -> int | None:
+    """A reading's plant pixels as the curves use them: None, not worked out, when plant pixels have no
+    area to go with them. Such a reading never becomes an area, a sum or a top (NaN in the text)."""
+    return None if px and area is None else px
+
+
 def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]]:
     """What the curves need of one tray in one photo: each cell's reading, and the tray's totals."""
     cells = [
-        (c["cell"], c["holds"], c["grown_plant_px"], c["grown_area_mm2"], bool(c["grown_over_other_cells"]),
+        (c["cell"], c["holds"], _worked(c["grown_plant_px"], c["grown_area_mm2"]), c["grown_area_mm2"],
+         bool(c["grown_over_other_cells"]),
          # The rule of the Gallery's "grown and fixed areas disagree" warning, on this cell.
          tray_readings.grown_far_above_fixed(
              c["grown_area_mm2"] if c["grown_plant_px"] else None, c["area_mm2"] if c["plant_px"] else None))
@@ -426,8 +435,8 @@ def _keep(tray: dict) -> tuple[list[tuple], tuple[int, float | None, int | None]
          or (tray["outside_mm"] or 0) > tray_readings.PAST_EDGE_MM)) if on)
     # A tray's number of cells (the tag cell left out; a 1 x 1 tray is one), the sum of their grown
     # areas and how many have plant. The sum and count are None when any was not worked out.
-    parts = [(c["grown_plant_px"], c["grown_area_mm2"]) for c in tray["cells"] if c["holds"] != "tag"] or [
-        (tray["grown_plant_px"], tray["grown_area_mm2"])]
+    parts = [(c[2], c[3]) for c in plants] or [
+        (_worked(tray["grown_plant_px"], tray["grown_area_mm2"]), tray["grown_area_mm2"])]
     if any(px is None for px, _ in parts):
         return cells, (len(parts), None, None), flags
     return cells, (len(parts), sum(area for px, area in parts if px), sum(1 for px, _ in parts if px)), flags
@@ -540,8 +549,11 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
     texts, cards, total_top = {}, {}, None
     trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id),
                         lambda done, total: say(READ_SHARE * done // total))
+    tray_count = len(trays)  # once: `trays` shrinks as each tray is written
     for written, tray_id in enumerate(sorted(trays)):
-        say(READ_SHARE + (99 - READ_SHARE) * written // len(trays))
+        say(READ_SHARE + (99 - READ_SHARE) * written // tray_count)
+        if GROWTH_WINDOW_DELAY_S:
+            time.sleep(GROWTH_WINDOW_DELAY_S)
         data = trays.pop(tray_id)
         if not data["times"] and not data["shared"]:
             continue  # only in photos left out for light: no card
@@ -569,10 +581,17 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
 # kept.
 GROWTH_KEPT_S = 3600.0
 _growth_kept: dict[tuple, dict] = {}
-_growth_running: dict[tuple, dict] = {}  # key to the build running: its `percent` and `thread`
-_growth_failed: dict[tuple, str] = {}  # key to why its last build failed, until a Refresh tries again
-# Held only to read or write the three dicts above, never while a build runs or a request waits.
+# Key to the build running or waiting its turn: its `percent`, `turn`, `started` (when its build began,
+# None while it waits), `again` (a photo newer than the build was found: one more build follows) and
+# `thread`.
+_growth_running: dict[tuple, dict] = {}
+# Key to `(why its last build failed, when)`, until a Refresh tries again or GROWTH_KEPT_S has passed.
+_growth_failed: dict[tuple, tuple[str, float]] = {}
+# Held only to read or write the dicts above, never while a build runs or a request waits. The
+# condition is on the same lock: a build waits on it for its turn.
 _growth_guard = threading.Lock()
+_growth_turn = threading.Condition(_growth_guard)
+_growth_turns = itertools.count()
 
 
 class _Unknown(LookupError):
@@ -580,40 +599,63 @@ class _Unknown(LookupError):
     KeyError or IndexError from a bug in the build is not this, and is not hidden as a 404."""
 
 
-def _newest_photo(experiment_id: int) -> float | None:
-    taken = database.experiment_exclusions(experiment_id)
-    return _epoch(taken[-1]["taken_at"]) if taken else None
+def _plain_reason(exc: Exception) -> str:
+    """Why a build failed, for the page: always the same plain sentence, with a short cause only
+    for the few that a researcher can act on. The exception's own text is for the log."""
+    if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc):
+        return "The plots could not be made. The rig database was busy."
+    if isinstance(exc, MemoryError):
+        return "The plots could not be made. The rig ran out of memory."
+    return "The plots could not be made."
 
 
 def _run_build(key: tuple, experiment_id: int, running: dict) -> None:
-    """The build thread: makes the numbers and keeps them, or records why it could not. `built_at` is
+    """The build thread. One build runs at a time on the rig, whatever the experiment: three long
+    experiments built at once would hold three builds in memory on a 4 GB Pi, so a build waits its
+    turn (first asked, first built). It makes the numbers and keeps them, and makes them once more
+    when a Refresh found a photo newer than the build; or it records why it could not. `built_at` is
     when the build began, so the numbers never claim a photo newer than it could see. A build that
-    fails is not kept."""
-    started = time.time()
+    fails is not kept. However it ends, nothing is left running."""
+    failure = None
     try:
-        texts = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
-    except Exception as exc:  # noqa: BLE001 - whatever it was, the page is told in words
+        with _growth_turn:
+            while min(other["turn"] for other in _growth_running.values()) != running["turn"]:
+                _growth_turn.wait()
+        while True:
+            started = time.time()
+            with _growth_guard:
+                running.update(started=started, again=False, percent=0)
+            texts = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
+            with _growth_guard:
+                _growth_kept.pop(key, None)
+                while len(_growth_kept) >= 2:
+                    del _growth_kept[next(iter(_growth_kept))]
+                _growth_kept[key] = {"built_at": started, "texts": texts}
+                if not running["again"]:
+                    _growth_running.pop(key, None)  # decided with the last look at `again`: a Refresh is never lost
+                    return
+    except Exception as exc:  # noqa: BLE001 - whatever it was, the page is told in plain words
         _log.exception("The growth plots of experiment %s could not be made", experiment_id)
-        with _growth_guard:
-            _growth_failed[key] = f"The plots could not be made: {exc or type(exc).__name__}."
-            _growth_running.pop(key, None)
-        return
-    with _growth_guard:
-        _growth_kept.pop(key, None)
-        while len(_growth_kept) >= 2:
-            del _growth_kept[next(iter(_growth_kept))]
-        _growth_kept[key] = {"built_at": started, "texts": texts}
-        _growth_running.pop(key, None)
+        failure = _plain_reason(exc)
+    finally:
+        with _growth_turn:
+            if failure is not None:
+                _growth_failed[key] = (failure, time.time())
+            if _growth_running.get(key) is running:
+                del _growth_running[key]
+            _growth_turn.notify_all()
 
 
 def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
     """Where the experiment's numbers stand, never waiting for a build: `("kept", entry, up_to_date)`
     with the entry (`built_at`, and `texts`: the JSON text of the overview, key "overview", and of
-    each tray's curves, key: its ID), `("making", percent)` while a build runs, or `("failed",
-    reason)`. A build is started in the background when there is none and the numbers are not kept
-    or are older than GROWTH_KEPT_S; a refresh starts one when a photo is newer than the numbers
-    (`up_to_date` is True when none is) and clears an earlier failure; a failure is otherwise
-    answered until a refresh. `_Unknown` for an experiment that is not there."""
+    each tray's curves, key: its ID), `("making", percent, waiting)` while a build runs (`waiting`:
+    another experiment's build has the turn) or `("failed", reason)`. A build is started in the
+    background when there is none and the numbers are not kept or are older than GROWTH_KEPT_S; a
+    refresh starts one when a photo is newer than the numbers (`up_to_date` is True when none is) and
+    clears an earlier failure. A refresh asked while a build runs joins it, unless a photo is newer
+    than that build began: then one more build follows it. A failure is answered until a refresh or
+    until GROWTH_KEPT_S has passed. `_Unknown` for an experiment that is not there."""
     try:
         database.get_experiment(experiment_id)
     except LookupError as exc:
@@ -621,12 +663,18 @@ def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
     asked = time.time()
     key = (database.db_path(), experiment_id)
     newest = None
-    if refresh and key in _growth_kept:
-        newest = _newest_photo(experiment_id)  # reads every photo's time: not under the guard
+    if refresh:
+        # Always asked, never only when numbers are kept: None here means the experiment has no photo.
+        # One index seek, made before the guard so no request waits on the database for the others.
+        taken = database.newest_photo_time(experiment_id)
+        newest = None if taken is None else _epoch(taken)
     with _growth_guard:
         running = _growth_running.get(key)
         if running is not None:
-            return ("making", running["percent"])
+            if refresh and newest is not None and running["started"] is not None and newest > running["started"]:
+                running["again"] = True
+            turns = [other["turn"] for other in _growth_running.values()]
+            return ("making", running["percent"], running["turn"] != min(turns))
         kept = _growth_kept.get(key)
         if refresh:
             _growth_failed.pop(key, None)
@@ -635,13 +683,20 @@ def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
         else:
             if kept is not None and asked - kept["built_at"] < GROWTH_KEPT_S:
                 return ("kept", kept, False)
-            if key in _growth_failed:
-                return ("failed", _growth_failed[key])
-        running = _growth_running[key] = {"percent": 0}
-        running["thread"] = threading.Thread(
+            failed = _growth_failed.get(key)
+            if failed is not None:
+                if asked - failed[1] < GROWTH_KEPT_S:
+                    return ("failed", failed[0])
+                del _growth_failed[key]  # long enough: one busy moment must not stick
+        running = {"percent": 0, "turn": next(_growth_turns), "started": None, "again": False}
+        waiting = bool(_growth_running)
+        # Registered only once the thread is running: a thread that could not start leaves nothing behind.
+        thread = threading.Thread(
             target=_run_build, args=(key, experiment_id, running), name=f"growth-{experiment_id}", daemon=True)
-        running["thread"].start()
-        return ("making", 0)
+        thread.start()
+        running["thread"] = thread
+        _growth_running[key] = running
+        return ("making", 0, waiting)
 
 
 def _json(text: str, status: int = 200) -> Response:
@@ -649,10 +704,11 @@ def _json(text: str, status: int = 200) -> Response:
 
 
 def _not_ready(state: tuple) -> Response | None:
-    """The answer for numbers that are not kept: 202 with the percent while they are made, or the
-    reason a build failed (status 200, `making` false). None when they are kept."""
+    """The answer for numbers that are not kept: 202 with the percent while they are made (and
+    `waiting` while another experiment's build has the turn), or the reason a build failed (status
+    200, `making` false). None when they are kept."""
     if state[0] == "making":
-        return _json(json.dumps({"making": True, "percent": state[1]}), 202)
+        return _json(json.dumps({"making": True, "percent": state[1], **({"waiting": True} if state[2] else {})}), 202)
     if state[0] == "failed":
         return _json(json.dumps({"making": False, "failed": state[1]}))
     return None
