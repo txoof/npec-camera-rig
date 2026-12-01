@@ -234,7 +234,7 @@
   <p class="lead">No tray has been found in this experiment's photos.</p>
   {%- else %}
   {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
-  <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Dutch local time.</p>
+  <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.</p>
   <p id="gr-status" role="status">Reading the photos. The first time this takes up to 20 seconds.</p>
   <ul class="gr-notes" id="gr-notes" hidden></ul>
   <div class="gr-overview" id="gr-overview" hidden></div>
@@ -308,7 +308,7 @@
     const pressed = (id) => document.querySelector(`#${id} [aria-pressed="true"]`)?.dataset.value;
     // Growth curves (#441): every plot is drawn here from the JSON of /api/data/growth, as inline
     // SVG, straight lines only, no dots or markers. Times arrive as epoch seconds (UTC) and are
-    // shown in Dutch local time.
+    // shown in the chamber's zone, CET or CEST.
     function mountGrowth(experimentId) {
       const root = document.getElementById("gr");
       const picker = document.getElementById("gr-tray");
@@ -413,7 +413,7 @@
         gridEl.innerHTML = html;
         gridEl.hidden = false;
         const last = view.span[1];
-        statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(last)}, Dutch local time.`;
+        statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(last)}.`;
       }
 
       function showOverview() {
@@ -433,7 +433,7 @@
             + (warn ? `<br><span class="gr-warn">Check: ${ui.esc(warn)}.</span>` : "") + `</span></button>`;
         }).join("");
         overviewEl.hidden = false;
-        statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}, Dutch local time.`;
+        statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}.`;
       }
 
       async function get(url) {

@@ -296,11 +296,19 @@ def _cell_over_time(experiment_id: int, pixels: list[int], cell: str = "B2", sta
     return _growth(TestClient(app), experiment_id, 4)["cells"][cell]
 
 
-def test_first_green_is_the_first_photo_of_three_in_a_row_with_plant_in_the_cell_in_dutch_time(experiment):
+def test_first_green_is_the_first_photo_of_three_in_a_row_with_plant_in_the_cell_labelled_with_its_time_zone(experiment):
     b2 = _cell_over_time(experiment, [0, 0, 50, 80, 120])
 
-    assert b2["first_green"] == {"time": _t(MORNING + timedelta(minutes=4)), "label": "18 Nov 09:04"}
+    assert b2["first_green"] == {"time": _t(MORNING + timedelta(minutes=4)), "label": "18 Nov 09:04 CET"}
     assert b2["status"] == "green"
+
+
+def test_a_first_green_in_summer_is_labelled_cest(experiment):
+    summer = datetime(2027, 7, 18, 8, 0, tzinfo=timezone.utc)  # 10:00 in the chamber: UTC+2
+
+    c2 = _cell_over_time(experiment, [0, 0, 50, 80, 120], cell="C2", start=summer)
+
+    assert c2["first_green"]["label"] == "18 Jul 10:04 CEST"
 
 
 def test_one_photo_with_a_few_plant_pixels_that_does_not_continue_is_not_a_first_green(experiment):
@@ -437,7 +445,7 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
 
     notes = _growth(TestClient(app), experiment, 4)["notes"]
 
-    assert notes["names_unsure_since"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02"}
+    assert notes["names_unsure_since"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET"}
     assert notes["shared_tag_photos"] == 1
 
 
@@ -510,8 +518,8 @@ def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_see
 
     trays = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]
 
-    assert trays["4"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 0}  # not the older 1.0
-    assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02", "total": 1.5}
+    assert trays["4"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET", "total": 0}  # not the older 1.0
+    assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET", "total": 1.5}
 
 
 def test_the_growth_tab_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):

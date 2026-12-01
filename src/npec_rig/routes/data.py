@@ -167,9 +167,10 @@ def _epoch(taken_at: str) -> int:
 
 
 def _local(t: int) -> str:
-    """A time in Dutch local time for the page, such as "18 Nov 09:04"."""
+    """A time in the chamber's zone for the page, with the zone's own abbreviation worked out from
+    the date: "18 Nov 09:04 CET", "18 Jul 10:04 CEST"."""
     local = datetime.fromtimestamp(t, timezone.utc).astimezone(timelapse.CHAMBER_TIME)
-    return f"{local.day} {local:%b %H:%M}"
+    return f"{local.day} {local:%b %H:%M} {local.tzname()}"
 
 
 def _scan(experiment_id: int):
