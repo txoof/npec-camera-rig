@@ -596,12 +596,13 @@
         ctx.fillText("Cells with green", x + PADX, y + 50 + PLOT_W * 110 / 200 + 14);
         await drawSvg(ctx, plot(t.green, overview, { top: t.cells, count: true, print: PLOT_W }), x + PADX, y + 50 + PLOT_W * 110 / 200 + 20, PLOT_W, PLOT_W * 62 / 200);
       }
-      // A picture: a heading, the key, then the tiles in `cols` columns. Its canvas is freed at once.
+      // A picture: a heading, the tiles in `cols` columns, then the key and the foot line. Its canvas is freed at once.
       async function compose({ heading, tiles, cols, tileH, built, compact = false }) {
         const width = cols * TILE_W + 2 * PADX;
         const key = keyLayout(scratch, keyLabels(compact), width - 2 * PADX);
-        const head = 40 + key.height + 10;
-        const height = head + Math.ceil(tiles.length / cols) * tileH + 24;
+        const head = 36;
+        const below = head + Math.ceil(tiles.length / cols) * tileH + 6;  // the key goes under the plots
+        const height = below + key.height + 24;
         const canvas = document.createElement("canvas");
         canvas.width = width * SCALE;
         canvas.height = height * SCALE;
@@ -612,8 +613,8 @@
         ctx.fillStyle = INK;
         ctx.font = `bold 20px ${FONT}`;
         ctx.fillText(heading, PADX, 28);
-        await drawKey(ctx, key, PADX, 40);
         for (const [i, tile] of tiles.entries()) await tile(ctx, PADX + (i % cols) * TILE_W, head + Math.floor(i / cols) * tileH);
+        await drawKey(ctx, key, PADX, below);
         // The foot: when the numbers were made, as the page says, not when the picture was saved.
         ctx.fillStyle = "#5b636d";
         ctx.font = `10px ${FONT}`;
