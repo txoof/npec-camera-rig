@@ -31,7 +31,8 @@ class _RecordingPicamera2:
     """Stands in for picamera2.Picamera2: records configurations and control writes, so the real
     backend's capture sequence can be checked without a camera."""
 
-    camera_controls: dict = {}
+    # Advertises a lens motor, as the Arducam 64MP does; the HQ camera advertises no LensPosition.
+    camera_controls: dict = {"LensPosition": (0.0, 15.0, 1.0)}
 
     def __init__(self) -> None:
         self.configured: list[dict] = []
@@ -93,6 +94,30 @@ def _recording_backend() -> "camera_module.Picamera2Backend":
     backend._lens_ignores_writes = False
     backend._manual_cache = {}
     return backend
+
+
+class _RecordingHQPicamera2(_RecordingPicamera2):
+    """The IMX477: libcamera advertises no AfMode or LensPosition for it (journal on d5-daylight,
+    2026-12-01: "Control AfMode is not advertised by libcamera")."""
+
+    camera_controls: dict = {"ExposureTime": (56, 674181621, 20000)}
+
+
+def test_the_hq_camera_is_never_sent_lens_controls_it_does_not_advertise() -> None:
+    # Code review of #515: the real backend's fix had no test. Setting AfMode on this camera is
+    # what stopped it opening; both the still switch and a reopen must leave the lens controls out.
+    backend = _recording_backend()
+    backend._new_picamera2 = _RecordingHQPicamera2
+    backend._picam2 = _RecordingHQPicamera2()
+    camera = backend._picam2
+
+    backend.capture_full_res()
+    backend.reset()
+
+    written = [name for writes in camera.control_writes for name in writes]
+    written += [name for writes in backend._picam2.control_writes for name in writes]
+    assert "AfMode" not in written and "LensPosition" not in written
+    assert camera.configured[0] == {"kind": "still", "controls": {}}
 
 
 def test_a_full_res_capture_switches_back_on_the_same_camera_and_leaves_the_lens_alone() -> None:
@@ -852,6 +877,45 @@ def test_camera_manager_restores_focus_confirmation_when_position_still_matches(
     assert manager.focus_status() == {"locked": True, "lens_position": 6.3}
 
 
+def test_the_hand_lock_of_the_hq_camera_survives_an_app_restart() -> None:
+    # A hand-set lens does not move when the app restarts or the Pi reboots (Aaron, 2026-12-01,
+    # #515), so the operator's lock stays: a new manager is what an app restart makes.
+    CameraManager(camera_module.SyntheticHQBackend()).lock_focus()
+
+    restarted = CameraManager(camera_module.SyntheticHQBackend())
+
+    assert restarted.focus_status() == {"locked": True, "lens_position": None}
+
+
+def test_a_lock_of_a_lens_motor_camera_is_not_taken_over_by_the_hq_camera() -> None:
+    # Code review of #515: an Arducam lock was saved, then the HQ camera was fitted. Nobody has
+    # locked the HQ camera's focus ring, so the start must not call it locked.
+    from npec_rig.settings import save_setting
+
+    save_setting("LensPosition", 6.3)
+    save_setting("FocusConfirmed", True)
+    save_setting("FocusConfirmedLensPosition", 6.3)
+
+    manager = CameraManager(camera_module.SyntheticHQBackend())
+
+    assert manager.focus_status() == {"locked": False, "lens_position": None}
+
+
+def test_a_hand_lock_is_not_taken_over_by_a_lens_motor_camera() -> None:
+    # The other way round: an Arducam lock, then a hand lock on the HQ camera, then the Arducam
+    # again. The old position still matches, but nobody locked this lens.
+    from npec_rig.settings import save_setting
+
+    save_setting("LensPosition", 6.3)
+    save_setting("FocusConfirmed", True)
+    save_setting("FocusConfirmedLensPosition", 6.3)
+    CameraManager(camera_module.SyntheticHQBackend()).lock_focus()
+
+    manager = CameraManager(SyntheticBackend())
+
+    assert manager.focus_status() == {"locked": False, "lens_position": None}
+
+
 def test_camera_manager_does_not_restore_focus_confirmation_when_position_mismatches() -> None:
     # Something moved the lens since the last confirm (or the two values were never in sync) --
     # the mismatch is exactly the case a restored confirmation must not be trusted for.
@@ -898,6 +962,15 @@ def test_camera_manager_autofocus() -> None:
         "success": True, "lens_position": SIMULATED_AUTOFOCUS_POSITION, "timed_out": None
     }
     assert manager.get_lens_position() == SIMULATED_AUTOFOCUS_POSITION
+
+
+def test_hq_camera_offers_no_lens_position_control() -> None:
+    # The Raspberry Pi HQ Camera (IMX477) has a hand-set lens: libcamera on d5-daylight advertises
+    # no AfMode or LensPosition for it (journal, 2026-12-01, #515), so the manager must not either.
+    manager = CameraManager(camera_module.SyntheticHQBackend())
+    assert set(manager.available_controls()) == {
+        "ExposureTime", "AnalogueGain", "AwbEnable", "AeEnable"
+    }
 
 
 def test_synthetic_backend_controls_round_trip() -> None:

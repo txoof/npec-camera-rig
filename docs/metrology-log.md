@@ -5219,6 +5219,163 @@ largest percent changes all come from the smallest areas.
 - The by-eye check of tray 8 looked at the benchmark only once.
 - **Decision, not a measurement:** whether these numbers are small enough is Aaron's call (16.4).
 
+#### 16.9 results, the #395 rerun with grow from leaf cores (2026-12-01)
+
+**Label: development check.** The whole-run tables above redone for the production rule chosen
+since #373, `grow from leaf cores, core 0.07`, on the same undisturbed pairs as the green
+threshold, so the two rules are compared like for like (#395). Answers the question 16.9 itself
+raised: a rule closer to the hand outlines (#352, log 24) could still be less steady from photo to
+photo; this checks whether it is.
+
+**Data.** The finished Reprocess of experiment 18 (#444, #511, metrology log 41.1): every reading
+of the run made by the current code, `rig.db` from the x86_64-box completion, schema matching
+production's `v0.5.0`. Both rules' area are stored on the same `tray_reading` row
+(`area_mm2`, the green threshold; `grown_area_mm2`, grow from leaf cores), so no second read of
+the photos was needed. Script: `experiments/round2-run/steadiness/rerun_395.py`, reusing
+`analysis.py`'s pair-finding unchanged from `script_a.py`.
+
+**Check against the published figures.** Before trusting the new rule's numbers, the rerun was
+checked against 16.9's own published ones for the green threshold, pairs unchanged: 16,118
+undisturbed pairs, 193,086 undisturbed tray pairs, and the same break-down by reason (8,137 not
+read, 999 excluded, 774 in a shuffle window, 7 app restarts, 6 the 28 Oct duplicate-tag photos) —
+all exact. Tray 8's whole-run RMS came out 1.09% against the published 1.04%, and the position
+slope 3.68% per 1,000 px against the published 3.7%; the small gap is the 37 app-restart pairs
+that the published figures drop from sidecar files (16.9's point 3) and this rerun does not, for
+the same reason script_a.py gives: no sidecar copy was available. This is a known, small gap
+(37 of about 193,000 pairs) carried over unchanged, not a new one.
+
+**Question 1, tray 8 (the benchmark).** RMS change in percent of the mean of the two photos:
+
+| Period | Pairs | Green threshold | Grow from leaf cores |
+|---|---|---|---|
+| Whole run | 16,043 | 1.09 | 0.20 |
+| 22 to 25 Oct | 3,321 | 2.29 | 0.32 |
+| 26 Oct to 5 Nov | 9,904 | 0.26 | 0.16 |
+| 6 to 9 Nov | 2,818 | 0.58 | 0.10 |
+
+Grow from leaf cores is steadier in every period, most in 22 to 25 Oct (the grid-speckle noise of
+the original run, 7x steadier) and 6 to 9 Nov (the South 4 pale-tip loss, 5.8x steadier). The one
+period where the green threshold was already closest to its best (26 Oct to 5 Nov) still improves,
+but by less (1.6x).
+
+![Tray 8 steadiness by period, both rules](figures/16.9/rerun_tray8_rms_by_period.png)
+
+*RMS change in area from one undisturbed photo to the next, tray 8, by period, green threshold
+against grow from leaf cores. Same pairs both bars. Made by `rerun_395.py`.*
+
+**Tray 8 by slot**, the spread of area across all its undisturbed photos (standard deviation as a
+percent of the mean):
+
+| Slot | Green threshold | Grow from leaf cores |
+|---|---|---|
+| North 1 | 1.39 | 0.32 |
+| North 6 | 6.52 | 0.24 |
+| South 1 | 2.14 | 0.33 |
+| South 2 | 0.30 | 0.04 |
+| South 4 | 2.31 | 0.04 |
+| South 5 | 1.46 | 0.09 |
+| South 6 | 8.47 | 0.38 |
+
+Under the green threshold, slots range 28x from best to worst, 0.30% to 8.47% (South 2 to South
+6). Under grow from leaf cores every slot is under 0.4%, 0.04% to 0.38%, still close to a 10x
+range but on much smaller numbers. This matches the two rules' own mechanics: the green threshold
+classifies each pixel against one fixed colour cutoff, so a colour shift
+between table positions shifts the count with it; grow from leaf cores starts from pixels it is
+sure of and grows outward, which does not rest on hitting one fixed colour number.
+
+![Tray 8 steadiness by slot, both rules](figures/16.9/rerun_tray8_slot_spread.png)
+
+*Standard deviation of area across all undisturbed photos of tray 8, by slot, both rules. Made by
+`rerun_395.py`.*
+
+**Position: area against distance from the photo centre.** A linear fit of each undisturbed
+photo's area against its plant-pixel centre's distance from the photo centre (9152x6944 px,
+centre 4576, 3472; `photo_size.py`, log 26.1), by period:
+
+| Period | Green threshold, %/1,000 px | Grow from leaf cores, %/1,000 px |
+|---|---|---|
+| Whole run | 9.18 | 0.64 |
+| 22 to 25 Oct | 53.10 | 0.78 |
+| 26 Oct to 5 Nov | 3.68 | 0.02 |
+| 6 to 9 Nov | 7.87 | 0.76 |
+
+26 Oct to 5 Nov, the period 16.9 reported as "area rose about 139 mm² per 1,000 px" under the
+green threshold (141.0 mm², 3.68%, in this rerun), reads flat under grow from leaf cores: 6.1 mm²
+per 1,000 px, 0.02%. The other two periods still show a slope under grow from leaf cores (0.76 to
+0.78%), smaller than the green threshold's in the same periods (7.87 to 53.10%) but not zero: those
+two periods carry the grid-speckle and pale-tip issues the published 16.9 already described, not
+explained here either.
+
+**Question 1, trays 1 to 7 (the plants).** RMS change in percent, whole run, same pairs both rules:
+
+| Tray | Green threshold | Grow from leaf cores |
+|---|---|---|
+| 1 | 9.01 | 5.87 |
+| 2 | 6.36 | 4.08 |
+| 3 | 6.04 | 3.71 |
+| 4 | 9.23 | 3.67 |
+| 5 | 10.01 | 4.52 |
+| 6 | 9.84 | 5.04 |
+| 7 | 6.45 | 3.84 |
+
+Every tray is steadier under grow from leaf cores, by about a third to a half. As in 16.9, this
+plant figure mixes the rig's own error with real leaf movement and cannot separate them, so it is
+an upper bound on the rig's error for plants under either rule.
+
+![Plants, trays 1 to 7, whole-run RMS, both rules](figures/16.9/rerun_plants_rms_whole_run.png)
+
+*RMS change in area from one undisturbed photo to the next, trays 1 to 7, whole run, both rules.
+Made by `rerun_395.py`.*
+
+**Question 1, cells** (6 Nov 12:28 to 9 Nov 10:40 UTC, as 16.9; 352,146 pairs under this rerun's
+restart handling, against the published 352,279). Median change per tray, mm²:
+
+| Tray | Green threshold | Grow from leaf cores |
+|---|---|---|
+| 1 | 4.16 | 2.15 |
+| 2 | 3.50 | 2.59 |
+| 3 | 4.12 | 2.29 |
+| 4 | 2.83 | 1.50 |
+| 5 | 4.18 | 2.17 |
+| 6 | 3.32 | 1.56 |
+| 7 | 2.73 | 0.98 |
+| All | 3.48 | 1.81 |
+
+Lower under grow from leaf cores on every tray but one (tray 2, close: 3.50 against 2.59, still
+lower). By cell size, grow from leaf cores' cells are not the same cells as the green threshold's
+at a given size bin, since it reads substantially more area per cell (17.1, 24): fewer of its cells
+fall in the smallest bins and more in the largest. At matching bins its percent change is lower
+throughout: 50 to 100 mm², 5.93% (green threshold) against 2.14% (grow from leaf cores); 100 to
+200 mm², 3.72% against 1.29%. Tray 7's largest single change under grow from leaf cores is 137.6
+mm², larger than any tray's under the green threshold (35 to 68 mm² in the published 16.9); tray 7
+holds the test squares moved in on 5 Nov (16.9's note 2) throughout this cell window, and this one
+large change was not looked into further this round.
+
+**Looked at by eye.** Not done this round: the by-eye look at the 20 largest changes needs the
+photos themselves, and no per-photo copy was pulled from the T7 archive's disk image for this
+rerun (only `rig.db`). The largest magnitudes are reported instead, from the same CSVs 16.9 used:
+tray 8's largest change falls from 22.35% (green threshold) to 1.44% (grow from leaf cores); the
+plants' largest falls from 131.3% to 79.2%, both rules' largest changes on the smallest areas, as
+16.9 found by eye for the green threshold. `experiments/round2-run/steadiness/rerun_395.py` writes
+`largest20_tray8.csv` and `largest20_trays1-7.csv` per rule for a future by-eye check.
+
+**What it covers.** Grow from leaf cores is steadier than the green threshold everywhere this
+rerun checked it on the same photos and the same pairs: every time period, every table slot, every
+plant tray and, at matching cell sizes, every size bin. The position effect that was 16.9's
+clearest systematic error (about 3.7% per 1,000 px in its best period) is reduced to near zero in
+that same period and much reduced, not gone, in the two periods with other known issues.
+
+**Limits of the evidence.**
+- All of 16.9's own limits above still apply: one object stands in for a plant on the benchmark,
+  no true area is known, leaf movement is not separated from the rig's error for the plants, and
+  the two periods that read worse are described, not explained, for either rule.
+- The by-eye check is not done this round (see above).
+- Restart detection keeps 16.9's own sidecar gap (37 of about 193,000 pairs).
+- Tray 7's one large change under grow from leaf cores, during the window its cells hold the test
+  squares, was not looked into.
+- **Decision, not a measurement:** whether grow from leaf cores is steady enough to adopt is
+  Aaron's call, as the green threshold's numbers were (16.4).
+
 ### 16.7 results: the check on 20 October (2026-10-23)
 
 `read_photos.py ~/scratch/223-analysis/exp16 --experiment 16` read 1390 photo records (1 was

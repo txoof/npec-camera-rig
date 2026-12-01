@@ -27,6 +27,7 @@ logger = logging.getLogger(__name__)
 DEFAULT_LENS_POSITION = 1.0
 MAIN_SIZE = (1536, 1152)  # (width, height) — must match Picamera2Backend's video config `main`
 LORES_SIZE = (320, 240)
+HQ_SENSOR_SIZE = (4056, 3040)  # the Raspberry Pi HQ Camera's (IMX477) full-resolution mode
 DEFAULT_ROI_SIZE = 200
 SIMULATED_AUTOFOCUS_POSITION = 6.3  # synthetic backend has no real optics; matches the old rig's
 # known-good position so the UI has something plausible to demo against
@@ -143,6 +144,10 @@ class CameraBackend(ABC):
     def reset(self) -> None:
         """Close and reopen the camera connection, which is also what controls the lens. Nothing
         to do for a camera without one."""
+
+    def camera_model(self) -> str | None:
+        """The sensor model libcamera reports (for example "imx477"), or None when not known."""
+        return None
 
     @abstractmethod
     def capture_array(self) -> np.ndarray:
@@ -309,6 +314,26 @@ class SyntheticBackend(CameraBackend):
         return frame
 
 
+class SyntheticHQBackend(SyntheticBackend):
+    """The Raspberry Pi HQ Camera (IMX477, #515) without hardware: its lens is set by hand, so
+    libcamera advertises no `LensPosition` (nor `AfMode`) for it."""
+
+    def camera_model(self) -> str:
+        return "imx477"
+
+    def capture_full_res(self) -> tuple[np.ndarray, dict]:
+        # The IMX477's full-resolution mode, as libcamera lists it (#515).
+        self._maybe_hang("capture_full_res")
+        return self._pattern(*HQ_SENSOR_SIZE, channels=3), self._sensor_metadata()
+
+    def _sensor_metadata(self) -> dict:
+        # The camera has no lens to report: libcamera sends no LensPosition (#515).
+        return {**super()._sensor_metadata(), "LensPosition": None}
+
+    def available_controls(self) -> dict[str, tuple]:
+        return {k: v for k, v in SYNTHETIC_CONTROL_RANGES.items() if k != "LensPosition"}
+
+
 class ReplayBackend(SyntheticBackend):
     """Saved photos taken again as new stills, for a test bench with no rig table under its
     camera (#279): each still is the next JPEG of `folder` in name order, starting over after
@@ -382,6 +407,8 @@ class Picamera2Backend(CameraBackend):
         if not Picamera2.global_camera_info():
             raise NoCameraError(NO_CAMERA_DETAIL)
         self._new_picamera2 = Picamera2
+        # The sensor model libcamera reports ("imx477", ...), for /focus/status (#515).
+        self._model = Picamera2.global_camera_info()[0].get("Model")
         # The last lens position this app set, applied whenever the camera is opened.
         self._lens_position = DEFAULT_LENS_POSITION
         # Set by a full-res capture: the camera now ignores lens writes until it is reopened
@@ -424,8 +451,19 @@ class Picamera2Backend(CameraBackend):
             lores={"size": LORES_SIZE, "format": "XBGR8888"},
         )
         self._picam2.configure(self._video_config)
-        self._picam2.set_controls({"AfMode": 0, "LensPosition": self._lens_position})
+        self._picam2.set_controls(self._focus_controls())
         self._picam2.start()
+
+    def _focus_controls(self) -> dict:
+        """Manual focus at the app's lens position, or nothing for a camera with no lens motor:
+        the HQ camera advertises neither AfMode nor LensPosition, and setting them fails to open
+        it (#515)."""
+        if "LensPosition" not in self._picam2.camera_controls:
+            return {}
+        return {"AfMode": 0, "LensPosition": self._lens_position}
+
+    def camera_model(self) -> str | None:
+        return self._model
 
     def capture_array(self) -> np.ndarray:
         return self._picam2.capture_array("main")
@@ -440,7 +478,7 @@ class Picamera2Backend(CameraBackend):
         # does not, regardless of which string is named.
         # Manual focus at the app's lens position goes into the still configuration itself:
         # configure() otherwise drops AfMode and LensPosition.
-        focus = {"AfMode": 0, "LensPosition": self._lens_position}
+        focus = self._focus_controls()
         still_config = self._picam2.create_still_configuration(controls=dict(focus))
         self._picam2.stop()
         self._picam2.configure(still_config)
@@ -584,7 +622,9 @@ class Picamera2Backend(CameraBackend):
             self._picam2.set_controls({"ExposureTime": 0, "AnalogueGain": 0})
 
 
-def lens_check(reported: float | None, locked: float | None) -> dict:
+def lens_check(
+    reported: float | None, locked: float | None, hand_locked: bool = False
+) -> dict:
     """Whether a photo was taken at the locked lens position, for its sidecar.
 
     `reported` is the LensPosition in the photo's own metadata, `locked` the focus lock (None when
@@ -592,7 +632,11 @@ def lens_check(reported: float | None, locked: float | None) -> dict:
     position, or when the two differ by more than LENS_REPORT_TOLERANCE. Limit: a camera that
     ignores lens writes reports the old position, so this catches a lens the camera reports
     elsewhere (after a reopen or restart), not a lens that moved while the report did not.
+    `hand_locked`: the operator locked a lens set by hand (the HQ camera, #515): there is no
+    position to compare, so the photo is not flagged.
     """
+    if hand_locked:
+        return {"reported": reported, "locked": None, "flagged": False, "reason": None}
     if locked is None:
         reason = "focus not locked"
     elif reported is None:
@@ -822,6 +866,11 @@ class CameraManager:
         width, height = MAIN_SIZE
         self._roi = {"x": width // 2, "y": height // 2, "size": DEFAULT_ROI_SIZE}
         self._locked_lens_position: float | None = None
+        # Locked by the operator's word, for a camera whose lens is set by hand (#515): there is
+        # no lens position to lock.
+        self._locked_by_hand = False
+        # What the camera is (camera_facts): read from it once, when first asked.
+        self._camera_facts: dict | None = None
         # The last position this app set: what the lens is driven back to when focus is locked.
         # Not the camera's report, which can lag a move by about 45 s after a full-res capture.
         self._commanded_lens_position: float | None = None
@@ -900,6 +949,13 @@ class CameraManager:
         confirmation must not carry over.
         """
         if not persisted.get("FocusConfirmed"):
+            return
+        if "LensPosition" not in self._backend.available_controls():
+            # A hand-set lens stays where it was set: a restart or reboot does not move it (#515).
+            # Only a lock with no lens position is one an operator made by hand: one saved with a
+            # position is another camera's, and nobody has locked this camera's focus ring.
+            if persisted.get("FocusConfirmedLensPosition") is None:
+                self._locked_by_hand = True
             return
         confirmed_position = persisted.get("FocusConfirmedLensPosition")
         current_position = persisted.get("LensPosition")
@@ -1096,8 +1152,12 @@ class CameraManager:
                     raise
                 logger.warning("%s; resetting the camera and trying once more", exc)
 
-    def get_lens_position(self) -> float:
+    def get_lens_position(self) -> float | None:
+        """The camera's lens position, or None for a camera with no lens motor (#515): a lens set
+        by hand has no position, and the 1.0 default must not stand in for one."""
         with self._call_lock:
+            if "LensPosition" not in self._backend.available_controls():
+                return None
             return self._backend.get_lens_position()
 
     def autofocus(self) -> dict:
@@ -1127,8 +1187,11 @@ class CameraManager:
             return self._backend.available_controls()
 
     def get_controls(self) -> dict:
+        """Current value of each control the camera advertises: a camera with no lens motor has
+        no LensPosition value, not an empty one (#515)."""
         with self._call_lock:
-            return self._backend.get_controls()
+            advertised = self._backend.available_controls()
+            return {k: v for k, v in self._backend.get_controls().items() if k in advertised}
 
     def set_control(self, name: str, value: object) -> dict:
         with self._call_lock:
@@ -1177,7 +1240,16 @@ class CameraManager:
         it there."""
         # Unlocked first: the lens is about to move, so an older lock must not survive a failure.
         self._locked_lens_position = None
+        self._locked_by_hand = False
         save_setting("FocusConfirmed", False)
+        if "LensPosition" not in self.available_controls():
+            # No lens motor: nothing to drive or confirm. Pressing Lock is the operator's word
+            # that the focus ring is locked at the focus they want (#515).
+            self._locked_by_hand = True
+            save_setting("FocusConfirmed", True)
+            # No position: an older lock's must not outlive it for a camera fitted later.
+            save_setting("FocusConfirmedLensPosition", None)
+            return self.focus_status()
         target = self._commanded_lens_position
         if target is None:
             target = self.get_lens_position()
@@ -1215,14 +1287,27 @@ class CameraManager:
 
     def unlock_focus(self) -> dict:
         self._locked_lens_position = None
+        self._locked_by_hand = False
         save_setting("FocusConfirmed", False)
         return self.focus_status()
 
     def focus_status(self) -> dict:
         return {
-            "locked": self._locked_lens_position is not None,
+            "locked": self._locked_lens_position is not None or self._locked_by_hand,
             "lens_position": self._locked_lens_position,
         }
+
+    def camera_facts(self) -> dict:
+        """What the camera is: its model, and whether it has a lens motor. A motor exists when
+        the camera advertises LensPosition (#515); the HQ camera's lens is set by hand."""
+        # Asked of the camera once: it does not change while the app runs, and asking again would
+        # wait behind a photo or fail while the camera restarts (code review of #515).
+        if self._camera_facts is None:
+            self._camera_facts = {
+                "lens_motor": "LensPosition" in self.available_controls(),
+                "model": self._backend.camera_model(),
+            }
+        return dict(self._camera_facts)
 
     def _capture_full_res(self) -> tuple[np.ndarray, dict]:
         """A full-res photo. Does not move the lens: during an experiment nothing does (TODO.md,
