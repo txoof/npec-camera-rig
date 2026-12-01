@@ -101,6 +101,8 @@
   .gr-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.9rem; }
   .gr-notes li { color: var(--warn); }
   .gr-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 14px; }
+  .gr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+  .gr-actions .btn { min-width: 200px; }
   .gr-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; }
   .gr-cell, .gr-card { margin: 0; padding: 6px; border: 2px solid var(--line); border-radius: var(--radius);
     background: var(--surface); color: var(--fg); font: inherit; text-align: left; min-width: 0; }
@@ -239,6 +241,11 @@
   <ul class="gr-notes" id="gr-notes" hidden></ul>
   <div class="gr-overview" id="gr-overview" hidden></div>
   <div class="gr-grid" id="gr-grid" hidden></div>
+  {#- Under the plots it affects: one PNG of the whole tray and one per cell, made in the browser. -#}
+  <div class="gr-actions" id="gr-actions" hidden>
+    {{ ui.button("Download images", id="gr-download") }}
+    <span id="gr-done" role="status">One picture of the whole tray and one per cell, in one zip file.</span>
+  </div>
   {%- call ui.help("About growth curves") %}
   <p><strong>Lines.</strong> A solid line joins photos taken one after the other with the lights on.
     A dotted line joins the last photo before a night to the first after it: plants grow overnight.
@@ -309,7 +316,7 @@
     // Growth curves (#441): every plot is drawn here from the JSON of /api/data/growth, as inline
     // SVG, straight lines only, no dots or markers. Times arrive as epoch seconds (UTC) and are
     // shown in the chamber's zone, CET or CEST.
-    function mountGrowth(experimentId) {
+    function mountGrowth(experimentId, experimentLabel) {
       const root = document.getElementById("gr");
       const picker = document.getElementById("gr-tray");
       if (!root || !picker) return { start() {} };
@@ -317,9 +324,17 @@
       const notesEl = document.getElementById("gr-notes");
       const overviewEl = document.getElementById("gr-overview");
       const gridEl = document.getElementById("gr-grid");
+      const actionsEl = document.getElementById("gr-actions");
+      const doneEl = document.getElementById("gr-done");
+      let shown = null;  // the tray page on screen: its id and curves, for Download images
       const W = 200, PAD = 4, TOP = 16;
       const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
       const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : v.toFixed(1);
+      const PRINT_STYLE = ".night{fill:#d9dde2}.base{stroke:#7b838d;stroke-width:1}"
+        + ".run,.join,.over{fill:none;stroke:#0b5cad;stroke-width:1.6;stroke-linejoin:round}"
+        + ".join{stroke-dasharray:1 3}.over{stroke-dasharray:6 3;opacity:.5}.count{stroke:#12744a}"
+        + ".first{stroke:#c4161c;stroke-width:1.6}"
+        + "text{font-family:Arial,Helvetica,sans-serif;font-size:10px;fill:#2b323a}.gr-first-text{fill:#c4161c;font-weight:700}";
       const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
       let overview = null;
       const tray = {};
@@ -342,7 +357,7 @@
 
       // One plot: `pieces` holds runs, joins and over_runs; `first`: the first green, or null.
       // `count`: a count of cells, drawn shorter and without dates under it.
-      function plot(pieces, view, { first = null, unit = "", max = null, count = false } = {}) {
+      function plot(pieces, view, { first = null, unit = "", max = null, count = false, print = 0 } = {}) {
         const [t0, t1] = view.span;
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
         const x = (t) => PAD + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - 2 * PAD);
@@ -355,7 +370,12 @@
           const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
           return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
         };
-        let svg = `<svg class="gr-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
+        // `print`: a standalone picture of this width for a PNG: the page's CSS does not reach it, so
+        // it carries its own colours (dark on white) and fonts.
+        let svg = print
+          ? `<svg xmlns="http://www.w3.org/2000/svg" width="${print}" height="${(print * H / W).toFixed(1)}" viewBox="0 0 ${W} ${H}">`
+            + `<style>${PRINT_STYLE}</style><rect width="${W}" height="${H}" fill="#fff"/>`
+          : `<svg class="gr-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
         for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
         svg += `<line class="base" x1="${PAD}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`;
         for (const pts of pieces.over_runs || []) svg += line("over", pts);
@@ -371,24 +391,31 @@
         return svg;
       }
 
+      // A cell with no curve to draw says why in a word: the tag cell, no green, not worked out.
+      const noCurve = (c) => !c.runs.length && !c.over_runs.length
+        && { "tag cell": "Tag cell", "no green yet": "No green yet", "not worked out": "Not worked out" }[c.status];
+      const cellNotes = (c) => [
+        c.flagged_photos ? `Grown area far above the fixed cutoff in ${photos(c.flagged_photos)}. Usually an empty pot.` : "",
+        c.over_runs.length ? "Leaves over other cells (pale dashed line)." : "",
+        c.unworked.length ? "Not worked out for part of the time." : ""].filter(Boolean);
+      const captionOf = (c) => c.status === "green at first reading" ? "Green at first reading"
+        : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
+
       function cellTile(name, c, view) {
-        const none = { "tag cell": "Tag cell", "no green yet": "No green yet", "not worked out": "Not worked out" }[c.status];
-        const notes = [];
-        if (c.flagged_photos) notes.push(`Grown area far above the fixed cutoff in ${c.flagged_photos} ${c.flagged_photos === 1 ? "photo" : "photos"}. Usually an empty pot.`);
-        if (c.over_runs.length) notes.push("Leaves over other cells (pale dashed line).");
-        if (c.unworked.length) notes.push("Not worked out for part of the time.");
-        const written = notes.map((n) => `<div class="gr-note">${ui.esc(n)}</div>`).join("");
-        if (none && !c.runs.length && !c.over_runs.length) {
+        const none = noCurve(c);
+        const written = cellNotes(c).map((n) => `<div class="gr-note">${ui.esc(n)}</div>`).join("");
+        if (none) {
           return `<figure class="gr-cell"><div class="gr-none"><strong>${ui.esc(name)}</strong><span>${none}</span></div>${written}</figure>`;
         }
-        const firstText = c.status === "green at first reading" ? "Green at first reading" : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
         return `<figure class="gr-cell">${plot(c, view, { first: c.first_green, unit: "mm²" })}`
-          + `<figcaption><strong>${ui.esc(name)}</strong> ${ui.esc(firstText)}${written}</figcaption></figure>`;
+          + `<figcaption><strong>${ui.esc(name)}</strong> ${ui.esc(captionOf(c))}${written}</figcaption></figure>`;
       }
 
       function showTray(id) {
         const view = tray[id];
         overviewEl.hidden = true;
+        actionsEl.hidden = true;
+        shown = { id, view };
         const names = Object.keys(view.cells);
         const notes = noteList(view.notes);
         notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n.text)}</li>`).join("");
@@ -412,12 +439,15 @@
         }
         gridEl.innerHTML = html;
         gridEl.hidden = false;
+        actionsEl.hidden = false;
+        doneEl.textContent = "One picture of the whole tray and one per cell, in one zip file.";
         const last = view.span[1];
         statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(last)}.`;
       }
 
       function showOverview() {
         gridEl.hidden = true;
+        actionsEl.hidden = true;
         notesEl.hidden = true;
         const ids = Object.keys(overview.trays);
         overviewEl.innerHTML = ids.map((id) => {
@@ -447,6 +477,7 @@
       }
       async function select(id) {
         const mine = ++latest;
+        actionsEl.hidden = true;
         try {
           if (!overview) {
             statusEl.textContent = "Reading the photos. The first time this takes up to 20 seconds.";
@@ -466,6 +497,134 @@
           if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
         }
       }
+      // Download images (#441): the browser draws each plot to a canvas at 2 times and bundles the PNGs
+      // into one zip made here (store only, no compression), so the rig does no image work.
+      const INK = "#1b1f24", WARN = "#8a4b00", TILE_W = 260, TILE_H = 232, PADX = 12, SCALE = 2;
+      const scratch = document.createElement("canvas").getContext("2d");
+      function wrapText(ctx, text, maxWidth) {
+        const lines = [];
+        let line = "";
+        for (const word of text.split(" ")) {
+          if (line && ctx.measureText(`${line} ${word}`).width > maxWidth) { lines.push(line); line = word; } else { line = line ? `${line} ${word}` : word; }
+        }
+        return line ? [...lines, line] : lines;
+      }
+      async function drawSvg(ctx, svg, x, y, w, h) {
+        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
+        try {
+          const img = new Image();
+          img.src = url;
+          await img.decode();
+          ctx.drawImage(img, x, y, w, h);
+        } finally { URL.revokeObjectURL(url); }
+      }
+      // One cell: its name, its first green, its plot and its written notes, in a box.
+      async function drawTile(ctx, x, y, title, c, view) {
+        ctx.strokeStyle = "#c9ced4";
+        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, TILE_H - 4);
+        ctx.fillStyle = INK;
+        ctx.font = "bold 14px Arial, Helvetica, sans-serif";
+        ctx.fillText(title, x + PADX, y + 20);
+        ctx.font = "12px Arial, Helvetica, sans-serif";
+        const none = noCurve(c);
+        ctx.fillText(none || captionOf(c), x + PADX, y + 38);
+        let at = y + 54;
+        if (!none) {
+          const w = TILE_W - 2 * PADX;
+          await drawSvg(ctx, plot(c, view, { first: c.first_green, unit: "mm²", print: w }), x + PADX, at, w, w * 110 / 200);
+          at += w * 110 / 200 + 14;
+        }
+        ctx.font = "11px Arial, Helvetica, sans-serif";
+        ctx.fillStyle = WARN;
+        for (const n of cellNotes(c)) for (const line of wrapText(ctx, n, TILE_W - 2 * PADX)) { ctx.fillText(line, x + PADX, at); at += 13; }
+      }
+      // A picture: a heading, the method and the tray's warnings written under it, then the tiles.
+      async function compose(heading, tiles, cols, { id, view }) {
+        const width = cols * TILE_W + 2 * PADX;
+        scratch.font = "13px Arial, Helvetica, sans-serif";
+        const paragraphs = [[document.querySelector(".gr-method").textContent, INK],
+          ...noteList(view.notes).map((n) => [n.text, WARN])];
+        const lines = paragraphs.flatMap(([text, colour]) => wrapText(scratch, text, width - 2 * PADX).map((t) => [t, colour]));
+        const head = 40 + lines.length * 17;
+        const height = head + Math.ceil(tiles.length / cols) * TILE_H + 8;
+        const canvas = document.createElement("canvas");
+        canvas.width = width * SCALE;
+        canvas.height = height * SCALE;
+        const ctx = canvas.getContext("2d");
+        ctx.scale(SCALE, SCALE);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.fillStyle = INK;
+        ctx.font = "bold 20px Arial, Helvetica, sans-serif";
+        ctx.fillText(heading, PADX, 28);
+        ctx.font = "13px Arial, Helvetica, sans-serif";
+        lines.forEach(([text, colour], i) => { ctx.fillStyle = colour; ctx.fillText(text, PADX, 50 + i * 17); });
+        for (const [i, tile] of tiles.entries()) await tile(ctx, PADX + (i % cols) * TILE_W, head + Math.floor(i / cols) * TILE_H);
+        return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      }
+      const crcTable = Array.from({ length: 256 }, (_, n) => {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        return c >>> 0;
+      });
+      const crc32 = (bytes) => {
+        let c = 0xffffffff;
+        for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+      // A zip with every file stored as it is: local headers, the files, the central directory, the end.
+      function zipOf(files) {
+        const u16 = (v) => [v & 255, (v >> 8) & 255], u32 = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+        const now = new Date();
+        const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+        const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+        const parts = [], central = [];
+        let offset = 0;
+        for (const { name, data } of files) {
+          const label = new TextEncoder().encode(name), crc = crc32(data);
+          const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(label.length), ...u16(0)];
+          const local = Uint8Array.from([0x50, 0x4b, 3, 4, ...common]);
+          central.push(Uint8Array.from([0x50, 0x4b, 1, 2, ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), label);
+          parts.push(local, label, data);
+          offset += local.length + label.length + data.length;
+        }
+        const size = central.reduce((n, p) => n + p.length, 0);
+        const end = Uint8Array.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(offset), ...u16(0)]);
+        return new Blob([...parts, ...central, end], { type: "application/zip" });
+      }
+      const safe = (text) => String(text).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "experiment";
+      async function downloadImages() {
+        if (!shown) return;
+        const button = document.getElementById("gr-download");
+        button.disabled = true;
+        doneEl.textContent = "Drawing the images…";
+        try {
+          const { id, view } = shown;
+          const stem = `${safe(experimentLabel)}-tray-${safe(id)}`;
+          const names = Object.keys(view.cells).sort((a, b) => a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1);
+          const cols = new Set(names.map((n) => n[0])).size;
+          // The combined picture lays the cells out like the tray: A at the left, row 1 at the bottom.
+          const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
+          const grid = [];
+          for (let r = rows; r >= 1; r--) for (const col of [...new Set(names.map((n) => n[0]))].sort()) grid.push(`${col}${r}`);
+          const tile = (name, title) => (ctx, x, y) => view.cells[name] ? drawTile(ctx, x, y, title, view.cells[name], view) : Promise.resolve();
+          const files = [{ name: `${stem}-combined.png`, blob: await compose(`Tray ${id}`, grid.map((n) => tile(n, n)), cols, shown) }];
+          for (const name of names) {
+            if (noCurve(view.cells[name])) continue;
+            files.push({ name: `${stem}-${safe(name)}.png`, blob: await compose(`Tray ${id}, cell ${name}`, [tile(name, name)], 1, shown) });
+          }
+          const zip = zipOf(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) }))));
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(zip);
+          link.download = `${stem}-images.zip`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length} images in ${ui.esc(link.download)}.`;
+        } catch (err) {
+          doneEl.innerHTML = `${ui.chip("fail", "Not made")} ${ui.esc(err.message)}`;
+        } finally { button.disabled = false; }
+      }
+      document.getElementById("gr-download").addEventListener("click", downloadImages);
       ui.bindChoices(picker, select);
       // A card of the overview opens that tray.
       overviewEl.addEventListener("click", (e) => {
@@ -479,7 +638,7 @@
       });
       return { start() { if (!started) { started = true; select(picker.querySelector('[aria-pressed="true"]').dataset.value); } } };
     }
-    const growth = mountGrowth({{ experiment.id }});
+    const growth = mountGrowth({{ experiment.id }}, {{ (experiment.name or ('experiment-' ~ experiment.id)) | tojson }});
     // Tabs: the Time lapse buttons under the page show on its tab only; the address keeps the tab,
     // so a reload or a shared link lands on it (#454).
     const tlBar = document.getElementById("tl-bar");
