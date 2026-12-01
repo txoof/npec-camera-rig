@@ -206,3 +206,476 @@ def test_a_video_asked_for_during_an_export_or_a_reprocess_is_refused_with_the_r
 
     assert refused.status_code == 409
     assert words in refused.json()["detail"]
+
+
+# --- The Growth tab (#441) ---------------------------------------------------------------------
+# Chamber local time is UTC+1 on these dates (before the last Sunday of March), so 09:00 UTC is 10:00.
+BASE = datetime(2027, 3, 2, 9, 0, tzinfo=timezone.utc)
+
+
+def _tray(tray_id: int, cells: dict, **extra) -> dict:
+    """One tray's reading. `cells`: cell name to (grown_plant_px, grown_area_mm2) and optionally a
+    dict of more cell fields, None for a cell whose grown area was not worked out, or "tag" for the
+    tray tag's cell."""
+    rows = []
+    for i, (name, value) in enumerate(cells.items()):
+        grown_px, grown_area, *more = (None, None) if value in (None, "tag") else value
+        rows.append({
+            "cell": name, "holds": "tag" if value == "tag" else "plant", "centre_px": [100 + i, 100],
+            "corners_px": [[0, 0], [1, 0], [1, 1], [0, 1]], "plant_px": 0, "area_mm2": 0.0,
+            "over_other_cells": False, "grown_plant_px": grown_px, "grown_area_mm2": grown_area,
+            "grown_over_other_cells": False, **(more[0] if more else {})})
+    return {"tray_id": tray_id, "slot": None, "a1_corner": "NE", "placement": "placed", "centre_px": [405, 466],
+            "tilt_deg": 0.0, "margin_mm": None, "found": "photo + tag", "warnings": [], "outline_px": None,
+            "area_mm2": 0.0, "segmenter": "green threshold, 0.1", "cells": rows, **extra}
+
+
+def _photo(experiment_id: int, taken: datetime, trays: list[dict] | None = None, exclusion: str | None = None,
+           status: str = "read", ae_state: str | None = None) -> int:
+    """A photo with its tray readings and its saved exclusion, as the rig stores them."""
+    capture_id = database.record_capture(
+        taken_at=taken.isoformat(), path=f"rig/{taken:%Y-%m-%d}/{taken:%H%M%S}", purpose="capture",
+        experiment_id=experiment_id, calibration=None, validation=None, lens_position=None,
+        focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[], ae_state=ae_state)
+    database.record_tray_readings(capture_id, read_at=taken.isoformat(), status=status, trays=trays or [])
+    database.record_exclusions([{"capture_id": capture_id, "name": exclusion, "norm_e": None, "limit_fraction": None}],
+                               worked_out_at=taken.isoformat())
+    return capture_id
+
+
+def _t(taken: datetime) -> int:
+    return int(taken.timestamp())
+
+
+def _growth(client: TestClient, experiment_id: int, tray_id: int) -> dict:
+    response = client.get(f"/api/data/growth?experiment={experiment_id}&tray={tray_id}")
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_a_cell_curve_is_solid_within_the_lit_hours_and_dotted_across_the_dark_photos_between(experiment):
+    hour = timedelta(hours=1)
+    areas = [(1, 50.0), (1, 60.0), None, None, (1, 80.0)]
+    for i, value in enumerate(areas):
+        # Dark photos are often "no trays found": no tray in them at all.
+        if value is None:
+            _photo(experiment, BASE + i * hour, exclusion="lights off", status="no trays found")
+        else:
+            _photo(experiment, BASE + i * hour, [_tray(4, {"A2": value})])
+
+    growth = _growth(TestClient(app), experiment, 4)
+    a2 = growth["cells"]["A2"]
+
+    assert growth["span"] == [_t(BASE), _t(BASE + 4 * hour)]
+    assert a2["runs"] == [[[_t(BASE), 50.0], [_t(BASE + hour), 60.0]], [[_t(BASE + 4 * hour), 80.0]]]
+    assert a2["joins"] == [[[_t(BASE + hour), 60.0], [_t(BASE + 4 * hour), 80.0]]]
+    # The band runs from half way to the last lit photo to half way to the next one.
+    assert _growth(TestClient(app), experiment, 4)["nights"] == [[_t(BASE + 90 * timedelta(minutes=1)), _t(BASE + 210 * timedelta(minutes=1))]]
+
+
+def test_a_lit_photo_where_no_plant_was_seen_is_a_gap_the_curve_is_not_joined_across(experiment):
+    minute = timedelta(minutes=5)
+    for i, value in enumerate([(300, 40.0), (0, 0.0), (310, 44.0)]):
+        _photo(experiment, BASE + i * minute, [_tray(4, {"A3": value})])
+
+    a3 = _growth(TestClient(app), experiment, 4)["cells"]["A3"]
+
+    assert a3["runs"] == [[[_t(BASE), 40.0]], [[_t(BASE + 2 * minute), 44.0]]]
+    assert a3["joins"] == []
+    assert a3["gaps"] == [[_t(BASE + minute), _t(BASE + minute)]]
+
+
+MORNING = datetime(2026, 11, 18, 8, 0, tzinfo=timezone.utc)  # 09:00 in the chamber: UTC+1 after 25 October
+
+
+def _cell_over_time(experiment_id: int, pixels: list[int], cell: str = "B2", start: datetime = MORNING) -> dict:
+    """One cell read in photos two minutes apart, with `pixels` grown plant pixels in each (the area
+    is 0.1 mm2 a pixel), and its growth curve."""
+    for i, px in enumerate(pixels):
+        _photo(experiment_id, start + i * timedelta(minutes=2), [_tray(4, {cell: (px, px / 10)})])
+    return _growth(TestClient(app), experiment_id, 4)["cells"][cell]
+
+
+def test_first_green_is_the_first_photo_of_three_in_a_row_with_plant_in_the_cell_labelled_with_its_time_zone(experiment):
+    b2 = _cell_over_time(experiment, [0, 0, 50, 80, 120])
+
+    assert b2["first_green"] == {"time": _t(MORNING + timedelta(minutes=4)), "label": "18 Nov 09:04 CET"}
+    assert b2["status"] == "green"
+
+
+def test_a_first_green_in_summer_is_labelled_cest(experiment):
+    summer = datetime(2027, 7, 18, 8, 0, tzinfo=timezone.utc)  # 10:00 in the chamber: UTC+2
+
+    c2 = _cell_over_time(experiment, [0, 0, 50, 80, 120], cell="C2", start=summer)
+
+    assert c2["first_green"]["label"] == "18 Jul 10:04 CEST"
+
+
+def test_one_photo_with_a_few_plant_pixels_that_does_not_continue_is_not_a_first_green(experiment):
+    c4 = _cell_over_time(experiment, [0, 3, 0, 0, 40, 60], cell="C4")
+
+    # Plant in the second photo alone, and only two photos with plant at the end: no run of three.
+    assert c4["first_green"] is None
+    assert c4["status"] == "no green yet"
+
+
+def test_green_in_the_first_photo_read_is_labelled_green_at_first_reading(experiment):
+    d2 = _cell_over_time(experiment, [40, 60, 90, 100], cell="D2")
+
+    assert d2["status"] == "green at first reading"
+    assert d2["first_green"]["time"] == _t(MORNING)
+
+
+def test_the_tag_cell_says_tag_cell_with_no_curve_and_a_cell_never_green_says_no_green_yet(experiment):
+    for i in range(3):
+        _photo(experiment, MORNING + i * timedelta(minutes=2),
+               [_tray(4, {"A1": "tag", "A2": (0, 0.0), "A3": (0, 0.0)})])
+
+    cells = _growth(TestClient(app), experiment, 4)["cells"]
+
+    assert cells["A1"]["status"] == "tag cell"
+    assert cells["A1"]["runs"] == [] and cells["A1"]["joins"] == []
+    assert cells["A2"]["status"] == "no green yet"
+    assert cells["A2"]["first_green"] is None
+
+
+def test_the_overview_gives_each_trays_total_area_and_cells_with_green_per_photo(experiment):
+    photos = [
+        (_tray(4, {"A1": "tag", "A2": (10, 1.0), "A3": (0, 0.0)}), _tray(7, {"B1": (5, 0.5), "B2": (5, 0.25)})),
+        (_tray(4, {"A1": "tag", "A2": (20, 3.0), "A3": (4, 0.5)}), _tray(7, {"B1": (5, 1.0), "B2": (0, 0.0)})),
+        (_tray(4, {"A1": "tag", "A2": (30, 4.0), "A3": (8, 1.5)}), _tray(7, {"B1": (0, 0.0), "B2": (0, 0.0)})),
+    ]
+    for i, trays in enumerate(photos):
+        _photo(experiment, MORNING + i * timedelta(minutes=2), list(trays))
+    t = [_t(MORNING + i * timedelta(minutes=2)) for i in range(3)]
+
+    response = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}")
+
+    assert response.status_code == 200, response.text
+    trays = response.json()["trays"]
+    assert trays["4"]["cells"] == 2 and trays["7"]["cells"] == 2  # the tag cell is not counted
+    assert trays["4"]["has_cells"] and trays["7"]["has_cells"]
+    assert trays["4"]["total"]["runs"] == [[[t[0], 1.0], [t[1], 3.5], [t[2], 5.5]]]
+    assert trays["4"]["green"]["runs"] == [[[t[0], 1], [t[1], 2], [t[2], 2]]]
+    assert trays["7"]["total"]["runs"] == [[[t[0], 0.75], [t[1], 1.0]]]
+    assert trays["7"]["total"]["gaps"] == [[t[2], t[2]]]  # no plant in the tray: a gap, never a total of 0
+    assert trays["7"]["green"]["runs"] == [[[t[0], 2], [t[1], 1], [t[2], 0]]]
+
+
+def test_a_tray_with_no_cells_is_marked_so_in_the_overview(experiment):
+    _photo(experiment, MORNING, [_tray(4, {}, grown_plant_px=10, grown_area_mm2=5.0)])
+
+    tray = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]["4"]
+
+    assert tray["cells"] == 1 and not tray["has_cells"]  # a 1 x 1 tray counts as one cell, has none
+
+
+def test_a_photo_where_two_trays_carry_one_tag_is_a_gap_for_that_tray_not_a_point(experiment):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (90, 9.0)})])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (12, 1.2)})])
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 2 * minute), 1.2]]]
+    assert a2["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
+
+
+def test_a_cell_whose_grown_area_was_not_worked_out_says_so_and_is_not_a_gap(experiment):
+    minute = timedelta(minutes=2)
+    for i, a3 in enumerate([None, None, (10, 1.0), (12, 1.2)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"A2": None, "A3": a3})])
+
+    cells = _growth(TestClient(app), experiment, 4)["cells"]
+
+    assert cells["A2"]["status"] == "not worked out"
+    assert cells["A2"]["runs"] == [] and cells["A2"]["gaps"] == []
+    assert cells["A3"]["runs"] == [[[_t(MORNING + 2 * minute), 1.0], [_t(MORNING + 3 * minute), 1.2]]]
+    assert cells["A3"]["unworked"] == [[_t(MORNING), _t(MORNING + minute)]]
+    assert cells["A3"]["gaps"] == []
+
+
+def test_the_data_page_opens_on_the_growth_tab_with_a_button_per_tray(experiment):
+    turned_tray_photo(experiment, START, tray_id=4)
+    turned_tray_photo(experiment, START + timedelta(minutes=1), tray_id=7)
+
+    page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
+
+    assert '<div data-tab-panel="growth">' in page
+    assert '<div data-tab-panel="timelapse" hidden>' in page
+    # The picker's buttons: the overview of every tray, then each tray.
+    assert 'id="gr-tray"' in page and 'data-value="7"' in page and 'data-value="all"' in page
+
+
+def test_growth_of_an_unknown_experiment_or_tray_is_not_found(experiment):
+    turned_tray_photo(experiment, START, tray_id=4)
+    client = TestClient(app)
+
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=4").status_code == 200
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=99").status_code == 404
+    assert client.get("/api/data/growth?experiment=9999&tray=4").status_code == 404
+    assert client.get("/api/data/growth/overview?experiment=9999").status_code == 404
+
+
+def test_readings_with_leaves_over_other_cells_are_their_own_pieces_apart_from_the_solid_curve(experiment):
+    over = {"grown_over_other_cells": True}
+    minute = timedelta(minutes=2)
+    for i, value in enumerate([(10, 1.0), (20, 2.0, over), (25, 2.5, over), (30, 3.0)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"B2": value})])
+
+    b2 = _growth(TestClient(app), experiment, 4)["cells"]["B2"]
+
+    assert b2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 3 * minute), 3.0]]]
+    assert b2["over_runs"] == [[[_t(MORNING + minute), 2.0], [_t(MORNING + 2 * minute), 2.5]]]
+    assert b2["joins"] == []
+
+
+def test_a_cell_where_grown_area_is_far_above_the_fixed_cutoff_is_counted_for_a_written_note(experiment):
+    minute = timedelta(minutes=2)
+    # Grown 600 mm2 against fixed 20 mm2: more than 5 times and 100 mm2 more (an empty dark pot).
+    pot = {"plant_px": 5, "area_mm2": 20.0}
+    for i, value in enumerate([(10, 150.0, {"plant_px": 5, "area_mm2": 100.0}), (60, 600.0, pot), (62, 620.0, pot)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"C3": value})])
+
+    c3 = _growth(TestClient(app), experiment, 4)["cells"]["C3"]
+
+    assert c3["flagged_photos"] == 2
+    assert len(c3["runs"][0]) == 3  # still drawn: the page warns, it does not hide
+
+
+def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for_written_notes(experiment):
+    minute = timedelta(minutes=2)
+    turned = {"warnings": ["tag turned on tray"]}
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (10, 1.0)}, **turned)])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + 3 * minute, [_tray(4, {"A2": (10, 1.0)}, **turned)])
+
+    notes = _growth(TestClient(app), experiment, 4)["notes"]
+
+    assert notes["names_unsure_since"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET"}
+    assert notes["shared_tag_photos"] == 1
+
+
+@pytest.fixture(autouse=True)
+def _growth_not_kept(monkeypatch):
+    """Unless a test is about it, the Growth numbers are made again on every request, so no test reads
+    numbers made for another. The cache tests set the hour themselves."""
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
+
+
+def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, datetime]:
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = TestClient(app)
+    first = _growth(client, experiment, 4)
+    assert first["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]
+    later = datetime.now(timezone.utc) + timedelta(hours=1)  # taken after the numbers were made
+    _photo(experiment, later, [_tray(4, {"A2": (12, 1.5)})])
+    return client, first, later
+
+
+def test_the_numbers_are_kept_for_an_hour_so_a_new_photo_does_not_change_them(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    client, first, _ = _later_photo_after_a_first_request(experiment)
+
+    again = _growth(client, experiment, 4)
+
+    assert again["built_at"] == first["built_at"]
+    assert again["built_label"].endswith(("CET", "CEST"))  # when it was made, in the chamber's zone
+    assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]  # the old numbers
+
+
+def test_after_the_hour_the_next_request_makes_the_numbers_again(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    client, first, later = _later_photo_after_a_first_request(experiment)
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+
+    again = _growth(client, experiment, 4)
+
+    assert again["built_at"] > first["built_at"]
+    assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+
+
+def test_refresh_makes_the_numbers_again_at_once_and_says_when(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    client, first, later = _later_photo_after_a_first_request(experiment)
+
+    refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+
+    assert refreshed.status_code == 200, refreshed.text
+    assert refreshed.json()["built_at"] > first["built_at"]
+    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+    assert _growth(client, experiment, 4)["built_at"] == refreshed.json()["built_at"]
+
+
+def test_refresh_of_an_unknown_experiment_is_not_found():
+    assert TestClient(app).post("/api/data/growth/refresh?experiment=9999").status_code == 404
+
+
+@pytest.mark.parametrize("status", ["no trays found", "placement failed"])
+def test_a_lit_photo_that_was_not_read_into_trays_is_a_gap_the_curve_is_not_joined_across(experiment, status):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, status=status)
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (12, 1.2)})])
+
+    a2 = _growth(TestClient(app), experiment, 4)["cells"]["A2"]
+
+    assert a2["runs"] == [[[_t(MORNING), 1.0]], [[_t(MORNING + 2 * minute), 1.2]]]
+    assert a2["joins"] == []
+    assert a2["gaps"] == [[_t(MORNING + minute), _t(MORNING + minute)]]
+
+
+def test_first_green_ignores_readings_with_leaves_over_other_cells(experiment):
+    over = {"grown_over_other_cells": True}
+    minute = timedelta(minutes=2)
+    # Three photos in a row with plant, but the first two read leaves of other cells over this one.
+    for i, value in enumerate([(10, 1.0, over), (12, 1.2, over), (14, 1.4), (0, 0.0), (16, 1.6)]):
+        _photo(experiment, MORNING + i * minute, [_tray(4, {"B2": value})])
+
+    b2 = _growth(TestClient(app), experiment, 4)["cells"]["B2"]
+
+    assert b2["first_green"] is None
+    assert b2["status"] == "no green yet"
+
+
+def test_a_trays_warnings_are_counted_in_its_notes_and_in_the_overview(experiment):
+    minute = timedelta(minutes=2)
+    far = {"plant_px": 5, "area_mm2": 20.0}  # grown 600 mm2 against fixed 20: far above
+    over = {"grown_over_other_cells": True}
+    photos = [
+        ([_tray(4, {"A2": (10, 1.0)})], None),
+        ([_tray(4, {"A2": (10, 1.0)}, warnings=["fewer tags than trays"])], None),
+        ([_tray(4, {"A2": (10, 1.0)}, warnings=["partly outside the photo"])], None),
+        ([_tray(4, {"A2": (10, 1.0)})], "idle"),  # auto exposure off: lights off cannot be told
+        ([_tray(4, {"A2": (60, 600.0, far)})], None),
+        ([_tray(4, {"A2": (12, 1.2, over)})], None),
+    ]
+    for i, (trays, ae_state) in enumerate(photos):
+        _photo(experiment, MORNING + i * minute, trays, ae_state=ae_state)
+    client = TestClient(app)
+
+    notes = _growth(client, experiment, 4)["notes"]
+    card = client.get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]["4"]["notes"]
+
+    for found in (notes, card):
+        assert found["suspect_photos"] == 1 and found["outside_photos"] == 1 and found["unchecked_photos"] == 1
+        assert found["flagged_photos"] == 1 and found["over_photos"] == 1
+
+
+def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_seen_in_it(experiment):
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {"B1": (10, 0.75)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (0, 0.0)}), _tray(7, {"B1": (12, 1.5)})])
+
+    trays = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]
+
+    assert trays["4"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET", "total": 0}  # not the older 1.0
+    assert trays["7"]["last"] == {"time": _t(MORNING + minute), "label": "18 Nov 09:02 CET", "total": 1.5}
+
+
+def test_the_growth_tab_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):
+    from npec_rig import timelapse
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {})])
+    for i in range(1, timelapse.RECENT_PHOTOS + 2):  # the latest photos have no trays in them
+        _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
+
+    page = TestClient(app).get(f"/data?experiment={experiment}&tab=growth").text
+
+    assert "<strong>Tray 4</strong>" in page and "<strong>Tray 7</strong>" in page
+
+
+def test_every_cell_plot_and_every_tray_total_share_one_axis_rounded_up_to_a_clean_number(experiment):
+    # Largest cell 1234.5 mm2 (tray 4 A2): the next clean number up is 1500. Largest tray total
+    # 1234.5 + 800 = 2034.5 (tray 4): the next clean number up is 2500. Tray 7 is far below both.
+    _photo(experiment, MORNING, [_tray(4, {"A1": "tag", "A2": (10, 1234.5), "A3": (10, 800.0)}),
+                                 _tray(7, {"B1": (10, 420.0), "B2": (10, 300.0)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    assert overview["tops"] == {"cell": 1500, "total": 2500}
+    assert _growth(client, experiment, 7)["tops"] == {"cell": 1500, "total": 2500}  # tray 7's own largest is 420
+
+
+def test_an_experiment_with_no_photos_gets_an_empty_answer_not_an_error(experiment):
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}")
+
+    assert overview.status_code == 200, overview.text
+    assert overview.json()["trays"] == {} and overview.json()["photos"] == 0
+    assert client.post(f"/api/data/growth/refresh?experiment={experiment}").status_code == 200
+
+
+def test_a_missing_experiment_is_not_found_in_plain_words(experiment):
+    missing = TestClient(app).get("/api/data/growth/overview?experiment=9999")
+
+    assert missing.status_code == 404
+    assert "9999" in missing.json()["detail"] and "LookupError" not in missing.json()["detail"]
+
+
+def test_refresh_does_nothing_when_no_photo_is_newer_than_the_numbers_and_rebuilds_when_one_is(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = TestClient(app)
+    first = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    same = client.post(f"/api/data/growth/refresh?experiment={experiment}").json()  # the only photo is older
+
+    assert same["built_at"] == first["built_at"] and same["up_to_date"] is True
+    future = datetime.now(timezone.utc) + timedelta(hours=1)  # a photo taken after the numbers were made
+    _photo(experiment, future, [_tray(4, {"A2": (12, 1.5)})])
+    newer = client.post(f"/api/data/growth/refresh?experiment={experiment}").json()
+    assert newer["built_at"] > first["built_at"] and newer["up_to_date"] is False
+    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(future), 1.5]]]
+
+
+def test_a_tray_seen_only_in_photos_where_its_tag_was_shared_is_in_the_overview_with_the_reason(experiment):
+    for i in range(2):
+        _photo(experiment, MORNING + i * timedelta(minutes=2), [_tray(4, {"A2": (10, 1.0)}), _tray(4, {"A2": (12, 1.2)}), _tray(7, {"B1": (5, 0.5)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()["trays"]
+    series = client.get(f"/api/data/growth?experiment={experiment}&tray=4")
+
+    assert overview["4"]["not_counted"] == "shared tag" and overview["4"]["has_cells"] is False
+    assert "not_counted" not in overview["7"]
+    assert series.status_code == 200 and series.json()["not_counted"] == "shared tag" and series.json()["cells"] == {}
+
+
+def test_a_tag_cell_with_plant_pixels_does_not_raise_the_axis_or_the_trays_warnings(experiment):
+    # The tag cell A1 reads 500 px and 99999 mm2 against a fixed area of 20: a Gallery tag cell is never plant.
+    tag = {"holds": "tag", "plant_px": 5, "area_mm2": 20.0, "grown_over_other_cells": True}
+    _photo(experiment, MORNING, [_tray(4, {"A1": (500, 99999.0, tag), "A2": (10, 80.0)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+
+    assert overview["tops"] == {"cell": 80, "total": 80}  # 80 mm2 is the largest, and 80 is itself a clean number
+    notes = overview["trays"]["4"]["notes"]
+    assert notes["flagged_photos"] == 0 and notes["over_photos"] == 0
+    assert overview["trays"]["4"]["total"]["runs"] == [[[_t(MORNING), 80.0]]]
+
+
+def test_a_tiny_area_gets_a_real_axis_top_and_keeps_its_value(experiment):
+    _photo(experiment, MORNING, [_tray(4, {"A2": (3, 0.16), "A3": (1, 0.0123)})])
+    client = TestClient(app)
+
+    overview = client.get(f"/api/data/growth/overview?experiment={experiment}").json()
+    series = _growth(client, experiment, 4)
+
+    assert overview["tops"]["cell"] == 0.2  # 0.16 is the largest: the next clean number is 0.2
+    assert series["cells"]["A3"]["runs"] == [[[_t(MORNING), 0.0123]]]  # not rounded to 0.01
