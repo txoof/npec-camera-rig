@@ -81,6 +81,22 @@ def test_one_trays_readings_in_a_window_come_with_only_what_the_growth_view_uses
         ("A3", "plant", None, None, True, 7, 0.7)]
 
 
+def test_with_no_tray_given_a_window_holds_every_trays_readings_each_with_its_own_cells():
+    experiment = _experiment("g9")
+    first = _photo(experiment, 0, [_tray(7, {"B1": (5, 0.5)}), _tray(4, {"A1": "tag", "A2": (10, 1.0)})])
+    two = _photo(experiment, 1, [_tray(4, {"A2": (11, 1.1)}), _tray(4, {"A2": (12, 1.2)})])
+    _photo(experiment, 2, [_tray(4, {"A2": (99, 9.9)})], status="placement failed")  # not read: left out
+    _photo(experiment, 3, [_tray(7, {"B1": (6, 0.6)})])  # on the end bound: left out
+
+    rows = database.growth_readings(experiment, None, _iso(0), _iso(3))
+
+    # Photo by photo, in tray ID order inside a photo, each reading with only its own tray's cells.
+    assert [(r["capture_id"], r["tray_id"]) for r in rows] == [(first, 4), (first, 7), (two, 4), (two, 4)]
+    assert [[(c["cell"], c["grown_plant_px"]) for c in r["cells"]] for r in rows] == [
+        [("A1", None), ("A2", 10)], [("B1", 5)], [("A2", 11), ("A2", 12)], [("A2", 11), ("A2", 12)]]
+    assert rows[1]["taken_at"] == _iso(0) and rows[1]["grown_area_mm2"] is None
+
+
 def test_a_window_holds_the_photos_from_its_start_up_to_but_not_including_its_end():
     experiment = _experiment("g3")
     for minute in (0, 1, 2, 3):

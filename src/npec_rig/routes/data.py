@@ -178,10 +178,11 @@ def _local(t: int) -> str:
     return f"{local.day} {local:%b %H:%M} {local.tzname()}"
 
 
-# The photos asked of rig.db at a time for one tray (`database.growth_readings`): short reads, so no
-# read holds the file's snapshot for long (#439), and a window's rows are in memory only while it is
-# reduced. A module constant so tests can make the windows two photos wide.
-GROWTH_WINDOW_PHOTOS = 1000
+# The photos asked of rig.db at a time, for every tray (`database.growth_readings`): short reads, so
+# no read holds the file's snapshot for long (#439), and a window's rows (200 photos of 12 trays of
+# 20 cells is 48,000 cells, about 20 MB) are in memory only while it is reduced. A module constant
+# so tests can make the windows two photos wide.
+GROWTH_WINDOW_PHOTOS = 200
 
 
 def _context(experiment_id: int) -> dict:
@@ -215,62 +216,74 @@ def _context(experiment_id: int) -> dict:
             "windows": list(zip(starts, starts[1:] + [None])), "span": _span(photos), "nights": _nights(photos)}
 
 
-def _read_tray(experiment_id: int, tray_id: int, ctx: dict) -> dict:
-    """Everything the Growth tab needs of one tray, reduced in one pass over its readings, a window of
-    photos at a time, into compact arrays (a Python tuple for every cell of every photo was 2 GB for
-    a 60 s experiment of a month, #613). `times`, `totals`, `greens` (one for each usable photo: its
-    time, the sum of its cells' grown areas and how many have plant), `cells` (cell name to
-    `[is the tag cell, index into times, grown plant pixels, grown area, flags]` arrays, where -1
-    and NaN mean not worked out and flags are 1 for leaves over other cells and 2 for a grown area
-    far above the fixed one), `shared` (times where its tag was carried twice or its outline shared),
-    `counts`, the largest cell area and tray total, and the numbers the overview card shows. A tray's
-    reading with its tag carried twice, or its placement shared, is not counted
+def _new_tray() -> dict:
+    """The compact numbers of one tray, filled by `_add_reading`: `times`, `totals`, `greens` (one for
+    each usable photo: its time, the sum of its cells' grown areas and how many have plant), `cells`
+    (cell name to `[is the tag cell, index into times, grown plant pixels, grown area, flags]`, the
+    last four arrays, where -1 and NaN mean not worked out and flags are 1 for leaves over other
+    cells and 2 for a grown area far above the fixed one), `shared` (times where its tag was carried
+    twice or its outline shared), `counts` (photos with each warning), the largest cell area and
+    tray total, and the numbers the overview card shows. A Python tuple for every cell of every
+    photo was 2 GB for a month of photos a minute (#613); these are about 17 bytes a cell."""
+    return {"times": array("q"), "totals": array("d"), "greens": array("i"), "cells": {}, "shared": set(),
+            "counts": {}, "cell_top": None, "total_top": None, "last_total": None, "max_n": 0, "has_cells": False}
+
+
+def _add_reading(data: dict, t: int, capture_id: int, group: list[dict], ctx: dict) -> None:
+    """Add one photo's reading of one tray, `group`: the tray's rows in photo `capture_id` taken at
+    `t`. A tray carried by two tags, or placed in a shared slot, is not counted
     (`tray_readings.capture_readings`, #302, #331)."""
+    if len(group) > 1 or group[0]["placement"] in SHARED_PLACEMENTS:
+        data["shared"].add(t)
+        return
     nan = float("nan")
-    times, totals, greens = array("q"), array("d"), array("i")
-    cells: dict[str, list] = {}
-    shared, counts = set(), {}
-    cell_top = total_top = last_total = None
-    max_n, has_cells = 0, False
+    kept_cells, (n, total, green), flags = _keep(group[0])
+    times, cells = data["times"], data["cells"]
+    index = len(times)
+    times.append(t)
+    data["totals"].append(nan if total is None else total)
+    data["greens"].append(-1 if green is None else green)
+    data["max_n"], data["last_total"] = max(data["max_n"], n), total
+    data["has_cells"] = data["has_cells"] or bool(kept_cells)
+    if (total or 0) > (data["total_top"] if data["total_top"] is not None else -1):
+        data["total_top"] = total or 0
+    for name, holds, px, area, over, far in kept_cells:
+        record = cells.get(name)
+        if record is None:
+            record = cells[name] = [False, array("i"), array("q"), array("d"), array("b")]
+        if holds == "tag":
+            record[0] = True
+            continue
+        record[1].append(index)
+        record[2].append(-1 if px is None else px)
+        record[3].append(nan if area is None else area)
+        record[4].append(int(over) | int(far) << 1)
+        if px and (data["cell_top"] is None or area > data["cell_top"]):
+            data["cell_top"] = area
+    # Photos where this tray carries a warning, and photos where auto exposure was off,
+    # so the rig could not tell lights off (#507), counted for the page's written notes.
+    counts = data["counts"]
+    for flag in flags + (() if capture_id not in ctx["unchecked"] else ("unchecked",)):
+        counts[flag] = counts.get(flag, 0) + 1
+
+
+def _read_trays(experiment_id: int, ctx: dict, tray_ids: list[int]) -> dict[int, dict]:
+    """The numbers of every tray in `tray_ids` (`_new_tray`), reduced in one pass over the experiment's
+    readings, a window of photos at a time: each window's rows of all trays are read once, added to
+    each tray's arrays and let go. Trays are read together, not one after the other, because one pass
+    for each tray read the whole of a month's cell table again for each (725 s for 50,000 photos, of
+    which 171 s were work, #613)."""
+    trays = {tray_id: _new_tray() for tray_id in tray_ids}
     for start, end in ctx["windows"]:
-        readings = database.growth_readings(experiment_id, tray_id, start, end)
-        for capture_id, group in groupby(readings, key=itemgetter("capture_id")):
-            group = list(group)
+        readings = database.growth_readings(experiment_id, None, start, end)
+        for capture_id, photo in groupby(readings, key=itemgetter("capture_id")):
             t = ctx["lit_read"].get(capture_id)
             if t is None:
                 continue  # a photo left out for its light, or not read: the photo lists name them
-            if len(group) > 1 or group[0]["placement"] in SHARED_PLACEMENTS:
-                shared.add(t)
-                continue
-            reading = group[0]
-            kept_cells, (n, total, green), flags = _keep(reading)
-            index = len(times)
-            times.append(t)
-            totals.append(nan if total is None else total)
-            greens.append(-1 if green is None else green)
-            max_n, has_cells, last_total = max(max_n, n), has_cells or bool(kept_cells), total
-            if (total or 0) > (total_top if total_top is not None else -1):
-                total_top = total or 0
-            for name, holds, px, area, over, far in kept_cells:
-                record = cells.get(name)
-                if record is None:
-                    record = cells[name] = [False, array("i"), array("q"), array("d"), array("b")]
-                if holds == "tag":
-                    record[0] = True
-                    continue
-                record[1].append(index)
-                record[2].append(-1 if px is None else px)
-                record[3].append(nan if area is None else area)
-                record[4].append(int(over) | int(far) << 1)
-                if px and (cell_top is None or area > cell_top):
-                    cell_top = area
-            # Photos where this tray carries a warning, and photos where auto exposure was off,
-            # so the rig could not tell lights off (#507), counted for the page's written notes.
-            for flag in flags + (() if capture_id not in ctx["unchecked"] else ("unchecked",)):
-                counts[flag] = counts.get(flag, 0) + 1
-    return {"times": times, "totals": totals, "greens": greens, "cells": cells, "shared": shared,
-            "counts": counts, "cell_top": cell_top, "total_top": total_top, "last_total": last_total,
-            "max_n": max_n, "has_cells": has_cells}
+            for tray_id, group in groupby(photo, key=itemgetter("tray_id")):
+                if tray_id in trays:
+                    _add_reading(trays[tray_id], t, capture_id, list(group), ctx)
+    return trays
 
 
 def _short(value: float) -> float:
@@ -496,14 +509,15 @@ def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_a
 
 def _build_growth(experiment_id: int, built_at: float) -> dict[str, str]:
     """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID) of an
-    experiment, one tray at a time: a tray's readings are reduced, written out as text and let go
-    before the next tray is read, so only one tray's numbers are in memory at once (#613). The two
-    axis tops every plot shares need every tray: only each tray's largest are kept, and the tops are
-    put into the texts at the end."""
+    experiment. Every tray's readings are reduced into compact arrays, a window of photos at a time
+    (`_read_trays`); then each tray in turn is written out as text and its arrays let go (#613). The
+    two axis tops every plot shares need every tray: only each tray's largest are kept, and the tops
+    are put into the texts at the end."""
     ctx = _context(experiment_id)
     series, cards, cell_top, total_top = {}, {}, None, None
-    for tray_id in database.experiment_tray_ids(experiment_id):
-        data = _read_tray(experiment_id, tray_id, ctx)
+    trays = _read_trays(experiment_id, ctx, database.experiment_tray_ids(experiment_id))
+    for tray_id in sorted(trays):
+        data = trays.pop(tray_id)
         if not data["times"] and not data["shared"]:
             continue  # only in photos left out for light: no card
         if data["cell_top"] is not None and (cell_top is None or data["cell_top"] > cell_top):
