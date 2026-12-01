@@ -1,40 +1,36 @@
-// Pick a linear R,G,B colour function that separates TARGET (plant) pixels from BACKGROUND
-// pixels -- in the same spirit as the Helios researcher's colour picker: sample both classes on
-// the image, try a few candidate functions, preview each one on the image, keep whichever looks
-// right by eye.
+// BATCH colour-function picker.
 //
-// NOT RUN OR TESTED IN ImageJ -- no ImageJ/Fiji was available in the session that wrote this.
-// Sanity-check the first run: try it on a crop you already know the right answer for (e.g. one
-// of the 9 already hand-outlined plants) and confirm the "Excess green" and "Helios default"
-// candidates behave as expected before trusting a "Fitted from your samples" result.
+// Run once on the rig_crops folder, and once more on the helios_crops folder (each camera gets
+// its own run, its own results.csv -- that is the point: a function fitted separately per
+// camera, not one function forced onto both).
 //
-// HOW TO RUN
-//   1. Open the RGB colour crop you want to test -- for example one of
-//      experiments/round3-helios/outlines/images/plantNN.png (same folder as outline_plants.ijm)
-//      or one of the Helios crops.
-//   2. Plugins > Macros > Run..., choose this file.
-//   3. Follow the on-screen prompts: click TARGET (plant) pixels, then BACKGROUND pixels.
-//   4. Each candidate function is previewed as an outline on the image; a dialog asks whether it
-//      looks right (OK = yes, keep it; Cancel = no, try the next one).
-//   5. The one you accept is logged to colour_function_log.csv next to the image, so you can run
-//      this again on a few more plant crops of the same camera and check the same function still
-//      looks right before calling it the camera's function.
+// See README.md in this zip for full step-by-step instructions if you have not used ImageJ
+// before. Short version:
+//   1. Plugins > Macros > Run..., choose this file.
+//   2. Choose a folder (rig_crops, or helios_crops) when asked.
+//   3. For each image: click a few TARGET (plant) pixels with the multi-point tool, click OK.
+//      Then click a few BACKGROUND (mat/soil/tray) pixels, click OK.
+//   4. A dialog shows a candidate and asks what to do. Pick "Use this preview" once the outline
+//      drawn on the image looks right, or try another option, or type your own numbers.
+//   5. The last dialog for each image is the DONE step: clicking OK there saves that image's
+//      result to results.csv, in the folder you chose, and moves on to the next image.
+//   6. Run again later on the same folder to pick up where you left off -- images already in
+//      results.csv are skipped.
 //
-// WHAT "GOOD" MEANS HERE
-//   Each candidate is normalised the way the rest of this project is:
-//       score = (wR*R + wG*G + wB*B) / (R + G + B)
-//   the same form as src/npec_rig/segmentation.py's excess-green rule (2G-R-B) and the
-//   reimplemented Helios rule (4G-3B-R), so a threshold picked here means the same thing there.
+// NOT RUN OR TESTED IN ImageJ -- no ImageJ/Fiji was available when this was written. If
+// something clearly doesn't work, see "If this macro does not work" in README.md.
 //
-//   "Fitted from your samples" is the direction between your two sampled colour means -- a
-//   plain nearest-mean split, not the researcher's own (unseen) algorithm. Call it that in any
-//   write-up: a stand-in built the same way (sample, propose, preview, pick by eye), not a
-//   reproduction of his tool.
+// Every candidate is normalised the way the rest of this project is:
+//     score = (wR*R + wG*G + wB*B) / (R + G + B)
+// the same form as src/npec_rig/segmentation.py's excess-green rule (2G-R-B) and the
+// reimplemented Helios rule (4G-3B-R), so a threshold chosen here means the same thing there.
+// "Fitted from your samples" is the direction between your two sampled colour means -- a plain
+// nearest-mean split. It is a stand-in for the researcher's own (unseen) colour-picker algorithm,
+// built the same way (sample, propose, preview, pick by eye), not a reproduction of it.
 
 var srcTitle = "";
 var txs = newArray(); var tys = newArray();
 var bxs = newArray(); var bys = newArray();
-var chosenLabel = ""; var chosenWR = 0; var chosenWG = 0; var chosenWB = 0; var chosenThr = 0;
 
 function timestamp() {
   getDateAndTime(year, month, dow, dom, hour, minute, second, msec);
@@ -42,23 +38,36 @@ function timestamp() {
     + " " + IJ.pad(hour, 2) + ":" + IJ.pad(minute, 2);
 }
 
-function samplePoints(label) {
-  selectWindow(srcTitle);
-  run("Select None");
-  setTool("multipoint");
-  waitForUser("Pick " + label + " pixels",
-    "Image: " + srcTitle + "\n \n" +
-    "Using the multi-point tool (already selected), click several " + label + " pixels.\n" +
-    "Spread the clicks around -- different leaves or shades, or different parts of the\n" +
-    "mat/soil/tray -- rather than one tight cluster.\n \n" +
-    "Click OK when you have placed at least 3 points.");
-  if (selectionType() != 10)
-    exit("No point selection found. Use the multi-point tool, click pixels, then OK.");
+function isImageFile(name) {
+  lower = toLowerCase(name);
+  return endsWith(lower, ".png") || endsWith(lower, ".jpg") || endsWith(lower, ".jpeg") || endsWith(lower, ".tif");
 }
 
-// Builds the normalised score image for one candidate, previews its boundary on the source
-// image, asks whether to accept it. Returns 1 if accepted, 0 if not.
-function tryCandidate(label, wR, wG, wB, thr) {
+// Keeps asking until a valid multi-point selection with at least 3 points exists.
+function samplePoints(label, imageName) {
+  ok = false;
+  while (!ok) {
+    selectWindow(srcTitle);
+    run("Select None");
+    setTool("multipoint");
+    waitForUser("Pick " + label + " pixels  --  " + imageName,
+      "Using the multi-point tool (already selected), click several " + label + " pixels.\n" +
+      "Spread the clicks around rather than one tight cluster.\n \n" +
+      "Click OK when you have placed at least 3 points.");
+    if (selectionType() == 10) {
+      getSelectionCoordinates(xs, ys);
+      if (xs.length >= 3) { ok = true; }
+      else showMessage("Only " + xs.length + " point(s) picked -- need at least 3. Try again.");
+    } else {
+      showMessage("No point selection found. Use the multi-point tool, click pixels, then OK.");
+    }
+  }
+  return xs.length; // caller re-reads via getSelectionCoordinates immediately after calling
+}
+
+// Builds the normalised score image for one candidate and previews its boundary on the source
+// image (does not ask anything -- the caller's dialog does that).
+function previewCandidate(wR, wG, wB, thr) {
   selectWindow(srcTitle);
   run("Select None");
   run("Duplicate...", "title=cfp_src");
@@ -88,7 +97,6 @@ function tryCandidate(label, wR, wG, wB, thr) {
   rename("cfp_score");
   close("cfp_numerator"); close("cfp_total");
 
-  // Numeric check alongside the visual one: how many sampled points land on the right side.
   tOk = 0;
   for (k = 0; k < txs.length; k++) { if (getPixel(txs[k], tys[k]) >= thr) tOk++; }
   bOk = 0;
@@ -100,102 +108,146 @@ function tryCandidate(label, wR, wG, wB, thr) {
   run("Restore Selection");
   close("cfp_score");
 
-  print(label + ":  weights R=" + wR + " G=" + wG + " B=" + wB + "  threshold=" + thr
-    + "   target points right side: " + tOk + "/" + txs.length
-    + "   background points right side: " + bOk + "/" + bxs.length);
+  print("  preview R=" + wR + " G=" + wG + " B=" + wB + " thr=" + thr
+    + "   target right side: " + tOk + "/" + txs.length
+    + "   background right side: " + bOk + "/" + bxs.length);
+}
 
-  accept = getBoolean(label + "\n \n"
-    + tOk + " of " + txs.length + " target points land correctly, "
-    + bOk + " of " + bxs.length + " background points land correctly.\n \n"
-    + "The outline now drawn on the image is this candidate's boundary.\n"
-    + "Does it look right? OK = yes, keep this one. Cancel = no, try the next.");
-  if (accept) {
-    chosenLabel = label; chosenWR = wR; chosenWG = wG; chosenWB = wB; chosenThr = thr;
-    return 1;
+// One image, start to finish. Returns a 7-element array:
+// [wR, wG, wB, thr, label, targetRGB-as-string, backgroundRGB-as-string]
+function processOneImage(imageName) {
+  srcTitle = imageName;
+  if (bitDepth() != 24) exit(imageName + " is not an RGB colour image. Stopping -- check the folder.");
+
+  samplePoints("TARGET (plant)", imageName);
+  getSelectionCoordinates(txs, tys);
+  tR = 0; tG = 0; tB = 0;
+  for (ti = 0; ti < txs.length; ti++) {
+    v = getPixel(txs[ti], tys[ti]);
+    tR += (v >> 16) & 0xff; tG += (v >> 8) & 0xff; tB += v & 0xff;
   }
-  return 0;
+  tR = tR / txs.length; tG = tG / txs.length; tB = tB / txs.length;
+
+  samplePoints("BACKGROUND (mat/soil/tray)", imageName);
+  getSelectionCoordinates(bxs, bys);
+  bR = 0; bG = 0; bB = 0;
+  for (bi = 0; bi < bxs.length; bi++) {
+    v = getPixel(bxs[bi], bys[bi]);
+    bR += (v >> 16) & 0xff; bG += (v >> 8) & 0xff; bB += v & 0xff;
+  }
+  bR = bR / bxs.length; bG = bG / bxs.length; bB = bB / bxs.length;
+
+  fwR = tR - bR; fwG = tG - bG; fwB = tB - bB;
+  tScore = (fwR*tR + fwG*tG + fwB*tB) / (tR + tG + tB + 0.000001);
+  bScore = (fwR*bR + fwG*bG + fwB*bB) / (bR + bG + bB + 0.000001);
+  fThr = (tScore + bScore) / 2;
+
+  labels = newArray("Fitted from your samples", "Helios default (4G-3B-R)", "This rig's excess green (2G-R-B)");
+  wRlist = newArray(fwR, -1, -1);
+  wGlist = newArray(fwG, 4, 2);
+  wBlist = newArray(fwB, -3, -1);
+  thrList = newArray(fThr, 0.1, 0.1);
+
+  current = 0;
+  previewCandidate(wRlist[current], wGlist[current], wBlist[current], thrList[current]);
+
+  done = false;
+  customWR = 0; customWG = 0; customWB = 0; customThr = 0; usingCustom = false;
+  while (!done) {
+    Dialog.create("Candidate for " + imageName);
+    if (usingCustom)
+      Dialog.addMessage("Previewing your custom numbers: R=" + customWR + " G=" + customWG + " B=" + customWB + " thr=" + customThr);
+    else
+      Dialog.addMessage("Previewing: " + labels[current] + "\nThe outline now drawn on the image is this candidate's boundary.");
+    Dialog.addChoice("What now:", newArray(
+      "This looks right -- DONE, save and go to next image",
+      "Try: Fitted from your samples",
+      "Try: Helios default (4G-3B-R)",
+      "Try: This rig's excess green (2G-R-B)",
+      "Type my own numbers"), "This looks right -- DONE, save and go to next image");
+    Dialog.show();
+    pick = Dialog.getChoice();
+
+    if (pick == "This looks right -- DONE, save and go to next image") {
+      done = true;
+    } else if (pick == "Type my own numbers") {
+      Dialog.create("Custom numbers");
+      Dialog.addMessage("Same normalised form: (wR*R+wG*G+wB*B)/(R+G+B)");
+      Dialog.addNumber("Weight on R:", -1);
+      Dialog.addNumber("Weight on G:", 2);
+      Dialog.addNumber("Weight on B:", -1);
+      Dialog.addNumber("Threshold:", 0.1);
+      Dialog.show();
+      customWR = Dialog.getNumber(); customWG = Dialog.getNumber();
+      customWB = Dialog.getNumber(); customThr = Dialog.getNumber();
+      usingCustom = true;
+      previewCandidate(customWR, customWG, customWB, customThr);
+    } else {
+      usingCustom = false;
+      if (pick == "Try: Fitted from your samples") current = 0;
+      else if (pick == "Try: Helios default (4G-3B-R)") current = 1;
+      else current = 2;
+      previewCandidate(wRlist[current], wGlist[current], wBlist[current], thrList[current]);
+    }
+  }
+
+  if (usingCustom) {
+    outLabel = "Custom"; outWR = customWR; outWG = customWG; outWB = customWB; outThr = customThr;
+  } else {
+    outLabel = labels[current]; outWR = wRlist[current]; outWG = wGlist[current]; outWB = wBlist[current]; outThr = thrList[current];
+  }
+
+  result = newArray(8);
+  result[0] = outLabel; result[1] = "" + outWR; result[2] = "" + outWG; result[3] = "" + outWB;
+  result[4] = "" + outThr;
+  result[5] = d2s(tR,1) + " " + d2s(tG,1) + " " + d2s(tB,1);
+  result[6] = d2s(bR,1) + " " + d2s(bG,1) + " " + d2s(bB,1);
+  result[7] = timestamp();
+  return result;
 }
 
 // ---- main ----
-if (nImages == 0)
-  exit("Open an RGB colour image first (for example a plantNN.png crop), then run this macro again.");
-srcTitle = getTitle();
-selectWindow(srcTitle);
-if (bitDepth() != 24)
-  exit("This image is not an RGB colour image -- open the original colour crop, not a mask.");
-
-samplePoints("TARGET (plant)");
-getSelectionCoordinates(txs, tys);
-if (txs.length < 3) exit("Fewer than 3 target points picked. Run the macro again and pick more.");
-tR = 0; tG = 0; tB = 0;
-for (i = 0; i < txs.length; i++) {
-  v = getPixel(txs[i], tys[i]);
-  tR += (v >> 16) & 0xff; tG += (v >> 8) & 0xff; tB += v & 0xff;
+dir = getDirectory("Choose the folder of images to process (e.g. rig_crops or helios_crops)");
+list = getFileList(dir);
+images = newArray(0);
+for (i = 0; i < list.length; i++) {
+  if (isImageFile(list[i])) images = Array.concat(images, list[i]);
 }
-tR = tR / txs.length; tG = tG / txs.length; tB = tB / txs.length;
+images = Array.sort(images);
+if (images.length == 0) exit("No .png/.jpg/.tif images found in that folder.");
 
-samplePoints("BACKGROUND (mat/soil/tray)");
-getSelectionCoordinates(bxs, bys);
-if (bxs.length < 3) exit("Fewer than 3 background points picked. Run the macro again and pick more.");
-bR = 0; bG = 0; bB = 0;
-for (i = 0; i < bxs.length; i++) {
-  v = getPixel(bxs[i], bys[i]);
-  bR += (v >> 16) & 0xff; bG += (v >> 8) & 0xff; bB += v & 0xff;
-}
-bR = bR / bxs.length; bG = bG / bxs.length; bB = bB / bxs.length;
-
-print("---- " + srcTitle + " ----");
-print("Target mean R,G,B:     " + d2s(tR,1) + ", " + d2s(tG,1) + ", " + d2s(tB,1));
-print("Background mean R,G,B: " + d2s(bR,1) + ", " + d2s(bG,1) + ", " + d2s(bB,1));
-
-// Fitted weights: the direction from background mean to target mean.
-fwR = tR - bR; fwG = tG - bG; fwB = tB - bB;
-tScore = (fwR*tR + fwG*tG + fwB*tB) / (tR + tG + tB + 0.000001);
-bScore = (fwR*bR + fwG*bG + fwB*bB) / (bR + bG + bB + 0.000001);
-fThr = (tScore + bScore) / 2;
-
-labels = newArray("Helios default (4G-3B-R)", "This rig's excess green (2G-R-B)", "Fitted from your samples");
-wRlist = newArray(-1, -1, fwR);
-wGlist = newArray(4, 2, fwG);
-wBlist = newArray(-3, -1, fwB);
-thrList = newArray(0.1, 0.1, fThr);
-
-chosen = 0;
-i = 0;
-while (chosen == 0 && i < labels.length) {
-  chosen = tryCandidate(labels[i], wRlist[i], wGlist[i], wBlist[i], thrList[i]);
-  i++;
-}
-
-if (chosen == 0) {
-  keepTrying = true;
-  while (keepTrying) {
-    Dialog.create("Custom function");
-    Dialog.addMessage("None of the three presets were accepted.\nType your own weights and threshold (same normalised form: (wR*R+wG*G+wB*B)/(R+G+B)).");
-    Dialog.addNumber("Weight on R:", -1);
-    Dialog.addNumber("Weight on G:", 2);
-    Dialog.addNumber("Weight on B:", -1);
-    Dialog.addNumber("Threshold:", 0.1);
-    Dialog.show();
-    cwR = Dialog.getNumber(); cwG = Dialog.getNumber(); cwB = Dialog.getNumber(); cThr = Dialog.getNumber();
-    chosen = tryCandidate("Custom", cwR, cwG, cwB, cThr);
-    if (chosen == 0) keepTrying = getBoolean("Try another custom function? (Cancel stops without saving.)");
-    else keepTrying = false;
+csvPath = dir + "results.csv";
+doneNames = newArray(0);
+if (File.exists(csvPath)) {
+  content = File.openAsString(csvPath);
+  lines = split(content, "\n");
+  for (i = 1; i < lines.length; i++) { // skip header
+    if (lengthOf(lines[i]) > 0) {
+      cols = split(lines[i], ",");
+      doneNames = Array.concat(doneNames, cols[0]);
+    }
   }
+} else {
+  File.saveString("image,label,wR,wG,wB,threshold,target_mean_rgb,background_mean_rgb,when\n", csvPath);
 }
 
-if (chosen == 1) {
-  print("CHOSEN: " + chosenLabel + "   R=" + chosenWR + " G=" + chosenWG + " B=" + chosenWB + "   threshold=" + chosenThr);
-  dir = getDirectory("image");
-  if (dir == "") dir = getDirectory("Choose a folder to save the log in");
-  logPath = dir + "colour_function_log.csv";
-  if (!File.exists(logPath))
-    File.append("image,label,wR,wG,wB,threshold,when\n", logPath);
-  File.append(srcTitle + "," + chosenLabel + "," + chosenWR + "," + chosenWG + "," + chosenWB
-    + "," + chosenThr + "," + timestamp() + "\n", logPath);
-  showMessage("Saved", "Logged to:\n" + logPath
-    + "\n\nRun this again on a few more plant crops from the same camera.\n"
-    + "If the same weights and threshold still look right, that is the camera's function.");
-} else {
-  showMessage("Nothing chosen", "No candidate was accepted. Nothing was logged.");
+processed = 0; skipped = 0;
+for (i = 0; i < images.length; i++) {
+  name = images[i];
+  already = false;
+  for (j = 0; j < doneNames.length; j++) { if (doneNames[j] == name) already = true; }
+  if (already) { skipped++; continue; }
+
+  open(dir + name);
+  r = processOneImage(name);
+  line = name + "," + r[0] + "," + r[1] + "," + r[2] + "," + r[3] + "," + r[4] + "," + r[5] + "," + r[6] + "," + r[7] + "\n";
+  File.append(line, csvPath);
+  close(name);
+  processed++;
 }
+
+showMessage("Batch finished",
+  processed + " image(s) processed, " + skipped + " already done and skipped.\n\n"
+  + "Results saved to:\n" + csvPath
+  + "\n\nIf there is another folder to do (rig_crops / helios_crops), run this macro again and choose it.\n"
+  + "When both folders are done, zip the two results.csv files (or the whole bundle folder) and send it back -- see README.md.");
