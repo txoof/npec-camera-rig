@@ -377,18 +377,12 @@
       const captionOf = (c) => c.status === "green at first reading" ? "Green at first reading"
         : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
 
-      const PRINT_STYLE = ".night{fill:#d9dde2}.base{stroke:#7b838d;stroke-width:1}"
-        + ".run,.join,.over{fill:none;stroke:#0b5cad;stroke-width:1.6;stroke-linejoin:round}"
-        + ".join{stroke-dasharray:1 3}.over{stroke-dasharray:6 3;opacity:.5}.count{stroke:#12744a}"
-        + ".first{stroke:#c4161c;stroke-width:1.6}.tri{fill:#8a4b00}"
-        + "text{font-family:Arial,Helvetica,sans-serif;font-size:10px;fill:#2b323a}.gr-first-text{fill:#c4161c;font-weight:700}";
       const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
 
       // One plot on the axis 0 to `top`, both written at its left edge: `pieces` holds runs, joins and
       // over_runs; `first`: the first green, or null. `count`: a count of cells, drawn shorter and
-      // without dates under it. `print`: a standalone picture of this width for a PNG: the page's CSS
-      // does not reach it, so it carries its own colours (dark on white) and fonts.
-      function plot(pieces, view, { first = null, top, count = false, print = 0 }) {
+      // without dates under it.
+      function plot(pieces, view, { first = null, top, count = false }) {
         const [t0, t1] = view.span;
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
         const x = (t) => LEFT + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);
@@ -399,10 +393,7 @@
           const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
           return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
         };
-        let svg = print
-          ? `<svg xmlns="http://www.w3.org/2000/svg" width="${print}" height="${(print * H / W).toFixed(1)}" viewBox="0 0 ${W} ${H}">`
-            + `<style>${PRINT_STYLE}</style><rect width="${W}" height="${H}" fill="#fff"/>`
-          : `<svg class="gr-plot gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
+        let svg = `<svg class="gr-plot gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
         for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
         svg += `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`
           + `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${TOP}" y2="${TOP}"/>`;
@@ -425,12 +416,11 @@
       const KEY = [["band", "Grey band: lights off or changing", "Lights off"], ["first", "Red line: first green", "First green"],
         ["run", "Solid line: readings", "Readings"], ["join", "Dotted line: joined across a night", "Across a night"],
         ["over", "Pale dashed line: leaves over other cells", "Leaves over"], ["check", "Check: a warning", "Check"]];
-      function swatch(kind, print = false) {
+      function swatch(kind) {
         const shape = { band: '<rect class="night" x="2" y="0" width="20" height="12"/>', first: '<line class="first" x1="12" x2="12" y1="0" y2="12"/>',
           run: '<polyline class="run" points="0,6 24,6"/>', join: '<polyline class="join" points="0,6 24,6"/>',
           over: '<polyline class="over" points="0,6 24,6"/>', check: '<path class="tri" d="M12 0.5 L22.5 11.5 L1.5 11.5 Z"/>' }[kind];
-        return print ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12"><style>${PRINT_STYLE}</style>${shape}</svg>`
-          : `<svg class="gr-swatch gr-svg" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${shape}</svg>`;
+        return `<svg class="gr-swatch gr-svg" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${shape}</svg>`;
       }
       keyEl.innerHTML = KEY.map(([kind, label]) => `<li>${swatch(kind)}<span>${label}${kind === "check" ? ": see the notes above the plots" : ""}</span></li>`).join("")
         + "<li><span>Areas are in mm²</span></li>";
@@ -517,108 +507,173 @@
         statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}.`;
       }
 
-      // ---- Download images: the browser draws each plot to a canvas at 2 times and bundles the PNGs
-      // into one zip made here (store only, no compression), so the rig does no image work.
-      const INK = "#1b1f24", WARN = "#8a4b00", TILE_W = 260, PADX = 12, SCALE = 2, PLOT_W = TILE_W - 2 * PADX;
-      const CELL_H = 192, CARD_H = 300;
-      const FONT = "Arial, Helvetica, sans-serif";
+      // ---- Download images: the browser draws each plot straight on a canvas at 2 times and bundles
+      // the PNGs into one zip made here (store only, no compression), so the rig does no image work.
+      // The design is Aaron's choice C2 (2026-12-01): a tall plot, no grid lines, the area values as
+      // short ticks on the axis, "00:00" and "12:00" under every local midnight and noon with the bold
+      // date under each 00:00, the first green written above the plot, the key below.
+      const INK = "#1b1f24", WARN = "#8a4b00", RED = "#c4161c", BLUE = "#0b5cad", GREEN = "#12744a", BAND = "#d9dde2", AXIS = "#7b838d";
+      const FONT = "Arial, Helvetica, sans-serif", SCALE = 2;
+      const PLOT_W = 2000, PLOT_H = 900;   // a cell's own picture, at 1 times
+      const TILE_W = 470;                  // a cell's plot on the combined picture
+      const MIN_SLOT_PX = 60;              // room for one 00:00 or 12:00 label: a longer experiment widens the plot
       const scratch = document.createElement("canvas").getContext("2d");
-      async function drawSvg(ctx, svg, x, y, w, h) {
-        const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-        try {
-          const img = new Image();
-          img.src = url;
-          await img.decode();
-          ctx.drawImage(img, x, y, w, h);
-        } finally { URL.revokeObjectURL(url); }
+      // Midnights, noons and dates are the chamber's (CET or CEST) from the zone, never the browser's.
+      const ZONE_ID = "Europe/Amsterdam";
+      const clockOf = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE_ID, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+      function zoneParts(t) { const o = {}; for (const p of clockOf.formatToParts(new Date(t * 1000))) o[p.type] = Number(p.value); return o; }
+      const zoneOffset = (t) => { const p = zoneParts(t); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - Math.floor(t / 60) * 60; };
+      function zoneEpoch(y, m, d, h) {  // the epoch of the clock time y-m-d h:00 in the zone
+        const guess = Date.UTC(y, m - 1, d, h) / 1000;
+        return guess - zoneOffset(guess - zoneOffset(guess));
       }
-      // Where each key item goes in rows no wider than `width`, and how tall the key is.
-      function keyLayout(ctx, labels, width) {
-        ctx.font = `12px ${FONT}`;
-        const spots = [];
-        let x = 0, row = 0;
-        for (const [kind, label] of labels) {
-          const w = (kind ? 30 : 0) + ctx.measureText(label).width + 18;
-          if (x && x + w > width) { x = 0; row += 1; }
-          spots.push({ kind, label, x, y: row * 20 });
-          x += w;
+      // The clock hours that are multiples of `step` between t0 and t1: {t, hour, date}.
+      function hourMarks(t0, t1, step) {
+        const p = zoneParts(t0), out = [];
+        for (let d = 0; d < 800; d++) for (let h = 0; h < 24; h += step) {
+          const t = zoneEpoch(p.year, p.month, p.day + d, h);
+          if (t > t1) return out;
+          if (t >= t0) out.push({ t, hour: h, date: new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: ZONE_ID }) });
         }
-        return { spots, height: (row + 1) * 20 };
+        return out;
       }
-      async function drawKey(ctx, layout, x, y) {
-        ctx.font = `12px ${FONT}`;
-        ctx.fillStyle = INK;
+      // The area values written on the axis: a step of 1, 2, 2.5 or 5 times a power of 10, at most 6 lines.
+      function yTicks(top) {
+        let step = top;
+        for (const scale of [1, 10, 100, 1000, 10000, 100000, 1000000]) {
+          const found = [1, 2, 2.5, 5].map((m) => m * scale).find((s) => top / s <= 6);
+          if (found) { step = found; break; }
+        }
+        const ticks = [];
+        for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+        return ticks;
+      }
+      const triangle = (ctx, x, y, s) => { ctx.beginPath(); ctx.moveTo(x + s / 2, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); };
+      // The room round a plot of width plotW at scale k: left, above (a title, a caption, the first green
+      // label) and below (the clock labels), and the picture's width and height.
+      function margins(k, plotW, plotH, o) {
+        const kk = Math.max(k, 0.55);
+        const left = 130 * Math.max(k, 0.5), above = ((o.title ? 60 : 12) + (o.caption ? 34 : 0) + (o.reserveFirst ? 70 : 0)) * kk;
+        const below = o.noAxis ? 14 : 140 * Math.max(k, 0.6);
+        return { left, above, below, right: 40 * Math.max(k, 0.3), width: left + plotW + 40 * Math.max(k, 0.3), height: above + plotH + below };
+      }
+      // One plot of `c` (runs, joins, over_runs, first_green) at its top left (ox, oy), scale k. `o`: title,
+      // warn (the Check mark), caption, top (the axis top), ticks, plotW, plotH, colour, reserveFirst (room
+      // for the first green label), noAxis (no clock labels), full (00:00 and 12:00 written).
+      function drawPlot(ctx, ox, oy, c, view, k, o) {
+        const m = margins(k, o.plotW, o.plotH, o);
+        const fs = (base) => Math.round(k >= 0.9 ? base : Math.max(11, base * Math.max(k, 0.42) * 1.2));
+        const unit = Math.max(k, 0.5), kk = Math.max(k, 0.6);
+        const [t0, t1] = view.span, top = o.top;
+        const px = ox + m.left, py = oy + m.above, ph = o.plotH, pw = o.plotW;
+        const x = (t) => px + (t - t0) / (t1 - t0) * pw, y = (v) => py + ph - Math.min(v, top) / top * ph;
+        const line = (x1, y1, x2, y2, colour, w) => { ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+        ctx.textAlign = "left";
+        if (o.title) {
+          const ty = oy + fs(32) + 6, tx = ox + 10;
+          ctx.fillStyle = INK; ctx.font = `bold ${fs(32)}px ${FONT}`; ctx.fillText(o.title, tx, ty);
+          if (o.warn) {
+            const at = tx + ctx.measureText(o.title).width + 24;
+            ctx.fillStyle = WARN; triangle(ctx, at, ty, fs(26));
+            ctx.font = `bold ${fs(26)}px ${FONT}`; ctx.fillText("Check", at + fs(26) + 10, ty);
+          }
+          if (o.caption) { ctx.fillStyle = INK; ctx.font = `${fs(24)}px ${FONT}`; ctx.fillText(o.caption, tx, ty + fs(24) + 8); }
+        }
+        // Grey bands, at least 4 px wide so a short one does not look like a grid line; there are no grid lines.
+        ctx.fillStyle = BAND;
+        for (const [a, b] of view.nights) ctx.fillRect(x(a), py, Math.max(4, x(b) - x(a)), ph);
+        line(px, py + ph, px + pw, py + ph, AXIS, 2);
+        line(px, py, px + pw, py, AXIS, 2);
+        line(px, py, px, py + ph, AXIS, 2);
+        // The area values: short ticks on the axis only.
+        ctx.fillStyle = INK; ctx.font = `${fs(24)}px ${FONT}`; ctx.textAlign = "right";
+        for (const v of o.ticks) { line(px - 12 * kk, y(v), px, y(v), AXIS, 2); ctx.fillText(number(v), px - 18 * kk, y(v) + fs(24) / 3); }
+        // The curves: leaves over other cells, dotted joins, solid runs; one point is a short straight tick.
+        const lw = Math.max(1.6, 3 * unit);
+        const path = (pts, dash, alpha, colour) => {
+          ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+          if (pts.length === 1) { ctx.moveTo(x(pts[0][0]) - 4 * unit, y(pts[0][1])); ctx.lineTo(x(pts[0][0]) + 4 * unit, y(pts[0][1])); }
+          else pts.forEach((p, i) => (i ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+          ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        };
+        (c.over_runs || []).forEach((r) => path(r, [14 * unit, 8 * unit], 0.5, o.colour));
+        c.joins.forEach((r) => path(r, [2 * unit, 7 * unit], 1, o.colour));
+        c.runs.forEach((r) => path(r, [], 1, o.colour));
+        // The first green: a red line up into a label above the plot, which never lies over the curve.
+        if (c.first_green) {
+          const fx = x(c.first_green.time);
+          ctx.font = `bold ${fs(26)}px ${FONT}`;
+          const w = ctx.measureText(c.first_green.label).width, lx = Math.min(Math.max(fx - w / 2, px), px + pw - w);
+          line(fx, py - fs(26) - 10, fx, py + ph, RED, lw + 1);
+          ctx.fillStyle = RED; ctx.textAlign = "left"; ctx.fillText(c.first_green.label, lx, py - fs(26) - 16);
+        }
+        ctx.textAlign = "left";
+        if (o.noAxis) return;
+        // The clock: a tick at every local midnight and noon, "00:00" and "12:00" under them on a picture
+        // large enough for the text, and the bold date under every 00:00 (every few days on a small one).
+        const axisY = py + ph, halves = hourMarks(t0, t1, 12), midnights = halves.filter((h) => !h.hour);
+        halves.forEach((h) => line(x(h.t), axisY, x(h.t), axisY + (h.hour ? 10 : 16) * kk, AXIS, 2));
+        ctx.fillStyle = INK; ctx.textAlign = "center";
+        const hourFont = fs(18), dayFont = fs(22);
+        if (o.full) { ctx.font = `${hourFont}px ${FONT}`; halves.forEach((h) => ctx.fillText(`${String(h.hour).padStart(2, "0")}:00`, x(h.t), axisY + 20 * kk + hourFont)); }
+        ctx.font = `bold ${dayFont}px ${FONT}`;
+        const every = Math.max(1, Math.ceil((ctx.measureText("12 Nov").width + 6) / (pw / Math.max(1, midnights.length))));
+        const dateY = o.full ? axisY + 30 * kk + hourFont + dayFont : axisY + 20 * kk + dayFont;
+        midnights.forEach((h, i) => { if (i % every === 0) ctx.fillText(h.date, x(h.t), dateY); });
+        ctx.textAlign = "left";
+      }
+      // The key, below the plots: a shape and a word each, drawn on the canvas.
+      const keyItems = () => [...KEY.map(([kind, full]) => [kind, kind === "check" ? "Check: see README.txt" : full]), [null, "Areas are in mm²"]];
+      function keyLayout(ctx, width, size) {
+        ctx.font = `${size}px ${FONT}`;
+        let cx = 0, row = 0;
+        const spots = keyItems().map(([kind, label]) => {
+          const w = (kind ? size * 2.2 : 0) + ctx.measureText(label).width + size * 1.2;
+          if (cx && cx + w > width) { cx = 0; row++; }
+          const spot = { kind, label, x: cx, y: row * size * 1.7 };
+          cx += w;
+          return spot;
+        });
+        return { spots, height: (row + 1) * size * 1.7 };
+      }
+      function drawKey(ctx, layout, x, y, size) {
+        ctx.textAlign = "left";
         for (const s of layout.spots) {
-          if (s.kind) await drawSvg(ctx, swatch(s.kind, true), x + s.x, y + s.y, 24, 12);
-          ctx.fillStyle = INK;
-          ctx.fillText(s.label, x + s.x + (s.kind ? 30 : 0), y + s.y + 10);
+          const sx = x + s.x, sy = y + s.y, mid = sy + size * 0.55;
+          ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = BLUE; ctx.fillStyle = INK;
+          if (s.kind === "band") { ctx.fillStyle = BAND; ctx.fillRect(sx, sy, size * 1.8, size * 1.1); }
+          if (s.kind === "first") { ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx + size * 0.9, sy); ctx.lineTo(sx + size * 0.9, sy + size * 1.1); ctx.stroke(); }
+          if (["run", "join", "over"].includes(s.kind)) {
+            ctx.setLineDash(s.kind === "join" ? [2, 7] : s.kind === "over" ? [10, 6] : []);
+            ctx.globalAlpha = s.kind === "over" ? 0.5 : 1;
+            ctx.beginPath(); ctx.moveTo(sx, mid); ctx.lineTo(sx + size * 1.8, mid); ctx.stroke();
+            ctx.setLineDash([]); ctx.globalAlpha = 1;
+          }
+          if (s.kind === "check") { ctx.fillStyle = WARN; triangle(ctx, sx + size * 0.2, sy + size * 1.1, size * 1.1); }
+          ctx.fillStyle = INK; ctx.font = `${size}px ${FONT}`; ctx.fillText(s.label, sx + (s.kind ? size * 2.2 : 0), sy + size * 0.95);
         }
       }
-      // The key as downloaded: full words on the wide pictures, short ones on a cell's own picture.
-      const keyLabels = (compact) => [...KEY.map(([kind, full, short]) => [kind, compact ? short : kind === "check" ? "Check: see README.txt" : full]),
-        [null, compact ? "mm²" : "Areas are in mm²"]];
-      // A title with the Check mark after it when the cell or tray has a warning.
-      function drawTitle(ctx, x, y, text, warn) {
-        ctx.fillStyle = INK;
-        ctx.font = `bold 14px ${FONT}`;
-        ctx.fillText(text, x, y);
-        if (!warn) return;
-        const at = x + ctx.measureText(text).width + 12;
-        ctx.fillStyle = WARN;
-        ctx.beginPath();
-        ctx.moveTo(at + 6, y - 11); ctx.lineTo(at + 12, y - 1); ctx.lineTo(at, y - 1);
-        ctx.closePath();
-        ctx.fill();
-        ctx.font = `bold 12px ${FONT}`;
-        ctx.fillText("Check", at + 17, y);
-      }
-      // One cell: its name, its first green and its plot, in a box.
-      async function drawCell(ctx, x, y, title, c, view) {
-        ctx.strokeStyle = "#c9ced4";
-        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, CELL_H - 4);
-        drawTitle(ctx, x + PADX, y + 22, title, cellWarnings(c).length > 0);
-        ctx.fillStyle = INK;
-        ctx.font = `12px ${FONT}`;
-        const none = noCurve(c);
-        ctx.fillText(none || captionOf(c), x + PADX, y + 40);
-        if (!none) await drawSvg(ctx, plot(c, view, { first: c.first_green, top: view.tops.cell, print: PLOT_W }), x + PADX, y + 50, PLOT_W, PLOT_W * 110 / 200);
-      }
-      // One tray of the overview: its name, its latest reading, its total and its cells with green.
-      async function drawCard(ctx, x, y, id, t) {
-        ctx.strokeStyle = "#c9ced4";
-        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, CARD_H - 4);
-        drawTitle(ctx, x + PADX, y + 22, `Tray ${id}`, noteList(t.notes).length > 0);
-        ctx.fillStyle = INK;
-        ctx.font = `12px ${FONT}`;
-        const last = t.last.total === null ? "Not worked out" : t.last.total === 0 ? "No plant seen" : `${number(t.last.total)} mm²`;
-        ctx.fillText(`${last} at the last reading`, x + PADX, y + 40);
-        await drawSvg(ctx, plot(t.total, overview, { top: overview.tops.total, print: PLOT_W }), x + PADX, y + 50, PLOT_W, PLOT_W * 110 / 200);
-        ctx.fillText("Cells with green", x + PADX, y + 50 + PLOT_W * 110 / 200 + 14);
-        await drawSvg(ctx, plot(t.green, overview, { top: t.cells, count: true, print: PLOT_W }), x + PADX, y + 50 + PLOT_W * 110 / 200 + 20, PLOT_W, PLOT_W * 62 / 200);
-      }
-      // A picture: a heading, the tiles in `cols` columns, then the key and the foot line. Its canvas is freed at once.
-      async function compose({ heading, tiles, cols, tileH, built, compact = false }) {
-        const width = cols * TILE_W + 2 * PADX;
-        const key = keyLayout(scratch, keyLabels(compact), width - 2 * PADX);
-        const head = 36;
-        const below = head + Math.ceil(tiles.length / cols) * tileH + 6;  // the key goes under the plots
-        const height = below + key.height + 24;
+      // A picture: an optional heading, the tiles in `cols` columns of `cellW` by `cellH`, then the key and
+      // the foot line. Its canvas is freed at once.
+      async function compose({ heading, tiles, cols, cellW, cellH, built }) {
+        const side = heading ? 10 : 0, head = heading ? 56 : 0;
+        const width = cols * cellW + (heading ? 20 : 0);
+        const key = keyLayout(scratch, width - 40, 22);
+        const keyY = head + Math.ceil(tiles.length / cols) * cellH + 14, height = keyY + key.height + 40;
         const canvas = document.createElement("canvas");
-        canvas.width = width * SCALE;
-        canvas.height = height * SCALE;
+        canvas.width = Math.ceil(width * SCALE);
+        canvas.height = Math.ceil(height * SCALE);
         const ctx = canvas.getContext("2d");
         ctx.scale(SCALE, SCALE);
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, width, height);
-        ctx.fillStyle = INK;
-        ctx.font = `bold 20px ${FONT}`;
-        ctx.fillText(heading, PADX, 28);
-        for (const [i, tile] of tiles.entries()) await tile(ctx, PADX + (i % cols) * TILE_W, head + Math.floor(i / cols) * tileH);
-        await drawKey(ctx, key, PADX, below);
+        if (heading) { ctx.fillStyle = INK; ctx.font = `bold 34px ${FONT}`; ctx.fillText(heading, 20, 38); }
+        for (const [i, tile] of tiles.entries()) await tile(ctx, side + (i % cols) * cellW, head + Math.floor(i / cols) * cellH);
+        drawKey(ctx, key, 20, keyY, 22);
         // The foot: when the numbers were made, as the page says, not when the picture was saved.
         ctx.fillStyle = "#5b636d";
-        ctx.font = `10px ${FONT}`;
-        ctx.fillText(built, PADX, height - 8);
+        ctx.font = `20px ${FONT}`;
+        ctx.fillText(built, 20, height - 14);
         const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
         canvas.width = canvas.height = 0;
         return new Uint8Array(await blob.arrayBuffer());
@@ -665,11 +720,27 @@
         // Laid out like the tray: A at the left, row 1 at the bottom.
         const grid = [];
         for (let r = rows; r >= 1; r--) for (const col of letters) grid.push(`${col}${r}`);
-        const cell = (name, title) => (ctx, x, y) => view.cells[name] ? drawCell(ctx, x, y, title, view.cells[name], view) : Promise.resolve();
-        const files = [{ name: `tray-${id}/combined.png`, data: await compose({ heading: `Tray ${id}`, tiles: grid.map((n) => cell(n, n)), cols: letters.length, tileH: CELL_H, built }) }];
+        const opts = (name, k, plotW, plotH, title, extra = {}) => ({ title, warn: cellWarnings(view.cells[name]).length > 0, top: view.tops.cell,
+          ticks: yTicks(view.tops.cell), plotW, plotH, colour: BLUE, reserveFirst: true, ...extra });
+        // The combined picture: each cell's design scaled to a tile; no 00:00 and 12:00 text, ticks kept.
+        const kTile = TILE_W / PLOT_W, tileM = margins(kTile, TILE_W, PLOT_H * kTile, { title: true, reserveFirst: true });
+        const tile = (name) => async (ctx, x, y) => {
+          const c = view.cells[name];
+          if (!c) return;
+          if (noCurve(c)) {
+            ctx.fillStyle = INK; ctx.font = `bold 20px ${FONT}`; ctx.fillText(name, x + 10, y + 28);
+            ctx.font = `18px ${FONT}`; ctx.fillText(noCurve(c), x + 10, y + 56);
+          } else drawPlot(ctx, x, y, c, view, kTile, opts(name, kTile, TILE_W, PLOT_H * kTile, name));
+        };
+        const files = [{ name: `tray-${id}/combined.png`, data: await compose({ heading: `Tray ${id}`, tiles: grid.map(tile), cols: letters.length,
+          cellW: tileM.width + 16, cellH: tileM.height + 16, built }) }];
+        // A cell's own picture: the plot is widened when the experiment is long, so labels never touch.
+        const halfDays = (view.span[1] - view.span[0]) / 43200, plotW = Math.max(PLOT_W, Math.ceil(MIN_SLOT_PX * halfDays));
+        const full = margins(1, plotW, PLOT_H, { title: true, reserveFirst: true });
         for (const name of names) {
           if (noCurve(view.cells[name])) continue;
-          files.push({ name: `tray-${id}/${safe(name)}.png`, data: await compose({ heading: `Tray ${id}, cell ${name}`, tiles: [cell(name, name)], cols: 1, tileH: CELL_H, built, compact: true }) });
+          const cell = (ctx, x, y) => drawPlot(ctx, x, y, view.cells[name], view, 1, opts(name, 1, plotW, PLOT_H, `Tray ${id}, cell ${name}`, { full: true }));
+          files.push({ name: `tray-${id}/${safe(name)}.png`, data: await compose({ tiles: [cell], cols: 1, cellW: full.width, cellH: full.height + 6, built }) });
         }
         const checked = names.filter((n) => cellWarnings(view.cells[n]).length)
           .map((n) => `  Cell ${n}:\n${cellWarnings(view.cells[n]).map((w) => `    - ${w}`).join("\n")}`);
@@ -684,6 +755,9 @@
         "The axis of every cell plot runs from 0 to the same top value across the whole experiment, so plots can be compared by eye. Tray totals share one axis in the same way.",
         ZONE, "",
         "HOW TO READ A PLOT",
+        "- Along the left: ticks mark the area values (0 up to the top value). There are no grid lines.",
+        "- Along the bottom: a tick at every midnight and noon of the chamber's clock, labelled 00:00 and 12:00, with the date in bold under each 00:00. On the small plots of tray-<n>/combined.png and overview.png the 00:00 and 12:00 text is left out (the ticks stay) and the dates are shown every few days.",
+        "- On a long experiment a cell's own picture is made wider so the labels never touch.",
         ...KEY.map(([kind, full]) => `- ${kind === "check" ? "Check: the cell or tray has a warning, listed below" : full}`),
         "- No line: no plant was seen in a photo, or the photo was left out for a reason other than light. The line is not joined across it.",
         "- First green: the first photo that starts 3 photos in a row with green in the cell. The 3 is a decision, not a measurement. One photo with a few green pixels that does not continue is not a first green.",
@@ -706,8 +780,24 @@
           if (!single) {
             doneEl.textContent = "Making the overview";
             const ids = Object.keys(overview.trays);
-            files.push({ name: "overview.png", data: await compose({ heading: "All trays", cols: Math.min(3, ids.length), tileH: CARD_H, built,
-              tiles: ids.map((id) => (ctx, x, y) => drawCard(ctx, x, y, id, overview.trays[id])) }) });
+            // The overview: each tray's total and, under it, its cells with green, in the same style (no
+            // grid lines, values as ticks on the axis, dates under midnights), small enough for three a row.
+            const kCard = 0.25, cardW = 500, totalH = 225, countH = 90;
+            const totalM = margins(kCard, cardW, totalH, { title: true, caption: true });
+            const countM = margins(kCard, cardW, countH, { noAxis: true });
+            const card = (id) => (ctx, x, y) => {
+              const t = overview.trays[id];
+              const last = t.last.total === null ? "Not worked out at the last reading" : t.last.total === 0 ? "No plant seen at the last reading"
+                : `${number(t.last.total)} mm² at the last reading`;
+              drawPlot(ctx, x, y, t.total, overview, kCard, { title: `Tray ${id}`, warn: noteList(t.notes).length > 0, caption: last,
+                top: overview.tops.total, ticks: yTicks(overview.tops.total), plotW: cardW, plotH: totalH, colour: BLUE });
+              ctx.fillStyle = INK; ctx.font = "16px Arial, Helvetica, sans-serif"; ctx.textAlign = "left";
+              ctx.fillText("Cells with green", x + 10, y + totalM.height + 14);
+              drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, ticks: [...new Set([0, t.cells])],
+                plotW: cardW, plotH: countH, colour: GREEN, noAxis: true });
+            };
+            files.push({ name: "overview.png", data: await compose({ heading: "All trays", tiles: ids.map(card), cols: Math.min(3, ids.length),
+              cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built }) });
             for (const id of ids) {
               const notes = noteList(overview.trays[id].notes);
               if (!overview.trays[id].has_cells) sections.push(`Tray ${id}\n${notes.length ? notes.map((n) => `  - ${n.text}`).join("\n") : "  No warnings."}`);
