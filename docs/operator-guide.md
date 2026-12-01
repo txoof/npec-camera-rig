@@ -233,6 +233,11 @@ asks for confirmation while an experiment is running.
   default, reads plant areas about 1.4% low (metrology log 26.1). The page estimates the size of
   each photo, the disk used per day and the days of free disk left, from sizes measured on the
   64 MP camera scaled to the pixels of the photos this camera takes.
+- **Rig name and tab icon.** At the foot of *Setup / Rig settings*. The rig name (its hostname) starts the
+  title of every page. Tap a colour to change the leaf in the browser tab at once, and give each rig a
+  different one: with two rigs open in one browser, the tabs are told apart by icon colour and name.
+  It does not affect photos or measurements, so it can be changed during an experiment. Without a
+  choice the leaf is green.
 - **Auto white balance.** It changes the colours recorded, and may change area values. Leave it as
   it is unless there is a reason to change it.
 - **Auto exposure, Exposure and Gain.** They are in the *Camera* card of *Setup / Rig settings*,

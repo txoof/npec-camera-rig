@@ -139,6 +139,8 @@ def _page_context() -> dict:
         "steps": steps,
         "local_times": local_times,
         "saved": settings.photo_quality(),
+        "tab_colour": settings.tab_colour(),
+        "tab_colours": [{"name": n, "light": light, "dark": dark} for n, (light, dark) in settings.TAB_COLOURS.items()],
         "changes": database.photo_quality_changes(),
         "presets": photo_size.PRESETS,
         "preset_names": {f"{p.quality}|{p.chroma}": p.label for p in photo_size.PRESETS},

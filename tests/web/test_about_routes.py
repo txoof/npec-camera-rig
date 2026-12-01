@@ -59,7 +59,7 @@ def test_api_about_reports_no_experiment_when_none_is_running():
     assert TestClient(app).get("/api/about").json()["experiment"] is None
 
 
-def test_api_about_reports_the_software_and_the_rig(monkeypatch):
+def test_api_about_reports_the_software_and_the_rig():
     import socket
     import subprocess
     from pathlib import Path
@@ -67,7 +67,6 @@ def test_api_about_reports_the_software_and_the_rig(monkeypatch):
     import npec_rig
     from npec_rig import database
 
-    monkeypatch.setenv("NPEC_RIG_ENVIRONMENT", "development")
     checkout = Path(npec_rig.__file__).parent
     commit = subprocess.run(["git", "-C", str(checkout), "rev-parse", "--short", "HEAD"],
                             capture_output=True, text=True, check=True).stdout.strip()
@@ -77,7 +76,7 @@ def test_api_about_reports_the_software_and_the_rig(monkeypatch):
 
     assert body["version"]["commit"] == commit
     assert body["schema_version"] == database.SCHEMA_VERSION
-    assert body["rig"] == {"name": socket.gethostname(), "environment": "development"}
+    assert body["rig"] == {"name": socket.gethostname()}
     camera = client.get("/camera/health").json()
     assert body["camera"] == {"state": camera["state"], "detail": camera["detail"]}
     assert 0 < body["disk"]["free_bytes"] <= body["disk"]["total_bytes"]
