@@ -6,7 +6,7 @@
   {%- if experiment %}
   {{ ui.button(experiment.name or ("Experiment of " ~ experiment.periods[0].started_at[:16].replace("T", " ") ~ " UTC"), id="tl-experiment", icon_after="chev", attrs={"aria-label": "Experiment, choose another"}) }}
   {#- The tabs sit in the head too: under it they would push Make Video off a 1024 x 600 screen. -#}
-  <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", ""), ("cellcrops", "Cell crops", "")], tab) }}</div>
+  <div class="data-tabs">{{ ui.choices("data-tabs", "Data views", [("timelapse", "Time lapse", ""), ("export", "Export", ""), ("cellcrops", "Cell crops", ""), ("growth", "Growth", "")], tab) }}</div>
   {%- endif %}
 {% endblock %}
 
@@ -37,7 +37,7 @@
       left beside the Experiment button, so a third tab wrapped onto its own row. Three fixed
       columns keep all three tabs on one line (Aaron, 2026-11-29); #data-tabs is the .choices
       element itself (ui.tabs wraps it in this .data-tabs div), so the grid override goes there. -#}
-  #data-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  #data-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .data-tabs .choice { min-width: 96px; min-height: 56px; padding: 6px 10px; }
   #tl-bar { display: contents; }
   #tl-bar[hidden] { display: none; }
@@ -91,6 +91,47 @@
   .cc-line { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
   /* The empty status line took a 24 px grid gap of its own. */
   #cc-status:empty { display: none; }
+  /* Growth curves (#441): drawn in the browser from the JSON of /api/data/growth. One small plot a
+     cell, laid out like the tray; nothing here is tapped except the tray buttons and the overview
+     cards, which follow the page rules (64 px, 24 px apart). */
+  .gr { display: grid; gap: 20px; max-width: 880px; }
+  #gr-tray { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+  #gr-tray .choice { padding: 8px; }
+  .gr-method { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
+  .gr-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.9rem; }
+  .gr-notes li { color: var(--warn); }
+  .gr-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
+  .gr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
+  .gr-actions .btn { min-width: 200px; }
+  /* Every tile and card is the same size whatever its notes: rows are as tall as the tallest. */
+  .gr-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 1fr; gap: 24px; }
+  .gr-cell, .gr-card { margin: 0; padding: 6px; border: 2px solid var(--line); border-radius: var(--radius);
+    background: var(--surface); color: var(--fg); font: inherit; text-align: left; min-width: 0; }
+  .gr-cell { display: flex; flex-direction: column; gap: 4px; }
+  .gr-card { min-height: 64px; width: 100%; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+    gap: 6px; white-space: normal; overflow: hidden; }
+  .gr-card .gr-cap { display: block; }
+  .gr-card .gr-warn { color: var(--warn); }
+  .gr-cell figcaption, .gr-card .gr-cap { font-size: 0.8rem; color: var(--fg-2); line-height: 1.3; min-height: 2.6em; }
+  .gr-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 1.4rem; }
+  .gr-title strong { color: var(--fg); font-size: 0.95rem; }
+  .gr-check { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-size: 0.8rem; font-weight: 700; }
+  .gr-svg .tri { fill: var(--warn); }
+  .gr-swatch { width: 24px; height: 12px; flex: none; }
+  .gr-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--fg-2); }
+  .gr-key li { display: flex; align-items: center; gap: 6px; }
+  .gr-plot { display: block; width: 100%; height: auto; }
+  .gr-svg text { font-family: var(--font-ui); font-size: 10px; fill: var(--fg-2); }
+  .gr-svg .gr-first-text { fill: var(--fail); font-weight: 700; }
+  .gr-svg .night { fill: var(--line); opacity: 0.7; }
+  .gr-svg .base { stroke: var(--line); stroke-width: 1; }
+  .gr-svg .run { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .gr-svg .join { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 1 3; vector-effect: non-scaling-stroke; }
+  .gr-svg .over { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 3; opacity: 0.5; vector-effect: non-scaling-stroke; }
+  .gr-svg .first { stroke: var(--fail); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .gr-svg .count { stroke: var(--ok); }
+  .gr-none { flex: 1; display: grid; align-content: center; color: var(--fg-2); font-size: 0.9rem; }
+  @media (max-width: 700px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
   /* 8 px more than the row gap: 32 px drawn from Make Crops, 18 px between the tap areas (10 px past
      the button, 4 px past the bar). */
   #cc > details.help { margin-top: 8px; }
@@ -189,6 +230,47 @@
   {%- endif %}
 </div>
 </div>
+{#- The Growth tab (#441): plant area per cell over time by grow from leaf cores, one small plot per
+    cell laid out like the tray, and an overview of every tray. Drawn by the script below from the
+    JSON of /api/data/growth; it reads the photos only when the tab is first shown. -#}
+<div data-tab-panel="growth"{% if tab != "growth" %} hidden{% endif %}>
+<div class="gr" id="gr">
+  {%- if not experiment %}
+  <p class="lead">No experiment has been started yet, so there are no growth curves.</p>
+  {%- else %}
+  {{ ui.choices("gr-tray", "Tray", growth_options, "all") }}
+  <p class="gr-method" id="gr-built" hidden></p>
+  <p class="gr-method">Plant area by Grow from leaf cores. {{ growth_warning }} Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.</p>
+  <p id="gr-status" role="status">Making the plots. This can take up to 20 seconds.</p>
+  <ul class="gr-notes" id="gr-notes" hidden></ul>
+  <div class="gr-overview" id="gr-overview" hidden></div>
+  <div class="gr-grid" id="gr-grid" hidden></div>
+  {#- The key, once, under the plots or the overview: a shape and a word for each mark. -#}
+  <ul class="gr-key" id="gr-key" aria-label="Key" hidden></ul>
+  {#- Under the plots it affects: one PNG of the whole tray and one per cell, made in the browser. -#}
+  <div class="gr-actions" id="gr-actions" hidden>
+    {{ ui.button("Download images", id="gr-download") }}
+    {{ ui.button("Refresh", id="gr-refresh", attrs={"aria-label": "Refresh, make the plots again from the latest photos"}) }}
+    <span id="gr-done" role="status"></span>
+  </div>
+  {%- call ui.help("About growth curves") %}
+  <p><strong>Lines.</strong> A solid line joins photos taken one after the other with the lights on.
+    A dotted line joins the last photo before a night to the first after it: plants grow overnight.
+    A grey band is a stretch of photos left out because the lights were off or changing.</p>
+  <p><strong>No line.</strong> A cell with no plant seen in a photo has a gap, never an area of 0,
+    and the line is not joined across it. Photos left out for chamber activity, lit photos where no tray could be read,
+    photos where this tray is not found and photos where two trays carry one tag are gaps too. A dashed pale line is a reading
+    where leaves of other cells lie over the cell.</p>
+  <p><strong>First green.</strong> The red line marks the first photo that starts 3 photos in a
+    row with green in the cell. One photo with a few green pixels that does not continue is not a
+    first green. The 3 is a decision, not a measurement. When the cell was green in the first photo
+    read, the true first green was earlier: it says so.</p>
+  <p><strong>Tray total.</strong> The sum of the areas of the tray's cells, without the tag cell.
+    The overview also counts the cells with green in each photo.</p>
+  {%- endcall %}
+  {%- endif %}
+</div>
+</div>
 {%- if experiment %}
 {#- The longer texts behind each (?) of the Export dialog and the Cell crops tab (#602). Both are
     drawn by script, so the markup is written once here, with ui.help, and the script copies it. -#}
@@ -238,15 +320,640 @@
     const starts = {{ experiments | map(attribute="periods") | map("first") | map(attribute="started_at") | list | tojson }};
     const first = new Date({{ first | tojson }}), last = new Date({{ last | tojson }});
     const pressed = (id) => document.querySelector(`#${id} [aria-pressed="true"]`)?.dataset.value;
+    // Growth curves (#441): every plot is drawn here from the JSON of /api/data/growth, as inline
+    // SVG, straight lines only, no dots or markers. Times arrive as epoch seconds (UTC) and are
+    // shown in the chamber's zone, CET or CEST.
+    function mountGrowth(experimentId, experimentLabel) {
+      const root = document.getElementById("gr");
+      const picker = document.getElementById("gr-tray");
+      if (!root || !picker) return { start() {} };
+      const statusEl = document.getElementById("gr-status");
+      const notesEl = document.getElementById("gr-notes");
+      const overviewEl = document.getElementById("gr-overview");
+      const gridEl = document.getElementById("gr-grid");
+      const keyEl = document.getElementById("gr-key");
+      const actionsEl = document.getElementById("gr-actions");
+      const doneEl = document.getElementById("gr-done");
+      const builtEl = document.getElementById("gr-built");
+      const downloadBtn = document.getElementById("gr-download");
+      const refreshBtn = document.getElementById("gr-refresh");
+      const W = 200, PAD = 4, LEFT = 40, TOP = 16;
+      const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
+      // An area as it reads: whole above 100, one decimal above 1, and below 1 its first two digits (0.15 stays 0.15).
+      const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : v >= 1 ? String(Math.round(v * 10) / 10) : v > 0 ? String(Number(v.toPrecision(2))) : "0";
+      const NOT_COUNTED = "Not counted: its tag was shared in every photo.";
+      const photos = (n) => `${n} ${n === 1 ? "photo" : "photos"}`;
+      const ZONE = "Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.";
+      const METHOD = "Plant area by Grow from leaf cores, in mm². Algae or green soil can count as plant.";
+      let overview = null;
+      const tray = {};
+      let started = false;
+      let latest = 0;  // the newest choice: a slower answer to an older one is ignored
+      let shown = null;  // the tray page on screen: its id and curves, for Download images
+      let current = "all";  // the tray or All trays chosen last, whether or not a button of the picker shows it
+      const pressed = () => current;
+
+      // What a tray's numbers must be read with: a sentence for the tray's page and the README, a
+      // short phrase for its card in the overview.
+      function noteList(n) {
+        return [
+          [n.names_unsure_since, "names may be swapped", () => `Cell names may be swapped since ${n.names_unsure_since.label}: the tag turned on the tray.`],
+          [n.shared_tag_photos, "two trays with one tag", () => `${photos(n.shared_tag_photos)} left out: two trays carry the tag of this tray.`],
+          [n.flagged_photos, "areas that may be empty pots", () => `In ${photos(n.flagged_photos)} a cell shows far more plant area than the plain green seen in it. That usually means no plant is there (an empty pot), so do not trust those areas.`],
+          [n.over_photos, "leaves over other cells", () => `In ${photos(n.over_photos)} leaves of other cells lie over a cell.`],
+          [n.suspect_photos, "tray cut may be wrong", () => `In ${photos(n.suspect_photos)} fewer tags than trays were found, so the cut of this tray may be wrong.`],
+          [n.outside_photos, "tray partly outside the photo", () => `In ${photos(n.outside_photos)} the tray is partly outside the photo.`],
+          [n.unchecked_photos, "auto exposure off", () => `In ${photos(n.unchecked_photos)} auto exposure was off, so lights off could not be told.`],
+        ].filter(([count]) => count).map(([, short, text]) => ({ short, text: text() }));
+      }
+      // The warnings of one cell, as sentences for the README. A cell with any shows "Check" in its title.
+      const cellWarnings = (c) => [
+        c.flagged_photos ? `${photos(c.flagged_photos)}: the plant area is far larger than the plain green seen in the cell. That usually means no plant is there (an empty pot): do not trust it.` : "",
+        c.over_runs.length ? `${photos(c.over_runs.reduce((n, run) => n + run.length, 0))}: leaves of other cells lie over this cell (pale dashed line).` : "",
+        c.unworked.length ? "The plant area was not worked out for part of the time." : ""].filter(Boolean);
+      const trayNotes = (view) => [...noteList(view.notes).map((n) => n.text),
+        ...(Object.values(view.cells).some((c) => c.unworked.length) ? ["Some cells are not worked out for part of the time."] : [])];
+      // A cell with no curve to draw says why in a word: the tag cell, no green, not worked out.
+      const noCurve = (c) => !c.runs.length && !c.over_runs.length
+        && { "tag cell": "Tag cell", "no green yet": "No green yet", "not worked out": "Not worked out" }[c.status];
+      const captionOf = (c) => c.status === "green at first reading" ? "Green at first reading"
+        : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
+
+      const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
+
+      // One plot on the axis 0 to `top`, both written at its left edge: `pieces` holds runs, joins and
+      // over_runs; `first`: the first green, or null. `count`: a count of cells, drawn shorter and
+      // without dates under it.
+      function plot(pieces, view, { first = null, top, count = false }) {
+        const [t0, t1] = view.span;
+        const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
+        const x = (t) => LEFT + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);  // one photo time: the middle
+        const y = (v) => H - BOTTOM - (v / top) * (H - TOP - BOTTOM);
+        // A piece of one point is a short straight tick, 4 units wide: still no dots or markers.
+        const line = (cls, pts) => {
+          const at = pts.map((p) => [x(p[0]), y(Math.min(p[1], top))]);
+          const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
+          return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
+        };
+        let svg = `<svg class="gr-plot gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
+        for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
+        svg += `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`
+          + `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${TOP}" y2="${TOP}"/>`;
+        for (const pts of pieces.over_runs || []) svg += line("over", pts);
+        for (const pts of pieces.joins) svg += line("join", pts);
+        for (const pts of pieces.runs) svg += line("run", pts);
+        if (first) {
+          const fx = x(first.time), left = W - PAD - fx >= 90;  // the text goes right of the line when it fits
+          svg += `<line class="first" x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${TOP - 4}" y2="${H - BOTTOM}"/>`
+            + `<text class="gr-first-text" x="${(fx + (left ? 3 : -3)).toFixed(1)}" y="${TOP + 14}" text-anchor="${left ? "start" : "end"}">${ui.esc(first.label)}</text>`;
+        }
+        // The axis, written: 0 at the bottom and the top value at the top.
+        svg += `<text x="${LEFT - 3}" y="${TOP + 3}" text-anchor="end">${number(top)}</text>`
+          + `<text x="${LEFT - 3}" y="${H - BOTTOM + 3}" text-anchor="end">0</text>`
+          + (count ? "" : `<text x="${LEFT}" y="${H - 3}">${day(t0)}</text><text x="${W - PAD}" y="${H - 3}" text-anchor="end">${day(t1)}</text>`) + "</svg>";
+        return svg;
+      }
+
+      // The key: a shape and a word for each mark, drawn once under the plots and in every download.
+      const KEY = [["band", "Grey band: lights off or changing", "Lights off"], ["first", "Red line: first green", "First green"],
+        ["run", "Solid line: readings", "Readings"], ["join", "Dotted line: joined across a night", "Across a night"],
+        ["over", "Pale dashed line: leaves over other cells", "Leaves over"], ["check", "Check: a warning", "Check"]];
+      function swatch(kind) {
+        const shape = { band: '<rect class="night" x="2" y="0" width="20" height="12"/>', first: '<line class="first" x1="12" x2="12" y1="0" y2="12"/>',
+          run: '<polyline class="run" points="0,6 24,6"/>', join: '<polyline class="join" points="0,6 24,6"/>',
+          over: '<polyline class="over" points="0,6 24,6"/>', check: '<path class="tri" d="M12 0.5 L22.5 11.5 L1.5 11.5 Z"/>' }[kind];
+        return `<svg class="gr-swatch gr-svg" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${shape}</svg>`;
+      }
+      keyEl.innerHTML = KEY.map(([kind, label]) => `<li>${swatch(kind)}<span>${label}${kind === "check" ? ": see the notes above the plots" : ""}</span></li>`).join("")
+        + "<li><span>Areas are in mm²</span></li>";
+
+      // A cell's mark when it has a warning: a triangle and the word Check.
+      const checkMark = `<span class="gr-check">${swatch("check")}Check</span>`;
+      function cellTile(name, c, view) {
+        const none = noCurve(c);
+        const title = `<div class="gr-title"><strong>${ui.esc(name)}</strong>${cellWarnings(c).length ? checkMark : ""}</div>`;
+        if (none) return `<figure class="gr-cell">${title}<div class="gr-none"><span>${none}</span></div></figure>`;
+        return `<figure class="gr-cell">${title}${plot(c, view, { first: c.first_green, top: view.tops.cell })}`
+          + `<figcaption>${ui.esc(captionOf(c))}</figcaption></figure>`;
+      }
+
+      // When the numbers were made (not when they were looked at), in the chamber's zone.
+      const madeLine = (data) => `Plots made ${data.built_label}`;
+      function showTray(id) {
+        const view = tray[id];
+        builtEl.textContent = madeLine(view);
+        builtEl.hidden = false;
+        overviewEl.hidden = true;
+        actionsEl.hidden = true;
+        shown = null;
+        const names = Object.keys(view.cells);
+        const notes = trayNotes(view);
+        notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n)}</li>`).join("");
+        notesEl.hidden = !notes.length;
+        if (!names.length) {
+          // A 1 x 1 tray has no cells: its total is the one curve.
+          gridEl.style.setProperty("--cols", "1");
+          gridEl.innerHTML = `<p class="lead">${view.not_counted ? NOT_COUNTED : "This tray has no cells. The overview shows its total area."}</p>`;
+          gridEl.hidden = false;
+          keyEl.hidden = true;
+          downloadBtn.hidden = true;
+          actionsEl.hidden = false;
+          doneEl.textContent = "";
+          statusEl.textContent = view.not_counted ? `Tray ${id}: ${NOT_COUNTED}` : `Tray ${id}: no cells, so its total area is on its card in All trays.`;
+          return;
+        }
+        const cols = [...new Set(names.map((n) => n[0]))].sort();
+        const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
+        gridEl.style.setProperty("--cols", String(cols.length));
+        // Laid out like the tray seen from above: A at the left, row 1 at the bottom.
+        let html = "";
+        for (let r = rows; r >= 1; r--) for (const col of cols) {
+          const name = `${col}${r}`;
+          html += view.cells[name] ? cellTile(name, view.cells[name], view) : "<div></div>";
+        }
+        gridEl.innerHTML = html;
+        gridEl.hidden = false;
+        keyEl.hidden = false;
+        downloadBtn.hidden = false;
+        actionsEl.hidden = false;
+        shown = { id, view };
+        doneEl.textContent = "One zip file: a picture of the whole tray and one per cell.";
+        statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(view.span[1])}.`;
+      }
+
+      function showOverview() {
+        builtEl.textContent = madeLine(overview);
+        builtEl.hidden = false;
+        gridEl.hidden = true;
+        notesEl.hidden = true;
+        shown = null;
+        const ids = Object.keys(overview.trays);
+        overviewEl.innerHTML = ids.map((id) => {
+          const t = overview.trays[id];
+          if (t.not_counted) {
+            // Seen only in photos where two trays carried its tag: a card with the reason, and no plot.
+            return `<div class="gr-card gr-none"><span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${checkMark}</span><span class="gr-cap gr-warn">${NOT_COUNTED}</span></div>`;
+          }
+          const last = t.last.total === null ? "Not worked out at the last reading"
+            : t.last.total === 0 ? "No plant seen at the last reading" : `${number(t.last.total)} mm² at the last reading`;
+          const warn = noteList(t.notes).map((n) => n.short).join(", ");
+          return `<button type="button" class="gr-card hit" data-tray="${ui.esc(id)}" aria-label="Tray ${ui.esc(id)}, show its cells">`
+            + `<span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${warn ? checkMark : ""}</span>`
+            + plot(t.total, overview, { top: overview.tops.total })
+            + plot(t.green, overview, { top: t.cells, count: true })
+            + `<span class="gr-cap">${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
+            + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.`
+            + (warn ? `<br><span class="gr-warn">Check: ${ui.esc(warn)}.</span>` : "") + `</span></button>`;
+        }).join("");
+        overviewEl.hidden = false;
+        keyEl.hidden = false;
+        downloadBtn.hidden = false;
+        actionsEl.hidden = false;
+        doneEl.textContent = "One zip file: a picture of every tray and a folder for each tray.";
+        statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}.`;
+        if (!ids.length) {
+          // Nothing to draw or download: say why.
+          keyEl.hidden = true;
+          downloadBtn.hidden = true;
+          doneEl.textContent = "";
+          statusEl.textContent = overview.photos ? "No tray has been found in this experiment's photos." : "No photos yet.";
+        }
+      }
+
+      // ---- Download images: the browser draws each plot straight on a canvas at 2 times and bundles
+      // the PNGs into one zip made here (store only, no compression), so the rig does no image work.
+      // The design is Aaron's choice C2 (2026-12-01): a tall plot, no grid lines, the area values as
+      // short ticks on the axis, "00:00" and "12:00" under every local midnight and noon with the bold
+      // date under each 00:00, the first green written above the plot, the key below.
+      const INK = "#1b1f24", WARN = "#8a4b00", RED = "#c4161c", BLUE = "#0b5cad", GREEN = "#12744a", BAND = "#d9dde2", AXIS = "#7b838d";
+      const FONT = "Arial, Helvetica, sans-serif", SCALE = 2;
+      const PLOT_W = 2000, PLOT_H = 900;   // a cell's own picture, at 1 times
+      const TILE_W = 470;                  // a cell's plot on the combined picture
+      // What a canvas can hold in the browsers in use: 16,384 px a side and about 16 million pixels in all.
+      const MAX_SIDE = 16384, MAX_AREA = 16e6;
+      class TooLarge extends Error { constructor() { super("This picture is too large for this browser."); } }
+      class Remade extends Error {}  // the rig made its numbers again while the images were drawn
+      const MIN_SLOT_PX = 55;              // room for one 00:00 or 12:00 label: a longer experiment widens the plot
+      const scratch = document.createElement("canvas").getContext("2d");
+      // Midnights, noons and dates are the chamber's (CET or CEST) from the zone, never the browser's.
+      const ZONE_ID = "Europe/Amsterdam";
+      const clockOf = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE_ID, year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", hourCycle: "h23" });
+      function zoneParts(t) { const o = {}; for (const p of clockOf.formatToParts(new Date(t * 1000))) o[p.type] = Number(p.value); return o; }
+      const zoneOffset = (t) => { const p = zoneParts(t); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute) / 1000 - Math.floor(t / 60) * 60; };
+      function zoneEpoch(y, m, d, h) {  // the epoch of the clock time y-m-d h:00 in the zone
+        const guess = Date.UTC(y, m - 1, d, h) / 1000;
+        return guess - zoneOffset(guess - zoneOffset(guess));
+      }
+      // The clock hours that are multiples of `step` between t0 and t1: {t, hour, date}.
+      function hourMarks(t0, t1, step) {
+        const p = zoneParts(t0), out = [];
+        for (let d = 0; d < 800; d++) for (let h = 0; h < 24; h += step) {
+          const t = zoneEpoch(p.year, p.month, p.day + d, h);
+          if (t > t1) return out;
+          if (t >= t0) out.push({ t, hour: h, date: new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: ZONE_ID }) });
+        }
+        return out;
+      }
+      // The area values written on the axis: a step of 1, 2, 2.5 or 5 times a power of 10, at most 6 lines.
+      function yTicks(top) {
+        let step = top;
+        for (const scale of [0.000001, 0.00001, 0.0001, 0.001, 0.01, 0.1, 1, 10, 100, 1000, 10000, 100000, 1000000]) {
+          const found = [1, 2, 2.5, 5].map((m) => m * scale).find((s) => top / s <= 6);
+          if (found) { step = found; break; }
+        }
+        const ticks = [];
+        for (let v = 0; v <= top + step / 1000; v += step) ticks.push(Number(v.toPrecision(10)));
+        return ticks;
+      }
+      const triangle = (ctx, x, y, s) => { ctx.beginPath(); ctx.moveTo(x + s / 2, y - s); ctx.lineTo(x + s, y); ctx.lineTo(x, y); ctx.closePath(); ctx.fill(); };
+      // The room round a plot of width plotW at scale k: left, above (a title, a caption, the first green
+      // label) and below (the clock labels), and the picture's width and height.
+      function margins(k, plotW, plotH, o) {
+        const kk = Math.max(k, 0.55);
+        const left = 130 * Math.max(k, 0.5), above = ((o.title ? 60 : 12) + (o.caption ? 34 : 0) + (o.reserveFirst ? 70 : 0)) * kk;
+        const below = o.noAxis ? 14 : 140 * Math.max(k, 0.6);
+        return { left, above, below, right: 40 * Math.max(k, 0.3), width: left + plotW + 40 * Math.max(k, 0.3), height: above + plotH + below };
+      }
+      // One plot of `c` (runs, joins, over_runs, first_green) at its top left (ox, oy), scale k. `o`: title,
+      // warn (the Check mark), caption, top (the axis top), ticks, plotW, plotH, colour, reserveFirst (room
+      // for the first green label), noAxis (no clock labels), full (00:00 and 12:00 written).
+      function drawPlot(ctx, ox, oy, c, view, k, o) {
+        const m = margins(k, o.plotW, o.plotH, o);
+        const fs = (base) => Math.round(k >= 0.9 ? base : Math.max(11, base * Math.max(k, 0.42) * 1.2));
+        const unit = Math.max(k, 0.5), kk = Math.max(k, 0.6);
+        const [t0, t1] = view.span, top = o.top;
+        const px = ox + m.left, py = oy + m.above, ph = o.plotH, pw = o.plotW;
+        const x = (t) => px + (t1 === t0 ? 0.5 : (t - t0) / (t1 - t0)) * pw, y = (v) => py + ph - Math.min(v, top) / top * ph;
+        const line = (x1, y1, x2, y2, colour, w) => { ctx.strokeStyle = colour; ctx.lineWidth = w; ctx.setLineDash([]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+        ctx.textAlign = "left";
+        if (o.title) {
+          const ty = oy + fs(32) + 6, tx = ox + 10;
+          ctx.fillStyle = INK; ctx.font = `bold ${fs(32)}px ${FONT}`; ctx.fillText(o.title, tx, ty);
+          if (o.warn) {
+            const at = tx + ctx.measureText(o.title).width + 24;
+            ctx.fillStyle = WARN; triangle(ctx, at, ty, fs(26));
+            ctx.font = `bold ${fs(26)}px ${FONT}`; ctx.fillText("Check", at + fs(26) + 10, ty);
+          }
+          if (o.caption) { ctx.fillStyle = INK; ctx.font = `${fs(24)}px ${FONT}`; ctx.fillText(o.caption, tx, ty + fs(24) + 8); }
+        }
+        // Grey bands, at least 4 px wide so a short one does not look like a grid line; there are no grid lines.
+        ctx.fillStyle = BAND;
+        for (const [a, b] of view.nights) ctx.fillRect(x(a), py, Math.max(4, x(b) - x(a)), ph);
+        line(px, py + ph, px + pw, py + ph, AXIS, 2);
+        line(px, py, px + pw, py, AXIS, 2);
+        line(px, py, px, py + ph, AXIS, 2);
+        // The area values: short ticks on the axis only.
+        ctx.fillStyle = INK; ctx.font = `${fs(24)}px ${FONT}`; ctx.textAlign = "right";
+        for (const v of o.ticks) { line(px - 12 * kk, y(v), px, y(v), AXIS, 2); ctx.fillText(number(v), px - 18 * kk, y(v) + fs(24) / 3); }
+        // The curves: leaves over other cells, dotted joins, solid runs; one point is a short straight tick.
+        const lw = Math.max(1.6, 3 * unit);
+        const path = (pts, dash, alpha, colour) => {
+          ctx.globalAlpha = alpha; ctx.strokeStyle = colour; ctx.lineWidth = lw; ctx.setLineDash(dash); ctx.lineJoin = "round"; ctx.beginPath();
+          if (pts.length === 1) { ctx.moveTo(x(pts[0][0]) - 4 * unit, y(pts[0][1])); ctx.lineTo(x(pts[0][0]) + 4 * unit, y(pts[0][1])); }
+          else pts.forEach((p, i) => (i ? ctx.lineTo(x(p[0]), y(p[1])) : ctx.moveTo(x(p[0]), y(p[1]))));
+          ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+        };
+        (c.over_runs || []).forEach((r) => path(r, [14 * unit, 8 * unit], 0.5, o.colour));
+        c.joins.forEach((r) => path(r, [2 * unit, 7 * unit], 1, o.colour));
+        c.runs.forEach((r) => path(r, [], 1, o.colour));
+        // The first green: a red line up into a label above the plot, which never lies over the curve.
+        if (c.first_green) {
+          const fx = x(c.first_green.time);
+          ctx.font = `bold ${fs(26)}px ${FONT}`;
+          const w = ctx.measureText(c.first_green.label).width, lx = Math.min(Math.max(fx - w / 2, px), px + pw - w);
+          line(fx, py - fs(26) - 10, fx, py + ph, RED, lw + 1);
+          ctx.fillStyle = RED; ctx.textAlign = "left"; ctx.fillText(c.first_green.label, lx, py - fs(26) - 16);
+        }
+        ctx.textAlign = "left";
+        if (o.noAxis) return;
+        // The clock: a tick at every local midnight and noon, "00:00" and "12:00" under them on a picture
+        // large enough for the text, and the bold date under every 00:00 (every few days on a small one).
+        const axisY = py + ph, halves = hourMarks(t0, t1, 12), midnights = halves.filter((h) => !h.hour);
+        halves.forEach((h) => line(x(h.t), axisY, x(h.t), axisY + (h.hour ? 10 : 16) * kk, AXIS, 2));
+        ctx.fillStyle = INK; ctx.textAlign = "center";
+        const hourFont = fs(18), dayFont = fs(22);
+        ctx.font = `${hourFont}px ${FONT}`;
+        // The 00:00 and 12:00 text only where a label has room (the plot is widened for a long experiment first).
+        const room = ctx.measureText("12:00").width + 8 <= pw / Math.max(1, halves.length);
+        if (o.full && room) { halves.forEach((h) => ctx.fillText(`${String(h.hour).padStart(2, "0")}:00`, x(h.t), axisY + 20 * kk + hourFont)); }
+        ctx.font = `bold ${dayFont}px ${FONT}`;
+        const every = Math.max(1, Math.ceil((ctx.measureText("12 Nov").width + 6) / (pw / Math.max(1, midnights.length))));
+        const dateY = o.full ? axisY + 30 * kk + hourFont + dayFont : axisY + 20 * kk + dayFont;
+        midnights.forEach((h, i) => { if (i % every === 0) ctx.fillText(h.date, x(h.t), dateY); });
+        ctx.textAlign = "left";
+      }
+      // The key, below the plots: a shape and a word each, drawn on the canvas.
+      const keyItems = () => [...KEY.map(([kind, full]) => [kind, kind === "check" ? "Check: see README.txt" : full]), [null, "Areas are in mm²"]];
+      function keyLayout(ctx, width, size) {
+        ctx.font = `${size}px ${FONT}`;
+        let cx = 0, row = 0;
+        const spots = keyItems().map(([kind, label]) => {
+          const w = (kind ? size * 2.2 : 0) + ctx.measureText(label).width + size * 1.2;
+          if (cx && cx + w > width) { cx = 0; row++; }
+          const spot = { kind, label, x: cx, y: row * size * 1.7 };
+          cx += w;
+          return spot;
+        });
+        return { spots, height: (row + 1) * size * 1.7 };
+      }
+      function drawKey(ctx, layout, x, y, size) {
+        ctx.textAlign = "left";
+        for (const s of layout.spots) {
+          const sx = x + s.x, sy = y + s.y, mid = sy + size * 0.55;
+          ctx.setLineDash([]); ctx.lineWidth = 3; ctx.strokeStyle = BLUE; ctx.fillStyle = INK;
+          if (s.kind === "band") { ctx.fillStyle = BAND; ctx.fillRect(sx, sy, size * 1.8, size * 1.1); }
+          if (s.kind === "first") { ctx.strokeStyle = RED; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(sx + size * 0.9, sy); ctx.lineTo(sx + size * 0.9, sy + size * 1.1); ctx.stroke(); }
+          if (["run", "join", "over"].includes(s.kind)) {
+            ctx.setLineDash(s.kind === "join" ? [2, 7] : s.kind === "over" ? [10, 6] : []);
+            ctx.globalAlpha = s.kind === "over" ? 0.5 : 1;
+            ctx.beginPath(); ctx.moveTo(sx, mid); ctx.lineTo(sx + size * 1.8, mid); ctx.stroke();
+            ctx.setLineDash([]); ctx.globalAlpha = 1;
+          }
+          if (s.kind === "check") { ctx.fillStyle = WARN; triangle(ctx, sx + size * 0.2, sy + size * 1.1, size * 1.1); }
+          ctx.fillStyle = INK; ctx.font = `${size}px ${FONT}`; ctx.fillText(s.label, sx + (s.kind ? size * 2.2 : 0), sy + size * 0.95);
+        }
+      }
+      // A picture: an optional heading, the tiles in `cols` columns of `cellW` by `cellH`, then the key and
+      // the foot line. Its canvas is freed at once.
+      async function compose({ heading, tiles, cols, cellW, cellH, built }) {
+        const side = heading ? 10 : 0, head = heading ? 56 : 0;
+        const width = cols * cellW + (heading ? 20 : 0);
+        const key = keyLayout(scratch, width - 40, 22);
+        const keyY = head + Math.ceil(tiles.length / cols) * cellH + 14, height = keyY + key.height + 40;
+        // At 2 times, or smaller when that would pass the canvas limits (the whole-tray picture is the one that does).
+        const scale = Math.min(SCALE, MAX_SIDE / width, MAX_SIDE / height, Math.sqrt(MAX_AREA / (width * height)));
+        if (!(scale >= 1)) throw new TooLarge();
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(width * scale);
+        canvas.height = Math.ceil(height * scale);
+        const ctx = canvas.getContext("2d");
+        ctx.scale(scale, scale);
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        if (heading) { ctx.fillStyle = INK; ctx.font = `bold 34px ${FONT}`; ctx.fillText(heading, 20, 38); }
+        for (const [i, tile] of tiles.entries()) await tile(ctx, side + (i % cols) * cellW, head + Math.floor(i / cols) * cellH);
+        drawKey(ctx, key, 20, keyY, 22);
+        // The foot: when the numbers were made, as the page says, not when the picture was saved.
+        ctx.fillStyle = "#5b636d";
+        ctx.font = `20px ${FONT}`;
+        ctx.fillText(built, 20, height - 14);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        canvas.width = canvas.height = 0;
+        if (!blob) throw new TooLarge();
+        return new Uint8Array(await blob.arrayBuffer());
+      }
+      const crcTable = Array.from({ length: 256 }, (_, n) => {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        return c >>> 0;
+      });
+      const crc32 = (bytes) => {
+        let c = 0xffffffff;
+        for (const b of bytes) c = crcTable[(c ^ b) & 255] ^ (c >>> 8);
+        return (c ^ 0xffffffff) >>> 0;
+      };
+      // A zip with every file stored as it is: local headers, the files, the central directory, the end.
+      function zipOf(files) {
+        const u16 = (v) => [v & 255, (v >> 8) & 255], u32 = (v) => [v & 255, (v >> 8) & 255, (v >> 16) & 255, (v >>> 24) & 255];
+        const now = new Date();
+        const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+        const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+        const parts = [], central = [];
+        let offset = 0;
+        for (const { name, data } of files) {
+          const label = new TextEncoder().encode(name), crc = crc32(data);
+          const common = [...u16(20), ...u16(0x0800), ...u16(0), ...u16(dosTime), ...u16(dosDate), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(label.length), ...u16(0)];
+          const local = Uint8Array.from([0x50, 0x4b, 3, 4, ...common]);
+          central.push(Uint8Array.from([0x50, 0x4b, 1, 2, ...u16(20), ...common, ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), label);
+          parts.push(local, label, data);
+          offset += local.length + label.length + data.length;
+        }
+        const size = central.reduce((n, p) => n + p.length, 0);
+        const end = Uint8Array.from([0x50, 0x4b, 5, 6, 0, 0, 0, 0, ...u16(files.length), ...u16(files.length), ...u32(size), ...u32(offset), ...u16(0)]);
+        return new Blob([...parts, ...central, end], { type: "application/zip" });
+      }
+      const safe = (text) => String(text).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "experiment";
+      const cellOrder = (names) => names.sort((a, b) => a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1);
+
+      // One tray's files: tray-<n>/combined.png and a picture of each cell with a curve; and what the
+      // README says of its warnings.
+      async function trayFiles(id, view, built) {
+        const names = cellOrder(Object.keys(view.cells));
+        const letters = [...new Set(names.map((n) => n[0]))].sort();
+        const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
+        // Laid out like the tray: A at the left, row 1 at the bottom.
+        const grid = [];
+        for (let r = rows; r >= 1; r--) for (const col of letters) grid.push(`${col}${r}`);
+        const opts = (name, k, plotW, plotH, title, extra = {}) => ({ title, warn: cellWarnings(view.cells[name]).length > 0, top: view.tops.cell,
+          ticks: yTicks(view.tops.cell), plotW, plotH, colour: BLUE, reserveFirst: true, ...extra });
+        // The combined picture: each cell's design scaled to a tile; no 00:00 and 12:00 text, ticks kept.
+        const kTile = TILE_W / PLOT_W, tileM = margins(kTile, TILE_W, PLOT_H * kTile, { title: true, reserveFirst: true });
+        const tile = (name) => async (ctx, x, y) => {
+          const c = view.cells[name];
+          if (!c) return;
+          if (noCurve(c)) {
+            ctx.fillStyle = INK; ctx.font = `bold 20px ${FONT}`; ctx.fillText(name, x + 10, y + 28);
+            ctx.font = `18px ${FONT}`; ctx.fillText(noCurve(c), x + 10, y + 56);
+          } else drawPlot(ctx, x, y, c, view, kTile, opts(name, kTile, TILE_W, PLOT_H * kTile, name));
+        };
+        const files = [], skipped = [];
+        const add = async (name, make) => {
+          try { files.push({ name: `tray-${id}/${name}`, data: await make() }); } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push(`tray-${id}/${name}`); }
+        };
+        await add("combined.png", () => compose({ heading: `Tray ${id}`, tiles: grid.map(tile), cols: letters.length,
+          cellW: tileM.width + 16, cellH: tileM.height + 16, built }));
+        // A cell's own picture: the plot is widened when the experiment is long, so labels never touch, and
+        // narrowed only as far as the canvas limits need (that wins over the wish).
+        const halfDays = (view.span[1] - view.span[0]) / 43200, wish = Math.max(PLOT_W, Math.ceil(MIN_SLOT_PX * halfDays));
+        const room = margins(1, wish, PLOT_H, { title: true, reserveFirst: true });
+        const taller = room.height + 6 + 14 + keyLayout(scratch, 2000, 22).height + 40;  // the height of the whole picture
+        const plotW = Math.min(wish, Math.floor(Math.min(MAX_SIDE / SCALE, MAX_AREA / (SCALE * SCALE * taller)) - room.left - room.right));
+        const full = margins(1, plotW, PLOT_H, { title: true, reserveFirst: true });
+        for (const name of names) {
+          if (noCurve(view.cells[name])) continue;
+          const cell = (ctx, x, y) => drawPlot(ctx, x, y, view.cells[name], view, 1, opts(name, 1, plotW, PLOT_H, `Tray ${id}, cell ${name}`, { full: true }));
+          await add(`${safe(name)}.png`, () => compose({ tiles: [cell], cols: 1, cellW: full.width, cellH: full.height + 6, built }));
+        }
+        const checked = names.filter((n) => cellWarnings(view.cells[n]).length)
+          .map((n) => `  Cell ${n}:\n${cellWarnings(view.cells[n]).map((w) => `    - ${w}`).join("\n")}`);
+        const warnings = [...trayNotes(view).map((n) => `  - ${n}`), ...checked];
+        return { files, skipped, readme: `Tray ${id}\n${warnings.length ? warnings.join("\n") : "  No warnings."}` };
+      }
+      const readmeText = (sections, withOverview, built, skipped = []) => [
+        `Growth curves of ${experimentLabel}`,
+        `${built}. That is when the numbers were made, not when the images were saved.`, "",
+        "WHAT THE PLOTS SHOW",
+        "Plant area in each cell of a tray over time, in mm², measured by the method Grow from leaf cores. Algae or green soil can count as plant.",
+        "The axis of every cell plot runs from 0 to the same top value across the whole experiment, so plots can be compared by eye. Tray totals share one axis in the same way.",
+        ZONE, "",
+        "HOW TO READ A PLOT",
+        "- Along the left: ticks mark the area values (0 up to the top value). There are no grid lines.",
+        "- Along the bottom: a tick at every midnight and noon of the chamber's clock, labelled 00:00 and 12:00, with the date in bold under each 00:00. On the small plots of tray-<n>/combined.png and overview.png the 00:00 and 12:00 text is left out (the ticks stay) and the dates are shown every few days.",
+        "- On a long experiment a cell's own picture is made wider so the labels never touch.",
+        ...KEY.map(([kind, full]) => `- ${kind === "check" ? "Check: the cell or tray has a warning, listed below" : full}`),
+        "- No line: no plant was seen in a photo, or the photo was left out for a reason other than light. The line is not joined across it.",
+        "- First green: the first photo that starts 3 photos in a row with green in the cell. The 3 is a decision, not a measurement. One photo with a few green pixels that does not continue is not a first green.",
+        "- Tray total: the sum of the areas of the tray's cells, without the tag cell.", "",
+        "FILES",
+        ...(withOverview ? ["overview.png: every tray, with its total area and its cells with green."] : []),
+        "tray-<n>/combined.png: the whole tray, cells laid out as the tray is seen from above (A at the left, row 1 at the bottom).",
+        "tray-<n>/<cell>.png: one cell. Only cells with a curve are saved on their own. 1 x 1 trays have no cells and are in overview.png only.", "",
+        ...(skipped.length ? ["NOT MADE", "These pictures were too large for the browser and are left out:", ...skipped.map((n) => `- ${n}`), ""] : []),
+        "WARNINGS, WITH THE NUMBER OF PHOTOS",
+        ...sections.flatMap((s) => [s, ""]),
+      ].join("\n");
+
+      async function downloadImages() {
+        const single = shown;
+        const built = madeLine(single ? single.view : overview);
+        const counted = Object.keys(overview.trays).filter((id) => !overview.trays[id].not_counted);
+        const trayIds = single ? [single.id] : counted.filter((id) => overview.trays[id].has_cells);
+        downloadBtn.disabled = refreshBtn.disabled = true;
+        try {
+          const files = [], sections = [], skipped = [];
+          if (!single) {
+            doneEl.textContent = "Making the overview";
+            const ids = counted;
+            // The overview: each tray's total and, under it, its cells with green, in the same style (no
+            // grid lines, values as ticks on the axis, dates under midnights), small enough for three a row.
+            const kCard = 0.25, cardW = 500, totalH = 225, countH = 90;
+            const totalM = margins(kCard, cardW, totalH, { title: true, caption: true });
+            const countM = margins(kCard, cardW, countH, { noAxis: true });
+            const card = (id) => (ctx, x, y) => {
+              const t = overview.trays[id];
+              const last = t.last.total === null ? "Not worked out at the last reading" : t.last.total === 0 ? "No plant seen at the last reading"
+                : `${number(t.last.total)} mm² at the last reading`;
+              drawPlot(ctx, x, y, t.total, overview, kCard, { title: `Tray ${id}`, warn: noteList(t.notes).length > 0, caption: last,
+                top: overview.tops.total, ticks: yTicks(overview.tops.total), plotW: cardW, plotH: totalH, colour: BLUE });
+              ctx.fillStyle = INK; ctx.font = "16px Arial, Helvetica, sans-serif"; ctx.textAlign = "left";
+              ctx.fillText("Cells with green", x + 10, y + totalM.height + 14);
+              drawPlot(ctx, x, y + totalM.height + 20, t.green, overview, kCard, { top: t.cells, ticks: [...new Set([0, t.cells])],
+                plotW: cardW, plotH: countH, colour: GREEN, noAxis: true });
+            };
+            try {
+              files.push({ name: "overview.png", data: await compose({ heading: "All trays", tiles: ids.map(card), cols: Math.min(3, Math.max(1, ids.length)),
+                cellW: totalM.width + 16, cellH: totalM.height + 20 + countM.height + 24, built }) });
+            } catch (err) { if (!(err instanceof TooLarge)) throw err; skipped.push("overview.png"); }
+            for (const id of Object.keys(overview.trays)) {
+              const t = overview.trays[id], notes = noteList(t.notes).map((n) => n.text);
+              if (t.not_counted) sections.push(`Tray ${id}\n  - ${NOT_COUNTED}`);
+              else if (!t.has_cells) sections.push(`Tray ${id}\n${notes.length ? notes.map((n) => `  - ${n}`).join("\n") : "  No warnings."}`);
+            }
+          }
+          for (const [i, id] of trayIds.entries()) {
+            doneEl.textContent = single ? "Drawing the images…" : `Making tray ${i + 1} of ${trayIds.length}`;
+            const view = single ? single.view : tray[id] || await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            if (view.built_at !== overview.built_at) throw new Remade();
+            const made = await trayFiles(id, view, built);
+            files.push(...made.files);
+            skipped.push(...made.skipped);
+            sections.push(made.readme);
+          }
+          files.unshift({ name: "README.txt", data: new TextEncoder().encode(readmeText(sections, !single, built, skipped)) });
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(zipOf(files));
+          link.download = single ? `${safe(experimentLabel)}-tray-${safe(single.id)}.zip` : `${safe(experimentLabel)}-all-trays.zip`;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length - 1} images in ${ui.esc(link.download)}.`
+            + (skipped.length ? ` ${skipped.length} ${skipped.length === 1 ? "picture was" : "pictures were"} too large for this browser and ${skipped.length === 1 ? "is" : "are"} left out. README.txt lists ${skipped.length === 1 ? "it" : "them"}.` : "");
+        } catch (err) {
+          if (err instanceof Remade) {
+            // The rig made its numbers again: draw the page from the new ones, and say so, so the next tap works.
+            for (const id of Object.keys(tray)) delete tray[id];
+            try {
+              overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+              await select(pressed());
+            } catch (_) { /* the page keeps what it has: the message below still holds */ }
+            doneEl.textContent = "The plots were made again. Tap Download images to download the new ones.";
+          } else doneEl.innerHTML = `${ui.chip("fail", "Not made")} ${ui.esc(err.message)}`;
+        } finally { downloadBtn.disabled = refreshBtn.disabled = false; }
+      }
+      downloadBtn.addEventListener("click", downloadImages);
+      // Refresh: the rig makes the numbers again now; every plot is drawn again from them.
+      async function refresh() {
+        downloadBtn.disabled = refreshBtn.disabled = true;
+        doneEl.textContent = "Updating, takes up to 20 seconds.";
+        try {
+          const got = await get(`/api/data/growth/refresh?experiment=${experimentId}`, { method: "POST" });
+          if (got.up_to_date) {
+            doneEl.innerHTML = `${ui.chip("ok", "Done")} Already up to date. ${ui.esc(madeLine(got))}.`;
+          } else {
+            overview = got;
+            for (const id of Object.keys(tray)) delete tray[id];
+            await select(pressed());
+            doneEl.innerHTML = `${ui.chip("ok", "Done")} ${ui.esc(madeLine(overview))}.`;
+            actionsEl.hidden = false;
+          }
+        } catch (err) {
+          doneEl.innerHTML = `${ui.chip("fail", "Not updated")} ${ui.esc(err.message)}`;
+        } finally { downloadBtn.disabled = refreshBtn.disabled = false; }
+      }
+      refreshBtn.addEventListener("click", refresh);
+
+      async function get(url, options) {
+        const r = await fetch(url, options);
+        if (!r.ok) {
+          let why = `The rig answered with error ${r.status}.`;
+          try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
+          throw new Error(why);
+        }
+        return r.json();
+      }
+      async function select(id) {
+        const mine = ++latest;
+        current = id;
+        actionsEl.hidden = true;
+        try {
+          if (!overview) {
+            statusEl.textContent = "Making the plots. This can take up to 20 seconds.";
+            const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+            overview = got;
+            if (mine !== latest) return;
+          }
+          if (id === "all") return showOverview();
+          if (!tray[id]) {
+            statusEl.textContent = `Reading tray ${id}.`;
+            const got = await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            tray[id] = got;
+            if (mine !== latest) return;
+            // The rig made its numbers again since the overview was fetched: draw from the new ones.
+            if (got.built_at !== overview.built_at) {
+              for (const other of Object.keys(tray)) if (other !== id) delete tray[other];
+              overview = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+              if (mine !== latest) return;
+            }
+          }
+          showTray(id);
+        } catch (err) {
+          if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
+        }
+      }
+      ui.bindChoices(picker, select);
+      // A card of the overview opens that tray.
+      overviewEl.addEventListener("click", (e) => {
+        const card = e.target.closest("[data-tray]");
+        if (!card) return;
+        const button = [...picker.querySelectorAll("[data-value]")].find((b) => b.dataset.value === card.dataset.tray);
+        if (button) return button.click();
+        // A tray with no button of its own still opens.
+        picker.querySelectorAll("[data-value]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+        select(card.dataset.tray);
+      });
+      return { start() { if (!started) { started = true; select(pressed()); } } };
+    }
+    const growth = mountGrowth({{ experiment.id }}, {{ (experiment.name or ('experiment-' ~ experiment.id)) | tojson }});
     // Tabs: the Time lapse buttons under the page show on its tab only; the address keeps the tab,
     // so a reload or a shared link lands on it (#454).
     const tlBar = document.getElementById("tl-bar");
     ui.bindTabs(document.getElementById("data-tabs"), (tab) => {
       tlBar.hidden = tab !== "timelapse";
+      if (tab === "growth") growth.start();
       const url = new URL(location.href);
       url.searchParams.set("tab", tab);
       history.replaceState(null, "", url);
     });
+    if (new URL(location.href).searchParams.get("tab") === "growth") growth.start();
     window.dataExport.mount(document.getElementById("ex"), {{ experiment.id }});
     window.cellCrops.mount(document.getElementById("cc"), {{ experiment.id }},
       { first: first.toISOString(), last: new Date(last.getTime() + 1000).toISOString() });
