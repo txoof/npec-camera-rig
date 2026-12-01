@@ -181,7 +181,8 @@ def sections(f: dict) -> list[dict]:
         ]},
         {"title": "Focus",
          "status": ("ok", "Locked") if focus["locked"] else ("warn", "Not locked"),
-         "rows": [{"label": "Lens position", "value": f"{lens:.2f}" if lens is not None else "Not set"}],
+         "rows": [{"label": "Lens position", "value": f"{lens:.2f}" if lens is not None
+                   else "Set by hand" if focus["locked"] else "Not set"}],
          "links": [{"label": "Go to Focus", "href": "/setup/focus", "new_tab": False}]},
         {"title": "Calibration and validation", "rows": [
             _time("Calibration made", f["calibration"]["created_at"] if f["calibration"] else None,
