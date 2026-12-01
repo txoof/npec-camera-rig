@@ -353,6 +353,7 @@ shutdown and the camera is not closed.
 | web-validation | `routes/validation.py`, `templates/setup_validation.html` |
 | web-photo-quality | `routes/photo_quality.py` (the JPEG setting of full-size photos through the API, #359), `photo_size.py` (the photo quality presets and the estimate of photo size and disk use per setting, from metrology log 26.1, #473), `tests/web/test_photo_quality_routes.py`, `tests/test_photo_size.py` |
 | web-randomize | `routes/randomize.py`, `templates/randomize.html` (the Randomize page, #343) |
+| web-tab-colour | `routes/tab_colour.py` (the colour of the leaf in the browser tab, chosen in Setup, and the icon drawn in it, #617), `tests/web/test_tab_colour_routes.py` |
 | web-about | `about.py` (the facts the About page shows, read when asked), `routes/about.py`, `templates/about.html` (the About page from the (i) button at the foot of the rail, later also manuals and links, #390) |
 | web-data | `routes/data.py`, `templates/data.html`, `static/data-export.js`, `static/cell-crops.js`, `tests/web/test_data_routes.py`, `tests/web/test_cell_crops_routes.py` (the Data page from the Data tab on the rail: time lapse videos, exports, and the Cell crops tab, #64, #586) |
 | images | `images.py`, `text_render.py` |

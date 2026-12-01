@@ -6,7 +6,6 @@ the page as titled cards of rows, so a new card (manuals, documents) is a new en
 import functools
 import re
 from datetime import datetime, timedelta, timezone
-import os
 import shutil
 import socket
 import subprocess
@@ -63,7 +62,7 @@ def facts() -> dict:
     return {
         "version": version(),
         "schema_version": database.SCHEMA_VERSION,
-        "rig": {"name": socket.gethostname(), "environment": os.environ.get("NPEC_RIG_ENVIRONMENT")},
+        "rig": {"name": socket.gethostname()},
         "camera": {"state": camera["state"], "detail": camera["detail"]},
         "ai_accelerator": any(Path("/dev").glob("hailo*")),
         "disk": {
@@ -145,7 +144,6 @@ def sections(f: dict) -> list[dict]:
     # A release names its commit; between releases git's name already holds it (v0.1.0-5-g1a2b3c4).
     shown = f"{release} ({v['commit']})" if release.startswith("v") and "-g" not in release else release
     version = f"{shown}, {branch}" if v["commit"] else "Not known (not a git checkout)"
-    env = f["rig"]["environment"]
     pi_started = (
         (datetime.now(timezone.utc) - timedelta(seconds=f["pi_up_s"])).isoformat()
         if f["pi_up_s"] is not None
@@ -165,7 +163,7 @@ def sections(f: dict) -> list[dict]:
             {"label": "Database", "value": f"schema {f['schema_version']}"},
         ]},
         {"title": "Rig", "rows": [
-            {"label": "Name", "value": f["rig"]["name"] + (f", {env}" if env else "")},
+            {"label": "Name", "value": f["rig"]["name"]},
             {"label": "Camera", "value": _without_device_paths(f["camera"]["detail"]),
              "status": _CAMERA_CHIPS.get(f["camera"]["state"], ("fail", "Fault"))},
             {"label": "AI accelerator", "value": "Found" if f["ai_accelerator"] else "Not found"},

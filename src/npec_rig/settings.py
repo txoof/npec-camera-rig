@@ -94,3 +94,49 @@ def set_photo_quality(quality: int, chroma: str) -> dict:
     if _saved_photo_quality() != {"quality": quality, "chroma": chroma}:
         database.save_photo_quality(datetime.now(UTC).isoformat(), quality, chroma)
     return photo_quality()
+
+
+# The colour of the leaf in the browser tab, chosen in Setup so rigs open in one browser can be told
+# apart (#617). Without a saved one: green, as every rig showed before the setting existed.
+DEFAULT_TAB_COLOUR = "Green"
+
+# The choices: name, leaf colour on a light tab, leaf colour on a dark tab. Every leaf meets WCAG
+# G207 (3:1 for graphics) on its tab, light #f1f3f4 and dark #35363a, and so does the midrib
+# (white on the light leaf, #202124 on the dark one). The closest pair, Red and Maroon, differ
+# by CIEDE2000 7.6 in dark mode; every other pair by 9.4 or more. Checked 2026-12-01 (#617), the
+# picture is in the issue.
+TAB_COLOURS = {
+    "Green": ("#1e6b2a", "#81c784"),
+    "Red": ("#c62828", "#ef5350"),
+    "Blue": ("#1565c0", "#64b5f6"),
+    "Orange": ("#d84315", "#ff8a50"),
+    "Purple": ("#6a1b9a", "#ba68c8"),
+    "Yellow": ("#8d6e00", "#ffd54f"),
+    "Pink": ("#c2185b", "#f48fb1"),
+    "Grey": ("#546e7a", "#b0bec5"),
+    "Teal": ("#00796b", "#4db6ac"),
+    "Brown": ("#6d4c41", "#bcaaa4"),
+    "Navy": ("#283593", "#9fa8da"),
+    "Lime": ("#5d7a00", "#c0ca33"),
+    "Magenta": ("#a000b0", "#e040fb"),
+    "Cyan": ("#00838f", "#4dd0e1"),
+    "Black": ("#212121", "#e0e0e0"),
+    "Maroon": ("#7f1d1d", "#e57373"),
+}
+
+
+TAB_COLOUR_SETTING = "TabColour"  # in camera_settings; not a camera control, so never replayed
+
+
+def tab_colour() -> str:
+    """The name of the tab icon colour: the saved one, else the default."""
+    saved = load_settings().get(TAB_COLOUR_SETTING)
+    return saved if saved in TAB_COLOURS else DEFAULT_TAB_COLOUR
+
+
+def set_tab_colour(name: str) -> str:
+    """Save the tab icon colour for this rig. Returns the colour now in use."""
+    if name not in TAB_COLOURS:
+        raise ValueError(f"{name!r} is not one of the tab icon colours")
+    save_setting(TAB_COLOUR_SETTING, name)
+    return tab_colour()
