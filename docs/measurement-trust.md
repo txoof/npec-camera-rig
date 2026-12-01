@@ -510,6 +510,16 @@ metrology log backs it.
   its pale pixels with no leaf over it. The worse periods are described, not explained, and leaf
   movement is not separated from the rig's error. The new rules of #352 are to be checked the same
   way (#395).
+- **One photo against the next, over a long run, grow from leaf cores against the green threshold**
+  (*added 2026-12-01*, metrology log 16.9, a development check, the #395 rerun). The check above
+  redone for grow from leaf cores, the production rule since #373, on the same pairs. Steadier
+  everywhere checked: the benchmark's RMS change falls from 1.09% to 0.20% over the whole run (from
+  2.29% to 0.32% in the worst period), its slot-to-slot spread from up to 8.5% down to under 0.4%,
+  a grown plant's RMS change from 6 to 10% down to 3.7 to 5.9%, and a cell's median change from 2.7
+  to 4.2 mm² down to 1.0 to 2.6 mm². The position effect (about 3.7% per 1,000 px in the benchmark's
+  best period) falls to near zero in that period, and is much reduced, not gone, in the two periods
+  with other known issues. The by-eye check of the largest changes was not done this round; leaf
+  movement is still not separated from the rig's error for the plants.
 - **Blue mats** (*added 2026-11-16*, metrology log 36.2, a development check). Laying mats round
   the plants puts a step of about -20% into their area by grow from leaf cores, and moves the leaves
   (up to 47% less leaf showing in single cells). The step is not marked on the page yet (#424). A
