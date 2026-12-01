@@ -31,7 +31,8 @@ class _RecordingPicamera2:
     """Stands in for picamera2.Picamera2: records configurations and control writes, so the real
     backend's capture sequence can be checked without a camera."""
 
-    camera_controls: dict = {}
+    # Advertises a lens motor, as the Arducam 64MP does; the HQ camera advertises no LensPosition.
+    camera_controls: dict = {"LensPosition": (0.0, 15.0, 1.0)}
 
     def __init__(self) -> None:
         self.configured: list[dict] = []

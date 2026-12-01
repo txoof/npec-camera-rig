@@ -397,6 +397,8 @@ class Picamera2Backend(CameraBackend):
         if not Picamera2.global_camera_info():
             raise NoCameraError(NO_CAMERA_DETAIL)
         self._new_picamera2 = Picamera2
+        # The sensor model libcamera reports ("imx477", ...), for /focus/status (#515).
+        self._model = Picamera2.global_camera_info()[0].get("Model")
         # The last lens position this app set, applied whenever the camera is opened.
         self._lens_position = DEFAULT_LENS_POSITION
         # Set by a full-res capture: the camera now ignores lens writes until it is reopened
@@ -439,8 +441,19 @@ class Picamera2Backend(CameraBackend):
             lores={"size": LORES_SIZE, "format": "XBGR8888"},
         )
         self._picam2.configure(self._video_config)
-        self._picam2.set_controls({"AfMode": 0, "LensPosition": self._lens_position})
+        self._picam2.set_controls(self._focus_controls())
         self._picam2.start()
+
+    def _focus_controls(self) -> dict:
+        """Manual focus at the app's lens position, or nothing for a camera with no lens motor:
+        the HQ camera advertises neither AfMode nor LensPosition, and setting them fails to open
+        it (#515)."""
+        if "LensPosition" not in self._picam2.camera_controls:
+            return {}
+        return {"AfMode": 0, "LensPosition": self._lens_position}
+
+    def camera_model(self) -> str | None:
+        return self._model
 
     def capture_array(self) -> np.ndarray:
         return self._picam2.capture_array("main")
@@ -455,7 +468,7 @@ class Picamera2Backend(CameraBackend):
         # does not, regardless of which string is named.
         # Manual focus at the app's lens position goes into the still configuration itself:
         # configure() otherwise drops AfMode and LensPosition.
-        focus = {"AfMode": 0, "LensPosition": self._lens_position}
+        focus = self._focus_controls()
         still_config = self._picam2.create_still_configuration(controls=dict(focus))
         self._picam2.stop()
         self._picam2.configure(still_config)

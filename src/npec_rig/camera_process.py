@@ -76,6 +76,7 @@ _METHODS = frozenset(
         "get_lens_position",
         "autofocus",
         "available_controls",
+        "camera_model",
         "get_controls",
         "set_control",
     }
@@ -553,6 +554,9 @@ class ProcessBackend(CameraBackend):
 
     def available_controls(self) -> dict[str, tuple]:
         return self._call("available_controls")
+
+    def camera_model(self) -> str | None:
+        return self._call("camera_model")
 
     def get_controls(self) -> dict:
         return self._call("get_controls")
