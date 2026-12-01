@@ -139,7 +139,9 @@ def _require_lens_motor(manager: CameraManager) -> None:
 @router.get("/controls/lens-position")
 def get_lens_position() -> LensPosition:
     """Current lens position."""
-    return LensPosition(value=CameraManager.instance().get_lens_position())
+    manager = CameraManager.instance()
+    _require_lens_motor(manager)
+    return LensPosition(value=manager.get_lens_position())
 
 
 @router.post("/controls/lens-position")
@@ -245,7 +247,13 @@ def focus_status() -> dict:
     """Whether focus is locked, the lens position it was locked at, and what the camera is: its
     model and whether it has a lens motor (#515)."""
     manager = CameraManager.instance()
-    return {**manager.focus_status(), **manager.camera_facts()}
+    try:
+        facts = manager.camera_facts()
+    except CameraFaultError:
+        # The camera is opening or restarting: the lock is memory and still answers; what the
+        # camera is stays unknown until it does.
+        facts = {"lens_motor": None, "model": None}
+    return {**manager.focus_status(), **facts}
 
 
 class PeakingSetting(BaseModel):

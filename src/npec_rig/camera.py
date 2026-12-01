@@ -869,6 +869,8 @@ class CameraManager:
         # Locked by the operator's word, for a camera whose lens is set by hand (#515): there is
         # no lens position to lock.
         self._locked_by_hand = False
+        # What the camera is (camera_facts): read from it once, when first asked.
+        self._camera_facts: dict | None = None
         # The last position this app set: what the lens is driven back to when focus is locked.
         # Not the camera's report, which can lag a move by about 45 s after a full-res capture.
         self._commanded_lens_position: float | None = None
@@ -950,7 +952,10 @@ class CameraManager:
             return
         if "LensPosition" not in self._backend.available_controls():
             # A hand-set lens stays where it was set: a restart or reboot does not move it (#515).
-            self._locked_by_hand = True
+            # Only a lock with no lens position is one an operator made by hand: one saved with a
+            # position is another camera's, and nobody has locked this camera's focus ring.
+            if persisted.get("FocusConfirmedLensPosition") is None:
+                self._locked_by_hand = True
             return
         confirmed_position = persisted.get("FocusConfirmedLensPosition")
         current_position = persisted.get("LensPosition")
@@ -1147,8 +1152,12 @@ class CameraManager:
                     raise
                 logger.warning("%s; resetting the camera and trying once more", exc)
 
-    def get_lens_position(self) -> float:
+    def get_lens_position(self) -> float | None:
+        """The camera's lens position, or None for a camera with no lens motor (#515): a lens set
+        by hand has no position, and the 1.0 default must not stand in for one."""
         with self._call_lock:
+            if "LensPosition" not in self._backend.available_controls():
+                return None
             return self._backend.get_lens_position()
 
     def autofocus(self) -> dict:
@@ -1238,6 +1247,8 @@ class CameraManager:
             # that the focus ring is locked at the focus they want (#515).
             self._locked_by_hand = True
             save_setting("FocusConfirmed", True)
+            # No position: an older lock's must not outlive it for a camera fitted later.
+            save_setting("FocusConfirmedLensPosition", None)
             return self.focus_status()
         target = self._commanded_lens_position
         if target is None:
@@ -1289,10 +1300,14 @@ class CameraManager:
     def camera_facts(self) -> dict:
         """What the camera is: its model, and whether it has a lens motor. A motor exists when
         the camera advertises LensPosition (#515); the HQ camera's lens is set by hand."""
-        return {
-            "lens_motor": "LensPosition" in self.available_controls(),
-            "model": self._backend.camera_model(),
-        }
+        # Asked of the camera once: it does not change while the app runs, and asking again would
+        # wait behind a photo or fail while the camera restarts (code review of #515).
+        if self._camera_facts is None:
+            self._camera_facts = {
+                "lens_motor": "LensPosition" in self.available_controls(),
+                "model": self._backend.camera_model(),
+            }
+        return dict(self._camera_facts)
 
     def _capture_full_res(self) -> tuple[np.ndarray, dict]:
         """A full-res photo. Does not move the lens: during an experiment nothing does (TODO.md,

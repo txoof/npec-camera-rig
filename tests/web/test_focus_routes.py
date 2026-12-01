@@ -10,6 +10,7 @@ from npec_rig.app import app
 from npec_rig.camera import (
     CameraBusyError,
     CameraManager,
+    CameraUnavailableError,
     SIMULATED_AUTOFOCUS_POSITION,
     SyntheticBackend,
     SyntheticHQBackend,
@@ -324,6 +325,48 @@ def test_focus_lock_and_unlock() -> None:
     assert response.json() == {"locked": False, "lens_position": None}
 
 
+class _CameraThatCanGoDown(SyntheticBackend):
+    """A camera that answers until `down` is set, then is restarting or faulted, as the camera
+    program reports it (CameraUnavailableError)."""
+
+    down = False
+
+    def available_controls(self) -> dict[str, tuple]:
+        if self.down:
+            raise CameraUnavailableError("The camera is restarting.")
+        return super().available_controls()
+
+
+def test_focus_status_still_answers_while_the_camera_was_never_reached() -> None:
+    # Code review of #515: /focus/status read only memory before; it must not turn into a 503
+    # while the camera opens or restarts, or the page shows a locked focus as unlocked.
+    backend = _CameraThatCanGoDown()
+    backend.down = True
+    CameraManager.set_instance(CameraManager(backend))
+
+    response = TestClient(app).get("/focus/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "locked": False, "lens_position": None, "lens_motor": None, "model": None
+    }
+
+
+def test_focus_status_keeps_what_it_learned_about_the_camera_when_it_goes_down() -> None:
+    backend = _CameraThatCanGoDown()
+    CameraManager.set_instance(CameraManager(backend))
+    client = TestClient(app)
+    client.post("/focus/lock")
+    assert client.get("/focus/status").json()["lens_motor"] is True
+
+    backend.down = True
+
+    status = client.get("/focus/status")
+    assert status.status_code == 200
+    assert status.json()["locked"] is True
+    assert status.json()["lens_motor"] is True
+
+
 def test_focus_status_says_the_hq_camera_has_no_lens_motor() -> None:
     # "imx477" is the model name libcamera reports for the Raspberry Pi HQ Camera (rpicam-hello
     # --list-cameras on d5-daylight, 2026-12-01, #515).
@@ -355,6 +398,15 @@ def test_setting_the_lens_position_of_the_hq_camera_is_refused() -> None:
     CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
 
     response = TestClient(app).post("/controls/lens-position", json={"value": 6.3})
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_reading_the_lens_position_of_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).get("/controls/lens-position")
 
     assert response.status_code == 409
     assert response.json()["detail"]
@@ -420,6 +472,16 @@ def test_a_photo_of_the_hq_camera_reports_no_lens_position() -> None:
     record = TestClient(app).post("/capture").json()
 
     assert record["sensor_metadata"]["LensPosition"] is None
+
+
+def test_a_photo_of_the_hq_camera_records_no_lens_position_of_its_own() -> None:
+    # Code review of #515: the sidecar took the manager's lens position, which is the 1.0
+    # default for a camera that has no lens. The capture on d5-daylight (2026-12-01) showed it.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    assert record["lens_position"] is None
 
 
 def test_a_photo_of_the_hand_locked_hq_camera_is_not_flagged_for_its_lens() -> None:
