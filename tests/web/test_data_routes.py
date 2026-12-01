@@ -822,13 +822,14 @@ def test_two_experiments_asked_at_once_are_built_one_after_the_other(experiment,
     assert second.status_code == 202 and second.json()["percent"] == 0 and second.json()["waiting"] is True
     deadline = time.monotonic() + 60
     while len(answers) < 2 and time.monotonic() < deadline:
-        for name, url in (("first", first_url), ("second", second_url)):
-            response = client.get(url)
-            if response.status_code == 202:
-                # While the first build runs, the second one has not begun.
-                if name == "second" and "first" not in answers:
-                    assert response.json()["percent"] == 0 and response.json()["waiting"] is True
-            else:
+        # The second is asked first: if the first is still running when it is asked after, it was running
+        # when the second was asked, so the second can only have been waiting.
+        second = client.get(second_url)
+        first = client.get(first_url)
+        if first.status_code == 202 and second.status_code == 202:
+            assert second.json()["percent"] == 0 and second.json()["waiting"] is True
+        for name, response in (("first", first), ("second", second)):
+            if response.status_code == 200:
                 answers[name] = response.json()
         time.sleep(0.05)
 
@@ -862,6 +863,96 @@ def _break_stored_warnings(value: str) -> None:
 
     with sqlite3.connect(settings.db_path()) as conn:
         conn.execute("UPDATE tray_reading SET warnings = ?", (value,))
+
+
+# --- Numbers of a stopped experiment do not expire (Aaron, 2026-12-01) -----------------------------
+# The hour applies while the experiment runs, or while a lit photo has not been read yet. A stopped
+# experiment with every photo read keeps its numbers until the app restarts. GROWTH_KEPT_S 0 stands for
+# "the hour has passed".
+
+
+def _stopped(experiment) -> None:
+    database.stop_experiment(experiment, now=(START + timedelta(minutes=1)).isoformat())
+
+
+def _built_at_within_the_hour(client: RawClient, experiment: int, monkeypatch) -> float:
+    """The numbers made, asked for under a long hour so a running experiment's do not expire meanwhile."""
+    from npec_rig.routes import data
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    return _until_done(client, f"/api/data/growth/overview?experiment={experiment}", []).json()["built_at"]
+
+
+def test_a_stopped_experiment_with_every_photo_read_keeps_its_numbers_after_the_hour(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + timedelta(hours=1), exclusion="lights off", status="no trays found")  # read: no trays in it
+    _stopped(experiment)
+    client = RawClient(app)
+    built_at = _built_at_within_the_hour(client, experiment, monkeypatch)
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+
+    again = client.get(f"/api/data/growth/overview?experiment={experiment}")
+    assert again.status_code == 200 and again.json()["built_at"] == built_at  # no 202, no new build
+    assert client.get(f"/api/data/growth?experiment={experiment}&tray=4").json()["built_at"] == built_at
+
+
+def test_a_running_experiment_still_makes_its_numbers_again_after_the_hour(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    client = RawClient(app)
+    _built_at_within_the_hour(client, experiment, monkeypatch)
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
+
+    assert client.get(f"/api/data/growth/overview?experiment={experiment}").status_code == 202
+
+
+def test_a_stopped_experiment_with_a_photo_not_read_yet_expires_until_that_photo_is_read(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    later = MORNING + timedelta(minutes=2)
+    unread = database.record_capture(  # a lit photo (no exclusion) whose trays have not been read
+        taken_at=later.isoformat(), path="rig/unread", purpose="capture", experiment_id=experiment, calibration=None,
+        validation=None, lens_position=None, focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[])
+    _stopped(experiment)
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    first = _built_at_within_the_hour(client, experiment, monkeypatch)
+
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+    assert client.get(overview).status_code == 202  # a photo is still to be read: the numbers expire
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 3600.0)
+    assert _until_done(client, overview, []).json()["built_at"] > first
+
+    # The photo is read now. One more build sees that, and from then on the numbers do not expire.
+    database.record_tray_readings(unread, read_at=later.isoformat(), status="read", trays=[_tray(4, {"A2": (12, 1.2)})])
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
+    assert client.get(overview).status_code == 202  # the numbers made before still had a photo unread
+    done = _until_done(client, overview, [])
+    assert done.status_code == 200 and done.json()["trays"]["4"]["last"]["time"] == _t(later)
+    again = client.get(overview)
+    assert again.status_code == 200 and again.json()["built_at"] == done.json()["built_at"]
+
+
+def test_numbers_made_while_the_experiment_was_stopped_expire_again_once_it_runs_again(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
+    _stopped(experiment)
+    client = RawClient(app)
+    overview = f"/api/data/growth/overview?experiment={experiment}"
+    _built_at_within_the_hour(client, experiment, monkeypatch)
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)
+    assert client.get(overview).status_code == 200  # stopped: kept
+
+    database.start_experiment(experiment, now=(START + timedelta(minutes=5)).isoformat())  # a period is open again
+
+    assert client.get(overview).status_code == 202  # running: the hour rule, from when they were built
 
 
 def test_a_build_that_fails_is_not_kept_and_the_routes_say_why_in_plain_words_until_a_refresh_tries_again(experiment):

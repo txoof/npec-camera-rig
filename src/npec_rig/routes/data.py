@@ -198,12 +198,14 @@ def _context(experiment_id: int) -> dict:
     trays read), `read_times` (the same times), `unchecked` (IDs of those where auto exposure was off,
     so the rig could not tell lights off, #507), `darks` (times of photos left out for light, sorted),
     `gap_times` (sorted times of photos that are a gap for every tray: left out for a reason that is
-    not light, and lit photos with no tray read), `windows`, the `[start, end)` of each read of a
+    not light, and lit photos with no tray read), `waiting` (how many lit photos have not been read
+    yet, which the kept numbers' expiry needs), `windows`, the `[start, end)` of each read of a
     tray's readings, and the time axis `span` and grey `nights` every plot shares. A photo with no
     saved exclusion is judged from its own exposure and its neighbours."""
     rows = database.growth_photos(experiment_id)
     worked_out = exclusions.light_exclusions(rows)["exclusions"]
     photos, lit_read, unchecked, unread, other_gaps = [], {}, set(), set(), set()
+    waiting = 0  # lit photos whose trays have not been read yet: the numbers are not final while there are any
     for row, fresh in zip(rows, worked_out):
         t = _epoch(row["taken_at"])
         name = row["exclusion"] if row["worked_out"] else fresh
@@ -215,12 +217,14 @@ def _context(experiment_id: int) -> dict:
                     unchecked.add(row["id"])
             else:
                 unread.add(t)  # lit, but no tray was read in it: no number, so a gap
+                waiting += row["status"] is None
         elif name not in DARK:
             other_gaps.add(t)
     starts = [None] + [rows[i]["taken_at"] for i in range(GROWTH_WINDOW_PHOTOS, len(rows), GROWTH_WINDOW_PHOTOS)]
     return {"photos": photos, "lit_read": lit_read, "read_times": set(lit_read.values()), "unchecked": unchecked,
             "darks": sorted(t for t, name in photos if name in DARK), "gap_times": sorted(unread | other_gaps),
-            "windows": list(zip(starts, starts[1:] + [None])), "span": _span(photos), "nights": _nights(photos)}
+            "windows": list(zip(starts, starts[1:] + [None])), "span": _span(photos), "nights": _nights(photos),
+            "waiting": waiting}
 
 
 def _new_tray() -> dict:
@@ -536,14 +540,15 @@ def _tray_texts(ctx: dict, experiment_id: int, tray_id: int, data: dict, built_a
 READ_SHARE = 75
 
 
-def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[str, str]:
+def _build_growth(experiment_id: int, built_at: float, progress=None) -> tuple[dict[str, str], int]:
     """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID) of an
     experiment. Every tray's readings are reduced into compact arrays, a window of photos at a time
     (`_read_trays`); then each tray in turn is written out as text and its arrays let go (#613). The
     one top the overview's plots share, the largest tray total, needs every tray: only each tray's
     largest is kept, and it is put into the overview's text at the end (#615). `progress(percent)`, when given, is told how far the build has
     got: reading the windows counts as the first READ_SHARE percent, writing the trays' texts as the
-    rest up to 99, so it is never 100 before the numbers are kept."""
+    rest up to 99, so it is never 100 before the numbers are kept. Returns the texts and how many lit
+    photos had not been read when the build began."""
     say = progress or (lambda percent: None)
     ctx = _context(experiment_id)
     texts, cards, total_top = {}, {}, None
@@ -567,7 +572,7 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
     trays = ",".join(f"{_json_text(str(tray_id))}:{cards[tray_id]}" for tray_id in sorted(cards))
     texts["overview"] = "{" + head + f',"total_top":{_json_text(_clean_top(total_top or 0))},"trays":{{' + trays + "}}"
     images.release_freed_memory()  # the arrays are gone: hand the pages back (the app stays small, #348)
-    return texts
+    return texts, ctx["waiting"]
 
 
 # The numbers are made in a background thread (one at a time for an experiment) and kept as JSON
@@ -577,8 +582,9 @@ def _build_growth(experiment_id: int, built_at: float, progress=None) -> dict[st
 # where the timings and memory of both are). A request never waits for a build: it is answered with
 # the numbers when they are kept, else with 202 and how far the build has got. The numbers are reused
 # for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron, 2026-12-01); the first request after
-# that makes them again, and the Refresh button makes them at once. The latest two experiments are
-# kept.
+# that makes them again, and the Refresh button makes them at once. That hour applies only while the
+# experiment runs or a lit photo of it is still to be read: the numbers of a stopped experiment with
+# every photo read are kept until the app restarts. The latest two experiments are kept.
 GROWTH_KEPT_S = 3600.0
 _growth_kept: dict[tuple, dict] = {}
 # Key to the build running or waiting its turn: its `percent`, `turn`, `started` (when its build began,
@@ -625,12 +631,12 @@ def _run_build(key: tuple, experiment_id: int, running: dict) -> None:
             started = time.time()
             with _growth_guard:
                 running.update(started=started, again=False, percent=0)
-            texts = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
+            texts, waiting = _build_growth(experiment_id, started, lambda percent: running.update(percent=percent))
             with _growth_guard:
                 _growth_kept.pop(key, None)
                 while len(_growth_kept) >= 2:
                     del _growth_kept[next(iter(_growth_kept))]
-                _growth_kept[key] = {"built_at": started, "texts": texts}
+                _growth_kept[key] = {"built_at": started, "texts": texts, "waiting": waiting}
                 if not running["again"]:
                     _growth_running.pop(key, None)  # decided with the last look at `again`: a Refresh is never lost
                     return
@@ -657,7 +663,7 @@ def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
     than that build began: then one more build follows it. A failure is answered until a refresh or
     until GROWTH_KEPT_S has passed. `_Unknown` for an experiment that is not there."""
     try:
-        database.get_experiment(experiment_id)
+        experiment = database.get_experiment(experiment_id)
     except LookupError as exc:
         raise _Unknown(f"There is no experiment {experiment_id}.") from exc
     asked = time.time()
@@ -681,8 +687,13 @@ def _growth_state(experiment_id: int, *, refresh: bool = False) -> tuple:
             if kept is not None and (newest is None or newest <= kept["built_at"]):
                 return ("kept", kept, True)
         else:
-            if kept is not None and asked - kept["built_at"] < GROWTH_KEPT_S:
-                return ("kept", kept, False)
+            # The hour applies while the experiment runs, or a lit photo was still to be read when the
+            # numbers were made. Otherwise nothing can change them: they are kept until the app restarts
+            # (Aaron, 2026-12-01).
+            if kept is not None:
+                final = experiment["state"] != "running" and kept["waiting"] == 0
+                if final or asked - kept["built_at"] < GROWTH_KEPT_S:
+                    return ("kept", kept, False)
             failed = _growth_failed.get(key)
             if failed is not None:
                 if asked - failed[1] < GROWTH_KEPT_S:
