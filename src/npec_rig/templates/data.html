@@ -100,32 +100,37 @@
   .gr-method { margin: 0; color: var(--fg-2); font-size: 0.9rem; }
   .gr-notes { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: 0.9rem; }
   .gr-notes li { color: var(--warn); }
-  .gr-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: 14px; }
+  .gr-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 14px; }
   .gr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 24px; }
   .gr-actions .btn { min-width: 200px; }
-  .gr-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 24px; }
+  /* Every tile and card is the same size whatever its notes: rows are as tall as the tallest. */
+  .gr-overview { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); grid-auto-rows: 1fr; gap: 24px; }
   .gr-cell, .gr-card { margin: 0; padding: 6px; border: 2px solid var(--line); border-radius: var(--radius);
     background: var(--surface); color: var(--fg); font: inherit; text-align: left; min-width: 0; }
-  .gr-card { min-height: 64px; width: 100%; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
-    white-space: normal; overflow: hidden; }
+  .gr-cell { display: flex; flex-direction: column; gap: 4px; }
+  .gr-card { min-height: 64px; width: 100%; cursor: pointer; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start;
+    gap: 6px; white-space: normal; overflow: hidden; }
   .gr-card .gr-cap { display: block; }
   .gr-card .gr-warn { color: var(--warn); }
-  .gr-cell figcaption, .gr-card .gr-cap { font-size: 0.8rem; color: var(--fg-2); line-height: 1.3; }
-  .gr-cell figcaption strong, .gr-card .gr-cap strong { color: var(--fg); font-size: 0.95rem; }
-  .gr-cell .gr-note { color: var(--warn); }
+  .gr-cell figcaption, .gr-card .gr-cap { font-size: 0.8rem; color: var(--fg-2); line-height: 1.3; min-height: 2.6em; }
+  .gr-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 1.4rem; }
+  .gr-title strong { color: var(--fg); font-size: 0.95rem; }
+  .gr-check { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); font-size: 0.8rem; font-weight: 700; }
+  .gr-svg .tri { fill: var(--warn); }
+  .gr-swatch { width: 24px; height: 12px; flex: none; }
+  .gr-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.8rem; color: var(--fg-2); }
+  .gr-key li { display: flex; align-items: center; gap: 6px; }
   .gr-plot { display: block; width: 100%; height: auto; }
-  .gr-plot text { font-family: var(--font-ui); font-size: 10px; fill: var(--fg-2); }
-  .gr-plot .gr-first-text { fill: var(--fail); font-weight: 700; }
-  .gr-plot .night { fill: var(--line); opacity: 0.7; }
-  .gr-plot .base { stroke: var(--line); stroke-width: 1; }
-  .gr-plot .run { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .gr-plot .join { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 1 3; vector-effect: non-scaling-stroke; }
-  .gr-plot .over { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 3; opacity: 0.5; vector-effect: non-scaling-stroke; }
-  .gr-plot .first { stroke: var(--fail); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
-  .gr-plot .count { stroke: var(--ok); }
-  .gr-none { min-height: 80px; display: grid; align-content: center; gap: 4px; color: var(--fg-2); font-size: 0.9rem; }
-  .gr-none strong { color: var(--fg); }
-  /* One plot wide on a phone: 10 px text in a plot 150 px wide would read as 7 px. */
+  .gr-svg text { font-family: var(--font-ui); font-size: 10px; fill: var(--fg-2); }
+  .gr-svg .gr-first-text { fill: var(--fail); font-weight: 700; }
+  .gr-svg .night { fill: var(--line); opacity: 0.7; }
+  .gr-svg .base { stroke: var(--line); stroke-width: 1; }
+  .gr-svg .run { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .gr-svg .join { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 1 3; vector-effect: non-scaling-stroke; }
+  .gr-svg .over { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-dasharray: 6 3; opacity: 0.5; vector-effect: non-scaling-stroke; }
+  .gr-svg .first { stroke: var(--fail); stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+  .gr-svg .count { stroke: var(--ok); }
+  .gr-none { flex: 1; display: grid; align-content: center; color: var(--fg-2); font-size: 0.9rem; }
   @media (max-width: 700px) { .gr-grid { grid-template-columns: minmax(0, 1fr); } }
   /* 8 px more than the row gap: 32 px drawn from Make Crops, 18 px between the tap areas (10 px past
      the button, 4 px past the bar). */
@@ -241,10 +246,12 @@
   <ul class="gr-notes" id="gr-notes" hidden></ul>
   <div class="gr-overview" id="gr-overview" hidden></div>
   <div class="gr-grid" id="gr-grid" hidden></div>
+  {#- The key, once, under the plots or the overview: a shape and a word for each mark. -#}
+  <ul class="gr-key" id="gr-key" aria-label="Key" hidden></ul>
   {#- Under the plots it affects: one PNG of the whole tray and one per cell, made in the browser. -#}
   <div class="gr-actions" id="gr-actions" hidden>
     {{ ui.button("Download images", id="gr-download") }}
-    <span id="gr-done" role="status">One picture of the whole tray and one per cell, in one zip file.</span>
+    <span id="gr-done" role="status"></span>
   </div>
   {%- call ui.help("About growth curves") %}
   <p><strong>Lines.</strong> A solid line joins photos taken one after the other with the lights on.
@@ -324,107 +331,130 @@
       const notesEl = document.getElementById("gr-notes");
       const overviewEl = document.getElementById("gr-overview");
       const gridEl = document.getElementById("gr-grid");
+      const keyEl = document.getElementById("gr-key");
       const actionsEl = document.getElementById("gr-actions");
       const doneEl = document.getElementById("gr-done");
-      let shown = null;  // the tray page on screen: its id and curves, for Download images
-      const W = 200, PAD = 4, TOP = 16;
+      const W = 200, PAD = 4, LEFT = 40, TOP = 16;
       const day = (t) => new Date(t * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Europe/Amsterdam" });
-      const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : v.toFixed(1);
-      const PRINT_STYLE = ".night{fill:#d9dde2}.base{stroke:#7b838d;stroke-width:1}"
-        + ".run,.join,.over{fill:none;stroke:#0b5cad;stroke-width:1.6;stroke-linejoin:round}"
-        + ".join{stroke-dasharray:1 3}.over{stroke-dasharray:6 3;opacity:.5}.count{stroke:#12744a}"
-        + ".first{stroke:#c4161c;stroke-width:1.6}"
-        + "text{font-family:Arial,Helvetica,sans-serif;font-size:10px;fill:#2b323a}.gr-first-text{fill:#c4161c;font-weight:700}";
-      const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
+      const number = (v) => v >= 100 ? Math.round(v).toLocaleString("en-GB") : String(Math.round(v * 10) / 10);
+      const photos = (n) => `${n} ${n === 1 ? "photo" : "photos"}`;
+      const ZONE = "Times are Central European Time (CET), or Central European Summer Time (CEST) in summer.";
+      const METHOD = "Plant area by Grow from leaf cores, in mm². Algae or green soil can count as plant.";
       let overview = null;
       const tray = {};
       let started = false;
       let latest = 0;  // the newest choice: a slower answer to an older one is ignored
-      // What a tray's numbers must be read with: a long sentence for the tray's page, a short phrase
-      // for its card in the overview.
-      const photos = (n) => `${n} ${n === 1 ? "photo" : "photos"}`;
+      let shown = null;  // the tray page on screen: its id and curves, for Download images
+
+      // What a tray's numbers must be read with: a sentence for the tray's page and the README, a
+      // short phrase for its card in the overview.
       function noteList(n) {
         return [
           [n.names_unsure_since, "names may be swapped", () => `Cell names may be swapped since ${n.names_unsure_since.label}: the tag turned on the tray.`],
           [n.shared_tag_photos, "two trays with one tag", () => `${photos(n.shared_tag_photos)} left out: two trays carry the tag of this tray.`],
-          [n.flagged_photos, "cells far above the fixed cutoff", () => `In ${photos(n.flagged_photos)} a cell reads far above the fixed cutoff. Usually an empty pot.`],
+          [n.flagged_photos, "areas that may be empty pots", () => `In ${photos(n.flagged_photos)} a cell shows far more plant area than the plain green seen in it. That usually means no plant is there (an empty pot), so do not trust those areas.`],
           [n.over_photos, "leaves over other cells", () => `In ${photos(n.over_photos)} leaves of other cells lie over a cell.`],
           [n.suspect_photos, "tray cut may be wrong", () => `In ${photos(n.suspect_photos)} fewer tags than trays were found, so the cut of this tray may be wrong.`],
           [n.outside_photos, "tray partly outside the photo", () => `In ${photos(n.outside_photos)} the tray is partly outside the photo.`],
           [n.unchecked_photos, "auto exposure off", () => `In ${photos(n.unchecked_photos)} auto exposure was off, so lights off could not be told.`],
         ].filter(([count]) => count).map(([, short, text]) => ({ short, text: text() }));
       }
+      // The warnings of one cell, as sentences for the README. A cell with any shows "Check" in its title.
+      const cellWarnings = (c) => [
+        c.flagged_photos ? `${photos(c.flagged_photos)}: the plant area is far larger than the plain green seen in the cell. That usually means no plant is there (an empty pot): do not trust it.` : "",
+        c.over_runs.length ? `${photos(c.over_runs.reduce((n, run) => n + run.length, 0))}: leaves of other cells lie over this cell (pale dashed line).` : "",
+        c.unworked.length ? "The plant area was not worked out for part of the time." : ""].filter(Boolean);
+      const trayNotes = (view) => [...noteList(view.notes).map((n) => n.text),
+        ...(Object.values(view.cells).some((c) => c.unworked.length) ? ["Some cells are not worked out for part of the time."] : [])];
+      // A cell with no curve to draw says why in a word: the tag cell, no green, not worked out.
+      const noCurve = (c) => !c.runs.length && !c.over_runs.length
+        && { "tag cell": "Tag cell", "no green yet": "No green yet", "not worked out": "Not worked out" }[c.status];
+      const captionOf = (c) => c.status === "green at first reading" ? "Green at first reading"
+        : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
 
-      // One plot: `pieces` holds runs, joins and over_runs; `first`: the first green, or null.
-      // `count`: a count of cells, drawn shorter and without dates under it.
-      function plot(pieces, view, { first = null, unit = "", max = null, count = false, print = 0 } = {}) {
+      const PRINT_STYLE = ".night{fill:#d9dde2}.base{stroke:#7b838d;stroke-width:1}"
+        + ".run,.join,.over{fill:none;stroke:#0b5cad;stroke-width:1.6;stroke-linejoin:round}"
+        + ".join{stroke-dasharray:1 3}.over{stroke-dasharray:6 3;opacity:.5}.count{stroke:#12744a}"
+        + ".first{stroke:#c4161c;stroke-width:1.6}.tri{fill:#8a4b00}"
+        + "text{font-family:Arial,Helvetica,sans-serif;font-size:10px;fill:#2b323a}.gr-first-text{fill:#c4161c;font-weight:700}";
+      const biggest = (values, from = 0) => values.reduce((m, v) => (v > m ? v : m), from);
+
+      // One plot on the axis 0 to `top`, both written at its left edge: `pieces` holds runs, joins and
+      // over_runs; `first`: the first green, or null. `count`: a count of cells, drawn shorter and
+      // without dates under it. `print`: a standalone picture of this width for a PNG: the page's CSS
+      // does not reach it, so it carries its own colours (dark on white) and fonts.
+      function plot(pieces, view, { first = null, top, count = false, print = 0 }) {
         const [t0, t1] = view.span;
         const H = count ? 62 : 110, BOTTOM = count ? 4 : 16;
-        const x = (t) => PAD + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - 2 * PAD);
-        const values = [...pieces.runs, ...pieces.joins, ...(pieces.over_runs || [])].flat().map((p) => p[1]);
-        const top = max || biggest(values, 1e-9);
+        const x = (t) => LEFT + (t1 === t0 ? 0 : (t - t0) / (t1 - t0)) * (W - PAD - LEFT);
         const y = (v) => H - BOTTOM - (v / top) * (H - TOP - BOTTOM);
         // A piece of one point is a short straight tick, 4 units wide: still no dots or markers.
         const line = (cls, pts) => {
-          const at = pts.map((p) => [x(p[0]), y(p[1])]);
+          const at = pts.map((p) => [x(p[0]), y(Math.min(p[1], top))]);
           const drawn = at.length === 1 ? [[at[0][0] - 2, at[0][1]], [at[0][0] + 2, at[0][1]]] : at;
           return `<polyline class="${cls}${count ? " count" : ""}" points="${drawn.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(" ")}"/>`;
         };
-        // `print`: a standalone picture of this width for a PNG: the page's CSS does not reach it, so
-        // it carries its own colours (dark on white) and fonts.
         let svg = print
           ? `<svg xmlns="http://www.w3.org/2000/svg" width="${print}" height="${(print * H / W).toFixed(1)}" viewBox="0 0 ${W} ${H}">`
             + `<style>${PRINT_STYLE}</style><rect width="${W}" height="${H}" fill="#fff"/>`
-          : `<svg class="gr-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
+          : `<svg class="gr-plot gr-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Growth curve">`;
         for (const [a, b] of view.nights) svg += `<rect class="night" x="${x(a).toFixed(1)}" y="${TOP}" width="${Math.max(1, x(b) - x(a)).toFixed(1)}" height="${H - TOP - BOTTOM}"/>`;
-        svg += `<line class="base" x1="${PAD}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`;
+        svg += `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${H - BOTTOM}" y2="${H - BOTTOM}"/>`
+          + `<line class="base" x1="${LEFT}" x2="${W - PAD}" y1="${TOP}" y2="${TOP}"/>`;
         for (const pts of pieces.over_runs || []) svg += line("over", pts);
         for (const pts of pieces.joins) svg += line("join", pts);
         for (const pts of pieces.runs) svg += line("run", pts);
         if (first) {
           const fx = x(first.time), left = fx < W / 2;
           svg += `<line class="first" x1="${fx.toFixed(1)}" x2="${fx.toFixed(1)}" y1="${TOP - 4}" y2="${H - BOTTOM}"/>`
-            + `<text class="gr-first-text" x="${(fx + (left ? 3 : -3)).toFixed(1)}" y="${TOP + 6}" text-anchor="${left ? "start" : "end"}">${ui.esc(first.label)}</text>`;
+            + `<text class="gr-first-text" x="${(fx + (left ? 3 : -3)).toFixed(1)}" y="${TOP + 10}" text-anchor="${left ? "start" : "end"}">${ui.esc(first.label)}</text>`;
         }
-        svg += `<text x="${PAD}" y="10">${count ? `of ${top} ${top === 1 ? "cell" : "cells"}` : `up to ${number(top)} ${unit}`}</text>`
-          + (count ? "" : `<text x="${PAD}" y="${H - 3}">${day(t0)}</text><text x="${W - PAD}" y="${H - 3}" text-anchor="end">${day(t1)}</text>`) + "</svg>";
+        // The axis, written: 0 at the bottom and the top value at the top.
+        svg += `<text x="${LEFT - 3}" y="${TOP + 3}" text-anchor="end">${number(top)}</text>`
+          + `<text x="${LEFT - 3}" y="${H - BOTTOM + 3}" text-anchor="end">0</text>`
+          + (count ? "" : `<text x="${LEFT}" y="${H - 3}">${day(t0)}</text><text x="${W - PAD}" y="${H - 3}" text-anchor="end">${day(t1)}</text>`) + "</svg>";
         return svg;
       }
 
-      // A cell with no curve to draw says why in a word: the tag cell, no green, not worked out.
-      const noCurve = (c) => !c.runs.length && !c.over_runs.length
-        && { "tag cell": "Tag cell", "no green yet": "No green yet", "not worked out": "Not worked out" }[c.status];
-      const cellNotes = (c) => [
-        c.flagged_photos ? `Grown area far above the fixed cutoff in ${photos(c.flagged_photos)}. Usually an empty pot.` : "",
-        c.over_runs.length ? "Leaves over other cells (pale dashed line)." : "",
-        c.unworked.length ? "Not worked out for part of the time." : ""].filter(Boolean);
-      const captionOf = (c) => c.status === "green at first reading" ? "Green at first reading"
-        : c.first_green ? `First green ${c.first_green.label}` : "No green yet";
+      // The key: a shape and a word for each mark, drawn once under the plots and in every download.
+      const KEY = [["band", "Grey band: lights off or changing", "Lights off"], ["first", "Red line: first green", "First green"],
+        ["run", "Solid line: readings", "Readings"], ["join", "Dotted line: joined across a night", "Across a night"],
+        ["over", "Pale dashed line: leaves over other cells", "Leaves over"], ["check", "Check: a warning", "Check"]];
+      function swatch(kind, print = false) {
+        const shape = { band: '<rect class="night" x="2" y="0" width="20" height="12"/>', first: '<line class="first" x1="12" x2="12" y1="0" y2="12"/>',
+          run: '<polyline class="run" points="0,6 24,6"/>', join: '<polyline class="join" points="0,6 24,6"/>',
+          over: '<polyline class="over" points="0,6 24,6"/>', check: '<path class="tri" d="M12 0.5 L22.5 11.5 L1.5 11.5 Z"/>' }[kind];
+        return print ? `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="12" viewBox="0 0 24 12"><style>${PRINT_STYLE}</style>${shape}</svg>`
+          : `<svg class="gr-swatch gr-svg" width="24" height="12" viewBox="0 0 24 12" aria-hidden="true">${shape}</svg>`;
+      }
+      keyEl.innerHTML = KEY.map(([kind, label]) => `<li>${swatch(kind)}<span>${label}${kind === "check" ? ": see the notes above the plots" : ""}</span></li>`).join("")
+        + "<li><span>Areas are in mm²</span></li>";
 
+      // A cell's mark when it has a warning: a triangle and the word Check.
+      const checkMark = `<span class="gr-check">${swatch("check")}Check</span>`;
       function cellTile(name, c, view) {
         const none = noCurve(c);
-        const written = cellNotes(c).map((n) => `<div class="gr-note">${ui.esc(n)}</div>`).join("");
-        if (none) {
-          return `<figure class="gr-cell"><div class="gr-none"><strong>${ui.esc(name)}</strong><span>${none}</span></div>${written}</figure>`;
-        }
-        return `<figure class="gr-cell">${plot(c, view, { first: c.first_green, unit: "mm²" })}`
-          + `<figcaption><strong>${ui.esc(name)}</strong> ${ui.esc(captionOf(c))}${written}</figcaption></figure>`;
+        const title = `<div class="gr-title"><strong>${ui.esc(name)}</strong>${cellWarnings(c).length ? checkMark : ""}</div>`;
+        if (none) return `<figure class="gr-cell">${title}<div class="gr-none"><span>${none}</span></div></figure>`;
+        return `<figure class="gr-cell">${title}${plot(c, view, { first: c.first_green, top: view.tops.cell })}`
+          + `<figcaption>${ui.esc(captionOf(c))}</figcaption></figure>`;
       }
 
       function showTray(id) {
         const view = tray[id];
         overviewEl.hidden = true;
         actionsEl.hidden = true;
-        shown = { id, view };
+        shown = null;
         const names = Object.keys(view.cells);
-        const notes = noteList(view.notes);
-        notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n.text)}</li>`).join("");
+        const notes = trayNotes(view);
+        notesEl.innerHTML = notes.map((n) => `<li>${ui.esc(n)}</li>`).join("");
         notesEl.hidden = !notes.length;
         if (!names.length) {
           // A 1 x 1 tray has no cells: its total is the one curve.
           gridEl.style.setProperty("--cols", "1");
           gridEl.innerHTML = `<p class="lead">This tray has no cells. The overview shows its total area.</p>`;
           gridEl.hidden = false;
+          keyEl.hidden = true;
           statusEl.textContent = `Tray ${id}: no cells, so its total area is on its card in All trays.`;
           return;
         }
@@ -439,16 +469,17 @@
         }
         gridEl.innerHTML = html;
         gridEl.hidden = false;
+        keyEl.hidden = false;
         actionsEl.hidden = false;
-        doneEl.textContent = "One picture of the whole tray and one per cell, in one zip file.";
-        const last = view.span[1];
-        statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(last)}.`;
+        shown = { id, view };
+        doneEl.textContent = "One zip file: a picture of the whole tray and one per cell.";
+        statusEl.textContent = `Tray ${id}: plant area per cell, ${day(view.span[0])} to ${day(view.span[1])}.`;
       }
 
       function showOverview() {
         gridEl.hidden = true;
-        actionsEl.hidden = true;
         notesEl.hidden = true;
+        shown = null;
         const ids = Object.keys(overview.trays);
         overviewEl.innerHTML = ids.map((id) => {
           const t = overview.trays[id];
@@ -456,59 +487,26 @@
             : t.last.total === 0 ? "No plant seen at the last reading" : `${number(t.last.total)} mm² at the last reading`;
           const warn = noteList(t.notes).map((n) => n.short).join(", ");
           return `<button type="button" class="gr-card hit" data-tray="${ui.esc(id)}" aria-label="Tray ${ui.esc(id)}, show its cells">`
-            + plot(t.total, overview, { unit: "mm²" })
-            + plot(t.green, overview, { max: t.cells, count: true })
-            + `<span class="gr-cap"><strong>Tray ${ui.esc(id)}</strong> ${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
+            + `<span class="gr-title"><strong>Tray ${ui.esc(id)}</strong>${warn ? checkMark : ""}</span>`
+            + plot(t.total, overview, { top: overview.tops.total })
+            + plot(t.green, overview, { top: t.cells, count: true })
+            + `<span class="gr-cap">${ui.esc(last)}, ${ui.esc(t.last.label)}<br>`
             + `Total area, the sum of its cells. Below: cells with green, of ${t.cells}.`
             + (warn ? `<br><span class="gr-warn">Check: ${ui.esc(warn)}.</span>` : "") + `</span></button>`;
         }).join("");
         overviewEl.hidden = false;
+        keyEl.hidden = false;
+        actionsEl.hidden = false;
+        doneEl.textContent = "One zip file: a picture of every tray and a folder for each tray.";
         statusEl.textContent = `All trays: total plant area and cells with green, ${day(overview.span[0])} to ${day(overview.span[1])}.`;
       }
 
-      async function get(url) {
-        const r = await fetch(url);
-        if (!r.ok) {
-          let why = `The rig answered with error ${r.status}.`;
-          try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
-          throw new Error(why);
-        }
-        return r.json();
-      }
-      async function select(id) {
-        const mine = ++latest;
-        actionsEl.hidden = true;
-        try {
-          if (!overview) {
-            statusEl.textContent = "Reading the photos. The first time this takes up to 20 seconds.";
-            const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
-            overview = got;
-            if (mine !== latest) return;
-          }
-          if (id === "all") return showOverview();
-          if (!tray[id]) {
-            statusEl.textContent = `Reading tray ${id}.`;
-            const got = await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
-            tray[id] = got;
-            if (mine !== latest) return;
-          }
-          showTray(id);
-        } catch (err) {
-          if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
-        }
-      }
-      // Download images (#441): the browser draws each plot to a canvas at 2 times and bundles the PNGs
+      // ---- Download images: the browser draws each plot to a canvas at 2 times and bundles the PNGs
       // into one zip made here (store only, no compression), so the rig does no image work.
-      const INK = "#1b1f24", WARN = "#8a4b00", TILE_W = 260, TILE_H = 232, PADX = 12, SCALE = 2;
+      const INK = "#1b1f24", WARN = "#8a4b00", TILE_W = 260, PADX = 12, SCALE = 2, PLOT_W = TILE_W - 2 * PADX;
+      const CELL_H = 192, CARD_H = 272;
+      const FONT = "Arial, Helvetica, sans-serif";
       const scratch = document.createElement("canvas").getContext("2d");
-      function wrapText(ctx, text, maxWidth) {
-        const lines = [];
-        let line = "";
-        for (const word of text.split(" ")) {
-          if (line && ctx.measureText(`${line} ${word}`).width > maxWidth) { lines.push(line); line = word; } else { line = line ? `${line} ${word}` : word; }
-        }
-        return line ? [...lines, line] : lines;
-      }
       async function drawSvg(ctx, svg, x, y, w, h) {
         const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
         try {
@@ -518,35 +516,76 @@
           ctx.drawImage(img, x, y, w, h);
         } finally { URL.revokeObjectURL(url); }
       }
-      // One cell: its name, its first green, its plot and its written notes, in a box.
-      async function drawTile(ctx, x, y, title, c, view) {
-        ctx.strokeStyle = "#c9ced4";
-        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, TILE_H - 4);
-        ctx.fillStyle = INK;
-        ctx.font = "bold 14px Arial, Helvetica, sans-serif";
-        ctx.fillText(title, x + PADX, y + 20);
-        ctx.font = "12px Arial, Helvetica, sans-serif";
-        const none = noCurve(c);
-        ctx.fillText(none || captionOf(c), x + PADX, y + 38);
-        let at = y + 54;
-        if (!none) {
-          const w = TILE_W - 2 * PADX;
-          await drawSvg(ctx, plot(c, view, { first: c.first_green, unit: "mm²", print: w }), x + PADX, at, w, w * 110 / 200);
-          at += w * 110 / 200 + 14;
+      // Where each key item goes in rows no wider than `width`, and how tall the key is.
+      function keyLayout(ctx, labels, width) {
+        ctx.font = `12px ${FONT}`;
+        const spots = [];
+        let x = 0, row = 0;
+        for (const [kind, label] of labels) {
+          const w = (kind ? 30 : 0) + ctx.measureText(label).width + 18;
+          if (x && x + w > width) { x = 0; row += 1; }
+          spots.push({ kind, label, x, y: row * 20 });
+          x += w;
         }
-        ctx.font = "11px Arial, Helvetica, sans-serif";
-        ctx.fillStyle = WARN;
-        for (const n of cellNotes(c)) for (const line of wrapText(ctx, n, TILE_W - 2 * PADX)) { ctx.fillText(line, x + PADX, at); at += 13; }
+        return { spots, height: (row + 1) * 20 };
       }
-      // A picture: a heading, the method and the tray's warnings written under it, then the tiles.
-      async function compose(heading, tiles, cols, { id, view }) {
+      async function drawKey(ctx, layout, x, y) {
+        ctx.font = `12px ${FONT}`;
+        ctx.fillStyle = INK;
+        for (const s of layout.spots) {
+          if (s.kind) await drawSvg(ctx, swatch(s.kind, true), x + s.x, y + s.y, 24, 12);
+          ctx.fillStyle = INK;
+          ctx.fillText(s.label, x + s.x + (s.kind ? 30 : 0), y + s.y + 10);
+        }
+      }
+      // The key as downloaded: full words on the wide pictures, short ones on a cell's own picture.
+      const keyLabels = (compact) => [...KEY.map(([kind, full, short]) => [kind, compact ? short : kind === "check" ? "Check: see README.txt" : full]),
+        [null, compact ? "mm²" : "Areas are in mm²"]];
+      // A title with the Check mark after it when the cell or tray has a warning.
+      function drawTitle(ctx, x, y, text, warn) {
+        ctx.fillStyle = INK;
+        ctx.font = `bold 14px ${FONT}`;
+        ctx.fillText(text, x, y);
+        if (!warn) return;
+        const at = x + ctx.measureText(text).width + 12;
+        ctx.fillStyle = WARN;
+        ctx.beginPath();
+        ctx.moveTo(at + 6, y - 11); ctx.lineTo(at + 12, y - 1); ctx.lineTo(at, y - 1);
+        ctx.closePath();
+        ctx.fill();
+        ctx.font = `bold 12px ${FONT}`;
+        ctx.fillText("Check", at + 17, y);
+      }
+      // One cell: its name, its first green and its plot, in a box.
+      async function drawCell(ctx, x, y, title, c, view) {
+        ctx.strokeStyle = "#c9ced4";
+        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, CELL_H - 4);
+        drawTitle(ctx, x + PADX, y + 22, title, cellWarnings(c).length > 0);
+        ctx.fillStyle = INK;
+        ctx.font = `12px ${FONT}`;
+        const none = noCurve(c);
+        ctx.fillText(none || captionOf(c), x + PADX, y + 40);
+        if (!none) await drawSvg(ctx, plot(c, view, { first: c.first_green, top: view.tops.cell, print: PLOT_W }), x + PADX, y + 50, PLOT_W, PLOT_W * 110 / 200);
+      }
+      // One tray of the overview: its name, its latest reading, its total and its cells with green.
+      async function drawCard(ctx, x, y, id, t) {
+        ctx.strokeStyle = "#c9ced4";
+        ctx.strokeRect(x + 2, y + 2, TILE_W - 4, CARD_H - 4);
+        drawTitle(ctx, x + PADX, y + 22, `Tray ${id}`, noteList(t.notes).length > 0);
+        ctx.fillStyle = INK;
+        ctx.font = `12px ${FONT}`;
+        const last = t.last.total === null ? "Not worked out" : t.last.total === 0 ? "No plant seen" : `${number(t.last.total)} mm²`;
+        ctx.fillText(`${last} at the last reading`, x + PADX, y + 40);
+        await drawSvg(ctx, plot(t.total, overview, { top: overview.tops.total, print: PLOT_W }), x + PADX, y + 50, PLOT_W, PLOT_W * 110 / 200);
+        ctx.fillText("Cells with green", x + PADX, y + 50 + PLOT_W * 110 / 200 + 14);
+        await drawSvg(ctx, plot(t.green, overview, { top: t.cells, count: true, print: PLOT_W }), x + PADX, y + 50 + PLOT_W * 110 / 200 + 20, PLOT_W, PLOT_W * 62 / 200);
+      }
+      // A picture: a heading, the key, then the tiles in `cols` columns. Its canvas is freed at once.
+      async function compose({ heading, tiles, cols, tileH, compact = false }) {
         const width = cols * TILE_W + 2 * PADX;
-        scratch.font = "13px Arial, Helvetica, sans-serif";
-        const paragraphs = [[document.querySelector(".gr-method").textContent, INK],
-          ...noteList(view.notes).map((n) => [n.text, WARN])];
-        const lines = paragraphs.flatMap(([text, colour]) => wrapText(scratch, text, width - 2 * PADX).map((t) => [t, colour]));
-        const head = 40 + lines.length * 17;
-        const height = head + Math.ceil(tiles.length / cols) * TILE_H + 8;
+        const key = keyLayout(scratch, keyLabels(compact), width - 2 * PADX);
+        const head = 40 + key.height + 10;
+        const height = head + Math.ceil(tiles.length / cols) * tileH + 8;
         const canvas = document.createElement("canvas");
         canvas.width = width * SCALE;
         canvas.height = height * SCALE;
@@ -555,12 +594,13 @@
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, width, height);
         ctx.fillStyle = INK;
-        ctx.font = "bold 20px Arial, Helvetica, sans-serif";
+        ctx.font = `bold 20px ${FONT}`;
         ctx.fillText(heading, PADX, 28);
-        ctx.font = "13px Arial, Helvetica, sans-serif";
-        lines.forEach(([text, colour], i) => { ctx.fillStyle = colour; ctx.fillText(text, PADX, 50 + i * 17); });
-        for (const [i, tile] of tiles.entries()) await tile(ctx, PADX + (i % cols) * TILE_W, head + Math.floor(i / cols) * TILE_H);
-        return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        await drawKey(ctx, key, PADX, 40);
+        for (const [i, tile] of tiles.entries()) await tile(ctx, PADX + (i % cols) * TILE_W, head + Math.floor(i / cols) * tileH);
+        const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+        canvas.width = canvas.height = 0;
+        return new Uint8Array(await blob.arrayBuffer());
       }
       const crcTable = Array.from({ length: 256 }, (_, n) => {
         let c = n;
@@ -593,38 +633,115 @@
         return new Blob([...parts, ...central, end], { type: "application/zip" });
       }
       const safe = (text) => String(text).replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "") || "experiment";
+      const cellOrder = (names) => names.sort((a, b) => a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1);
+
+      // One tray's files: tray-<n>/combined.png and a picture of each cell with a curve; and what the
+      // README says of its warnings.
+      async function trayFiles(id, view) {
+        const names = cellOrder(Object.keys(view.cells));
+        const letters = [...new Set(names.map((n) => n[0]))].sort();
+        const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
+        // Laid out like the tray: A at the left, row 1 at the bottom.
+        const grid = [];
+        for (let r = rows; r >= 1; r--) for (const col of letters) grid.push(`${col}${r}`);
+        const cell = (name, title) => (ctx, x, y) => view.cells[name] ? drawCell(ctx, x, y, title, view.cells[name], view) : Promise.resolve();
+        const files = [{ name: `tray-${id}/combined.png`, data: await compose({ heading: `Tray ${id}`, tiles: grid.map((n) => cell(n, n)), cols: letters.length, tileH: CELL_H }) }];
+        for (const name of names) {
+          if (noCurve(view.cells[name])) continue;
+          files.push({ name: `tray-${id}/${safe(name)}.png`, data: await compose({ heading: `Tray ${id}, cell ${name}`, tiles: [cell(name, name)], cols: 1, tileH: CELL_H, compact: true }) });
+        }
+        const checked = names.filter((n) => cellWarnings(view.cells[n]).length)
+          .map((n) => `  Cell ${n}:\n${cellWarnings(view.cells[n]).map((w) => `    - ${w}`).join("\n")}`);
+        const warnings = [...trayNotes(view).map((n) => `  - ${n}`), ...checked];
+        return { files, readme: `Tray ${id}\n${warnings.length ? warnings.join("\n") : "  No warnings."}` };
+      }
+      const readmeText = (sections, withOverview) => [
+        `Growth curves of ${experimentLabel}`, "",
+        "WHAT THE PLOTS SHOW",
+        "Plant area in each cell of a tray over time, in mm², measured by the method Grow from leaf cores. Algae or green soil can count as plant.",
+        "The axis of every cell plot runs from 0 to the same top value across the whole experiment, so plots can be compared by eye. Tray totals share one axis in the same way.",
+        ZONE, "",
+        "HOW TO READ A PLOT",
+        ...KEY.map(([, full]) => `- ${full}${full.startsWith("Check") ? ": the cell or tray has a warning, listed below" : ""}`),
+        "- No line: no plant was seen in a photo, or the photo was left out for a reason other than light. The line is not joined across it.",
+        "- First green: the first photo that starts 3 photos in a row with green in the cell. The 3 is a decision, not a measurement. One photo with a few green pixels that does not continue is not a first green.",
+        "- Tray total: the sum of the areas of the tray's cells, without the tag cell.", "",
+        "FILES",
+        ...(withOverview ? ["overview.png: every tray, with its total area and its cells with green."] : []),
+        "tray-<n>/combined.png: the whole tray, cells laid out as the tray is seen from above (A at the left, row 1 at the bottom).",
+        "tray-<n>/<cell>.png: one cell. Only cells with a curve are saved on their own. 1 x 1 trays have no cells and are in overview.png only.", "",
+        "WARNINGS, WITH THE NUMBER OF PHOTOS",
+        ...sections.flatMap((s) => [s, ""]),
+      ].join("\n");
+
       async function downloadImages() {
-        if (!shown) return;
         const button = document.getElementById("gr-download");
+        const single = shown;
+        const trayIds = single ? [single.id] : Object.keys(overview.trays).filter((id) => overview.trays[id].cells > 0);
         button.disabled = true;
-        doneEl.textContent = "Drawing the images…";
         try {
-          const { id, view } = shown;
-          const stem = `${safe(experimentLabel)}-tray-${safe(id)}`;
-          const names = Object.keys(view.cells).sort((a, b) => a[0] === b[0] ? Number(a.slice(1)) - Number(b.slice(1)) : a < b ? -1 : 1);
-          const cols = new Set(names.map((n) => n[0])).size;
-          // The combined picture lays the cells out like the tray: A at the left, row 1 at the bottom.
-          const rows = names.reduce((m, n) => Math.max(m, Number(n.slice(1))), 0);
-          const grid = [];
-          for (let r = rows; r >= 1; r--) for (const col of [...new Set(names.map((n) => n[0]))].sort()) grid.push(`${col}${r}`);
-          const tile = (name, title) => (ctx, x, y) => view.cells[name] ? drawTile(ctx, x, y, title, view.cells[name], view) : Promise.resolve();
-          const files = [{ name: `${stem}-combined.png`, blob: await compose(`Tray ${id}`, grid.map((n) => tile(n, n)), cols, shown) }];
-          for (const name of names) {
-            if (noCurve(view.cells[name])) continue;
-            files.push({ name: `${stem}-${safe(name)}.png`, blob: await compose(`Tray ${id}, cell ${name}`, [tile(name, name)], 1, shown) });
+          const files = [], sections = [];
+          if (!single) {
+            doneEl.textContent = "Making the overview";
+            const ids = Object.keys(overview.trays);
+            files.push({ name: "overview.png", data: await compose({ heading: "All trays", cols: Math.min(3, ids.length), tileH: CARD_H,
+              tiles: ids.map((id) => (ctx, x, y) => drawCard(ctx, x, y, id, overview.trays[id])) }) });
+            for (const id of ids) {
+              const notes = noteList(overview.trays[id].notes);
+              if (!overview.trays[id].cells) sections.push(`Tray ${id}\n${notes.length ? notes.map((n) => `  - ${n.text}`).join("\n") : "  No warnings."}`);
+            }
           }
-          const zip = zipOf(await Promise.all(files.map(async (f) => ({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) }))));
+          for (const [i, id] of trayIds.entries()) {
+            doneEl.textContent = single ? "Drawing the images…" : `Making tray ${i + 1} of ${trayIds.length}`;
+            const view = single ? single.view : tray[id] || await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            const made = await trayFiles(id, view);
+            files.push(...made.files);
+            sections.push(made.readme);
+          }
+          files.unshift({ name: "README.txt", data: new TextEncoder().encode(readmeText(sections, !single)) });
           const link = document.createElement("a");
-          link.href = URL.createObjectURL(zip);
-          link.download = `${stem}-images.zip`;
+          link.href = URL.createObjectURL(zipOf(files));
+          link.download = single ? `${safe(experimentLabel)}-tray-${safe(single.id)}.zip` : `${safe(experimentLabel)}-all-trays.zip`;
           link.click();
           setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length} images in ${ui.esc(link.download)}.`;
+          doneEl.innerHTML = `${ui.chip("ok", "Done")} Downloaded ${files.length - 1} images in ${ui.esc(link.download)}.`;
         } catch (err) {
           doneEl.innerHTML = `${ui.chip("fail", "Not made")} ${ui.esc(err.message)}`;
         } finally { button.disabled = false; }
       }
       document.getElementById("gr-download").addEventListener("click", downloadImages);
+
+      async function get(url) {
+        const r = await fetch(url);
+        if (!r.ok) {
+          let why = `The rig answered with error ${r.status}.`;
+          try { why = (await r.json()).detail || why; } catch (_) { /* not JSON: keep the plain words */ }
+          throw new Error(why);
+        }
+        return r.json();
+      }
+      async function select(id) {
+        const mine = ++latest;
+        actionsEl.hidden = true;
+        try {
+          if (!overview) {
+            statusEl.textContent = "Reading the photos. The first time this takes up to 20 seconds.";
+            const got = await get(`/api/data/growth/overview?experiment=${experimentId}`);
+            overview = got;
+            if (mine !== latest) return;
+          }
+          if (id === "all") return showOverview();
+          if (!tray[id]) {
+            statusEl.textContent = `Reading tray ${id}.`;
+            const got = await get(`/api/data/growth?experiment=${experimentId}&tray=${encodeURIComponent(id)}`);
+            tray[id] = got;
+            if (mine !== latest) return;
+          }
+          showTray(id);
+        } catch (err) {
+          if (mine === latest) statusEl.innerHTML = `${ui.chip("fail", "Not shown")} ${ui.esc(err.message)}`;
+        }
+      }
       ui.bindChoices(picker, select);
       // A card of the overview opens that tray.
       overviewEl.addEventListener("click", (e) => {
