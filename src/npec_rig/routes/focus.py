@@ -127,6 +127,15 @@ class LensPosition(BaseModel):
     value: float
 
 
+NO_LENS_MOTOR_DETAIL = "This camera has no lens motor. Set the focus by hand on the lens."
+
+
+def _require_lens_motor(manager: CameraManager) -> None:
+    """Refuse a lens command for a camera whose lens is set by hand (the HQ camera, #515)."""
+    if not manager.camera_facts()["lens_motor"]:
+        raise HTTPException(409, NO_LENS_MOTOR_DETAIL)
+
+
 @router.get("/controls/lens-position")
 def get_lens_position() -> LensPosition:
     """Current lens position."""
@@ -137,6 +146,7 @@ def get_lens_position() -> LensPosition:
 def set_lens_position(position: LensPosition) -> LensPosition:
     """Set lens position, rejecting values outside the probed range."""
     manager = CameraManager.instance()
+    _require_lens_motor(manager)
     # Bounds come from the probed range, not a hardcoded constant — LensPosition's own max
     # has already been observed to change between probes (15.0, then 32.0).
     min_value, max_value, _ = manager.available_controls()["LensPosition"]
@@ -189,8 +199,10 @@ def set_control(name: str, update: ControlUpdate) -> dict:
 @router.post("/focus/autofocus")
 def autofocus() -> dict:
     """Run one hardware autofocus cycle, then return to manual. Refused while focus is locked."""
+    manager = CameraManager.instance()
+    _require_lens_motor(manager)
     try:
-        return CameraManager.instance().autofocus()
+        return manager.autofocus()
     except FocusLockedError as exc:
         raise HTTPException(409, str(exc)) from exc
 

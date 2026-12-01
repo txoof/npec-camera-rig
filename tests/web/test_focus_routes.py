@@ -351,6 +351,24 @@ def test_controls_list_no_lens_position_for_the_hq_camera() -> None:
     assert "LensPosition" not in controls["values"]
 
 
+def test_setting_the_lens_position_of_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).post("/controls/lens-position", json={"value": 6.3})
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_autofocus_on_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).post("/focus/autofocus")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
 def test_capture_sidecar_lens_check_follows_the_lock() -> None:
     client = TestClient(app)
     unlocked = client.post("/capture").json()["lens_check"]
