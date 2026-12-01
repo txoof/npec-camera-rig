@@ -17,8 +17,15 @@
 //   6. Run again later on the same folder to pick up where you left off -- images already in
 //      results.csv are skipped.
 //
-// NOT RUN OR TESTED IN ImageJ -- no ImageJ/Fiji was available when this was written. If
-// something clearly doesn't work, see "If this macro does not work" in README.md.
+// TEST STATUS: an earlier version of this file ran successfully end to end on all 18 images
+// (both folders) once a local agent, running real ImageJ, found two real bugs: (1) run("Select
+// None") on a multi-point selection pops ImageJ's "Delete this multi-point selection?" dialog,
+// whose OK button is actually labelled "Keep" -- clicking it kept the stale selection and looped;
+// (2) run("Restore Selection") re-applies the multi-point selection, not the intended threshold
+// outline, while the multi-point tool is still active. This revision applies both fixes
+// (Roi.remove() guarded by selectionType(), and setTool("rectangle") before Restore Selection)
+// but has NOT itself been re-run in ImageJ -- the fixes are verified causes, not a verified patch.
+// See imagej_macro_best_practices.md (same zip) for the full list of gotchas found.
 //
 // Every candidate is normalised the way the rest of this project is:
 //     score = (wR*R + wG*G + wB*B) / (R + G + B)
@@ -48,14 +55,12 @@ function samplePoints(label, imageName) {
   ok = false;
   while (!ok) {
     selectWindow(srcTitle);
-    run("Select None");
+    if (selectionType() >= 0) Roi.remove();
     setTool("multipoint");
     waitForUser("Pick " + label + " pixels  --  " + imageName,
       "Using the multi-point tool (already selected), click several " + label + " pixels.\n" +
       "Spread the clicks around rather than one tight cluster.\n \n" +
-      "Click OK when you have placed at least 3 points.\n \n" +
-      "After OK, ImageJ may ask to 'Delete this multi-point selection... Restore using Edit>...' -- " +
-      "click Yes/OK. That's normal here; your points are already recorded by then.");
+      "Click OK when you have placed at least 3 points.");
     if (selectionType() == 10) {
       getSelectionCoordinates(xs, ys);
       if (xs.length >= 3) { ok = true; }
@@ -88,7 +93,7 @@ function previewCandidate(wR, wG, wB, thr) {
   sweepLeftovers();
   setBatchMode(true);
   selectWindow(srcTitle);
-  run("Select None");
+  if (selectionType() >= 0) Roi.remove();
   run("Duplicate...", "title=cfp_src");
   run("Split Channels");
   selectWindow("cfp_src (red)");   rename("cfp_r"); run("32-bit");
@@ -124,6 +129,7 @@ function previewCandidate(wR, wG, wB, thr) {
   setThreshold(thr, 1e9);
   run("Create Selection");
   selectWindow(srcTitle);
+  setTool("rectangle"); // Restore Selection would re-apply the multi-point selection otherwise
   run("Restore Selection");
   closeIfOpen("cfp_score");
   setBatchMode(false);
