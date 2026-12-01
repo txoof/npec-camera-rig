@@ -65,3 +65,13 @@ def test_the_old_environment_setting_no_longer_changes_the_icon(monkeypatch: pyt
     html = client.get("/gallery").text
 
     assert '<link rel="icon" href="/favicon.svg?colour=Green"' in html
+
+
+def test_the_icon_is_the_green_leaf_when_the_database_cannot_be_read(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    """Every page still opens then, so the icon the page asks for must not be an error (review of #617)."""
+    monkeypatch.setenv("NPEC_RIG_DB_PATH", str(tmp_path))  # a folder, not a database
+
+    response = client.get("/favicon.svg")
+
+    assert response.status_code == 200
+    assert "#1e6b2a" in response.text

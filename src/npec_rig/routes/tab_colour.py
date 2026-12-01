@@ -4,6 +4,7 @@ from fastapi import APIRouter, HTTPException, Response
 from pydantic import BaseModel
 
 from npec_rig import settings
+from npec_rig.routes.shared import rig_tab_colour
 
 router = APIRouter()
 
@@ -46,7 +47,7 @@ LEAF_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
 @router.get("/favicon.svg")
 def favicon() -> Response:
     """The leaf in the saved colour. The pages link it with the colour's name as a query, so the
-    browser asks again when the colour changes."""
-    light, dark = settings.TAB_COLOURS[settings.tab_colour()]
+    browser asks again when the colour changes. Green when rig.db cannot be read, as on the pages."""
+    light, dark = settings.TAB_COLOURS[rig_tab_colour()]
     return Response(LEAF_SVG.format(light=light, dark=dark), media_type="image/svg+xml",
                     headers={"Cache-Control": "no-cache"})
