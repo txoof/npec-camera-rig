@@ -449,15 +449,61 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
     assert notes["shared_tag_photos"] == 1
 
 
-def test_a_photo_read_after_the_curves_were_asked_for_is_in_the_next_answer(experiment):
+@pytest.fixture(autouse=True)
+def _no_kept_growth():
+    """The kept Growth numbers belong to one run of the app, not to a test."""
+    from npec_rig.routes import data
+
+    data._growth_kept.clear()
+    yield
+    data._growth_kept.clear()
+
+
+def _later_photo_after_a_first_request(experiment) -> tuple[TestClient, dict, datetime]:
     _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)})])
     client = TestClient(app)
-    assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]
-
+    first = _growth(client, experiment, 4)
+    assert first["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]
     later = MORNING + timedelta(minutes=2)
     _photo(experiment, later, [_tray(4, {"A2": (12, 1.5)})])
+    return client, first, later
 
+
+def test_the_numbers_are_kept_for_an_hour_so_a_new_photo_does_not_change_them(experiment):
+    client, first, _ = _later_photo_after_a_first_request(experiment)
+
+    again = _growth(client, experiment, 4)
+
+    assert again["built_at"] == first["built_at"]
+    assert again["built_label"].endswith(("CET", "CEST"))  # when it was made, in the chamber's zone
+    assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0]]]  # the old numbers
+
+
+def test_after_the_hour_the_next_request_makes_the_numbers_again(experiment, monkeypatch):
+    from npec_rig.routes import data
+
+    client, first, later = _later_photo_after_a_first_request(experiment)
+    monkeypatch.setattr(data, "GROWTH_KEPT_S", 0.0)  # the hour has passed
+
+    again = _growth(client, experiment, 4)
+
+    assert again["built_at"] > first["built_at"]
+    assert again["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+
+
+def test_refresh_makes_the_numbers_again_at_once_and_says_when(experiment):
+    client, first, later = _later_photo_after_a_first_request(experiment)
+
+    refreshed = client.post(f"/api/data/growth/refresh?experiment={experiment}")
+
+    assert refreshed.status_code == 200, refreshed.text
+    assert refreshed.json()["built_at"] > first["built_at"]
     assert _growth(client, experiment, 4)["cells"]["A2"]["runs"] == [[[_t(MORNING), 1.0], [_t(later), 1.5]]]
+    assert _growth(client, experiment, 4)["built_at"] == refreshed.json()["built_at"]
+
+
+def test_refresh_of_an_unknown_experiment_is_not_found():
+    assert TestClient(app).post("/api/data/growth/refresh?experiment=9999").status_code == 404
 
 
 @pytest.mark.parametrize("status", ["no trays found", "placement failed"])

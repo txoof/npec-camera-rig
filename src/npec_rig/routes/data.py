@@ -3,6 +3,7 @@
 import json
 import math
 import threading
+import time
 from collections import Counter
 from datetime import date, datetime, timedelta, timezone
 from typing import Literal
@@ -394,7 +395,8 @@ def _series(found: dict, experiment_id: int, tray_id: int) -> dict:
         cells[cell] = {**_cut([] if cell in tags else series + others, darks), "status": status,
                        "flagged_photos": flagged.get(cell, 0),
                        "first_green": None if first_green is None else {"time": first_green, "label": _local(first_green)}}
-    return {"tray_id": tray_id, "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": cells,
+    return {"tray_id": tray_id, "built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
+            "span": _span(found["photos"]), "nights": _nights(found["photos"]), "cells": cells,
             "tops": found["tops"], "notes": _notes(found, experiment_id, tray_id)}
 
 
@@ -414,39 +416,44 @@ def _overview(found: dict, experiment_id: int) -> dict:
                                "notes": _notes(found, experiment_id, tray_id),
                                # The tray's latest photo, not its latest number: total None is not worked out.
                                "last": {"time": rows[-1][0], "label": _local(rows[-1][0]), "total": rows[-1][1][1][1]}}
-    return {"span": _span(found["photos"]), "nights": _nights(found["photos"]), "tops": found["tops"], "trays": trays}
+    return {"built_at": found["built_at"], "built_label": _local(int(found["built_at"])),
+            "span": _span(found["photos"]), "nights": _nights(found["photos"]), "tops": found["tops"], "trays": trays}
 
 
 # One pass over an experiment's photos takes about 4 ms a photo (database.tray_readings, measured on
 # the controller: 600 photos in 2 s, so about 15 s for the 3,800 photos of a 2-week experiment at one
 # photo in 5 minutes). Every tray's curves and the overview come from that one pass, and the answer
 # is kept as JSON text (about 230 kB a tray, where the same lists in Python took about 5 times as
-# much) until a photo is read, read again or has its light worked out again. The latest two
-# experiments are kept.
-_growth_kept: dict[tuple, dict[str, str]] = {}
+# much) in memory only. It is reused for GROWTH_KEPT_S whatever photos are read meanwhile (Aaron,
+# 2026-12-01); the first request after that makes it again, and the Refresh button makes it at once.
+# The latest two experiments are kept.
+GROWTH_KEPT_S = 3600.0
+_growth_kept: dict[tuple, dict] = {}
 _growth_lock = threading.Lock()
 
 
-def _growth_all(experiment_id: int) -> dict[str, str]:
-    """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID)."""
+def _growth_all(experiment_id: int, *, refresh: bool = False) -> dict[str, str]:
+    """The JSON text of the overview (key "overview") and of each tray's curves (key: its ID), made
+    by one pass. All requests share one build: a request that waits for the lock while another is
+    building uses that build, and never starts a second (a refresh asks for numbers made after it
+    was asked for)."""
     database.get_experiment(experiment_id)
-    reads = database.experiment_tray_reads(experiment_id)
-    names = database.experiment_exclusions(experiment_id)
-    key = (database.db_path(), experiment_id, len(reads), max(reads.values(), default=""),
-           len(names), hash(tuple((n["taken_at"], n["name"], n["worked_out"]) for n in names)))
+    asked = time.time()
+    key = (database.db_path(), experiment_id)
     with _growth_lock:
-        if key not in _growth_kept:
+        kept = _growth_kept.get(key)
+        if kept is None or (kept["built_at"] < asked if refresh else asked - kept["built_at"] >= GROWTH_KEPT_S):
             found = _collect(experiment_id, _keep)
             found["tops"] = _tops(found)
+            found["built_at"] = time.time()
             built = {"overview": json.dumps(_overview(found, experiment_id), separators=(",", ":"))}
             built.update({str(tray_id): json.dumps(_series(found, experiment_id, tray_id), separators=(",", ":"))
                           for tray_id in found["rows"]})
-            for old in [k for k in _growth_kept if k[:2] == key[:2]]:
-                del _growth_kept[old]
+            _growth_kept.pop(key, None)
             while len(_growth_kept) >= 2:
                 del _growth_kept[next(iter(_growth_kept))]
-            _growth_kept[key] = built
-        return _growth_kept[key]
+            kept = _growth_kept[key] = {"built_at": found["built_at"], "texts": built}
+        return kept["texts"]
 
 
 def growth_series(experiment_id: int, tray_id: int) -> dict:
@@ -471,6 +478,15 @@ def _json(text: str) -> Response:
 def growth_overview_route(experiment: int) -> Response:
     try:
         return _json(_growth_all(experiment)["overview"])
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from exc
+
+
+@router.post("/api/data/growth/refresh")
+def growth_refresh(experiment: int) -> Response:
+    """Make the Growth numbers again now; the new overview, with its `built_at`."""
+    try:
+        return _json(_growth_all(experiment, refresh=True)["overview"])
     except LookupError as exc:
         raise HTTPException(404, str(exc)) from exc
 
