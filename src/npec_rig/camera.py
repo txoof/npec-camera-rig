@@ -1142,8 +1142,11 @@ class CameraManager:
             return self._backend.available_controls()
 
     def get_controls(self) -> dict:
+        """Current value of each control the camera advertises: a camera with no lens motor has
+        no LensPosition value, not an empty one (#515)."""
         with self._call_lock:
-            return self._backend.get_controls()
+            advertised = self._backend.available_controls()
+            return {k: v for k, v in self._backend.get_controls().items() if k in advertised}
 
     def set_control(self, name: str, value: object) -> dict:
         with self._call_lock:

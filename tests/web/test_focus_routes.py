@@ -335,6 +335,22 @@ def test_focus_status_says_the_hq_camera_has_no_lens_motor() -> None:
     assert status["model"] == "imx477"
 
 
+def test_controls_list_the_lens_position_for_a_camera_with_a_lens_motor() -> None:
+    controls = TestClient(app).get("/controls").json()
+
+    assert "LensPosition" in controls["available"]
+    assert "LensPosition" in controls["values"]
+
+
+def test_controls_list_no_lens_position_for_the_hq_camera() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    controls = TestClient(app).get("/controls").json()
+
+    assert "LensPosition" not in controls["available"]
+    assert "LensPosition" not in controls["values"]
+
+
 def test_capture_sidecar_lens_check_follows_the_lock() -> None:
     client = TestClient(app)
     unlocked = client.post("/capture").json()["lens_check"]
