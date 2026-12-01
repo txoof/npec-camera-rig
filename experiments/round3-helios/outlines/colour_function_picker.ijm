@@ -67,9 +67,26 @@ function samplePoints(label, imageName) {
   return xs.length; // caller re-reads via getSelectionCoordinates immediately after calling
 }
 
+// Every intermediate window this macro ever creates, by name -- used to sweep away leftovers
+// from an interrupted earlier run (Cancel, a closed dialog) before starting a fresh one.
+var CFP_NAMES = newArray("cfp_src", "cfp_src (red)", "cfp_src (green)", "cfp_src (blue)",
+  "cfp_r", "cfp_g", "cfp_b", "cfp_sum_rg", "cfp_total", "cfp_num_rg", "cfp_numerator", "cfp_score");
+
+function closeIfOpen(name) {
+  if (isOpen(name)) { selectWindow(name); close(); }
+}
+
+function sweepLeftovers() {
+  for (s = 0; s < CFP_NAMES.length; s++) closeIfOpen(CFP_NAMES[s]);
+}
+
 // Builds the normalised score image for one candidate and previews its boundary on the source
-// image (does not ask anything -- the caller's dialog does that).
+// image (does not ask anything -- the caller's dialog does that). Runs in batch mode so the
+// intermediate steps (duplicate, split channels, each add/multiply/divide) never flash open as
+// visible windows -- only the final outline on the real image is shown.
 function previewCandidate(wR, wG, wB, thr) {
+  sweepLeftovers();
+  setBatchMode(true);
   selectWindow(srcTitle);
   run("Select None");
   run("Duplicate...", "title=cfp_src");
@@ -82,7 +99,7 @@ function previewCandidate(wR, wG, wB, thr) {
   rename("cfp_sum_rg");
   imageCalculator("Add create 32-bit", "cfp_sum_rg", "cfp_b");
   rename("cfp_total");
-  close("cfp_sum_rg");
+  closeIfOpen("cfp_sum_rg");
   selectWindow("cfp_total");
   run("Add...", "value=0.000001");
 
@@ -93,11 +110,11 @@ function previewCandidate(wR, wG, wB, thr) {
   rename("cfp_num_rg");
   imageCalculator("Add create 32-bit", "cfp_num_rg", "cfp_b");
   rename("cfp_numerator");
-  close("cfp_num_rg"); close("cfp_r"); close("cfp_g"); close("cfp_b");
+  closeIfOpen("cfp_num_rg"); closeIfOpen("cfp_r"); closeIfOpen("cfp_g"); closeIfOpen("cfp_b");
 
   imageCalculator("Divide create 32-bit", "cfp_numerator", "cfp_total");
   rename("cfp_score");
-  close("cfp_numerator"); close("cfp_total");
+  closeIfOpen("cfp_numerator"); closeIfOpen("cfp_total");
 
   tOk = 0;
   for (k = 0; k < txs.length; k++) { if (getPixel(txs[k], tys[k]) >= thr) tOk++; }
@@ -108,7 +125,9 @@ function previewCandidate(wR, wG, wB, thr) {
   run("Create Selection");
   selectWindow(srcTitle);
   run("Restore Selection");
-  close("cfp_score");
+  closeIfOpen("cfp_score");
+  setBatchMode(false);
+  selectWindow(srcTitle);
 
   print("  preview R=" + wR + " G=" + wG + " B=" + wB + " thr=" + thr
     + "   target right side: " + tOk + "/" + txs.length
@@ -209,6 +228,7 @@ function processOneImage(imageName) {
 }
 
 // ---- main ----
+sweepLeftovers(); // clears any debris left open by an earlier, interrupted run
 dir = getDirectory("Choose the folder of images to process (e.g. rig_crops or helios_crops)");
 list = getFileList(dir);
 images = newArray(0);
