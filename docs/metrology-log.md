@@ -10744,6 +10744,57 @@ The new-plant sets are one person's outlines (section 24 pass 1 and 2) and corre
   blue mats). The panels are not turned. Panels marked "left out" are one of the 9 plants at an earlier date
   and are shown but not counted. The mask covers the soil on the bare soil panels.
 
+### 35.11 Method, written before the run: a colour function fitted per camera from the hand outlines (development check)
+
+**Method, written before the run (2 December 2026).** This section is written before the run, so the method
+is fixed before the numbers are seen. 35.9 and 35.10 tuned only the cutoff of one fixed colour rule,
+(4G − 3B − R) / (R + G + B), on both cameras. Here the colour rule itself is fitted to each camera, the same
+way on both, from the pixels of the hand outlines (Aaron, 2 December 2026). The question is the same as
+35.10's: how close is the ArduCam to Helios with similar segmentation methods, on the same plants? It is not a
+search for the best segmentation method.
+
+1. **Pictures and plants.** As 35.10: the 9 plants, the 12 November rig before photos (rig) and the Helios
+   FishEyeCorrected pictures (Helios), each picture with the hand outline drawn on it. Tray 7 C3, the 20 mm
+   square, is kept out of fitting and out of every plant statistic, and is reported on its own. Crops, outlines
+   and cell openings come from `score_own_outlines.build`, unchanged.
+2. **Colour shares.** Each pixel is described by r = R / (R + G + B), g and b the same way (1e-6 added to the
+   sum, as `index_map`). Any straight-line rule on these shares can be written as
+   (wR × R + wG × G + wB × B) / (R + G + B) > cutoff, the same form as Helios's rule. The weights are reported in
+   that form, scaled so they add up to 0 and their sizes add up to 8, as 4G − 3B − R does. Their cutoff is then
+   on the same scale as 35.10's.
+3. **Fitting pixels.** Only pixels inside the cell opening. Plant: inside the hand outline. Background: outside
+   it. Pixels within 0.5 mm of the outline's edge are not used for fitting, because the edge is where the
+   outline itself is least certain (a decision, not a measurement). They are scored like every other pixel.
+4. **Fit: Fisher's linear discriminant** on (r, g). Each plant counts equally: each plant's pixels are weighted
+   by 1 over that plant's pixel count, per class. Direction w = S⁻¹ (mean of plant − mean of background), with S
+   the average of the two classes' covariances. Only the direction is taken from the fit.
+5. **Cutoff.** As 35.10: speck removal (blobs under 1 mm² removed, 8-connected), mask inside the cell
+   opening, each picture scored against its own outline. The cutoff with the highest median IoU over the
+   fitting plants is chosen. Cutoffs are tried at 101 evenly spaced values from the background mean score
+   to the plant mean score of the fitting plants. The midpoint is Fisher's own equal-weight cutoff.
+6. **Speck removal on the crop window, not the whole photo.** With 9 fits × 101 cutoffs, speck removal on
+   the whole photo is too slow. It is done on each picture's crop window, which extends past the cell opening
+   on every side. Check before any result is read: with (4G − 3B − R) at 35.10's chosen cutoffs (rig −0.10,
+   Helios +0.03), the crop-window masks must give 35.10's mask, outline, overlap and union pixel counts
+   (`heldout_cutoff_sweep.csv`). If any plant's IoU differs by more than 0.002, speck removal on the whole
+   photo is used instead.
+7. **Step 1, all 9 plants.** Fit and cutoff on all 9 plants, per camera. Report the weights, the cutoff,
+   median IoU and median ratio (mask pixels ÷ outline pixels) with ranges.
+8. **Step 2, leave-one-out.** For each plant, fit and cutoff on the other 8, and score the left-out plant.
+   Report the left-out medians and ranges, and the change from step 1.
+9. **Step 3, the rig after photos.** The step 1 rig function on the 12 November rig after photos (outlines
+   of 35.8).
+10. **Comparison.** Per plant, left out: area ratio rig ÷ Helios − 1, and IoU rig − Helios. Median and range.
+    Shown beside 35.10's left-out figures (fixed rule, cutoff tuned): IoU 0.846 against 0.915, area −5.5%
+    (−12.4% to +9.7%).
+11. **Decision rule, set before the run (a decision, not a measurement).** As 35.10: if the left-out median IoU
+    falls by more than 0.02, or the median ratio moves by more than 3%, from the all-9 result, the all-9 result
+    is optimistic for that camera and is reported as such.
+
+**Pictures to be made.** Per plant: left-out IoU and ratio, both cameras, with 35.10's left-out values beside
+them. Masks of the 9 plants on both cameras, left out, against the outlines. The fitted weights of each fold,
+per camera.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
