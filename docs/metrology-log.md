@@ -11266,6 +11266,93 @@ Only the 4 rules and grids listed were run.
   picture. Darkened: outside the cell opening. Plants are scored with the cutoff or band chosen on the other 8;
   the square with the all-9 choice. Made by `colour_spaces.py`.
 
+### 35.14 Method, written before the run: flat targets in tray 7, rig against Helios (development check)
+
+**Label: development check.** Written on 2 December 2026 before any target area was computed. One look at the
+colour index inside a few cells was taken first, to choose a mask (see *Mask*); no area was computed from it.
+
+**Question.** The rig reads a median 14.6% below Helios on plants (35.12). Part of that may be the geometry of the two
+cameras (scale, Helios's fish-eye correction, viewing angle), which acts on any object, and part may come from plant
+height, leaf shape and the masks (35.12, *Confounds*). A flat target has almost no height and a sharp edge. If the two
+cameras measure the same flat target alike, the plant gap comes from the plants and the masks. If they differ, the
+geometry differs by that much. The goal is to say how much Helios distorts, apart from the plants.
+
+**Targets.** Tray 7 holds 12 flat green squares of the section 18.5 set (3D printed in the green of the 150 mm
+target, about 0.65 mm thick), lying on blue mats (24.4, mats about 1.5 mm thick). They are in cells D2, A3, B3, C3, D3,
+A4, B4, C4, D4, A5, B5 and C5 (`all_plants_exclusions.csv`, 35.12; the same cells on both dates). Both dates (6 and
+12 November 2026) and three pictures each: rig before, Helios, rig after (the pictures, cell placement and scale of each
+camera exactly as in 35.12: `place_cells` and `helios_cells`, pixels per mm from the tray tag in the picture itself).
+12 targets x 2 dates x 3 pictures = 72 readings.
+
+**Known sizes.** The log records the callipers of the 12 squares by letter (18.5) but not which square lies in which
+cell of tray 7 (24.4 recorded it at the time; the record is not in the log or the repository). The size class of each
+cell is therefore read from the pictures: the class (10, 20, 40 or 55 mm) nearest in area to the median rig before area of
+the target over both dates. The 12 squares are four of 10 mm, four of 20 mm, two of 40 mm and two of 55 mm, and the 35.12
+exclusions already call 4 cells large and 8 small, with C3 the 20 mm square (35.3). The reading is accepted only if it gives
+4, 4, 2 and 2, with C3 as 20 mm; otherwise the run stops. The known area of a target is the **calliper mean of its class**,
+not of the individual square: 10 mm 98.84 mm2, 20 mm 398.30 mm2, 40 mm 1,597.94 mm2, 55 mm 3,020.97 mm2 (18.5; the letters
+D and F swapped there change no mean). The squares of one class differ by 0.4% (10 mm), 0.5% (20 mm), 0.2% (40 mm) and 0.1%
+(55 mm) among themselves, so naming the wrong square of the class changes the known area by at most that much. The
+callipers are not trusted beyond 0.1 mm (3), which is about 2% of area on a 10 mm square, 1% on 20 mm, 0.5% on 40 mm and 0.4% on
+55 mm. These are calliper readings, not nominal sizes. No height correction is applied (the target is about 2 mm above the
+tray top on its mat, about 0.3% on the rig).
+
+**Mask (same on both cameras, fixed now).** A green printed square is not a plant, so the plant rule is checked for
+suitability first. A look at the colour index (4 x G - 3 x B - R) / (R + G + B) in cells C3, D2, A3, B4 and D5 of tray 7,
+6 November (rig before and Helios; percentiles only): the square reads about +0.23 to +0.27 on the rig and +0.44 to +0.54 on
+Helios, the cell around it -0.67 to -0.46 on the rig and -0.31 to -0.09 on Helios, against the 35.10 cutoffs of -0.10 and
++0.03. The two levels are far apart, so the 35.10 rule separates a square on both cameras. Two rules, both declared now:
+
+1. **Plant rule (the result).** The 35.10 / 35.12 rule unchanged: index above -0.10 on the rig and above +0.03 on Helios
+   over the whole picture, blobs under 1 mm2 removed (8-connected), restricted to the cell opening. Then **holes inside
+   the target filled** (a printed square has no holes; a hole is a glare or tape mark) and **only the largest blob kept**
+   (a target is one object; the area left out as other blobs is recorded and reported per picture). Same steps, same order,
+   on every picture of both cameras.
+2. **Half-level rule (a check on the edge).** The cutoff is the middle of the target's own level and its own background,
+   found per picture from the picture alone: the median index of the plant-rule mask eroded by 3 px, and the median index
+   of the cell opening outside the plant-rule mask grown by 15 px. The mask is every pixel above the midpoint, then the same
+   specks, hole filling, largest blob and cell restriction as step 1. It uses no known size, so it cannot be fitted to the
+   squares. It shows how much the target's area depends on where the cutoff sits on each camera.
+
+Rule 1 is reported as the result, as it is the rule the plants were measured with (35.12); rule 2 is reported beside it and
+is not picked afterwards. Rule 2 is not run on a picture whose cell has fewer than 30 background pixels.
+
+**Per target (each date and picture).**
+
+- Area in mm2 on each picture (mask pixels over pixels per mm, squared).
+- Area against the known area, per camera: area / known - 1.
+- Rig / Helios - 1, for the rig before photo and the rig after photo.
+- **Scale-free measure:** the target's pixels divided by the pixels of the cell opening, on each camera, and its rig /
+  Helios - 1 (before and after). The cell opening is the same polygon the plants use. This removes the scale of each
+  picture (and any error in pixels per mm), leaving the share of the cell the target covers, which depends on the picture's
+  geometry and the mask only. The cell opening in mm2 on each camera is also given, as a check of the two scales against
+  each other.
+- Where the target is: its cell (column letter and row number of the tray), and the distance of the cell centre from the
+  centre of each camera's picture, as a fraction of half the diagonal. Fish-eye correction and viewing angle change with
+  distance from the centre and with the side the tray lies on.
+
+**Reported.** Medians and ranges (lowest to highest) per date and for both dates, for every difference above, with the 35.12 plant
+medians beside them (rig before / Helios - 1: median -14.6%, range -63.1% to +29.2%, 240 plants; rig after: -11.8%).
+Pattern by position in a table and a plot. No pass or fail. The medians over 12 targets of two dates are for these
+squares only; nothing is resampled.
+
+**Pictures to be made.** (1) A mask sheet of the 12 targets: rig before, Helios and rig after of each target, turned to
+face alike (no panel mirrored), the mask in pure red, each panel labelled in words with cell, date and area in mm2. Looked at
+in full: the masks must cover each square and nothing else. (2) A plot of rig / Helios - 1 per target by position, both
+dates, area and scale-free.
+
+**Limits, known in advance.** The squares lie on blue mats, 1.5 mm and a little more above the tray top (24.4), where
+leaves are higher still; the rig changes about 0.145% per mm of height (about 0.3% for the mats), Helios changes more per mm
+(35.12, *Confounds*), not measured. One tray, 12 targets, two dates, one size class per cell. The squares were moved by hand
+between the dates and between the before and after photos (35.6), so each target is a new placement. The Helios scan
+is 17 to 44 minutes from the rig before photo, but a square does not change in that time; handling between the photos can
+tilt it. The known sizes are calliper means of a class, not of the exact square. The cell edges are placed by the tray tag
+on each camera independently, so a placement error moves the cell opening and the target's share of it. Targets are green
+printed plastic, not leaves: any colour-dependent effect of the lens or the correction is only partly covered.
+
+**Raw data (to be).** `experiments/round3-helios/flat_targets.py` (and `flat_targets_figs.py`), `flat_targets.csv` (one row per
+target and date), `flat_targets_results.csv`, figures in `docs/figures/35.14/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
