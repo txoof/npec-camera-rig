@@ -14042,3 +14042,111 @@ few seconds than to the 60 s budget, but this is an expectation, not a measureme
 **What was done (2026-11-29, Aaron, from this figure).** `cell_crops.build` runs synchronously
 inside the `POST /api/data/cell-crops` request: no job id, no polling screen. Confirmed on
 `npec-rig-01` (the development rig) by trying the Cell crops tab for real, not only measured here.
+
+## 59. Production camera fault of 2026-11-30: what happened, and whether the readings after it moved (issue #600, written 2026-12-01, after the evidence was read)
+
+**Label: development check.** A record of one camera fault on production (`d6-daylight`) and a
+comparison of the photos taken before and after it. It is not a validation: it adds no area band
+and changes none.
+
+*Data.* Read only, from the controller, on 2026-12-01: production's `rig.db` (tables
+`camera_events`, `capture`, the tray and cell readings, `app_start`, opened read only), the
+thermal log `/var/log/npec-thermal.csv` on the Pi, the git reflog of `~/npec_camera_rig` there,
+and `GET /camera/health`. Experiment 2, a photo every 300 s (1460 slots). Nothing was written,
+no photo was taken and no service was restarted. The app's own log for 2026-11-30 could not be
+read: the systemd journal on production is kept in memory only (`/var/log/journal` is empty), and
+the Pi rebooted at 2026-12-01 02:36 UTC (txoof/ansible-npec#21 asks for a persistent journal).
+
+*What happened (UTC, 2026-11-30; lights off about 00:30 to 08:00).*
+
+| Time | Event | Source |
+|---|---|---|
+| about 05:00 | The Pi booted (thermal log gap 04:59:14 to 05:01:39). Cause not known | thermal log, `app_start` |
+| 07:00:50 | Last photo before the fault | `capture` |
+| about 07:02:46 | One CPU core goes to 100% (load 0.14 to 1.0), 3.5 min before the capture below | thermal log |
+| 07:06:17 | `capture_full_res did not finish within 30 s` (fault id 3, app version 4a43efe, uptime 7539 s, lens locked at 6.0). The app could not end the camera program | `camera_events` |
+| 07:06 to 07:42 | 34 rows `cannot_end`, one every 65 s, `reboot_needed` 1. The CPU temperature is 83 to 84.5 C with the soft temperature limit active | `camera_events`, thermal log |
+| 07:43:07 | CPU load drops | thermal log |
+| 07:43:09 | The camera program restarts without anyone touching it (`restarted`, `recovery_s` 2211.5, same boot) | `camera_events` |
+| 07:45:50, 07:50:50 | Photos 1108 and 1109 are taken; both dark, flagged as inside the camera fault window | `capture` |
+| about 07:51 to 07:53 | The Pi reboots (thermal gap 07:51:13 to 07:53:28). Aaron did not do it (2026-12-01). Cause not known | thermal log, `app_start` |
+| 09:21:12 | Promotion of #598 to production (reflog), app start 09:21:14 | reflog, `app_start` |
+
+Fault 1 (2026-11-25 09:48:05, version 9498c0f) was a different case: the camera program ended
+during `capture_array`, no photo was in progress and no experiment was running. The row
+numbered 2 is its `restarted` row, 0.45 s later. Nothing else has failed in experiment 2:
+1452 of 1460 slots were taken.
+
+*Photos lost.* 8, slots 1068 to 1075 (due 07:05:47 to 07:40:47). The first carries "the camera
+stopped responding ... and is being restarted"; the other 7 carry "its program could not be
+ended, so the camera cannot be reopened. The Pi needs a restart." The second text was wrong
+for this fault: the camera came back by itself after 36 min 52 s (issue #628 corrects the wording).
+All 8 slots lay in the dark, before the lights came on at about 08:00, so no photo of the plants
+was lost.
+
+*Which part of the code this was.* The call that did not finish is the case the camera program
+watchdog was built for (#51, section 8, *Camera-fault window*). The recovery used was its second
+path, not the first: the program could not be ended, so the app retried every 65 s until it
+could. A third case, in which the camera program answers a call with an error instead of hanging,
+raises no fault row and starts no restart. It was not seen here and is not covered by anything
+tested.
+
+*Did the readings move?* Lit photos only, no exclusion, all trays. The first row is the
+reference (the previous days at the same hours); the two bold rows are the only photos taken
+after the fault.
+
+| Window (UTC) | n | Corner tag side, px (mean ± sd) | Tray tag side, px (median) | Corner tag centre x / y, px | Grown area, all trays, mm² | Photo to photo step, sd |
+|---|---|---|---|---|---|---|
+| 28 Nov 22:00 to 24:00 | 24 | 239.12 ± 0.05 | 194.49 | 4532.72 / 3502.38 | 2195 | 2.7% |
+| 29 Nov 08:35 to 09:15 | 9 | 239.12 ± 0.05 | 194.50 | 4532.75 / 3502.60 | 2484 | 2.6% |
+| 29 Nov 09:25 to 10:10 | 9 | 239.17 ± 0.04 | 194.56 | 4532.71 / 3503.08 | 2725 | 1.6% |
+| 29 Nov 22:00 to 24:00, before the fault | 24 | 239.20 ± 0.04 | 194.60 | 4532.68 / 3502.61 | 2467 | 2.3% |
+| **30 Nov 08:35 to 09:15, after the fault and the reboot** | 9 | 239.30 ± 0.04 | 194.71 | 4532.08 / 3501.10 | 2478 | 2.2% |
+| **30 Nov 09:25 to 10:10, after the 09:21 restart** | 5 | 239.28 ± 0.07 | 194.64 | 4531.85 / 3501.52 | 2854 | 3.7% |
+
+- Lens position 6.0 and the lock at 6.0 on every photo. Exposure and gain follow the lights the
+  same way on both days (5300 then 5144 µs on 29 Nov, 5144 then 5092 µs on 30 Nov, gain 1.0).
+- Tag side: about 0.1 px larger than the evening before (+0.04% in length, about +0.08% in
+  area). The means of the earlier windows already differ from each other by 0.08 px, so this is
+  not distinguishable from the day to day variation.
+- Corner tag centres moved about 0.6 px in x and 1.5 px in y (about 0.2 mm) from 08:45 on, and
+  stayed there after the 09:21 restart. A shift of the picture does not change an area.
+- Grown area per photo on the morning of 30 Nov matches the morning of 29 Nov photo for photo
+  (08:35: 2389 against 2348; 09:15: 2695 against 2715 mm²), within the 2 to 3% photo to photo
+  noise. The rise between the two morning windows, +6 to +16% per tray, happens on both days.
+- Fixed area (green threshold) rose from 1323 to 1725 mm², almost all of it trays 6 and 7; the
+  other 9 trays changed by between -12 and +2 mm². Trays were out and moved from 10:15 to 12:30,
+  so the afternoon cannot be compared. Trays 6 and 27 read oddly in the visit window 09:20 to
+  09:45.
+
+**Result.** No step larger than the photo to photo noise is seen after the fault, the reboot or
+the 09:21 restart. The shift after a cold start recorded earlier (-1.73 points of area right after
+a power cut, section 8) is not seen.
+
+**Limits of the evidence.**
+- One fault, one morning, one rig. It does not show that a fault never shifts readings.
+- No lit photo exists between the fault and the two reboots, so their separate effects cannot be
+  told apart. The first lit photo was taken about 68 min after the 07:52 reboot, longer than the
+  60 minute windows (decisions, not measurements, section 8) the app flags. An effect that wore
+  off before then would not show.
+- Sharpness was not measured (no pixels were decoded). A fault on 2026-10-06 left the central
+  trays about half as sharp at the same reported lens position (section 8.1, run 3g), which
+  tag size and area would not show.
+- The two photos after the camera came back (07:45, 07:50) are dark and found no trays. They
+  are unusable because of the dark, not because of the fault.
+- The cause of the hang is not known. The CPU core was busy 3.5 min before the call, the
+  temperature was 83 to 84.5 C from 07:09 and the load fell 2 s before the camera came back;
+  the temperature before 07:02 was not read for this record. These happen together; which came
+  first is not shown, and a cause is not claimed.
+- The cause of the three Pi reboots (about 05:00 and 07:51 on 30 Nov, 02:36 on 1 Dec, the last
+  with an unclean shutdown: NUL bytes in the thermal log, `EXT4 orphan cleanup`) is not known.
+  The app log that might say is gone.
+
+**What was decided (Aaron, 2026-12-01).** No flag or retry change, because the data shows no shift
+and the evidence gate for one is not met. The wrong "Pi needs a restart" text is corrected in
+issue #628. The persistent journal is txoof/ansible-npec#21. `docs/measurement-trust.md` is not
+changed: one fault in the dark does not add to or weaken a step of the case.
+
+*Where the raw data is.* Production: `/var/lib/npec-rig/rig.db` (`camera_events` rows 1 to 38,
+failed schedule slots 1068 to 1075, photos 1107 to 1109 around the fault),
+`/var/log/npec-thermal.csv`, `~/npec_camera_rig/.git` reflog.
