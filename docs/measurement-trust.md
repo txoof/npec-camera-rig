@@ -584,6 +584,15 @@ metrology log backs it.
   per cell reading, so no past reading needs Reprocess; metrology log 48 confirms the same counts
   against the rule as coded.
 
+- **Plant area against Helios (round 3, 2026-12-02, reference comparison).** On 9 plants photographed
+  on 12 November 2026, with each camera's own cutoff and speck removal, the rig's mask found a median 0.97
+  of the area Helios found, each scored against its own picture's hand outline; the rig matched the outline's
+  shape slightly less well (IoU 0.85 against 0.87). With closing instead of speck removal the rig's ratio is
+  0.85, so the result depends on the clean-up step (metrology log 35.9). The 9 plants were short, on one date,
+  at one growth stage, and there is very little data on taller plants or plants seen at a side angle. The
+  cutoffs were chosen on these same 9 plants; 35.10 sets a held-out test, whose method is written and whose
+  results are still to be added. Hand outlines vary by about 3% (35.8).
+
 ### Trays and tags (round 1, 2026-10-19)
 
 - **Tray placement.** Placing each tray from its tag in cell A1 put 503 of 504 tray positions in

@@ -20,10 +20,13 @@ against the image that was outlined, so the outline lands on the right pixels (t
 turn of the tray 5 C3 and tray 7 C3 after crops is undone on the outline mask).
 
 Masks: 4G-3B-R over R+G+B, on the whole picture, then restricted to the cell's 59.5 mm opening.
-  run A  threshold 0.10 on both cameras, then default_formula.py's fill_holes (5x5 closing,
-         in pixels on each camera), no small-blob discard
-  run B  rig -0.05, Helios 0.10, then full_run.py's discard_small (8-connected components under
-         1 mm2 dropped), no closing
+Four pairings of a cutoff and a clean-up, so each step's effect can be read on its own:
+  cutoff   shared  > 0.10 on both cameras
+           own     rig > -0.05, Helios > 0.10 (so Helios changes only with the clean-up)
+  clean-up closing default_formula.py's fill_holes: 5x5 closing in pixels, about 1.0 mm on the
+                   rig (4.9 px/mm) but 0.5 mm on Helios (9.5 px/mm); no speck removal
+           speck   full_run.py's discard_small: 8-connected blobs under 1 mm2 dropped; no closing
+  shared_closing was run A of the first version, own_speck run B.
 Cells: rig from find_outlines + name_trays + place_cells (full_run.py, flat scale from the tray
 tags in the photo), Helios from helios_grid.grid + default_formula.helios_cells.
 
@@ -55,7 +58,7 @@ HELDIR = f'{HOME}/temp.nobackup/helios-411/data/RGB2/Measurement'
 DB = f'{HOME}/temp.nobackup/helios-411/rigdb/rig.db'
 ROIS = f'{HOME}/temp.nobackup/589-returned-check/ret/output/rois'
 PKG = f'{HOME}/temp.nobackup/scratch/589-camera-comparison/npec-589-outlines/images'
-SHEET = f'{HOME}/temp.nobackup/scratch/589-camera-comparison/own-outline-scores.jpg'
+OUTDIR = f'{HOME}/temp.nobackup/scratch/589-camera-comparison/four-pairings'
 OUT_CSV = os.path.join(HERE, 'score_own_outlines.csv')
 
 CELL_PITCH_MM = 69.7
@@ -65,8 +68,16 @@ MIN_BLOB_MM2 = 1.0
 SQUARE = (7, 'C3')
 CHOSEN = [(t, 'C3') for t in range(1, 8)] + [(t, 'B2') for t in (1, 2, 3)]
 PICTURES = ('rig_before', 'helios', 'rig_after')
-RUNS = {'A': {'rig': 0.10, 'helios': 0.10, 'post': 'fill_holes 5x5 closing'},
-        'B': {'rig': -0.05, 'helios': 0.10, 'post': 'discard_small <1 mm2, 8-connected'}}
+CUTOFFS = {'shared': {'rig': 0.10, 'helios': 0.10}, 'own': {'rig': -0.05, 'helios': 0.10}}
+CLEANUPS = {'closing': 'fill_holes 5x5 closing', 'speck': 'discard_small <1 mm2, 8-connected'}
+PAIRINGS = [(cut, clean) for cut in CUTOFFS for clean in CLEANUPS]   # shared_closing first
+PNAME = {pr: f'{pr[0]}_{pr[1]}' for pr in PAIRINGS}
+CUT_WORDS = {'shared': 'one shared cutoff 0.10', 'own': "each camera's own cutoff"}
+CLEAN_WORDS = {'closing': 'fill small gaps (closing)', 'speck': 'remove small specks'}
+CUT_DETAIL = {'shared': '4G-3B-R > 0.10 on both cameras',
+              'own': '4G-3B-R > -0.05 on the rig, > 0.10 on Helios'}
+CLEAN_DETAIL = {'closing': '5x5 px closing (rig about 1.0 mm, Helios about 0.5 mm)',
+                'speck': 'blobs under 1 mm2 removed'}
 HELIOS_FILE = {1: '138_2_2026-11-12_11-34-14_PS_Tray_2688', 2: '138_2_2026-11-12_11-31-38_PS_Tray_2689',
                3: '138_2_2026-11-12_11-36-34_PS_Tray_2690', 4: '138_2_2026-11-12_11-35-26_PS_Tray_2691',
                5: '138_2_2026-11-12_11-29-50_PS_Tray_2692', 6: '138_2_2026-11-12_11-29-11_PS_Tray_2693',
@@ -120,9 +131,12 @@ def discard_small(mask, min_px):
 
 def run_masks(rgb, camera, ppm):
     idx = index_map(rgb)
-    a = fill_holes(idx > RUNS['A'][camera])
-    b = discard_small(idx > RUNS['B'][camera], MIN_BLOB_MM2 * ppm ** 2)
-    return {'A': a, 'B': b}
+    out = {}
+    for cut, clean in PAIRINGS:
+        raw = idx > CUTOFFS[cut][camera]
+        out[PNAME[(cut, clean)]] = fill_holes(raw) if clean == 'closing' else \
+            discard_small(raw, MIN_BLOB_MM2 * ppm ** 2)
+    return out
 
 
 def poly_mask(shape, corners):
@@ -294,7 +308,8 @@ def main():
             o = it['outline']
             o_px = int(o.sum())
             o_in = int((o & it['cellmask']).sum())
-            for run in RUNS:
+            for cut, clean in PAIRINGS:
+                run = PNAME[(cut, clean)]
                 msk = it['masks'][run] & it['cellmask']
                 m_px = int(msk.sum())
                 inter = int((msk & o).sum())
@@ -302,9 +317,10 @@ def main():
                 camera = 'helios' if picture == 'helios' else 'rig'
                 old = old_areas.get(it['blind']) if picture != 'rig_after' else None
                 rows.append({
-                    'run': run, 'tray': tray, 'cell': cell, 'picture': picture,
+                    'pairing': run, 'cutoff': cut, 'clean_up': clean,
+                    'tray': tray, 'cell': cell, 'picture': picture,
                     'is_square': int((tray, cell) == SQUARE),
-                    'threshold': RUNS[run][camera], 'post': RUNS[run]['post'],
+                    'threshold': CUTOFFS[cut][camera], 'post': CLEANUPS[clean],
                     'source': it['source'], 'outline_file': it['blind'] + '.roi',
                     'outline_components': it['n_components'],
                     'outline_px': o_px, 'outline_shoelace_px': round(it['shoelace_px'], 1),
@@ -321,8 +337,12 @@ def main():
         wr.writeheader()
         wr.writerows(rows)
     print('wrote', len(rows), 'rows to', OUT_CSV)
-    summarise(rows)
-    sheet(items, rows)
+    stats = summarise(rows)
+    os.makedirs(OUTDIR, exist_ok=True)
+    for pr in PAIRINGS:
+        sheet(items, rows, pr)
+    examples(items, rows)
+    summary_png(stats)
 
 
 def q(v):
@@ -331,47 +351,72 @@ def q(v):
             f'middle half {np.percentile(v, 25):.3f}-{np.percentile(v, 75):.3f}')
 
 
+PLANTS = [c for c in CHOSEN if c != SQUARE]
+
+
 def summarise(rows):
     print('\n---- sanity: before outlines against the older ImageJ areas (35.2)')
     for r in rows:
-        if r['run'] == 'A' and r['picture'] != 'rig_after':
+        if r['pairing'] == 'shared_closing' and r['picture'] != 'rig_after':
             d = 100 * (r['outline_px'] - r['old_imagej_area_px']) / r['old_imagej_area_px']
             print(f"  {r['outline_file']} tray {r['tray']} {r['cell']} {r['picture']:10s} "
                   f"px {r['outline_px']} old {r['old_imagej_area_px']:.0f} ({d:+.1f}%)  "
-                  f"shoelace {r['outline_shoelace_px']}  outside cell {r['outline_px_outside_cell']}")
-    for run in RUNS:
-        print(f'\n---- run {run}  ({RUNS[run]})')
-        plants = [r for r in rows if r['run'] == run and not r['is_square']]
+                  f"outside cell {r['outline_px_outside_cell']}")
+    by = {(r['pairing'], r['tray'], r['cell'], r['picture']): r for r in rows}
+    stats = {}
+    for pr in PAIRINGS:
+        run = PNAME[pr]
+        print(f'\n---- {run}  ({CUT_DETAIL[pr[0]]}; {CLEAN_DETAIL[pr[1]]})')
+        st = stats[run] = {}
         for pic in PICTURES:
-            sel = [r for r in plants if r['picture'] == pic]
-            print(f'  {pic:10s} ratio {q([r["ratio"] for r in sel])}')
-            print(f'  {"":10s} IoU   {q([r["iou"] for r in sel])}')
-        by = {(r['tray'], r['cell'], r['picture']): r for r in plants}
+            ratio = [by[(run, t, c, pic)]['ratio'] for t, c in PLANTS]
+            iou = [by[(run, t, c, pic)]['iou'] for t, c in PLANTS]
+            st[pic] = ratio
+            print(f'  {pic:10s} ratio {q(ratio)}')
+            print(f'  {"":10s} IoU   {q(iou)}')
         for pic in ('rig_before', 'rig_after'):
-            pr = [by[(t, c, pic)]['ratio'] / by[(t, c, 'helios')]['ratio'] for t, c in CHOSEN if (t, c) != SQUARE]
-            print(f'  paired {pic}/helios ratio: median {np.median(pr):.3f} range {min(pr):.3f}-{max(pr):.3f}  '
-                  + ' '.join(f'{v:.3f}' for v in pr))
-        for r in rows:
-            if r['run'] == run and r['is_square']:
-                print(f"  square {r['picture']:10s} outline {r['outline_mm2']} mm2  mask {r['mask_mm2']} mm2  "
-                      f"ratio {r['ratio']} IoU {r['iou']}")
+            pr_ = [by[(run, t, c, pic)]['ratio'] / by[(run, t, c, 'helios')]['ratio'] for t, c in PLANTS]
+            st[pic + '/helios'] = pr_
+            print(f'  paired {pic}/helios ratio: median {np.median(pr_):.3f} range {min(pr_):.3f}-{max(pr_):.3f}')
+        for pic in PICTURES:
+            r = by[(run, *SQUARE, pic)]
+            print(f"  square {pic:10s} outline {r['outline_mm2']} mm2  mask {r['mask_mm2']} mm2  "
+                  f"ratio {r['ratio']} IoU {r['iou']}")
+    print('\n---- step effects, per plant change in ratio (median, range)')
+
+    def eff(a, b, pic):
+        d = np.array(stats[PNAME[b]][pic]) - np.array(stats[PNAME[a]][pic])
+        return f'{np.median(d):+.3f} ({d.min():+.3f} to {d.max():+.3f})'
+    for clean in CLEANUPS:
+        for pic in PICTURES:
+            print(f'  cutoff shared->own, clean-up {clean:7s} {pic:10s} {eff(("shared", clean), ("own", clean), pic)}')
+    for cut in CUTOFFS:
+        for pic in PICTURES:
+            print(f'  clean-up closing->speck, cutoff {cut:6s} {pic:10s} {eff((cut, "closing"), (cut, "speck"), pic)}')
+    return stats
 
 
-# ---------------------------------------------------------------- check sheet
+# ---------------------------------------------------------------- pictures for Aaron
 
 PANEL = 340
 PINK = np.array([255, 60, 170], dtype=np.float32)
 TITLES = {'rig_before': 'rig before', 'helios': 'Helios', 'rig_after': 'rig after'}
+FONT_B = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
+FONT_R = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'
 
 
-def panel(it, score):
+def fonts(big, small):
+    return ImageFont.truetype(FONT_B, big), ImageFont.truetype(FONT_R, small)
+
+
+def panel(it, run):
     rgb = it['rgb'].astype(np.float32)
     cm = it['cellmask']
     ys, xs = np.nonzero(cm)
     pad = 8
     y0, y1 = max(ys.min() - pad, 0), min(ys.max() + pad + 1, cm.shape[0])
     x0, x1 = max(xs.min() - pad, 0), min(xs.max() + pad + 1, cm.shape[1])
-    m = it['masks']['A'] & cm
+    m = it['masks'][run] & cm
     img = rgb.copy()
     img[~cm] *= 0.45
     img[m] = 0.45 * img[m] + 0.55 * PINK
@@ -391,45 +436,122 @@ def panel(it, score):
     return canvas
 
 
-def sheet(items, rows):
-    sc = {(r['tray'], r['cell'], r['picture']): r for r in rows if r['run'] == 'A'}
-    try:
-        font = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 22)
-        small = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 19)
-    except OSError:
-        font = small = ImageFont.load_default()
-    LEFT, GAP, TXT, HEAD = 230, 14, 54, 130
+def put_panel(im, d, items, sc, run, tray, cell, pic, x, y, font, small):
+    it = items[(tray, cell, pic)]
+    r = sc[(run, tray, cell, pic)]
+    im.paste(Image.fromarray(panel(it, run)), (x, y))
+    t = f"ratio {r['ratio']:.2f}   IoU {r['iou']:.2f}"
+    if it['mirrored']:
+        t += '  MIRRORED'
+    d.text((x, y + PANEL + 4), t, fill='black', font=font)
+    d.text((x, y + PANEL + 30), f"outline {r['outline_mm2']:.0f} mm2, mask {r['mask_mm2']:.0f} mm2",
+           fill='black', font=small)
+
+
+def sheet(items, rows, pr):
+    run = PNAME[pr]
+    sc = {(r['pairing'], r['tray'], r['cell'], r['picture']): r for r in rows}
+    font, small = fonts(22, 19)
+    LEFT, GAP, TXT, HEAD = 230, 14, 54, 154
     W = LEFT + 3 * (PANEL + GAP) + GAP
     H = HEAD + len(CHOSEN) * (PANEL + TXT + GAP)
     im = Image.new('RGB', (W, H), 'white')
     d = ImageDraw.Draw(im)
-    for n, line in enumerate((
-            'Run A: 4G-3B-R > 0.10 on both cameras, 5x5 closing, only inside the cell opening.',
-            'Pink = mask. Yellow line = hand outline drawn on that same picture.',
-            'Panels turned (quarter or half turns) to face like the rig before panel.')):
-        d.text((12, 8 + 24 * n), line, fill='black', font=small)
+    d.text((12, 8), f'{CUT_WORDS[pr[0]]}, {CLEAN_WORDS[pr[1]]}', fill='black', font=font)
+    for n, line in enumerate((f'{CUT_DETAIL[pr[0]]}; {CLEAN_DETAIL[pr[1]]}; only inside the cell opening.',
+                              'Pink = mask. Yellow line = hand outline drawn on that same picture.',
+                              'Panels turned (quarter or half turns) to face like the rig before panel.')):
+        d.text((12, 40 + 24 * n), line, fill='black', font=small)
     for j, pic in enumerate(PICTURES):
         d.text((LEFT + GAP + j * (PANEL + GAP), HEAD - 34), TITLES[pic], fill='black', font=font)
     for i, (tray, cell) in enumerate(CHOSEN):
         y = HEAD + i * (PANEL + TXT + GAP)
-        label = f'tray {tray}, cell {cell}'
-        d.text((12, y + PANEL // 2 - 24), label, fill='black', font=font)
+        d.text((12, y + PANEL // 2 - 24), f'tray {tray}, cell {cell}', fill='black', font=font)
         if (tray, cell) == SQUARE:
             d.text((12, y + PANEL // 2 + 6), '20 mm test square', fill='black', font=small)
         for j, pic in enumerate(PICTURES):
-            it = items[(tray, cell, pic)]
-            x = LEFT + GAP + j * (PANEL + GAP)
-            im.paste(Image.fromarray(panel(it, sc[(tray, cell, pic)])), (x, y))
-            r = sc[(tray, cell, pic)]
-            t = f"ratio {r['ratio']:.2f}   IoU {r['iou']:.2f}"
-            if it['mirrored']:
-                t += '  MIRRORED'
-            d.text((x, y + PANEL + 4), t, fill='black', font=font)
-            d.text((x, y + PANEL + 30), f"outline {r['outline_mm2']:.0f} mm2, mask {r['mask_mm2']:.0f} mm2",
-                   fill='black', font=small)
-    os.makedirs(os.path.dirname(SHEET), exist_ok=True)
-    im.save(SHEET, quality=88)
-    print('sheet', SHEET, im.size)
+            put_panel(im, d, items, sc, run, tray, cell, pic, LEFT + GAP + j * (PANEL + GAP), y, font, small)
+    path = f'{OUTDIR}/sheet_{run}.jpg'
+    im.save(path, quality=88)
+    print('sheet', path, im.size)
+
+
+EXAMPLES = [((3, 'B2'), "the rig's lowest ratio"), ((1, 'C3'), "Helios's highest ratio"),
+            ((4, 'C3'), 'a typical cell')]
+
+
+def examples(items, rows):
+    sc = {(r['pairing'], r['tray'], r['cell'], r['picture']): r for r in rows}
+    font, small = fonts(22, 19)
+    big = ImageFont.truetype(FONT_B, 30)
+    LEFT, GAP, TXT, HEAD, BHEAD = 350, 14, 54, 110, 90
+    W = LEFT + 3 * (PANEL + GAP) + GAP
+    block = BHEAD + len(PAIRINGS) * (PANEL + TXT + GAP)
+    H = HEAD + len(EXAMPLES) * (block + 30)
+    im = Image.new('RGB', (W, H), 'white')
+    d = ImageDraw.Draw(im)
+    for n, line in enumerate(('Three cells under the four pairings of cutoff and clean-up, only inside the cell opening.',
+                              'Pink = mask. Yellow line = hand outline drawn on that same picture.',
+                              'Panels turned (quarter or half turns) to face like the rig before panel.')):
+        d.text((12, 8 + 26 * n), line, fill='black', font=small)
+    y = HEAD
+    for (tray, cell), why in EXAMPLES:
+        d.line([(12, y), (W - 12, y)], fill='black', width=3)
+        d.text((12, y + 10), f'tray {tray}, cell {cell}: {why}', fill='black', font=big)
+        for j, pic in enumerate(PICTURES):
+            d.text((LEFT + GAP + j * (PANEL + GAP), y + BHEAD - 32), TITLES[pic], fill='black', font=font)
+        yy = y + BHEAD
+        for pr in PAIRINGS:
+            d.text((12, yy + PANEL // 2 - 30), CUT_WORDS[pr[0]], fill='black', font=font)
+            d.text((12, yy + PANEL // 2 + 2), CLEAN_WORDS[pr[1]], fill='black', font=font)
+            for j, pic in enumerate(PICTURES):
+                put_panel(im, d, items, sc, PNAME[pr], tray, cell, pic, LEFT + GAP + j * (PANEL + GAP), yy, font, small)
+            yy += PANEL + TXT + GAP
+        y += block + 30
+    path = f'{OUTDIR}/examples.jpg'
+    im.save(path, quality=88)
+    print('examples', path, im.size)
+
+
+def summary_png(stats):
+    head = ImageFont.truetype(FONT_B, 30)
+    big = ImageFont.truetype(FONT_B, 40)
+    lab = ImageFont.truetype(FONT_B, 28)
+    sub = ImageFont.truetype(FONT_R, 26)
+    cols = [('rig_before', 'rig before'), ('helios', 'Helios'), ('rig_after', 'rig after'),
+            ('rig_before/helios', 'rig before\n/ Helios'), ('rig_after/helios', 'rig after\n/ Helios')]
+    LEFT, CW, RH, TOP = 470, 250, 130, 250
+    W = LEFT + len(cols) * CW + 30
+    H = TOP + len(PAIRINGS) * RH + 150
+    im = Image.new('RGB', (W, H), 'white')
+    d = ImageDraw.Draw(im)
+    d.text((20, 16), 'Plant area found by the mask, as a share of the hand outline on the same picture',
+           fill='black', font=head)
+    d.text((20, 60), '9 plants, 12 November 2026. Big number: median. Under it: lowest to highest.',
+           fill='black', font=sub)
+    d.text((20, 94), 'Last two columns: per plant, rig ratio divided by Helios ratio.', fill='black', font=sub)
+    for j, (_k, name) in enumerate(cols):
+        d.multiline_text((LEFT + j * CW + 10, TOP - 90), name, fill='black', font=lab, spacing=4)
+    for i, pr in enumerate(PAIRINGS):
+        y = TOP + i * RH
+        if i % 2 == 0:
+            d.rectangle([(10, y), (W - 10, y + RH)], fill=(238, 238, 238))
+        d.text((20, y + 22), CUT_WORDS[pr[0]], fill='black', font=lab)
+        d.text((20, y + 64), CLEAN_WORDS[pr[1]], fill='black', font=lab)
+        st = stats[PNAME[pr]]
+        for j, (k, _name) in enumerate(cols):
+            v = np.asarray(st[k])
+            d.text((LEFT + j * CW + 10, y + 14), f'{np.median(v):.2f}', fill='black', font=big)
+            d.text((LEFT + j * CW + 10, y + 70), f'{v.min():.2f} to {v.max():.2f}', fill='black', font=sub)
+    d.line([(LEFT + 3 * CW - 2, TOP - 100), (LEFT + 3 * CW - 2, TOP + len(PAIRINGS) * RH)], fill='black', width=3)
+    yb = TOP + len(PAIRINGS) * RH + 24
+    d.text((20, yb), "Helios's cutoff is 0.10 in both settings, so Helios changes only with the clean-up.",
+           fill='black', font=sub)
+    d.text((20, yb + 36), 'The 5 x 5 pixel closing is about 1.0 mm on the rig but about 0.5 mm on Helios.',
+           fill='black', font=sub)
+    path = f'{OUTDIR}/summary.png'
+    im.save(path)
+    print('summary', path, im.size)
 
 
 if __name__ == '__main__':

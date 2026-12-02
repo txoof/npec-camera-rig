@@ -10377,6 +10377,259 @@ plants' worth of evidence for that, not nine.
 cell centre point (red circle) is the whole cell. Right: the Helios corrected photo, the same kind
 of prompt, top-scored candidate is the plant alone.*
 
+### 35.6 Trays moved and handled between the before and after photos (development check, 6 and 12 Nov 2026)
+
+**Why this is measured.** On 6 November the after photo was taken 54 minutes after the before photo, and on 12 November
+30 minutes after, with trays handled in between. Before any before/after difference is read as a change in
+the plants, the trays' own movement is measured.
+
+**Method and data.** `experiments/round3-helios/tray_positions.py` places each tray in each photo
+from its tag and outline (the app's own code). Results: `experiments/round3-helios/tray_positions.csv`
+(one row per tray and photo) and `experiments/round3-helios/tray_moves.csv` (one row per tray and
+date: the move from the before photo to the after photo, the change in distance from the centre
+of the picture, the rotation change, and the change in each tray's own tag scale). Seven trays were
+read on each of the two dates: 14 tray-and-date pairs.
+
+**Result.**
+- 13 of 14 tray-and-date pairs moved by 543 to 981 mm between the before and after photo, as
+  measured at the mean flat scale (`move_mm_at_mean_flat_scale`). The one smaller move is tray 5 on
+  12 November, 137 mm. (The move range is the CSV's own, to the nearest millimetre.)
+- Each tray's own tag scale changed between the photos by -2.63% to +1.80% (a negative value is a
+  smaller scale in the after photo). The scale change does not explain the before/after area
+  changes: its correlation with them is r = -0.26, the wrong sign, and using each tray's own tag
+  instead of the mean of all tags made the gap between before and after larger on 8 of 14 pairs.
+- Cells that moved into the central region of the picture read 0.960 of their tray's median
+  (44 cells, middle half 0.912 to 1.052). Cells that stayed out read 1.000 (159 cells). The
+  central low reading (see the Facts in `CLAUDE.md`) shows in this comparison but is smaller than
+  the cell-to-cell spread of about ±7%.
+- Aaron's inspection of the pictures (2 December 2026): the after photos show handling. Mats are
+  shifted, soil has moved, and leaves are in different positions. No plants were missing.
+- Tray 1 on 6 November: 18 of 19 cells read higher in the after photo, median +23.4% (ratio
+  1.234, the rig's own area after divided by before). Before, divided by Helios, the tray reads
+  0.851, against 0.912 to 0.981 for the other 6 trays in the same photo. The scale change predicts
+  -1.1% for this tray, so scale is not the cause. Tray 5 sat later in the table spot and read 0.99
+  of Helios, so the table spot is not the cause. The colour cutoff is not the cause. The app's own
+  stored readings show a lasting step: about 1136 mm² over 16 minutes before, 1524 mm² over 35
+  minutes after.
+- Leaf position changed by handling is the likely cause of the tray 1 step. This is inferred from
+  the pictures, not measured.
+
+**What this means.** A before/after difference in these photos is a real change in the plants or
+their position, not the rig's repeatability. The repeatability of the rig is the 2.26% photo-to-photo
+spread of grow from leaf cores on undisturbed photos (35.2, the table of repeatability).
+
+**Figures.** Each picture is linked from here, with its caption.
+- [figures/35.6/tray1_triptych_2026-11-06.jpg](figures/35.6/tray1_triptych_2026-11-06.jpg): tray 1 on 6 November, before (left), Helios
+  (middle) and after (right), with the tray tags lined up. Source script
+  `experiments/round3-helios/tray_triptych.py` (the script that makes the triptychs in the repo).
+- [figures/35.6/tray1_before_after_plant_pixels_pink.jpg](figures/35.6/tray1_before_after_plant_pixels_pink.jpg): tray 1 on 6 November, the before and
+  after rig photos, with the pixels the colour rule counts as plant (4G-3B-R above -0.05) painted
+  pink. Made by `experiments/round3-helios/tray1_turned.py` (in the working folder of the 1 December
+  analysis, PNG there, converted to JPEG at quality 85 here).
+- [figures/35.6/disturbance_tray1_D3_D5.jpg](figures/35.6/disturbance_tray1_D3_D5.jpg): cells D3 and D5 of tray 1, before (left) and after
+  (right), each cell with a margin of half a cell, the after panel turned half a turn so the tag
+  is in the same place as in the before panel. The before photo is at 10:27 local time, the after
+  photo at 11:21 local time (UTC+1). Made by `experiments/round3-helios/disturbance_crops.py` from
+  `experiments/round3-helios/bracket.json`. The cell names come from the app's own cell code
+  (`place_cells`), and they match Aaron's D3 and D5 in both columns.
+
+**What it does and does not cover.** Two dates, 7 trays, one photo pair per tray and date. Scale
+and movement are measured from tags and outlines in the photos, not with a tape measure. The cause
+of the tray 1 step is inferred, not measured.
+
+### 35.7 Correction: two scoring faults in `full_run.py`, and the numbers withdrawn (development check)
+
+**What was wrong.** `experiments/round3-helios/full_run.py` has a loop that loads the hand outlines.
+It writes the Helios outline over the rig outline, so every rig row was scored against the outline
+drawn on the Helios picture. Its 6 November photos were scored against outlines drawn on 12
+November pictures, a week of growth later.
+
+**Withdrawn.** The medians from `full_run.py` (rig 0.772, Helios 0.845) are withdrawn. The
+crop-sweep medians (rig 0.93, Helios 0.91) are also withdrawn. These are the medians of the
+9 plants in the crop sweep of 1 December 2026, which the cutoffs were chosen from (35.9, *How the
+cutoffs were chosen*). They read high because each crop is 97.6 mm square, against a 59.5 mm cell
+opening. Green outside the outline was a median 7.8% of the outline (2.4% to 32%), mostly from
+neighbouring leaves. Restricted to the cell, the same photos give a median of 0.879.
+
+**Checked and not the cause.** Scale: the crop scale is 1.2% to 3.0% smaller per pixel than the
+full run's, which moves the numbers the other way. Small-speck removal changed the median by under
+0.1%.
+
+**Not fixed here.** `full_run.py` is not fixed. `score_own_outlines.py` (35.9) replaces its scoring.
+
+**Where else these numbers appear.** No text in section 35 quotes 0.772, 0.845, 0.93 or 0.91 as a
+result, so no earlier 35.x text needs a pointer to this correction. The numbers appear in the
+comments and state of issue #589 (2026-11-30 and 2026-12-01). The issue has not been edited for this correction.
+
+### 35.8 Hand outlines on the after photo, and how much hand outlines vary (development check, 2 Dec 2026)
+
+**Method.** Aaron outlined 10 cells in ImageJ on the 12 November after photo: C3 on trays 1 to 7,
+and B2 on trays 1 to 3. Tray 7 C3 is the 20 mm test square. The outlines were blind-named
+plant21 to plant30 (shuffled, seed 589). The 20 earlier outlines were loaded for checking. The
+package was made by `experiments/round3-helios/make_after_crops.py`. Crops were found with the app's
+own tray and cell code. Tray 5 C3 and tray 7 C3 were turned 180 degrees, because those trays went
+back reversed. The returned outlines are `experiments/round3-helios/outlines/rois_after_2026-12-02.zip`,
+and the outline areas are in `experiments/round3-helios/outlines/results_after_2026-12-02.csv`.
+
+**Checks.**
+- A pixel check confirmed that every earlier outline lies on the exact 12 November rig before
+  photo, or the 12 November Helios picture, it was cut from.
+- On checking, Aaron edited one earlier outline: plant04, the Helios outline of tray 6 C3, now 14.2%
+  larger. Eight others moved by 0.5% or less, and 11 are unchanged.
+- Outline areas are computed by filling each outline's polygon in pixels. ImageJ's own results file
+  reads 1.3% to 3.5% lower on 12 of the 30 outlines, because outlines of 2 to 4 parts are summed
+  differently.
+- The 20 mm square is 397 to 399 mm² by callipers. Its outlines read 422 mm² (rig before), 418 mm²
+  (Helios) and 409 mm² (rig after): 2.5% to 5.7% above the callipers. The two rig outlines of the
+  same square differ by 3%.
+
+**Result.** Hand outlines vary by about 3%. Differences smaller than that cannot be resolved with
+these outlines.
+
+**Figure.** [figures/35.8/returned_outlines_all_30.jpg](figures/35.8/returned_outlines_all_30.jpg): all 30 hand outlines on their pictures,
+copied from `~/temp.nobackup/scratch/589-camera-comparison/returned-outlines-check.jpg` on 2
+December 2026.
+
+### 35.9 Each picture scored against its own hand outline, four pairings of cutoff and clean-up (reference comparison, 12 Nov 2026, 9 plants)
+
+**Method.** For each of 9 plants, three pictures are scored: the rig before photo, the Helios
+FishEyeCorrected picture, and the rig after photo. Each picture has Aaron's outline drawn on that
+same picture.
+- Mask: the pixels where 4 × G − 3 × B − R is above a cutoff. Then one clean-up step. Then the mask
+  is restricted to the cell opening, found by the app's own code (`place_cells` on the rig;
+  `helios_cells` on Helios).
+- Ratio: mask pixels divided by outline pixels, on the same picture, so the scale cancels.
+- IoU: overlap divided by union, of the mask and the outline.
+- Script `experiments/round3-helios/score_own_outlines.py`. Results `experiments/round3-helios/score_own_outlines.csv`
+  (one row per pairing, plant and picture) and `experiments/round3-helios/per_plant_four_pairings.csv`
+  (one row per plant, with the three pictures side by side).
+
+**Cutoffs.** "One shared" is 0.10 on both cameras. "Each camera's own" is −0.05 on the rig and 0.10
+on Helios.
+
+**Clean-ups.** "Fill small gaps (closing)" is a 5 × 5 pixel closing: about 1.0 mm on the rig and 0.5
+mm on Helios. "Remove small specks" removes blobs under 1 mm².
+
+**How the cutoffs were chosen.** This was established from the files, as follows.
+- The sweep is `experiments/round3-helios/threshold_sweep.py`, run on 1 December 2026 (job record,
+  entries 10:40 to 10:43 UTC; the job folder is outside the repo, and the script is copied here
+  unchanged). Its header: "Sweep the 4G-3B-R threshold, with small-connected-component discarding
+  instead of closing, scored against the 9 hand outlines, per camera."
+- Plants: the 9 plants of the outline set (tray 1 to 6 C3, tray 1 to 3 B2). Pictures: the 12
+  November rig before photo of each tray (the `rig_source` of `crops/manifest.json`, which is the
+  before photo in `bracket.json` for each tray), and the Helios picture of the same plant. Crops are
+  97.6 mm square (35.7).
+- Grid: thresholds from −0.10 to +0.30 in steps of 0.05 (the `THRESHOLDS` list). Clean-up: blobs
+  under 1 mm² removed.
+- Selection rule: for each camera, the threshold whose median of mask pixels divided by outline
+  pixels is closest to 1.0 (the last lines of the script). IoU was not used to choose.
+- Rig: median 1.088 at −0.10, 0.931 at −0.05 (range 0.89 to 1.16), 0.823 at 0.00. −0.05 is the
+  closest to 1.0.
+- Helios: median 1.144 at 0.05, 0.908 at 0.10 (range 0.84 to 1.05), 0.815 at 0.15. 0.10 is the
+  closest to 1.0 on the grid. The value 0.10 is also the Helios researcher's own default for "Potato
+  Plants v001" (told to Aaron on 30 November 2026, recorded in issue #589). The sweep confirmed that
+  value on this grid; it did not derive it.
+- The sweep was tuned in-sample: the same 9 plants chose the cutoff and were scored with it.
+  `full_run.py`'s docstring records the same choice ("from the 9-plant sweep with small-blob discard
+  instead of closing").
+- Not established: whether the sweep would choose the same cutoffs on cell-restricted masks with
+  the outlines of 35.7 and 35.8 corrected. The pairings below use the cutoffs as they were chosen;
+  they are not a second sweep.
+
+**Result.** Median of each ratio over the 9 plants, with the lowest and highest in brackets.
+
+| Pairing | rig before | Helios | rig after | rig before ÷ Helios | rig after ÷ Helios |
+|---|---|---|---|---|---|
+| shared 0.10, closing | 0.73 (0.52–0.79) | 1.08 (0.99–1.21) | 0.70 (0.52–0.83) | 0.65 (0.53–0.73) | 0.64 (0.53–0.76) |
+| shared 0.10, specks | 0.70 (0.48–0.78) | 0.91 (0.84–0.98) | 0.67 (0.49–0.82) | 0.75 (0.56–0.82) | 0.75 (0.58–0.83) |
+| own, closing | 0.89 (0.84–0.98) | 1.08 (0.99–1.21) | 0.90 (0.85–0.99) | 0.85 (0.76–0.90) | 0.84 (0.81–0.91) |
+| own, specks | 0.88 (0.83–0.97) | 0.91 (0.84–0.98) | 0.89 (0.84–0.96) | 0.97 (0.86–1.06) | 0.97 (0.87–1.10) |
+
+IoU with each camera's own cutoff and speck removal: rig before 0.85 (0.81–0.87), Helios 0.87
+(0.83–0.93), rig after 0.84 (0.81–0.89). The rig is below Helios on IoU on 8 of 9 plants (before)
+and 7 of 9 (after). On area ratio the rig is below Helios on 5 of 9 plants in both cases.
+With each camera's own cutoff and closing, the rig's area is below Helios on 9 of 9 plants, mostly
+because closing takes Helios above its outline (1.08), including the label stick and stems.
+
+**What each step does.**
+- Cutoff, shared to own: raises the rig by +0.20 to +0.23 (median), at either clean-up. Helios is
+  unchanged, since its cutoff is the same.
+- Clean-up, closing to specks: lowers Helios by 0.14 (0.08 to 0.27), and the rig by 0.01 to 0.03.
+- Square: mask divided by outline is 0.96 to 1.03 in every pairing.
+- Seen in the pictures: at the shared cutoff the rig leaves dark leaf areas out in 8 × 8 pixel
+  blocks (tray 3 B2, tray 5 C3). The rig stores photos as JPEG, and JPEG works in 8 × 8 blocks, so
+  compression is suspected, not checked. With closing, Helios takes in the label stick, stems and
+  strips along the cell edge. With the rig's −0.05, the label stick partly passes. Tray 6 C3's rig
+  masks include a red spot outside the outline, about 8 mm².
+
+**Result in words.** With each camera's own cutoff and speck removal, on these 9 plants, the rig
+finds a median 0.97 of the area Helios finds. The rig matches the outline's shape slightly less well
+(IoU 0.85 against 0.87).
+
+**Figures.** [figures/35.9/summary.png](figures/35.9/summary.png) (the four pairings, medians and ranges). [figures/35.9/examples.jpg](figures/35.9/examples.jpg)
+(example masks against the outlines). [figures/35.9/data_own_speck.png](figures/35.9/data_own_speck.png), `data_own_closing.png`,
+`data_shared_closing.png`, `data_shared_speck.png` (the per-plant data for each pairing). Made by
+`score_own_outlines.py`; the per-plant data are in `per_plant_four_pairings.csv`.
+
+**Limits.**
+- 9 plants, one date, one growth stage.
+- **Short plants only.** These plants stand low over the tray and show almost no height parallax
+  (Aaron, 2 December 2026). There is very little data yet on plants seen at a side angle. This
+  result says nothing about taller plants or plants near the frame edge.
+- Each mask is scored against an outline drawn on its own picture. Detail lost to the rig's blur,
+  which the person outlining also cannot see, is not counted. The cross-camera outline comparison
+  is 35.2 (the cameras differ by 5.0% on real plants).
+- The result depends on the clean-up step: 0.97 with speck removal, 0.85 IoU with closing.
+- Hand outlines vary by about 3% (35.8).
+- The rig's cutoff was chosen on these same plants (see *How the cutoffs were chosen*). 35.10 tests
+  that.
+
+**Lead: height parallax in the small green benchmark targets (not a result).** Aaron (2 December
+2026) says the small green benchmark targets already show some evidence of height parallax. Whether
+there is enough data to quantify it is not known. Nothing was computed for this lead. The log's
+benchmark is the yellow plastic "Benchy Yellow-4" (15.1); the green benchmark named in 19.1 is a
+separate object, and which target Aaron means has not been checked. Where the evidence is recorded:
+- The height test, 1 October 2026 (section 4, *The height test*): one tray 75 mm taller than the
+  others; its sheets read 11.2% to 12.0% large, against 11.8% predicted (section 4, *The height
+  test*, lines about 102 to 121 of `docs/metrology-log.md`).
+- Section 15.6a (segmentation): the benchmark's tall objects. A prism reads up to +75.5% and a
+  cylinder up to +44.4%, and height alone predicts 1.7% to 2.2% (the table near line 4641).
+- Section 15.1, the benchmark "Benchy Yellow-4", and `experiments/round1-benchy/` (`benchy.py`,
+  `results.csv`, `NOTES.md`). Section 15.5e and `experiments/round1-benchy-mesh/` (the photogrammetry
+  mesh of the same benchmark, 10.2% to 38.7% above the rig, neither known to be right).
+- Section 17.13 and 17.14 (the benchmark rosettes against a phone scan, and the supervisor's phone
+  app), and section 19.1 (rosettes, every method on one still): the rosette tops of the benchmark read
+  3.4% to 4.7% large from height alone (see *Plant area* in `docs/measurement-trust.md`).
+- Section 19.2 (ExG minus ExR and the expected count from the tag): it discusses the Benchy's yellow base.
+
+**Raw data.** As cited above. Each of these is a development check or a reference comparison as
+written in its own section, not a parallax measurement.
+
+### 35.10 Method, written before the run: does the rig's cutoff hold on data it was not chosen on? (development check, results to be added)
+
+**Method only. Results to be added.** This section is written before the run, so the method is fixed
+before the numbers are seen.
+
+1. The same tuning procedure for both cameras. With speck removal, sweep the cutoff from −0.20 to
+   +0.30 in steps of 0.01, on the 12 November rig before pictures (rig) and the Helios pictures
+   (Helios), for the 9 plants. Choose the cutoff with the highest median IoU against the hand
+   outline. IoU is used because it counts both missed and extra pixels. (The 1 December sweep of
+   35.9 used a different rule, closest median area ratio to 1.0, on different crops.)
+2. Leave-one-out. For each of the 9 plants, choose the cutoff on the other 8, and score the
+   left-out plant with it. Compare the left-out medians with the all-9 medians, per camera.
+3. New photo, same plants. The cutoff chosen in step 1 is applied to the 12 November rig after
+   photos, whose outlines were drawn after the cutoff was chosen (35.8).
+4. New plants. Any hand outlines on rig photos of plants that are not among these 9 (the earlier
+   outline sets of sections 24, 33 and 34), scored with the step 1 cutoff and speck removal, if
+   their pictures and outlines are available. If they are not, this step is reported as not possible.
+5. Decision rule, set before the run (a decision, not a measurement). If the left-out or new-plant
+   median IoU falls by more than 0.02, or the median area ratio moves by more than 3% (the
+   hand-outline variation, 35.8), from the all-9 result, the 35.9 result is optimistic for the rig,
+   and is reported as such.
+
+**Pictures to be made.** The sweep curves per camera, with the chosen cutoffs marked. Leave-one-out
+per plant. Masks on any new plants.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
