@@ -31,6 +31,13 @@
    Origin = pocket axis (the captured bolt).  Z0 = the underside of the base
    plate (mating face), which is also the print bed: all material grows in +Z.
 
+   Default view is the print orientation (`slide_pocket_print()`): the part
+   stands on its back edge (the -Y face, the narrow edge of the base plate) on
+   the XY plane, pocket opening facing up (+Z), mounting-hole axes along Y
+   (parallel to the XY plane).  X is unchanged (pocket axis at X = 0) and the
+   part is centred on Y = 0.  `slide_pocket()` is unchanged (assembly
+   orientation).
+
    Set `copies` under [Build Plate] to lay out that many parts in a grid,
    centred on the origin.  copies = 1 renders the single part at the origin.
 
@@ -132,7 +139,7 @@ assert(-name_x - 0.65 * name_size > bolt_x + head_r + label_gap,
        "the name strip is too narrow for name_size");
 
 part_dx   = 2 * bolt_x + ear_size;
-part_dy   = max(block_w, ear_size);
+part_dy   = top_z;   // print orientation: the part's height becomes its Y depth
 grid_cols = plate_cols > 0 ? plate_cols : ceil(sqrt(copies));
 grid_rows = ceil(copies / grid_cols);
 pitch_x   = part_dx + plate_gap;
@@ -249,6 +256,12 @@ module slide_pocket_bolted() {
                             shaft_length = base_thk + lip_depth_20);
 }
 
+module slide_pocket_print() {
+    // print orientation: Y -> Z (opening up), Z -> -Y; rests on the back face
+    // (original Y = -block_w/2), centred on Y = 0
+    translate([0, top_z / 2, block_w / 2]) rotate([90, 0, 0]) slide_pocket();
+}
+
 module plate(n) {
     // grid is centred on the origin; index 0 is the -X/-Y corner
     x0 = -(grid_cols * pitch_x - plate_gap) / 2 + part_dx / 2;
@@ -257,7 +270,7 @@ module plate(n) {
         translate([x0 + (i % grid_cols)      * pitch_x,
                    y0 + floor(i / grid_cols) * pitch_y,
                    0])
-            slide_pocket();
+            slide_pocket_print();
 }
 
-if (copies > 1) plate(copies); else slide_pocket();
+if (copies > 1) plate(copies); else slide_pocket_print();

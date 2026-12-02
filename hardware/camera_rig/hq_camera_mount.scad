@@ -18,8 +18,13 @@
    (bottom of the boss).  The board's cable edge is at -Y, as in the drawing's
    front view.  Lens axis is the board centre (drawing: lens centred).
 
-   Printing: the plate overhangs the boss, so print as modelled (boss down)
-   with supports under the plate, or set print_flip = true to turn it over.
+   Printing: the default view (print_flip = true) turns the part over so the
+   four post tops (the M2.5 pilot holes) sit on the XY plane at Z0, centred on
+   the origin, with the plate above them and the tripod boss pointing up.  Set
+   print_flip = false for the modelled orientation (boss down at Z0).
+
+   Text: the part name and revision are engraved in the boss-side face of the
+   plate (facing up in the default print_flip view), outside the boss flare.
 
    REV 1.0:
      - first version
@@ -31,8 +36,9 @@ rev_size      = 3;       // cap height, mm  [2:0.5:6]
 rev_depth     = 0.8;     // cut depth into the plate top, mm  [0.4:0.1:2]
 
 /* [Label] */
-// Top face, centred on X = 0 and running along Y through the plate centre (under
-// the board once it is fitted).  "" leaves it off.
+// Boss-side face of the plate (the face the tripod boss grows from), in the -X strip
+// outside the boss flare, running along Y; the revision is in the +X strip.  Both
+// are mirrored so they read correctly looking at that face.  "" leaves it off.
 part_name     = "hq_camera_mount"; // file name without .scad
 name_size     = 3.5;     // cap height, mm  [1.5:0.5:4.5]
 name_depth    = 0.6;     // cut depth, mm  [0.2:0.1:1.5]
@@ -70,7 +76,7 @@ boss_flare    = 5;       // 45-deg flare where the boss meets the plate
 copies        = 1;       // [1:200]
 plate_gap     = 5;
 plate_cols    = 0;       // 0 = auto near-square grid
-print_flip    = false;   // turn the part over for printing (plate down)
+print_flip    = true;    // true: post tops on the XY plane (Z0); false: boss face on Z0
 
 /* [Preview] */
 show_pcb_ghost = false;
@@ -94,10 +100,12 @@ pitch_x    = plate_w + plate_gap;
 pitch_y    = plate_w + plate_gap;
 grid_cols  = plate_cols > 0 ? plate_cols : ceil(sqrt(copies));
 grid_rows  = ceil(copies / grid_cols);
-// text sits in the strip beside the board, +X, reading along Y
-rev_x      = (pcb_w / 2 + plate_w / 2) / 2;
+// text sits in the strips beside the boss flare, +X (revision) and -X (name),
+// on the boss-side face of the plate, reading along Y
+flare_r    = boss_d / 2 + boss_flare;
+rev_x      = (flare_r + plate_w / 2) / 2;
 rev_len    = len(revision) * rev_size * 0.72;
-strip_w    = plate_w / 2 - pcb_w / 2;
+strip_w    = plate_w / 2 - flare_r;
 name_len   = len(part_name) * name_size * 0.72;
 
 echo(str("holes         : ", hole_pitch, " x ", hole_pitch, " mm pattern, PCB ", pcb_w, " square"));
@@ -114,8 +122,8 @@ if (rev_size + 0.5 > strip_w || rev_len + 1 > plate_w)
 
 if (part_name != "" && name_len + 2 > plate_w)
     echo("WARNING: part name does not fit along the plate - reduce name_size");
-if (part_name != "" && name_size * 1.3 / 2 > half - post_skirt)
-    echo("WARNING: part name runs into the posts");
+if (part_name != "" && name_size + 0.5 > strip_w)
+    echo("WARNING: part name does not fit the strip beside the boss flare");
 
 // ---------------------------------------------------------------------------
 
@@ -160,13 +168,13 @@ module insert_bore() {
 }
 
 module rev_mark() {
-    translate([rev_x, 0, post_z - rev_depth]) rotate([0, 0, 90])
+    translate([rev_x, 0, plate_z - eps]) mirror([1, 0, 0]) rotate([0, 0, 90])
         linear_extrude(rev_depth + eps)
             text(revision, size = rev_size, halign = "center", valign = "center");
 }
 
 module name_mark() {
-    translate([0, 0, post_z - name_depth]) rotate([0, 0, 90])
+    translate([-rev_x, 0, plate_z - eps]) mirror([1, 0, 0]) rotate([0, 0, 90])
         linear_extrude(name_depth + eps)
             text(part_name, size = name_size, halign = "center", valign = "center");
 }
