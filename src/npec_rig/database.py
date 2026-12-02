@@ -1068,6 +1068,111 @@ def experiment_tray_positions(experiment_id: int, capture_ids: Iterable[int] | N
     ]
 
 
+def growth_photos(experiment_id: int) -> list[dict]:
+    """One lean row for each of the experiment's photos taken as captures, oldest first (the Growth
+    tab, #441, #613): `id`, `taken_at`, `exposure_us`, `analogue_gain` and `ae_state` (what
+    `exclusions.light_exclusions` needs), the saved exclusion's `exclusion` name (None for none or
+    when none has been worked out) and `worked_out` (whether one was saved), and the tray read's
+    `status` (None when the photo has not been read). About 200 bytes a photo: a 50,000 photo
+    experiment is about 10 MB, where the full `capture` rows are several times that."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT capture.id, capture.taken_at, capture.exposure_us, capture.analogue_gain, capture.ae_state,"
+            " exclusion.name AS exclusion, exclusion.capture_id IS NOT NULL AS worked_out, tray_read.status FROM capture"
+            " LEFT JOIN exclusion ON exclusion.capture_id = capture.id"
+            " LEFT JOIN tray_read ON tray_read.capture_id = capture.id"
+            " WHERE capture.experiment_id = ? AND capture.purpose = 'capture' ORDER BY capture.taken_at, capture.id",
+            (experiment_id,),
+        ).fetchall()
+    return [{**dict(row), "worked_out": bool(row["worked_out"])} for row in rows]
+
+
+def newest_photo_time(experiment_id: int) -> str | None:
+    """The `taken_at` of the experiment's latest photo taken as a capture, None when it has none. One
+    seek on the index of (experiment, time): no photo is read (the Growth tab asks on every Refresh)."""
+    with _connect() as conn:
+        row = conn.execute(
+            "SELECT MAX(taken_at) FROM capture WHERE experiment_id = ? AND purpose = 'capture'", (experiment_id,)
+        ).fetchone()
+    return row[0]
+
+
+def experiment_tray_ids(experiment_id: int) -> list[int]:
+    """The tray IDs with a reading in any of the experiment's read photos taken as captures, once
+    each, in order (the Growth tab, #441, #613). A tray with no tag has no ID and is left out."""
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT DISTINCT tray_reading.tray_id FROM capture"
+            " JOIN tray_read ON tray_read.capture_id = capture.id"
+            " JOIN tray_reading ON tray_reading.capture_id = capture.id"
+            " WHERE capture.experiment_id = ? AND capture.purpose = 'capture' AND tray_read.status = 'read'"
+            " AND tray_reading.tray_id IS NOT NULL ORDER BY tray_reading.tray_id",
+            (experiment_id,),
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def growth_readings(experiment_id: int, tray_id: int | None, start: str | None, end: str | None) -> list[dict]:
+    """The readings of tray `tray_id`, or of every tray with a tag when it is None, in the
+    experiment's photos taken as captures and read (status `read`), from `start` up to but not
+    including `end` (`taken_at` text, None: no bound on that side), oldest first and, in one photo,
+    by tray ID, for the Growth tab (#441, #613). Each is one row of the photo's tray reading:
+    `capture_id`, `taken_at`, `reading_id`, `tray_id`, `placement`, `warnings`, `outside_mm`, the
+    tray's `grown_plant_px` and `grown_area_mm2`, and its `cells`, each with `cell`, `holds`,
+    `grown_plant_px`, `grown_area_mm2`, `grown_over_other_cells`, `plant_px` and `area_mm2`, in
+    the order stored. Nothing else is read: no corners, outlines or history, which made
+    `tray_readings` cost 4 ms a photo. A tag two trays carry in one photo has one row for each of
+    them, with the same `capture_id` and cells.
+
+    Short on purpose: ask for a window of photos at a time. One long read holds the file's snapshot
+    and every writer waits behind it (#439), and a window's rows are all in memory at once."""
+    # The bounds are in the text only when given, so the index on (experiment, taken_at) can seek to them.
+    bounds, args = "", [experiment_id]
+    for sign, bound in ((">=", start), ("<", end)):
+        if bound is not None:
+            bounds += f" AND capture.taken_at {sign} ?"
+            args.append(bound)
+    where = " WHERE capture.experiment_id = ? AND capture.purpose = 'capture' AND tray_read.status = 'read'"
+    if tray_id is not None:
+        where += " AND {table}.tray_id = ?"
+        args = [experiment_id, tray_id, *args[1:]]
+    # Without a tray ID, the rows of tray_reading are those with a tag, as `experiment_tray_ids` lists.
+    where += " AND {table}.tray_id IS NOT NULL" + bounds
+    # Two reads, so the tray's own columns are not repeated on every one of its cells' rows.
+    with _connect() as conn:
+        trays = conn.execute(
+            "SELECT tray_reading.id AS reading_id, tray_reading.capture_id, capture.taken_at, tray_reading.tray_id,"
+            " tray_reading.placement, tray_reading.warnings, tray_reading.outside_mm, tray_reading.grown_plant_px,"
+            " tray_reading.grown_area_mm2"
+            " FROM capture JOIN tray_read ON tray_read.capture_id = capture.id"
+            " JOIN tray_reading ON tray_reading.capture_id = capture.id"
+            + where.format(table="tray_reading")
+            + " ORDER BY capture.taken_at, capture.id, tray_reading.tray_id, tray_reading.id",
+            args,
+        ).fetchall()
+        cell_rows = conn.execute(
+            "SELECT cell_reading.capture_id, cell_reading.tray_id, cell_reading.cell, cell_reading.holds,"
+            " cell_reading.grown_plant_px, cell_reading.grown_area_mm2, cell_reading.grown_over_other_cells,"
+            " cell_reading.plant_px, cell_reading.area_mm2 FROM capture JOIN tray_read ON tray_read.capture_id = capture.id"
+            " JOIN cell_reading ON cell_reading.capture_id = capture.id"
+            + where.format(table="cell_reading") + " ORDER BY capture.taken_at, cell_reading.id",
+            args,
+        ).fetchall()
+    cells: dict[tuple[int, int], list[dict]] = {}
+    for capture_id, cell_tray, cell, holds, px, area, over, fixed_px, fixed_area in cell_rows:
+        cells.setdefault((capture_id, cell_tray), []).append({
+            "cell": cell, "holds": holds, "grown_plant_px": px, "grown_area_mm2": area,
+            "grown_over_other_cells": over, "plant_px": fixed_px, "area_mm2": fixed_area})
+    return [
+        {"capture_id": r["capture_id"], "taken_at": r["taken_at"], "reading_id": r["reading_id"],
+         "tray_id": r["tray_id"], "placement": r["placement"],
+         "warnings": [] if r["warnings"] is None else json.loads(r["warnings"]),
+         "outside_mm": r["outside_mm"], "grown_plant_px": r["grown_plant_px"], "grown_area_mm2": r["grown_area_mm2"],
+         "cells": cells.get((r["capture_id"], r["tray_id"]), [])}
+        for r in trays
+    ]
+
+
 def hidden_trays(experiment_id: int) -> set[int]:
     """The tray IDs hidden on the experiment's table locations panel (#332)."""
     with _connect() as conn:

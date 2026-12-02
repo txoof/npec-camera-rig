@@ -212,8 +212,9 @@ def _started_by_a_test(name: str) -> bool:
     lifespan; a Reprocess run (`tray_readings`) and an export (`exports`) are started by a
     request and end when their work runs out, but both write to rig.db the whole way through, so
     one still running when the next test begins is on that test's database (/code-review on
-    #576)."""
-    return name in ("tray-reader", "scheduler", "reprocess") or name.startswith("export-")
+    #576). The Growth tab's build (`growth-<experiment>`, routes/data.py, #613) is started by a
+    request too and reads rig.db in windows until it is done."""
+    return name in ("tray-reader", "scheduler", "reprocess") or name.startswith(("export-", "growth-"))
 
 
 @pytest.fixture(autouse=True)
