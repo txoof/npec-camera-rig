@@ -500,7 +500,7 @@ metrology log backs it.
   be applied; it is not, because this is nine small plants of one species on one day, outlined
   once by one person.** *Added 2026-11-30, metrology log 35.3-35.5:* the rig's own segmenter fails
   outright on a Helios picture (mat greener than leaf in Helios's colour response, no cutoff
-  separates them). Helios's own default rule (4G-3B-R, a reimplementation, not his software),
+  separates them). Helios's own default rule ((4G − 3B − R) / (R + G + B), a reimplementation, not his software),
   scored against each camera's own outline, is markedly less consistent on Helios than the rig (SD
   3 to 4 times larger, one plant reading 0.17 of its outline, another 1.15). A single-point SAM2
   prompt gave a clean plant mask on Helios but not on the rig, on one plant only, not yet a
@@ -587,11 +587,11 @@ metrology log backs it.
 - **Plant area against Helios (round 3, 2026-12-02, reference comparison).** On 9 plants photographed
   on 12 November 2026, with each camera's own cutoff and speck removal, the rig's mask found a median 0.97
   of the area Helios found, each scored against its own picture's hand outline; the rig matched the outline's
-  shape slightly less well (IoU 0.85 against 0.87). With closing instead of speck removal the rig's ratio is
-  0.85, so the result depends on the clean-up step (metrology log 35.9). The 9 plants were short, on one date,
+  shape slightly less well (IoU 0.85 against 0.87). With closing instead of speck removal the rig's area is 0.85 of Helios's (rig ÷ Helios; the rig against its own outline is 0.89), so the result depends on the clean-up step (metrology log 35.9). The 9 plants were short, on one date,
   at one growth stage, and there is very little data on taller plants or plants seen at a side angle. The
-  cutoffs were chosen on these same 9 plants; 35.10 sets a held-out test, whose method is written and whose
-  results are still to be added. Hand outlines vary by about 3% (35.8).
+  cutoffs were chosen on these same 9 plants. Held out (35.10), tuned the same way, the rig's IoU is 0.846 against
+  Helios's 0.915, and a cutoff tuned on blue mats fails on bare soil. Hand outlines vary by about 3% on one square
+  (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24).
 
 ### Trays and tags (round 1, 2026-10-19)
 
