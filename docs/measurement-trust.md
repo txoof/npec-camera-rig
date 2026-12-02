@@ -594,7 +594,7 @@ metrology log backs it.
   Helios's: median -5.5% with each plant left out (range -12.4% to +9.7%), -7.7% at the chosen cutoffs (range
   -12.9% to +2.0%). These hold for small, low plants on blue mats only. A better segmentation method may narrow
   the gap, and how much is not measured. One fitted colour rule per camera (Fisher's linear discriminant on the
-  outline pixels, 35.11) did not: it scored lower IoU than the fixed rule on every plant, on both cameras. Hand outlines vary by about 3% on one square
+  outline pixels, 35.11) did not: it scored lower IoU than the fixed rule on every plant, on both cameras. Three other colour spaces (35.13, tuned the same way on both cameras) raised IoU over the fixed rule on both cameras with the HSV hue band (rig 0.887, Helios 0.940, left out) and on the rig with CIELAB a* (0.913), but did not remove the area gap: the hue band leaves it at -7.5%, a* fails on Helios and Cr on both. Hand outlines vary by about 3% on one square
   (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24). On all 240 plants of 6 and 12 November
   (7 trays, benchmarks and the empty cell left out, no outlines, each camera's own scale; metrology log 35.12), the
   rig's area is a median 14.6% below Helios's with the photo taken before the scan (range -63% to +29%) and 11.8%

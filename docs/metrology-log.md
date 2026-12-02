@@ -11137,6 +11137,123 @@ here.
 **Pictures to be made.** Per plant, left out: IoU and ratio for the four rules, rig and Helios. A mask sheet, like
 35.11's, for the best rule on each camera, left out, with masks in pure red and the hand outline as a yellow line.
 
+### 35.13 Results (development check, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/colour_spaces.py` carries out the method above (figure from
+`colour_spaces_figs.py`, which needs the system python3). Results: `colour_spaces.csv` (every step),
+`colour_spaces_choices.csv` (the cutoff or band of every fit) and `colour_spaces_per_plant.csv` (every plant,
+rule, camera and fit), all in `experiments/round3-helios/`. Run once; the run takes under 2 minutes.
+
+**Check (method step 2).** The crop-window masks with (4G − 3B − R) at 35.10's cutoffs give 35.10's mask, outline,
+overlap and union pixel counts exactly on 30 of 30 pictures. The reference rule tuned here on all 9 plants picks
+35.10's cutoffs on both cameras (rig −0.10, Helios +0.03). With each plant left out, 16 of 18 reference-rule
+values equal 35.10's; two differ in the third decimal (rig tray 2 C3: IoU 0.815 against 0.816, ratio 1.112
+against 1.110; Helios tray 4 C3: IoU 0.904 against 0.906, ratio 1.023 against 1.021), so the reference rule's
+left-out range of the area gap reads +9.9% here against +9.7% in 35.10. The medians are the same. The cause was
+not looked for; a different tie in the cutoff choice is likely.
+
+**Step 1: tuned on all 9 plants.**
+
+| Rule | Camera | Cutoff or band | Median IoU (range) | Median ratio (range) | 20 mm square: ratio / IoU |
+|---|---|---|---|---|---|
+| Reference | Rig | > −0.10 | 0.868 (0.812 to 0.896) | 0.937 (0.881 to 1.042) | 1.032 / 0.965 |
+| Reference | Helios | > +0.03 | 0.916 (0.866 to 0.931) | 1.021 (0.963 to 1.075) | 1.021 / 0.977 |
+| CIELAB a\* | Rig | < +1.0 | 0.913 (0.880 to 0.930) | 1.018 (0.966 to 1.073) | 1.117 / 0.895 |
+| CIELAB a\* | Helios | < −6.5 | 0.499 (0.169 to 0.739) | 0.835 (0.457 to 3.822) | 1.944 / 0.514 |
+| HSV hue | Rig | [40°, 210°] | 0.888 (0.859 to 0.911) | 0.918 (0.884 to 0.963) | 1.102 / 0.907 |
+| HSV hue | Helios | [60°, 195°] | 0.941 (0.875 to 0.962) | 0.986 (0.922 to 1.040) | 1.070 / 0.933 |
+| YCrCb Cr | Rig | < 0.515 | 0.116 (0.037 to 0.154) | 8.641 (6.426 to 27.147) | 8.164 / 0.122 |
+| YCrCb Cr | Helios | < 0.505 | 0.122 (0.034 to 0.163) | 8.174 (6.068 to 29.331) | 8.489 / 0.118 |
+
+Grid edges: the rig's hue band ends at 210°, the top of the high-limit grid, so a wider band was not tried; no
+other chosen value is on the edge of its grid.
+
+**Step 2: leave-one-out. Each plant scored with the cutoff or band chosen on the other 8.**
+
+| Rule | Camera | Cutoffs or bands of the 9 fits | Left-out median IoU (range) | Change from all 9 | Left-out median ratio (range) | Change from all 9 | Decision rule |
+|---|---|---|---|---|---|---|---|
+| Reference | Rig | −0.15 to −0.08 | 0.846 (0.812 to 0.898) | −0.0226 | 0.956 (0.860 to 1.112) | +2.1% | optimistic (IoU) |
+| Reference | Helios | +0.03 to +0.04 | 0.915 (0.866 to 0.935) | −0.0005 | 1.012 (0.954 to 1.075) | −1.0% | holds |
+| CIELAB a\* | Rig | +1.0 in all 9 | 0.913 (0.880 to 0.930) | 0.0000 | 1.018 (0.966 to 1.073) | 0.0% | holds |
+| CIELAB a\* | Helios | −7.0 to −6.5 | 0.490 (0.253 to 0.739) | −0.0085 | 0.835 (0.265 to 1.076) | 0.0% | holds |
+| HSV hue | Rig | low 30° to 35°, high 210° | 0.887 (0.860 to 0.911) | −0.0012 | 0.919 (0.888 to 0.981) | +0.1% | holds |
+| HSV hue | Helios | low 50° to 60°, high 195° | 0.940 (0.875 to 0.962) | −0.0005 | 0.987 (0.922 to 1.040) | +0.1% | holds |
+| YCrCb Cr | Rig | 0.510 to 0.515 | 0.116 (0.037 to 0.154) | 0.0000 | 8.641 (6.426 to 27.131) | 0.0% | holds |
+| YCrCb Cr | Helios | 0.505 to 0.570 | 0.121 (0.034 to 0.164) | −0.0006 | 8.237 (6.098 to 29.331) | +0.8% | holds |
+
+Decision rule (method step 9), as set before the run: the reference rule's all-9 result is optimistic for the rig
+(IoU fell 0.0226, limit 0.02; ratio moved 2.1%, limit 3%), as 35.10 found. Every other rule and camera is inside
+both limits. "Holds" for the Cr rule and the Helios a\* rule means only that the left-out and all-9 numbers agree:
+those two results are poor in both (see below).
+
+**Best rule by left-out median IoU (method step 10).** Rig: CIELAB a\* (0.913). Helios: HSV hue band (0.940).
+
+**Gap, per plant, left out (method step 8).**
+
+| Rule (same on both cameras) | Area rig ÷ Helios − 1, median (range) | IoU rig − Helios, median (range) |
+|---|---|---|
+| Reference (35.10: −5.5%, −12.4% to +9.7%; IoU −0.068) | −5.5% (−12.4% to +9.9%) | −0.068 (−0.094 to −0.006) |
+| CIELAB a\* | +28.5% (−5.4% to +284.3%) | +0.427 (+0.171 to +0.659) |
+| HSV hue band | −7.5% (−14.5% to +6.4%) | −0.047 (−0.102 to +0.021) |
+| YCrCb Cr | +1.9% (−8.3% to +21.1%) | −0.002 (−0.010 to +0.012) |
+| Each camera's best rule (rig a\*, Helios hue) | +2.4% (−2.1% to +16.4%) | −0.027 (−0.035 to +0.025) |
+| 35.11 fitted function | −4.2% (−17.4% to +42.0%) | −0.058 (−0.302 to −0.000) |
+
+The last-but-one row is computed from the same per-plant left-out values, with a different rule on each camera,
+chosen because each scored highest on its own camera on these same 9 plants. It is not a like-for-like
+comparison and is shown only to say what the best choices give.
+
+Reading the table against method step 10 ("narrows the gap" = smaller absolute median area gap and smaller
+absolute median IoU gap than the reference rule's):
+- **HSV hue band, same rule on both cameras:** the IoU gap is smaller (0.047 against 0.068) and the area gap
+  larger (7.5% against 5.5%). It does not narrow the gap by the step 10 definition. Its IoU is higher than the
+  reference rule's on both cameras (rig 0.887 against 0.846, Helios 0.940 against 0.915).
+- **CIELAB a\*:** on the rig it is the best rule (IoU 0.913, ratio 1.018). On Helios it fails (IoU 0.490, ratio
+  0.835, per-plant ratios from 0.27 to 1.08), so the gap between cameras is far wider, not narrower.
+- **YCrCb Cr:** the gap figures (+1.9%, −0.002) look small but both cameras' masks cover about 8 times the outline
+  area (ratio 8.2 to 8.6, IoU 0.12). The gap is between two masks that are both wrong. This rule does not work
+  on these plants, as specified (plant = Cr below the cutoff).
+- **Each camera's own best rule:** the gaps are smaller than the reference rule's on both measures (area +2.4%
+  against −5.5%; IoU −0.027 against −0.068), but the rule differs between cameras and was chosen on these 9
+  plants.
+
+**Seen in the pictures (Figure 35.13b, not measured).** Masks are those of the best rule on each camera, plants
+left out. On both cameras the leaves look fully counted, and few leaf-edge pixels look missed. The metal staple
+shows as a small red mark on the rig's tray 1 C3 and on the Helios's tray 1 B2, tray 4 C3 and tray 5 C3 pictures. Helios's tray 2 B2 shows a red patch on the stem
+side of the plant. The Helios 20 mm square picture shows red along the dark strip at its left edge. The brown cell-edge strips
+that the 35.11 fitted function counted on the rig do not show red here. A few small
+dark spots inside the rig's tray 3 B2 and tray 3 C3 plants are not counted. Rig masks and Helios masks of the same plant look alike
+at the size of the pictures; the IoU differences of 0.03 to 0.05 are at the leaf edge and not visible at that scale.
+
+**What this says.** On these 9 plants, the reference rule is the weakest of the three working rules for the rig
+(IoU 0.846 left out, against 0.887 for the hue band and 0.913 for a\*) and is beaten on Helios by the hue band
+(0.940 against 0.915). A colour space other than RGB therefore raises IoU on both cameras. Whether it narrows the gap
+between the cameras depends on the choice: the hue band, used on both, narrows the IoU gap (−0.047 against −0.068)
+but not the area gap (−7.5% against −5.5%); a\* does not work on Helios; Cr does not work on either. Only a
+different rule on each camera narrows both gaps (area +2.4%, IoU −0.027). The rig-to-Helios area gap of −5.5%
+in 35.10 is therefore not removed by changing colour space; the hue band leaves it at −7.5%. The rule that works
+best on the rig, a\*, is not the one that works best on Helios, hue, so a comparison "with similar methods" depends on which rule is called similar.
+
+**Limits.** As 35.10: 9 short plants on blue mats, one date; the rules were tuned on the same plants they are
+scored on (the left-out scores are the check). The rig's hue band reached the edge of its grid (210°) and its low limit sits at 30° to 35° in the
+folds (the grid starts at 30°), so a different grid could give a different result for that cell. The hue rule has two tuned
+numbers and the others one, which gives it more room to fit these plants. The Cr rule keeps plant below the cutoff, as
+the method set out; a cutoff in the other direction, a band, or a combination with a second channel was not tried.
+Blue mat pixels have lower Cr than leaf pixels, so on these pictures a one-sided Cr cutoff counts the mat first. Helios's a\* failure
+was not investigated further: Helios's mat and leaves may overlap in a\* after its white balance, which is suspected and not tested.
+Only the 4 rules and grids listed were run.
+
+**Figures.**
+- [figures/35.13/left_out.png](figures/35.13/left_out.png) (Figure 35.13a): each plant, left out, four rules. Top row
+  rig, bottom row Helios; left: IoU with the hand outline, right: mask area ÷ outline area on a log scale, with a dashed line at
+  1.0. Black circle: reference rule; red square: CIELAB a\*; green triangle: HSV hue band; purple diamond: YCrCb Cr.
+  Made by `colour_spaces_figs.py`.
+- [figures/35.13/masks.jpg](figures/35.13/masks.jpg) (Figure 35.13b): the 9 plants and the 20 mm square, rig before
+  photo on the left and Helios on the right of each pair, turned to face alike. Pure red: counted by the best rule
+  on that camera (rig: CIELAB a\*; Helios: HSV hue band), inside the cell. Yellow line: the hand outline on that
+  picture. Darkened: outside the cell opening. Plants are scored with the cutoff or band chosen on the other 8;
+  the square with the all-9 choice. Made by `colour_spaces.py`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
