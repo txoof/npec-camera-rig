@@ -11064,6 +11064,18 @@ chosen on 9 plants of 12 November. Exclusions were made by eye, by the agent tha
 plants in 6 cells only, so it contributes 12 of the 240 plants. Helios masks pick up edge pixels in some
 cells, as above; this is a property of these masks and is not corrected.
 
+**Confounds (why Helios may read larger; not measured).** Listed from review on 2 December 2026. None of these was measured in this run.
+
+1. Height with a closer camera: the Helios camera is closer to the plants than the rig (1482 mm); leaves above the cell rim and tray tag are enlarged more on Helios. The rig changes about 0.145% of area per mm of height; Helios changes more per mm, not measured.
+2. Viewing angle: some Helios pictures are taken at an angle (Aaron, 2 December 2026), which changes a plant's apparent size; a leaf tilted toward the camera shows more of its face.
+3. Sharper picture: Helios has more pixels per mm; the rig's blur and JPEG compression lose leaf-edge pixels (35.9 saw dark leaf areas dropped in 8 x 8 blocks).
+4. Lighting: Helios lights the plant evenly in its cabinet; shadowed leaf parts on the rig fall below the cutoff.
+5. Fish-eye correction: Helios's FishEyeCorrected picture is stretched to undo its lens; any error in the stretch where the plant sits changes its size.
+6. Extras in the mask: Helios counts the pot rim and staples in some cells (seen on the mask sheet).
+7. The plant itself: carrying or the lab light may open or flatten leaves before the scan.
+
+Items 1, 2 and 5 change how big the plant looks to the camera, so no mask can remove them. Items 3, 4 and 6 are about the masks. Section 35.14 (below) measures 1, 2 and 5 together on flat targets.
+
 **Deviations from the method.** None in the steps. Two points the method left open were fixed by this run: the size
 groups use the mean of rig before and Helios (above), and the 12 plants of the mask sheet are ranked by the absolute
 value of rig before ÷ Helios − 1.
