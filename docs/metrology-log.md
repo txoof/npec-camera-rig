@@ -11880,6 +11880,89 @@ mask than the tuned rules; it gives a median agreement of 1.5 to 4% on the formu
 - [figures/35.16/mask_sheet_largest_differences_a.jpg](figures/35.16/mask_sheet_largest_differences_a.jpg) (Figure 35.16d) and [figures/35.16/mask_sheet_largest_differences_h.jpg](figures/35.16/mask_sheet_largest_differences_h.jpg) (Figure 35.16e): the 12 plants with the largest |rig before ÷ Helios − 1| under Otsu on the formula and on hue. Each row: rig before, Helios, rig after, turned to face alike, mask in pure red, outside the opening darkened, area, cutoff and the share of the cell covered in each label.
 - [figures/35.16/mask_sheet_nine_outlined.jpg](figures/35.16/mask_sheet_nine_outlined.jpg) (Figure 35.16f): the 9 outlined plants and the 20 mm square, four columns (rig formula, rig hue, Helios formula, Helios hue), masks in red, the hand outline as a yellow line, IoU, ratio and cutoff in each label.
 
+### 35.17 Method, written before the run: the hue band grown from cores (reference comparison, 6 and 12 Nov 2026)
+
+**Method, written before the run (2 December 2026).** This section is written before the run, so the method is
+fixed before the numbers are seen. It is a research test in `experiments/round3-helios/` only; nothing in the app
+changes (Aaron, 2026-12-02).
+
+**Label: reference comparison.** As 35.12 and 35.15: the rig's plant area against Helios's on the same plants.
+Neither is a known answer (35, *Helios is not truth*).
+
+**Question.** Of the rules tried so far, the HSV hue band (35.15: rig [38°, 212°], Helios [60°, 194°]) fits both
+cameras' hand outlines best (left-out IoU rig 0.880, Helios 0.940; 35.10's rule 0.846 and 0.915; 35.16's Otsu 0.839
+and 0.900). Its one fault seen on all 240 plants is that on the rig's 6 November photos it also counts specks of mat
+spread over the cell, separate from the plant (Figure 35.15c). That made 35.15's tuning check fail: 6 November alone
+read −0.5% against −12.2% on 12 November. The specks do not touch a leaf. If only the parts of the hue band mask that
+touch a strict "core" of plant pixels are kept, are the specks removed, does the tuning check pass, and how much of
+the −14.6% (35.12) remains? This is not a study of segmentation methods; one rule is added to 35.15's and run the
+same way on both cameras.
+
+**Method.**
+
+1. **The rule, the same on both cameras.** For each picture:
+   (a) the hue band mask exactly as 35.15: hue in degrees, 0 to 360
+   (`cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2HSV)`, channel 0), plant candidate = hue from `low` to `high`
+   inclusive, blobs under 1 mm² removed (8-connected), then restricted to the cell opening;
+   (b) cores: pixels inside the cell opening with (4G − 3B − R) / (R + G + B) above a core cutoff `c` (R, G, B scaled
+   0 to 1, 1e-6 added to the denominator, as 35.10);
+   (c) the mask is every 8-connected piece of (a) that holds at least one core pixel. Pieces of (a) with no core pixel
+   are dropped. Core pixels outside the hue band are not added. Because (a) is restricted to the cell opening before
+   the pieces are found, a piece cannot reach into a neighbouring cell.
+   No hole filling, no closing, no height correction, as 35.15.
+2. **Reproduction check, before anything is reported.** With no core requirement (every piece of (a) kept) the code
+   must give 35.15's masks: the 9 outlined plants' crop-window pixel counts and the 240 plants' areas on all three
+   pictures (rig before, Helios, rig after) equal to `hue_all_plants_tune.csv` and `hue_all_plants.csv`. If they
+   differ, the difference is explained in the results before anything else is run.
+3. **Tune the core cutoff on the 9 outlined plants (12 November), both cameras, one grid.** Same pictures, outlines,
+   cell openings, crop windows and scoring as 35.15, tray 7 C3 (the 20 mm square) kept out of fitting and reported on
+   its own. The hue band is not re-tuned: the all-9 fit uses 35.15's all-9 band, and each leave-one-out fold uses
+   35.15's band for that fold (the band chosen on the same 8 plants), so the left-out plant is scored with nothing
+   chosen on it. **Grid for `c`, the same for both cameras:** −0.10 to +1.00 in steps of 0.02 (56 values). Choosing
+   rule as 35.13 and 35.15: the cutoff with the highest median IoU against the hand outlines over the fitting plants;
+   ties go to the highest `c` (the stricter core). Report the all-9 cutoff, median IoU and median ratio (mask pixels ÷
+   outline pixels) with ranges, the 20 mm square, and the left-out values. Decision rule as 35.15, set before the
+   run: a left-out median IoU more than 0.02 below, or a left-out median ratio more than 3% from, the all-9 result
+   means that camera's all-9 result is optimistic and is reported as such. The result states whether any chosen
+   cutoff (all-9 or any fold) lies on the edge of the grid; if one does, it is said and the grid is not widened.
+   The median IoU against `c` is plotted for both cameras, so it shows how much the choice of `c` matters on these 9
+   plants.
+4. **Apply each camera's all-9 band and core cutoff to every one of the 240 plants, as 35.15 did.** The same 266
+   cells, the same 26 exclusions, the same pictures, scales and cell placement. The one change from 35.15 is step
+   1(c). Also reported, per camera, picture (rig before, Helios, rig after) and date: the area the core rule removes
+   from 35.15's mask (median and range, mm² and percent of 35.15's area), and the number of cells where no core pixel
+   is found (the plant then reads zero; such cells are listed, not left out).
+5. **Per-plant difference, groups and tuning check, as 35.15 steps 5 and 6.** Rig before ÷ Helios − 1 and rig after
+   ÷ Helios − 1, median and range per date and both dates; the same four size groups of 60 plants, fixed by plant;
+   the tuning check (all plants, all plants without the 9 tuning plants, 6 November alone; a median more than 3
+   points from the all-plants median means the all-plants result is optimistic). The count of plants above +25%,
+   per date and picture, beside 35.15's (19 and 1 before, 18 and 4 after).
+6. **Comparison table.** 35.12's rule, 35.15's hue band and this rule on the same 240 plants: medians and ranges per
+   date and both dates, per size group, the tuning check, the plants above +25%, and the number of plants on which
+   the rig reads lower than Helios. A change of the median of 3 points or more from 35.15 is called a change; less is
+   not (the 3 points is this project's figure for hand-outline variation, 35.8; it is not a published standard).
+
+**Pictures to be made.**
+1. The 12 plants of Figure 35.15c (35.15's largest differences), each as two rows: 35.15's hue band above, this rule
+   below; rig before, Helios, rig after, turned to face alike, masks pure red, rows labelled in words. This shows
+   directly whether the specks are gone and what else changed.
+2. A mask sheet of the 12 plants with the largest |rig before ÷ Helios − 1| under this rule, as Figure 35.15c.
+3. The 9 outlined plants and the 20 mm square under this rule, hand outline in yellow, as Figure 35.13's sheet.
+4. The difference plot as Figure 35.15a and the per-size plot with 35.12's and 35.15's beside it.
+5. Median IoU on the 9 plants against the core cutoff `c`, both cameras.
+What the masks miss or add is described as seen, not measured.
+
+**Limits, known in advance.** As 35.15: short plants on blue mats, height not covered, two dates, the rig photo 17
+to 44 minutes from the scan, everything tuned on 9 plants of 12 November. The rule now has three tuned numbers per
+camera (two hue limits and the core cutoff). Anything that touches a leaf and passes the hue band (the staple, the
+stem, soil, the pot rim) is still counted; only pieces that touch no core are removed. A plant with no pixel above the
+core cutoff reads zero. The 9 tuning plants have few mat specks, so they say little about how well the cores remove
+specks; the 240-plant run and picture 1 are the test of that. Otsu's cutoff for the cores (suggested after 35.16) is
+not run here.
+
+**Raw data (to be).** `experiments/round3-helios/cores_hue.py` and `cores_hue_figs.py`, with CSVs beside them, and
+figures in `docs/figures/35.17/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
