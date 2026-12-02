@@ -1,0 +1,109 @@
+source,subset,rig_photo,unit,n,median,low,high
+rule3512,6 Nov,before,pct,120,-14.37,-63.05,18.54
+rule3512,6 Nov,after,pct,120,-8.57,-47.28,42.9
+rule3512,12 Nov,before,pct,120,-14.93,-57.26,29.21
+rule3512,12 Nov,after,pct,120,-13.68,-38.14,18.9
+rule3512,both dates,before,pct,240,-14.6,-63.05,29.21
+rule3512,both dates,after,pct,240,-11.76,-47.28,42.9
+rule3512,size group 1,before,pct,60,-19.34,-53.3,29.21
+rule3512,size group 1,after,pct,60,-16.0,-37.84,42.9
+rule3512,size group 2,before,pct,60,-15.17,-63.05,18.54
+rule3512,size group 2,after,pct,60,-10.51,-47.28,33.03
+rule3512,size group 3,before,pct,60,-13.32,-57.26,2.63
+rule3512,size group 3,after,pct,60,-6.7,-31.59,16.23
+rule3512,size group 4,before,pct,60,-12.05,-41.43,6.64
+rule3512,size group 4,after,pct,60,-12.82,-35.66,17.86
+rule3512,plants where the rig reads lower,before,plants,240,229,,
+rule3512,median of |difference|,before,pct,240,14.96,,
+rule3512,plants above +25%,before,plants,240,1,,
+rule3512,plants where the rig reads lower,after,plants,240,206,,
+rule3512,median of |difference|,after,pct,240,12.57,,
+rule3512,plants above +25%,after,plants,240,3,,
+hue3515,6 Nov,before,pct,120,-0.51,-56.56,360.65
+hue3515,6 Nov,after,pct,120,1.14,-56.05,330.45
+hue3515,12 Nov,before,pct,120,-12.15,-44.26,226.36
+hue3515,12 Nov,after,pct,120,-12.48,-47.84,106.25
+hue3515,both dates,before,pct,240,-6.74,-56.56,360.65
+hue3515,both dates,after,pct,240,-7.39,-56.05,330.45
+hue3515,size group 1,before,pct,60,-6.42,-56.56,360.65
+hue3515,size group 1,after,pct,60,-8.5,-56.05,220.01
+hue3515,size group 2,before,pct,60,-5.46,-37.34,226.36
+hue3515,size group 2,after,pct,60,-0.82,-47.84,330.45
+hue3515,size group 3,before,pct,60,-4.92,-36.82,74.56
+hue3515,size group 3,after,pct,60,-4.98,-33.34,123.05
+hue3515,size group 4,before,pct,60,-9.23,-44.26,14.35
+hue3515,size group 4,after,pct,60,-10.8,-27.37,44.86
+hue3515,plants where the rig reads lower,before,plants,240,166,,
+hue3515,median of |difference|,before,pct,240,11.48,,
+hue3515,plants above +25%,before,plants,240,20,,
+hue3515,plants where the rig reads lower,after,plants,240,162,,
+hue3515,median of |difference|,after,pct,240,12.01,,
+hue3515,plants above +25%,after,plants,240,22,,
+a,6 Nov,before,pct,120,-0.84,-90.88,1210.95
+a,6 Nov,before,mm2,120,-2.06,-1116.16,2146.04
+a,6 Nov,after,pct,120,7.72,-90.38,832.73
+a,6 Nov,after,mm2,120,13.67,-1146.81,1763.16
+a,12 Nov,before,pct,120,-2.15,-82.68,915.74
+a,12 Nov,before,mm2,120,-6.55,-584.74,1938.31
+a,12 Nov,after,pct,120,1.92,-80.33,73.27
+a,12 Nov,after,mm2,120,5.75,-559.9,206.3
+a,both dates,before,pct,240,-1.47,-90.88,1210.95
+a,both dates,before,mm2,240,-3.19,-1116.16,2146.04
+a,both dates,after,pct,240,4.13,-90.38,832.73
+a,both dates,after,mm2,240,9.64,-1146.81,1763.16
+a,size group 1,before,pct,60,-3.16,-90.88,1210.95
+a,size group 1,before,mm2,60,-5.81,-1116.16,2146.04
+a,size group 1,after,pct,60,-6.26,-90.38,741.35
+a,size group 1,after,mm2,60,-11.19,-1146.81,1763.16
+a,size group 2,before,pct,60,-2.72,-62.65,112.27
+a,size group 2,before,mm2,60,-4.73,-355.92,283.47
+a,size group 2,after,pct,60,7.95,-56.23,832.73
+a,size group 2,after,mm2,60,15.84,-199.75,1535.13
+a,size group 3,before,pct,60,-1.0,-40.93,58.19
+a,size group 3,before,mm2,60,-2.3,-232.28,117.34
+a,size group 3,after,pct,60,7.21,-33.54,70.91
+a,size group 3,after,mm2,60,18.57,-122.3,161.03
+a,size group 4,before,pct,60,1.46,-30.29,78.12
+a,size group 4,before,mm2,60,6.46,-185.25,253.16
+a,size group 4,after,pct,60,0.93,-20.44,73.27
+a,size group 4,after,mm2,60,3.64,-124.98,206.3
+a,plants where the rig reads lower,before,plants,240,131,,
+a,median of |difference|,before,pct,240,12.66,,
+a,plants above +25%,before,plants,240,39,,
+a,plants where the rig reads lower,after,plants,240,92,,
+a,median of |difference|,after,pct,240,11.48,,
+a,plants above +25%,after,plants,240,37,,
+h,6 Nov,before,pct,120,-26.47,-74.06,6707.34
+h,6 Nov,before,mm2,120,-36.62,-141.18,3448.03
+h,6 Nov,after,pct,120,-25.0,-63.55,4837.78
+h,6 Nov,after,mm2,120,-35.48,-107.24,3457.56
+h,12 Nov,before,pct,120,-24.45,-63.61,88.91
+h,12 Nov,before,mm2,120,-53.1,-170.96,57.73
+h,12 Nov,after,pct,120,-19.31,-47.93,45.43
+h,12 Nov,after,mm2,120,-39.93,-120.49,77.74
+h,both dates,before,pct,240,-25.55,-74.06,6707.34
+h,both dates,before,mm2,240,-44.03,-170.96,3448.03
+h,both dates,after,pct,240,-22.11,-63.55,4837.78
+h,both dates,after,mm2,240,-37.23,-120.49,3457.56
+h,size group 1,before,pct,60,-29.27,-74.06,6707.34
+h,size group 1,before,mm2,60,-21.07,-103.78,3448.03
+h,size group 1,after,pct,60,-30.83,-63.55,4837.78
+h,size group 1,after,mm2,60,-24.19,-77.24,3457.56
+h,size group 2,before,pct,60,-27.9,-62.21,1772.19
+h,size group 2,before,mm2,60,-37.33,-141.18,3245.59
+h,size group 2,after,pct,60,-23.79,-58.56,45.43
+h,size group 2,after,mm2,60,-36.56,-107.24,45.76
+h,size group 3,before,pct,60,-25.86,-63.61,6.67
+h,size group 3,before,mm2,60,-54.83,-170.96,10.98
+h,size group 3,after,pct,60,-17.74,-40.97,20.99
+h,size group 3,after,mm2,60,-39.13,-87.28,37.67
+h,size group 4,before,pct,60,-20.26,-40.85,38.83
+h,size group 4,before,mm2,60,-69.42,-167.72,79.78
+h,size group 4,after,pct,60,-18.76,-34.48,23.96
+h,size group 4,after,mm2,60,-61.58,-120.49,77.74
+h,plants where the rig reads lower,before,plants,240,219,,
+h,median of |difference|,before,pct,240,26.33,,
+h,plants above +25%,before,plants,240,11,,
+h,plants where the rig reads lower,after,plants,240,214,,
+h,median of |difference|,after,pct,240,23.59,,
+h,plants above +25%,after,plants,240,7,,

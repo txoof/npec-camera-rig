@@ -11780,6 +11780,106 @@ outlines remain the only accuracy check, and nothing here says which camera is r
 **Raw data (to be).** `experiments/round3-helios/otsu_cells.py` and `otsu_cells_figs.py`, with CSVs beside them
 (`otsu_cells_*.csv`), and figures in `docs/figures/35.16/`.
 
+### 35.16 Results (reference comparison, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/otsu_cells.py` carries out the method above (modes `check`, `nine`, `run`, `stats`,
+`sheet`, `sheet9`; figures from `otsu_cells_figs.py`, which needs the system python3). Files in
+`experiments/round3-helios/`: `otsu_cells_nine.csv` and `otsu_cells_nine_summary.csv` (the 9 plants and the square),
+`otsu_cells.csv` (one row per plant: pixels, areas, cutoffs and share of the opening covered, for each number and
+picture, with 35.12's and 35.15's differences beside them), `otsu_cells_results.csv` (every median and range, for four
+rules) and `otsu_cells_cutoffs.csv`. The plants, exclusions, pictures, scales and cell placement are 35.12's; the 240
+plants are the same 240 as in 35.15 (the script stops if the list differs).
+
+**Checks before the numbers.** The numpy copy of Otsu's function gives a cutoff within 0.05 grey levels of
+`cv2.threshold(THRESH_OTSU)` on 20 sets of 2000 8-bit values and the same mask on 20 of 20 sets. The mask pixel counts of
+the 9 outlined plants from the whole-picture route (step 2) equal the crop-window counts on 36 of 36 pictures (9 plants x
+rig before and Helios x 2 numbers), largest difference 0 px, so the two ways of removing specks give the same masks for
+these cells. No cell had a single pixel value (no cell without a cutoff).
+
+**Step 3: accuracy on the 9 outlined plants (12 November; nothing chosen on them).** Median IoU and median ratio (mask
+pixels ÷ outline pixels), range in brackets. Tray 7 C3 (the 20 mm square) kept apart.
+
+| Camera, number | Median IoU (range) | Median ratio (range) | 20 mm square: ratio / IoU | Cutoff of the 9 cells: median (range) |
+|---|---|---|---|---|
+| Rig, (4G−3B−R)/(R+G+B) | 0.839 (0.592 to 0.915) | 1.132 (1.038 to 1.634) | 1.041 / 0.959 | −0.267 (−0.322 to −0.196) |
+| Rig, hue | 0.681 (0.592 to 0.734) | 0.745 (0.649 to 0.897) | 0.955 / 0.952 | 164.5° (150.6° to 170.5°) |
+| Helios, (4G−3B−R)/(R+G+B) | 0.900 (0.781 to 0.937) | 1.055 (1.003 to 1.255) | 1.001 / 0.991 | −0.000 (−0.080 to +0.033) |
+| Helios, hue | 0.769 (0.727 to 0.850) | 0.924 (0.835 to 0.981) | 0.994 / 0.990 | 155.7° (150.6° to 161.8°) |
+
+Beside the left-out values of the tuned rules (rig / Helios): 35.10's rule, IoU 0.846 / 0.915; 35.15's hue band, IoU 0.880 / 0.940, ratio 0.942 / 0.984.
+Otsu on the formula number reaches IoU 0.839 / 0.900, 0.007 and 0.015 below 35.10's left-out values and 0.041 and 0.040 below 35.15's, with the mask larger than the outline
+(median ratio 1.13 rig, 1.06 Helios; 35.15's hue band gave 0.94 and 0.98). Otsu on hue reaches only 0.681 / 0.769, 0.20 and 0.17 below the tuned hue band, with the mask smaller than the outline (ratio 0.75 / 0.92). The Otsu hue cutoff
+(median 165° rig, 156° Helios) lies far below the tuned bands' high limits (212° and 194°), so the Otsu mask stops inside the leaf. On the 20 mm square all four masks are within 5% of the outline in area and 0.95 or better in IoU.
+
+**Steps 4 and 5: all 240 plants.** Rig ÷ Helios − 1, median (lowest to highest), in percent; 35.12 and 35.15 beside it.
+
+| | 35.12 rule | 35.15 hue band | 35.16 Otsu, formula | 35.16 Otsu, hue |
+|---|---|---|---|---|
+| Rig before, 6 Nov (120) | −14.4 (−63.1 to +18.5) | −0.5 (−56.6 to +360.7) | −0.8 (−90.9 to +1211.0) | −26.5 (−74.1 to +6707.3) |
+| Rig before, 12 Nov (120) | −14.9 (−57.3 to +29.2) | −12.2 (−44.3 to +226.4) | −2.1 (−82.7 to +915.7) | −24.5 (−63.6 to +88.9) |
+| Rig before, both dates (240) | −14.6 (−63.1 to +29.2) | −6.7 (−56.6 to +360.7) | −1.5 (−90.9 to +1211.0) | −25.5 (−74.1 to +6707.3) |
+| Rig after, 6 Nov | −8.6 (−47.3 to +42.9) | +1.1 (−56.1 to +330.5) | +7.7 (−90.4 to +832.7) | −25.0 (−63.6 to +4837.8) |
+| Rig after, 12 Nov | −13.7 (−38.1 to +18.9) | −12.5 (−47.9 to +106.3) | +1.9 (−80.3 to +73.3) | −19.3 (−47.9 to +45.4) |
+| Rig after, both dates | −11.8 (−47.3 to +42.9) | −7.4 (−56.1 to +330.5) | +4.1 (−90.4 to +832.7) | −22.1 (−63.6 to +4837.8) |
+| Rig lower than Helios, before / after (of 240) | 229 / 206 | 166 / 162 | 131 / 92 | 219 / 214 |
+| Plants above +25%, before / after | 1 / 3 | 20 / 22 | 39 / 37 | 11 / 7 |
+| Median of the size of the difference, before photo | 15.0 | 11.5 | 12.7 | 26.3 |
+
+In mm², rig before − Helios, both dates: Otsu formula −3.2 mm² (−1116 to +2146), Otsu hue −44.0 mm² (−171 to +3448). Median areas, both dates: formula rig before 255.9, Helios 260.1, rig after 262.7 mm²;
+hue rig before 134.9, Helios 174.4, rig after 148.0 mm² (35.15: 190.7, 192.3, 184.6; 35.12: 172.6, 208.8).
+
+By the 35.12 size groups (the same four groups of 60 plants), median (lowest to highest), rig before / rig after, percent:
+
+| Group | 35.12 rule | 35.15 hue band | Otsu, formula | Otsu, hue |
+|---|---|---|---|---|
+| 1 (44 to 134 mm²) | −19.3 / −16.0 | −6.4 / −8.5 | −3.2 (−90.9 to +1211) / −6.3 | −29.3 (−74 to +6707) / −30.8 |
+| 2 (134 to 191) | −15.2 / −10.5 | −5.5 / −0.8 | −2.7 (−62.7 to +112) / +8.0 | −27.9 / −23.8 |
+| 3 (192 to 253) | −13.3 / −6.7 | −4.9 / −5.0 | −1.0 (−40.9 to +58) / +7.2 | −25.9 / −17.7 |
+| 4 (255 to 538) | −12.0 / −12.8 | −9.2 / −10.8 | +1.5 (−30.3 to +78) / +0.9 | −20.3 / −18.8 |
+
+**Tuning check, replaced as the method states.** Nothing is tuned, so there is no tuning check. The two dates side by side:
+formula, rig before −0.8% (6 Nov) and −2.1% (12 Nov), a difference of 1.3 points (inside 3); rig after +7.7% and +1.9%, a difference of 5.8 points (more than 3, a date
+difference); hue, −26.5% and −24.5% (2.0 points) before, −25.0% and −19.3% (5.7 points) after. Under the formula the all-dates
+median moves from 35.12's −14.6% to −1.5% (13.1 points) and from 35.15's −6.7% (5.2 points), both more than the 3 points called a change.
+
+**Step 5: Otsu's cutoffs and cells where it failed.** Median (lowest to highest) of the cell cutoffs, both dates:
+
+| Number, picture | Cutoff, median (range) | 6 Nov / 12 Nov medians | Cells with the mask over half the opening |
+|---|---|---|---|
+| Formula, rig before | −0.271 (−0.592 to −0.113) | −0.257 / −0.287 | 10 of 240 |
+| Formula, rig after | −0.274 (−0.591 to −0.115) | −0.253 / −0.285 | 4 of 240 |
+| Formula, Helios | −0.025 (−0.200 to +0.057) | −0.022 / −0.026 | 0 of 240 |
+| Hue, rig before | 154.8° (115.6° to 272.3°) | 154.5° / 158.9° | 6 of 240 |
+| Hue, rig after | 151.7° (114.2° to 259.5°) | 151.8° / 151.6° | 1 of 240 |
+| Hue, Helios | 153.4° (119.4° to 167.6°) | 152.0° / 154.6° | 0 of 240 |
+
+The tuned cutoff of 35.10 was −0.10 (rig) and +0.03 (Helios): the rig's Otsu cutoff has a median of −0.27 and Helios's −0.03, both lower than the tuned values, so Otsu counts more pixels as plant on average. On the rig the formula cutoff is
+−0.49 to −0.59 on every one of the 10 failed cells (rig before: tray 2 A2, A3, A4 and D3 and tray 4 A5, B5, C5 and D3, all on 6 Nov; tray 2 A3 and tray 6 A2 on 12 Nov), so 8 of the 10 are on trays 2 and 4 on 6 Nov. The rig after photo fails on 4 cells (tray 2 A3 and A4, tray 4 D3 and tray 6 A2, all 6 Nov); 3 of them are also failures on the before photo. On the failed cells the mask covers 53% to 68% of the opening. On hue the failures
+have cutoffs of 250° to 272° and the mask covers 96% to 99% of the opening: 6 cells of 6 Nov, trays 1 (B5, C2, D1), 3 (C4) and 6 (A5, B5), and the rig after photo of tray 2 D3. Helios has no failed cell. The rank correlation between a
+cell's cutoff and its plant area (240 cells) is −0.29 (formula, rig before) and −0.19 (Helios), +0.27 and +0.23 for hue (computed by ranks in the script, not tested for significance), so the cutoff moves with plant size.
+Excluding the 10 failed rig cells (a choice made after seeing the result, not part of the method), the formula's rig before ÷ Helios − 1 median is −2.4% on 230 plants (−90.9% to +115.5%; 131 of 230 lower); 6 Nov −2.3% (112 plants), 12 Nov −2.5% (118).
+
+**What the mask sheets show (seen, not measured).**
+
+- *Formula, 12 largest differences (Figure 35.16d).* All 12 read the rig larger (+112% to +1211%); 8 are 6 November and 4 are 12 November. In rows 1 to 9 the rig before mask is red over most of the cell, plant and mat together, with the blue mat showing through as many separate blue patches and the plant not separable from the mat in the picture. Rows 1 to 9 are 9 of the 10 failed cells counted above (53% to 68% of the cell); row 10 (tray 2 B3, 50%) is a near miss. The rig after photo fails in rows 5 and 7 (tray 2 A4 and A3, 6 Nov, 56% and 52%) and not in the others, where the plant is red and the mat mostly is not. The Helios masks show the plant red and, in rows 4, 7, 8, 9 and 10, scattered red specks on the mat round it (7% to 26% of the cell), densest near the plant, so on those cells Otsu also takes mat pixels near the plant as plant on Helios (shadow or leaf-edge halo; not told apart). In rows 11 and 12 (tray 3 D3 and B1, 12 Nov) the plant is red on all three pictures, and the difference comes from the rig before mask also covering a strip along the right-hand cell edge (the tray rim, 14% and 15% of the cell), seen on Helios too in row 11; in row 12 small red marks lie at the bottom of the cell on the rig before and rig after pictures, near the staples.
+- *Hue, 12 largest differences (Figure 35.16e).* Rows 1 to 6 are failures: the rig before mask is red over the whole cell (96% to 99%), with a cutoff of 250° to 272°; the cells hold pixels of hue near or above 270° (not identified; a few white-staple pixels or the darkest mat), and Otsu split these from the rest, not plant from mat. On the other pictures of these plants, and on rows 7 to 12, the red marks only part of each plant: the centre of the leaves is red and the grey-green leaf parts are left out, and on the Helios pictures in rows 5, 9, 10, 11 and 12 red also lies along the tray rim. In rows 8 to 12 the rig reads 54% to 74% below Helios.
+- *The 9 outlined plants (Figure 35.16f).* Formula columns: the red covers the outline and a little more on Helios (ratio 1.00 to 1.26), and on the rig it reaches past the yellow outline in places (tray 3 C3: 1.63, with red along the right-hand tray rim as well; trays 2 B2 and 2 C3: 1.29 and 1.31). The staple is red on several panels of both cameras. Hue columns: on the rig, grey-green patches inside the yellow outline are left unmasked on most plants, and on Helios the leaf edges are unmasked (ratio 0.83 to 0.98), as the median ratios say. On the square both numbers fill the outline.
+
+**What this says.** Otsu's cutoff on the formula number brings the all-dates median to −1.5% (rig before) and +4.1% (rig after), against 35.12's −14.6% and −11.8% and 35.15's −6.7% and −7.4%: a change of more than 3 points. It is not a clean result for
+three reasons seen in the data. (1) The spread is wider than under either tuned rule: −90.9% to +1211% before, 39 plants above +25% (35.12: 1, 35.15: 20). On 10 rig cells (8 of them on trays 2 and 4 on 6 November) the mask covers over half the opening, which the sheet shows is mat and plant together, so Otsu did not split plant from mat there. (2) The median of the size of the difference, 12.7%, is not smaller than 35.15's 11.5%: the median is near zero because cells where the rig reads high and cells where it reads low balance (131 of 240 are lower), not because the two cameras agree plant by plant. (3) On the 9 outlined plants Otsu's formula mask is no more accurate than the tuned rules (IoU 0.839 rig, 0.900 Helios, against 0.846 and 0.915 for 35.10's rule and 0.880 and 0.940 for 35.15's band), with the mask larger than the outline on both cameras and more so on the rig (median ratio 1.13 rig, 1.06 Helios): on these 9 plants a median 13% of the rig's mask lies outside the hand outline, so part of the agreement with Helios is the rig's mask being generous. On the 12 November date alone, the 120 plants give −2.1% and +1.9%, with the same caveat. Otsu on hue is worse on every count (−25.5% median, IoU 0.681 and 0.769) because one cutoff on hue stops inside the leaf and on cells with hue near 270° splits the wrong colours. So Otsu's method with nothing tuned on the outlines does not give a better
+mask than the tuned rules; it gives a median agreement of 1.5 to 4% on the formula number with a wide spread and failed cells, and it does not show which of the cameras' areas is closer to the plant. This is an agreement figure, not an accuracy figure: Helios is not truth.
+
+**Limits.** As the method states: short plants on blue mats, height not covered, one growth stage per date, two dates, the rig photo 17 to 44 minutes from the scan, and the 9 outlines the only accuracy check (9 plants: about ±4% on the mean, 35.12). Otsu's histogram uses 256 bins between the lowest and highest value of each cell, so a few extreme pixels (a white staple, a table edge) shift the bin width and the cutoff; this run did not test other bin counts or a cell opening trimmed of the staple and edge. The failed cells (10 on the formula, 6 on hue, rig before) were counted by the share of the opening covered, not looked at one by one except in the sheets. Median areas under Otsu on the formula (255.9 mm² rig before, 260.1 mm² Helios) are larger than under 35.12's rule (172.6, 208.8) and 35.15's (190.7, 192.3) on both cameras; whether the extra area is plant or shadow and mat was seen in the sheets, not measured. A rule built on cell contents does not carry between cells with and without a large plant, so its cutoff moves between cells (formula, rig before: −0.59 to −0.11).
+
+**Deviations from the method.** None in the steps. The post-hoc median without the 10 failed rig cells is added to step 5 and labelled as such. The sheet of the 12 largest differences is made for both numbers, not only the better one (the formula, median size of the difference 12.7%, against 26.3% for hue), because the hue failures show where Otsu breaks.
+
+**Figures.**
+
+- [figures/35.16/difference_plot_a.png](figures/35.16/difference_plot_a.png) (Figure 35.16a): rig ÷ Helios − 1 against the mean area, Otsu on the formula number, log scale on the x axis. Left: rig before photo. Right: rig after photo. Orange circles are 6 November, blue squares 12 November; rings mark the 9 outlined plants; the dashed line is the median of all 240. Plants above +130% are drawn at the top edge (9 before, 4 after). [figures/35.16/difference_plot_h.png](figures/35.16/difference_plot_h.png) (Figure 35.16b): the same for Otsu on hue (6 before, 1 after at the top edge).
+- [figures/35.16/difference_by_size.png](figures/35.16/difference_by_size.png) (Figure 35.16c): the four groups of 60 plants under 35.12's rule, 35.15's hue band, Otsu on the formula and Otsu on hue. Bars are medians, lines run from lowest to highest (clipped to the axis), dots are plants.
+- [figures/35.16/mask_sheet_largest_differences_a.jpg](figures/35.16/mask_sheet_largest_differences_a.jpg) (Figure 35.16d) and [figures/35.16/mask_sheet_largest_differences_h.jpg](figures/35.16/mask_sheet_largest_differences_h.jpg) (Figure 35.16e): the 12 plants with the largest |rig before ÷ Helios − 1| under Otsu on the formula and on hue. Each row: rig before, Helios, rig after, turned to face alike, mask in pure red, outside the opening darkened, area, cutoff and the share of the cell covered in each label.
+- [figures/35.16/mask_sheet_nine_outlined.jpg](figures/35.16/mask_sheet_nine_outlined.jpg) (Figure 35.16f): the 9 outlined plants and the 20 mm square, four columns (rig formula, rig hue, Helios formula, Helios hue), masks in red, the hand outline as a yellow line, IoU, ratio and cutoff in each label.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
