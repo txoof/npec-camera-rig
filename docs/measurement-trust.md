@@ -599,7 +599,7 @@ metrology log backs it.
   (7 trays, benchmarks and the empty cell left out, no outlines, each camera's own scale; metrology log 35.12), the
   rig's area is a median 14.6% below Helios's with the photo taken before the scan (range -63% to +29%) and 11.8%
   below with the photo taken after (-47% to +43%); it reads lower on 229 of 240 plants. This is agreement between two
-  cameras, not accuracy: Helios is not truth. On 12 flat green squares in tray 7, on the same two dates, the rig's area is a median +3.5% above Helios's (before photo, range -9% to +14%) and +0.7% (after photo) with the same cutoffs (metrology log 35.14), so the plant gap is not made by the cameras' scale or geometry at tray height; height and plant shape are not covered by that test.
+  cameras, not accuracy: Helios is not truth. On 12 flat green squares in tray 7, on the same two dates, the rig's area is a median +3.5% above Helios's (before photo, range -9% to +14%) and +0.7% (after photo) with the same cutoffs (metrology log 35.14), so the plant gap is not made by the cameras' scale or geometry at tray height; height and plant shape are not covered by that test. With an HSV hue band on both cameras instead (35.15, bands rig 38° to 212°, Helios 60° to 194°) the 240-plant median gap is -6.7% (before photo) and -7.4% (after photo), but the result is mixed: on 12 November it stays at -12.2% and -12.5%, on 6 November it is about 0 because the band also marks blue-mat specks on the rig photos, and the tuning check fails, so the 35.12 mask explains part of the gap on one date and the rest remains.
 
 ### Trays and tags (round 1, 2026-10-19)
 

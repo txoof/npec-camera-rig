@@ -11574,6 +11574,132 @@ comparison with 35.12 is on the same plants, not on new ones.
 **Raw data (to be).** `experiments/round3-helios/hue_all_plants.py` and `hue_all_plants_figs.py`, with CSVs
 beside them, and figures in `docs/figures/35.15/`.
 
+### 35.15 Results (reference comparison, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/hue_all_plants.py` carries out the method above (modes `tune`, `run`, `check`,
+`stats`, `sheet`; figures from `hue_all_plants_figs.py`, which needs the system python3). Files in
+`experiments/round3-helios/`: `hue_all_plants_tune.csv` (every tuning step and per-plant score),
+`hue_all_plants_bands.csv` (the chosen bands), `hue_all_plants.csv` (one row per plant: areas, differences under the hue
+band, and 35.12's areas and differences beside them) and `hue_all_plants_results.csv` (every median and range, for both
+rules). The plants, exclusions, pictures, scales and cell placement are 35.12's.
+
+**Reproduction check (method step 2).** The crop-window masks with 35.10's rule give 35.10's counts on 30 of 30
+pictures. On 35.13's grid this code picks the same bands as 35.13: rig [40°, 210°], Helios [60°, 195°]; left-out median
+IoU 0.887 (rig) and 0.940 (Helios), left-out median ratio 0.919 and 0.987, the same as 35.13's. No difference to
+explain.
+
+**Step 1 and 3: the new grid (low 0° to 120°, high 120° to 300°, 2° steps, 3720 bands per camera).**
+
+| Camera | All-9 band | Median IoU all 9 (range) | Median ratio all 9 (range) | 20 mm square: ratio / IoU | Left-out median IoU (change) | Left-out median ratio (change) | Decision rule |
+|---|---|---|---|---|---|---|---|
+| Rig | [38°, 212°] | 0.890 (0.827 to 0.915) | 0.951 (0.906 to 1.008) | 1.146 / 0.873 | 0.880 (−0.011) | 0.942 (−1.0%) | holds |
+| Helios | [60°, 194°] | 0.942 (0.876 to 0.962) | 0.984 (0.919 to 1.037) | 1.066 / 0.936 | 0.940 (−0.002) | 0.984 (+0.0%) | holds |
+
+Left-out bands over the 9 folds: rig low 22° to 38°, high 210° to 212°; Helios low 52° to 60°, high 194° in all 9.
+**No chosen limit, all-9 or in any fold, lies on the edge of the new grid** (edges 0°, 120°, 300°). The rig's high
+limit moved from the old grid's edge (210°) to 212°, so the old edge was not hiding a much wider band. The left-out
+gap on the 9 plants is −5.0% in area (range −14.2% to +14.1%) and −0.049 in IoU (−0.102 to −0.015), against −7.5% and
+−0.047 for the same rule on 35.13's grid and −5.5% and −0.068 for 35.10's rule.
+
+**Step 4 check.** The 9 outlined plants' mask pixels from the whole-picture run equal the crop-window pixels of step 1 on
+18 of 18 pictures (rig before and Helios), largest difference 0 px. The 240 plants are the same 240 as 35.12 (the
+script stops if the plant list or photo names differ).
+
+**Per-plant difference, rig ÷ Helios − 1, percent (mm²), hue band.** Median and, in brackets, lowest to highest, with
+35.12's median (range) beside it.
+
+| | Plants | Rig before ÷ Helios − 1, hue band | 35.12 | Rig after ÷ Helios − 1, hue band | 35.12 |
+|---|---|---|---|---|---|
+| 6 November | 120 | −0.5% (−56.6% to +360.7%); −0.7 mm² | −14.4% (−63.1% to +18.5%) | +1.1% (−56.1% to +330.5%); +1.6 mm² | −8.6% (−47.3% to +42.9%) |
+| 12 November | 120 | −12.2% (−44.3% to +226.4%); −27.4 mm² | −14.9% (−57.3% to +29.2%) | −12.5% (−47.9% to +106.3%); −31.4 mm² | −13.7% (−38.1% to +18.9%) |
+| Both dates | 240 | −6.7% (−56.6% to +360.7%); −12.3 mm² (−159.4 to +371.6) | −14.6% (−63.1% to +29.2%) | −7.4% (−56.1% to +330.5%); −13.2 mm² (−98.6 to +413.8) | −11.8% (−47.3% to +42.9%) |
+| Both dates without the 9 tuning plants | 231 | −6.7% | −15.0% | −7.3% | −11.7% |
+| The 9 tuning plants (12 Nov) | 9 | −6.7% (−10.7% to +5.4%) | −11.5% | −9.2% (−19.7% to +6.9%) | −12.1% |
+
+The rig reads lower than Helios on 166 of 240 plants (before photo; 35.12: 229) and 162 of 240 (after photo; 35.12: 206).
+Quartiles of the rig before difference: −14.7%, −6.7%, +3.0% (35.12: −21.9%, −14.6%, −9.4%). Median areas, both
+dates: rig before 190.7 mm² (35.12: 172.6), Helios 192.3 mm² (35.12: 208.8), rig after 184.6 mm². The gap closes from both
+sides: the hue band raises the rig's median area by 18 mm² and lowers Helios's by 16.5 mm².
+
+**By plant size (the same four groups of 60 plants as 35.12, fixed by plant).** Median (range), percent; 35.12 beside it.
+
+| Group | 35.12 mean area (mm²) | Rig before, hue band | Rig before, 35.12 | Rig after, hue band | Rig after, 35.12 |
+|---|---|---|---|---|---|
+| 1 | 44 to 134 | −6.4 (−56.6 to +360.7) | −19.3 (−53.3 to +29.2) | −8.5 (−56.1 to +220.0) | −16.0 (−37.8 to +42.9) |
+| 2 | 134 to 191 | −5.5 (−37.3 to +226.4) | −15.2 (−63.1 to +18.5) | −0.8 (−47.9 to +330.5) | −10.5 (−47.3 to +33.0) |
+| 3 | 192 to 253 | −4.9 (−36.8 to +74.6) | −13.3 (−57.3 to +2.6) | −5.0 (−33.3 to +123.0) | −6.7 (−31.6 to +16.2) |
+| 4 | 255 to 538 | −9.2 (−44.3 to +14.4) | −12.0 (−41.4 to +6.6) | −10.8 (−27.4 to +44.9) | −12.8 (−35.7 to +17.9) |
+
+Second reading, the 35.12 mm² edges applied to the mean areas under the hue band (64, 58, 53 and 65 plants): rig before
+−9.7%, −4.6%, −5.2%, −7.6%; rig after −12.5%, −1.1%, −4.8%, −10.2% (`hue_all_plants_results.csv`). The same ordering holds:
+the percent gap is smallest in the middle groups and largest in the smallest and largest. The gap in mm² grows with plant
+size (group 4 before: −30.5 mm² by plant groups).
+
+**Tuning check, as set before the run (a median more than 3 points from the all-plants median means the all-plants
+result is optimistic).**
+
+| Subset | Rig before: median, difference from all-plants (−6.7%) | Rig after: median, difference from all-plants (−7.4%) |
+|---|---|---|
+| Without the 9 tuning plants | −6.7%, −0.0 points | −7.3%, +0.1 points |
+| 6 November alone | −0.5%, +6.2 points | +1.1%, +8.5 points |
+
+Without the tuning plants the result does not change. **6 November alone is 6.2 points (before) and 8.5 points (after)
+from the all-plants median, more than 3, so by the rule set before the run the all-plants result is reported as
+optimistic.** The two dates differ by 11.7 points under the hue band (−0.5% and −12.2%); under 35.12's rule they differed
+by 0.5 points (−14.4% and −14.9%). The bands were tuned on 12 November only, and the date difference is not a tuning
+effect on the 9 plants: the 9 plants are 9 of 120 on 12 November, and 231 plants without them give the same median.
+
+**What the mask sheet shows (Figure 35.15c; seen, not measured).** Of the 12 plants with the largest |rig before ÷
+Helios − 1|, 11 read the rig larger (+67% to +361%) and 1 smaller (tray 1 B1, 6 Nov, −57%); 11 are on 6 November and 1 on 12 November.
+In most of the 11 large positive cases the red on the rig before photo is not only the plant: scattered red specks lie over the blue
+mat across the whole cell (trays 2 B2, 5 C4 (12 Nov), 2 A4, 3 B1 and 2 A2 most of all; fewest in 1 D1 and 2 A3), with 38 to 212° on the rig including mat
+pixels near the band's high limit. The plant itself looks fully red on all three pictures in every panel. The Helios mask
+shows the plant with little or no red on the mat. The rig after photo shows mat specks in some cases (tray 5 C4 on 6 Nov, +330%,
+and tray 1 C1) and none in others. The staple (white strip) shows a small red mark in a few Helios panels (for example trays 1 D1 and 6 B5, 6 Nov). The specks are separate blobs, mostly under or near the 1 mm² rule and
+not removed by it. Counts: the rig before ÷ Helios − 1 is above +25% on 19 of 120 plants on 6 November and 1 of 120 on 12
+November (35.12: 0 and 1), and the rig after on 18 and 4. So the hue band on the rig adds mat pixels on a part of the
+6 November photos, which raises that date's median and range. Whether the mat's colour differs between the two dates,
+or the photos' exposure or white balance, was not looked at.
+
+**What this says.** With the hue band on both cameras, the median gap on 240 plants is −6.7% (before photo; range −56.6% to
++360.7%) and −7.4% (after photo), against 35.12's −14.6% and −11.8%. That is 7.9 points less on the before photo
+and 4.4 points less on the after photo, more than the 3-point change called a change in the method, so the 35.12 mask
+accounts for part of the plant gap, in the order of half of it. It is not a clean figure. (1) On 12 November, the date the bands were
+tuned on and the date with few mat specks, the gap is −12.2% before and −12.5% after, close to 35.12's −14.9% and −13.7% (2.7 and 1.2 points
+less); on 6 November it is −0.5% and +1.1%. So most of the change of the all-dates median comes from 6 November, and
+there the rig's mask contains mat specks on the rig before photo (above), which raise the rig area. The size of that effect on the 6 November median was not measured: no
+other rule was run, as the method states. (2) The spread is wider than under 35.12's rule (range −56.6% to
++360.7% against −63.1% to +29.2%) because of the same specks. (3) The tuning check fails (above).
+Read on 12 November alone (120 plants, the date the bands were tuned on), the gap is 12.2 to 12.5 points under the hue band and 13.7 to 14.9 under 35.12's rule, a
+difference of 1.2 to 2.7 points, inside the 3 points. A gap of 12 to 15 points that stays on that date under either rule points to the plants and the
+confounds of 35.12 (height, viewing angle, edge sharpness, lighting, rim, plant change) more than to the mask. For 6 November the answer is
+unclear: the hue band gives about 0 gap and 35.12's rule gives −14%, and the part of that which is real is not separable from the mat specks
+without a different rule on the mat, which this run did not try. This is an agreement figure, not an accuracy figure: Helios is not truth.
+
+**Limits.** As the method states: short plants on blue mats, height not covered, two dates, one growth stage per date,
+the rig photo 17 to 44 minutes from the scan, bands chosen on 9 plants of 12 November, a hue band has two tuned numbers
+against one for 35.12's rule. The hue rule has no saturation or value limit (35.13), which lets mat pixels in at the band's
+ends; this run did not change that. The pixel specks on the 6 November rig photos are seen in the pictures and were not counted. The 240 plants are the
+same plants as 35.12's, so the comparison is on the same plants, not on new ones. The sheet shows the 12 largest differences,
+not a random sample: it over-represents the mat specks.
+
+**Deviations from the method.** None in the steps. The decision rule's wording for step 7, "a change of 3 points or more
+from 35.12 is called a change", is applied to the all-dates median (−14.6% to −6.7%).
+
+**Figures.**
+
+- [figures/35.15/difference_plot.png](figures/35.15/difference_plot.png) (Figure 35.15a): rig ÷ Helios − 1 against the mean
+  of the rig before and Helios areas under the hue band. Left: rig before photo. Right: rig after photo. Orange circles are
+  6 November, blue squares 12 November; rings mark the 9 plants the bands were tuned on; the dashed line is the median of all
+  240. Plants above +130% are drawn at the top edge (4 before, 3 after). Compare Figure 35.12a.
+- [figures/35.15/difference_by_size.png](figures/35.15/difference_by_size.png) (Figure 35.15b): the same four groups of 60
+  plants, 35.12's rule on the left and the hue band on the right. Bars are medians, lines run from lowest to highest
+  (clipped to the axis), dots are plants.
+- [figures/35.15/mask_sheet_largest_differences.jpg](figures/35.15/mask_sheet_largest_differences.jpg) (Figure 35.15c): the
+  12 plants with the largest |rig before ÷ Helios − 1| under the hue band. Each row: rig before, Helios, rig after, turned to
+  face alike, mask in pure red, the area outside the cell opening darkened, area in mm² in each label, with 35.12's difference
+  for the same plant in the title.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes

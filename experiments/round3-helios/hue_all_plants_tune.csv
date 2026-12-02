@@ -1,0 +1,72 @@
+step,camera,grid,what,value,note
+check,both,-,crop-window masks vs heldout_cutoff_sweep.csv,30 of 30 exact,largest IoU difference 0.00000
+1,rig,35.13,"all-9 band [low, high] deg","[40, 210]",high on grid edge
+1,rig,35.13,"median IoU, all 9",0.888,range 0.859 to 0.911
+1,rig,35.13,"median ratio, all 9",0.918,range 0.884 to 0.963
+1,rig,35.13,20 mm square: ratio / IoU,1.102 / 0.907,
+2,rig,35.13,left-out bands: low range / high range,30 to 35 / 210 to 210,9 of 9 folds on a grid edge
+2,rig,35.13,left-out median IoU,0.887,range 0.860 to 0.911; change from all 9 -0.0012
+2,rig,35.13,left-out median ratio,0.919,range 0.888 to 0.981; change from all 9 +0.14%
+rule,rig,35.13,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,"IoU fall +0.0012, ratio move +0.14%"
+per plant,rig,35.13,tray 1 B2,all-9 IoU 0.8884 ratio 0.9177,left-out IoU 0.8872 ratio 0.9191
+per plant,rig,35.13,tray 1 C3,all-9 IoU 0.8949 ratio 0.9196,left-out IoU 0.8949 ratio 0.9196
+per plant,rig,35.13,tray 2 B2,all-9 IoU 0.8642 ratio 0.8890,left-out IoU 0.8642 ratio 0.8890
+per plant,rig,35.13,tray 2 C3,all-9 IoU 0.8915 ratio 0.9396,left-out IoU 0.8935 ratio 0.9418
+per plant,rig,35.13,tray 3 B2,all-9 IoU 0.8593 ratio 0.8886,left-out IoU 0.8597 ratio 0.8891
+per plant,rig,35.13,tray 3 C3,all-9 IoU 0.8774 ratio 0.9046,left-out IoU 0.8804 ratio 0.9076
+per plant,rig,35.13,tray 4 C3,all-9 IoU 0.9111 ratio 0.9497,left-out IoU 0.9111 ratio 0.9497
+per plant,rig,35.13,tray 5 C3,all-9 IoU 0.8658 ratio 0.8841,left-out IoU 0.8687 ratio 0.8879
+per plant,rig,35.13,tray 6 C3,all-9 IoU 0.9107 ratio 0.9630,left-out IoU 0.8953 ratio 0.9810
+1,helios,35.13,"all-9 band [low, high] deg","[60, 195]",
+1,helios,35.13,"median IoU, all 9",0.941,range 0.875 to 0.962
+1,helios,35.13,"median ratio, all 9",0.986,range 0.922 to 1.040
+1,helios,35.13,20 mm square: ratio / IoU,1.070 / 0.933,
+2,helios,35.13,left-out bands: low range / high range,50 to 60 / 195 to 195,0 of 9 folds on a grid edge
+2,helios,35.13,left-out median IoU,0.940,range 0.875 to 0.962; change from all 9 -0.0005
+2,helios,35.13,left-out median ratio,0.987,range 0.922 to 1.040; change from all 9 +0.06%
+rule,helios,35.13,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,"IoU fall +0.0005, ratio move +0.06%"
+per plant,helios,35.13,tray 1 B2,all-9 IoU 0.9430 ratio 0.9858,left-out IoU 0.9392 ratio 0.9940
+per plant,helios,35.13,tray 1 C3,all-9 IoU 0.9401 ratio 0.9866,left-out IoU 0.9401 ratio 0.9866
+per plant,helios,35.13,tray 2 B2,all-9 IoU 0.9100 ratio 1.0396,left-out IoU 0.9100 ratio 1.0396
+per plant,helios,35.13,tray 2 C3,all-9 IoU 0.9406 ratio 0.9799,left-out IoU 0.9406 ratio 0.9799
+per plant,helios,35.13,tray 3 B2,all-9 IoU 0.9620 ratio 0.9860,left-out IoU 0.9620 ratio 0.9860
+per plant,helios,35.13,tray 3 C3,all-9 IoU 0.9452 ratio 0.9975,left-out IoU 0.9452 ratio 0.9975
+per plant,helios,35.13,tray 4 C3,all-9 IoU 0.9415 ratio 0.9908,left-out IoU 0.9415 ratio 0.9908
+per plant,helios,35.13,tray 5 C3,all-9 IoU 0.9358 ratio 0.9620,left-out IoU 0.9358 ratio 0.9620
+per plant,helios,35.13,tray 6 C3,all-9 IoU 0.8748 ratio 0.9222,left-out IoU 0.8748 ratio 0.9222
+1,rig,new,"all-9 band [low, high] deg","[38, 212]",
+1,rig,new,"median IoU, all 9",0.890,range 0.827 to 0.915
+1,rig,new,"median ratio, all 9",0.951,range 0.906 to 1.008
+1,rig,new,20 mm square: ratio / IoU,1.146 / 0.873,
+2,rig,new,left-out bands: low range / high range,22 to 38 / 210 to 212,0 of 9 folds on a grid edge
+2,rig,new,left-out median IoU,0.880,range 0.860 to 0.915; change from all 9 -0.0106
+2,rig,new,left-out median ratio,0.942,range 0.887 to 1.049; change from all 9 -0.99%
+rule,rig,new,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,"IoU fall +0.0106, ratio move -0.99%"
+per plant,rig,new,tray 1 B2,all-9 IoU 0.8905 ratio 0.9416,left-out IoU 0.8905 ratio 0.9416
+per plant,rig,new,tray 1 C3,all-9 IoU 0.9056 ratio 0.9511,left-out IoU 0.9056 ratio 0.9511
+per plant,rig,new,tray 2 B2,all-9 IoU 0.8271 ratio 0.9773,left-out IoU 0.8642 ratio 0.8890
+per plant,rig,new,tray 2 C3,all-9 IoU 0.8902 ratio 0.9663,left-out IoU 0.8902 ratio 0.9663
+per plant,rig,new,tray 3 B2,all-9 IoU 0.8691 ratio 0.9245,left-out IoU 0.8597 ratio 0.8891
+per plant,rig,new,tray 3 C3,all-9 IoU 0.8850 ratio 0.9402,left-out IoU 0.8796 ratio 0.9068
+per plant,rig,new,tray 4 C3,all-9 IoU 0.9152 ratio 0.9795,left-out IoU 0.9152 ratio 0.9795
+per plant,rig,new,tray 5 C3,all-9 IoU 0.8753 ratio 0.9058,left-out IoU 0.8683 ratio 0.8875
+per plant,rig,new,tray 6 C3,all-9 IoU 0.8930 ratio 1.0084,left-out IoU 0.8616 ratio 1.0487
+1,helios,new,"all-9 band [low, high] deg","[60, 194]",
+1,helios,new,"median IoU, all 9",0.942,range 0.876 to 0.962
+1,helios,new,"median ratio, all 9",0.984,range 0.919 to 1.037
+1,helios,new,20 mm square: ratio / IoU,1.066 / 0.936,
+2,helios,new,left-out bands: low range / high range,52 to 60 / 194 to 194,0 of 9 folds on a grid edge
+2,helios,new,left-out median IoU,0.940,range 0.876 to 0.962; change from all 9 -0.0020
+2,helios,new,left-out median ratio,0.984,range 0.919 to 1.037; change from all 9 +0.02%
+rule,helios,new,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,"IoU fall +0.0020, ratio move +0.02%"
+per plant,helios,new,tray 1 B2,all-9 IoU 0.9426 ratio 0.9838,left-out IoU 0.9391 ratio 0.9911
+per plant,helios,new,tray 1 C3,all-9 IoU 0.9396 ratio 0.9840,left-out IoU 0.9396 ratio 0.9840
+per plant,helios,new,tray 2 B2,all-9 IoU 0.9092 ratio 1.0367,left-out IoU 0.9092 ratio 1.0367
+per plant,helios,new,tray 2 C3,all-9 IoU 0.9416 ratio 0.9762,left-out IoU 0.9416 ratio 0.9762
+per plant,helios,new,tray 3 B2,all-9 IoU 0.9619 ratio 0.9834,left-out IoU 0.9619 ratio 0.9834
+per plant,helios,new,tray 3 C3,all-9 IoU 0.9464 ratio 0.9948,left-out IoU 0.9464 ratio 0.9948
+per plant,helios,new,tray 4 C3,all-9 IoU 0.9425 ratio 0.9866,left-out IoU 0.9425 ratio 0.9866
+per plant,helios,new,tray 5 C3,all-9 IoU 0.9362 ratio 0.9598,left-out IoU 0.9362 ratio 0.9598
+per plant,helios,new,tray 6 C3,all-9 IoU 0.8764 ratio 0.9191,left-out IoU 0.8764 ratio 0.9191
+gap,rig vs helios,new,"area rig / Helios - 1, left out, median (range)",-5.0%,-14.2% to +14.1%
+gap,rig vs helios,new,"IoU rig - Helios, left out, median (range)",-0.049,-0.102 to -0.015

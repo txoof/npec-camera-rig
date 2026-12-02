@@ -1,0 +1,83 @@
+rule,group,subset,rig_photo,unit,n,median,low,high
+old,date,6 Nov,before,pct,120,-14.37,-63.05,18.54
+old,date,6 Nov,after,pct,120,-8.57,-47.28,42.9
+old,date,12 Nov,before,pct,120,-14.93,-57.26,29.21
+old,date,12 Nov,after,pct,120,-13.68,-38.14,18.9
+old,date,both dates,before,pct,240,-14.6,-63.05,29.21
+old,date,both dates,after,pct,240,-11.76,-47.28,42.9
+old,date,both dates without the 9 tuning plants,before,pct,231,-14.96,-63.05,29.21
+old,date,both dates without the 9 tuning plants,after,pct,231,-11.74,-47.28,42.9
+old,date,the 9 tuning plants,before,pct,9,-11.5,-14.97,3.5
+old,date,the 9 tuning plants,after,pct,9,-12.09,-18.35,2.97
+old,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",before,pct,60,-19.34,-53.3,29.21
+old,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",after,pct,60,-16.0,-37.84,42.9
+old,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",before,pct,60,-15.17,-63.05,18.54
+old,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",after,pct,60,-10.51,-47.28,33.03
+old,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",before,pct,60,-13.32,-57.26,2.63
+old,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",after,pct,60,-6.7,-31.59,16.23
+old,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",before,pct,60,-12.05,-41.43,6.64
+old,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",after,pct,60,-12.82,-35.66,17.86
+new,date,6 Nov,before,pct,120,-0.51,-56.56,360.65
+new,date,6 Nov,before,mm2,120,-0.65,-61.82,371.58
+new,date,6 Nov,after,pct,120,1.14,-56.05,330.45
+new,date,6 Nov,after,mm2,120,1.61,-49.58,413.82
+new,date,12 Nov,before,pct,120,-12.15,-44.26,226.36
+new,date,12 Nov,before,mm2,120,-27.38,-159.43,360.75
+new,date,12 Nov,after,pct,120,-12.48,-47.85,106.26
+new,date,12 Nov,after,mm2,120,-31.38,-98.6,92.73
+new,date,both dates,before,pct,240,-6.74,-56.56,360.65
+new,date,both dates,before,mm2,240,-12.33,-159.43,371.58
+new,date,both dates,after,pct,240,-7.39,-56.05,330.45
+new,date,both dates,after,mm2,240,-13.24,-98.6,413.82
+new,date,both dates without the 9 tuning plants,before,pct,231,-6.75,-56.56,360.65
+new,date,both dates without the 9 tuning plants,before,mm2,231,-12.11,-159.43,371.58
+new,date,both dates without the 9 tuning plants,after,pct,231,-7.25,-56.05,330.45
+new,date,both dates without the 9 tuning plants,after,mm2,231,-12.29,-98.6,413.82
+new,date,the 9 tuning plants,before,pct,9,-6.74,-10.7,5.38
+new,date,the 9 tuning plants,before,mm2,9,-21.48,-59.69,11.12
+new,date,the 9 tuning plants,after,pct,9,-9.18,-19.74,6.91
+new,date,the 9 tuning plants,after,mm2,9,-29.24,-88.73,8.17
+new,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",before,pct,60,-6.42,-56.56,360.65
+new,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",before,mm2,60,-6.34,-42.71,371.58
+new,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",after,pct,60,-8.5,-56.05,220.01
+new,size (35.12 plants),"group 1 (60 plants, 35.12 mean area 44 to 134 mm2)",after,mm2,60,-8.79,-49.58,236.18
+new,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",before,pct,60,-5.46,-37.34,226.36
+new,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",before,mm2,60,-8.6,-61.82,360.75
+new,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",after,pct,60,-0.82,-47.85,330.45
+new,size (35.12 plants),"group 2 (60 plants, 35.12 mean area 134 to 191 mm2)",after,mm2,60,-1.25,-92.16,413.82
+new,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",before,pct,60,-4.92,-36.82,74.56
+new,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",before,mm2,60,-10.86,-71.64,181.49
+new,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",after,pct,60,-4.98,-33.34,123.04
+new,size (35.12 plants),"group 3 (60 plants, 35.12 mean area 192 to 253 mm2)",after,mm2,60,-11.75,-78.46,249.19
+new,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",before,pct,60,-9.23,-44.26,14.35
+new,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",before,mm2,60,-30.48,-159.43,38.25
+new,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",after,pct,60,-10.8,-27.37,44.86
+new,size (35.12 plants),"group 4 (60 plants, 35.12 mean area 255 to 538 mm2)",after,mm2,60,-38.6,-98.6,113.91
+new,size (35.12 mm2 edges on hue areas),group 1 (64 plants),before,pct,64,-9.68,-56.56,203.48
+new,size (35.12 mm2 edges on hue areas),group 1 (64 plants),before,mm2,64,-11.34,-57.11,127.97
+new,size (35.12 mm2 edges on hue areas),group 1 (64 plants),after,pct,64,-12.5,-56.05,220.01
+new,size (35.12 mm2 edges on hue areas),group 1 (64 plants),after,mm2,64,-12.04,-52.47,248.63
+new,size (35.12 mm2 edges on hue areas),group 2 (58 plants),before,pct,58,-4.6,-36.82,166.47
+new,size (35.12 mm2 edges on hue areas),group 2 (58 plants),before,mm2,58,-7.28,-71.64,164.61
+new,size (35.12 mm2 edges on hue areas),group 2 (58 plants),after,pct,58,-1.06,-47.85,330.45
+new,size (35.12 mm2 edges on hue areas),group 2 (58 plants),after,mm2,58,-1.79,-92.16,413.82
+new,size (35.12 mm2 edges on hue areas),group 3 (53 plants),before,pct,53,-5.22,-22.05,40.46
+new,size (35.12 mm2 edges on hue areas),group 3 (53 plants),before,mm2,53,-12.35,-55.09,70.03
+new,size (35.12 mm2 edges on hue areas),group 3 (53 plants),after,pct,53,-4.76,-33.34,123.04
+new,size (35.12 mm2 edges on hue areas),group 3 (53 plants),after,mm2,53,-11.47,-78.46,249.19
+new,size (35.12 mm2 edges on hue areas),group 4 (65 plants),before,pct,65,-7.59,-44.26,360.65
+new,size (35.12 mm2 edges on hue areas),group 4 (65 plants),before,mm2,65,-24.61,-159.43,371.58
+new,size (35.12 mm2 edges on hue areas),group 4 (65 plants),after,pct,65,-10.15,-27.37,44.96
+new,size (35.12 mm2 edges on hue areas),group 4 (65 plants),after,mm2,65,-33.52,-98.6,113.91
+old,tuning check,without the 9 tuning plants,before,pct,231,-14.96,-14.6,-0.37
+old,tuning check,6 Nov alone,before,pct,120,-14.37,-14.6,0.22
+old,rig lower than Helios,both dates,before,plants,240,229,,
+old,tuning check,without the 9 tuning plants,after,pct,231,-11.74,-11.76,0.02
+old,tuning check,6 Nov alone,after,pct,120,-8.57,-11.76,3.19
+old,rig lower than Helios,both dates,after,plants,240,206,,
+new,tuning check,without the 9 tuning plants,before,pct,231,-6.75,-6.74,-0.0
+new,tuning check,6 Nov alone,before,pct,120,-0.51,-6.74,6.24
+new,rig lower than Helios,both dates,before,plants,240,166,,
+new,tuning check,without the 9 tuning plants,after,pct,231,-7.25,-7.39,0.14
+new,tuning check,6 Nov alone,after,pct,120,1.14,-7.39,8.53
+new,rig lower than Helios,both dates,after,plants,240,162,,
