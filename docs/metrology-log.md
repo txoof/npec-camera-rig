@@ -10882,9 +10882,9 @@ one background, weighted by its pixel count. Only one fitting method was tried, 
 
 ### 35.12 Method, written before the run: every plant, rig against Helios (reference comparison, 6 and 12 Nov 2026)
 
-**Draft under review (2 December 2026). Not yet run. No number below is a result.** All points of the review are
-decided (Aaron, 2 December 2026). This section is
-written before the run, so the method is fixed before the numbers are seen.
+**Method as agreed (2 December 2026); run the same day, results in 35.12 Results below.** All points of the review are
+decided (Aaron, 2 December 2026). This section was
+written before the run, so the method was fixed before the numbers were seen.
 
 **Label: reference comparison.** The rig's measurement of plant area is compared with an independent
 instrument's measurement of the same plants (Helios, 35). Neither is a known answer (35, *Helios is not
@@ -10911,8 +10911,9 @@ method carries over to other backgrounds or dates.
    not excluded photo before the tray was carried away to Helios (`bracket.json`, 35.3): capture 23610 for all
    7 trays on 6 November; captures 32300 (trays 1, 3, 4, 7) and 32285 (trays 2, 5, 6) on 12 November. It was
    taken 21.9 to 43.5 minutes before the scan on 6 November and 17.4 to 29.8 minutes before it on 12 November
-   (from `pairs.json`, taking the Helios file-name time as Dutch local time, UTC+1, 35.1). This is the closest
-   photo there is: the rig photographs on a schedule. The rig after photo is the first photo after the tray
+   (from `pairs.json`, taking the Helios file-name time as Dutch local time, UTC+1, 35.1). The before photo is used as the main
+   comparison. The after photo is sometimes closer to the scan in time (35.4), and a few minutes either way does not
+   matter for this comparison (Aaron, 2 December 2026). The rig after photo is the first photo after the tray
    came back (`bracket.json`); its time from the scan is reported with the results. The trays were handled
    between the photos (35.6: mats shifted, soil and leaves moved), so the after photo is a second comparison
    with Helios, not a repeat of the before photo.
@@ -10960,6 +10961,126 @@ check.
 
 **Raw data (to be).** `experiments/round3-helios/`, a new script and CSV with one row per plant, and figures
 in `docs/figures/35.12/`.
+
+### 35.12 Results (reference comparison, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/all_plants.py` carries out the method above (modes `contact`, `run`, `stats`,
+`sheet`; figures 35.12a and 35.12b from `all_plants_figs.py`, which needs the system python3). Files in
+`experiments/round3-helios/`: `all_plants_exclusions.csv` (the 26 left-out cells and why), `all_plants.csv` (one
+row per plant: the three photos, mask pixels, pixels per mm and mm2 on each picture, the two differences in percent
+and in mm2, the size group, the minutes between each rig photo and the scan) and `all_plants_results.csv` (every
+median and range below). Rig cells from `place_cells` and Helios cells from `helios_cells`, as 35.9. Masks as 35.10
+and 35.12 step 3, with no other rule tried.
+
+**Exclusions, made by eye on contact sheets before any area was computed** (rig before photo beside the Helios
+picture, every cell but A1, 14 sheets). 266 cells, 26 left out, 240 plants (120 per date). All 26 are in tray 7 and
+are the same cells on both dates:
+
+| Cells | Reason |
+|---|---|
+| D2, B3, D3, A4, D4, A5, C5 | benchmark: small green square target |
+| C3 | benchmark: the 20 mm square target |
+| A3, B4, C4, B5 | benchmark: large green square target |
+| D5 | empty cell, no plant (no benchmark either) |
+
+Trays 1 to 6 hold a plant in all 19 cells on both dates, and so does tray 7 in B1, C1, D1, A2, B2 and C2. No cell was
+marked "unsure". Tray 4 D5 (both dates) is a plant at the edge of its cell, where the blue mat is displaced; it was
+kept. The sheets were saved to `~/temp.nobackup/scratch/589-camera-comparison/all-plants/contact/` and are not
+kept in the repository.
+
+**Check before the results.** The 9 outlined plants of 12 November, at rig -0.10 and Helios +0.03 with speck removal,
+give the same mask pixel counts and the same pixels per mm as `heldout_cutoff_sweep.csv` on 27 of 27 pictures (rig
+before, Helios, rig after). The script stops if one differs.
+
+**Per-plant difference, rig ÷ Helios − 1, percent (mm2).** Median and, in brackets, lowest to highest.
+
+| | Plants | Rig before ÷ Helios − 1 | Rig after ÷ Helios − 1 |
+|---|---|---|---|
+| 6 November | 120 | −14.4% (−63.1% to +18.5%); −22.7 mm2 (−137.8 to +26.5) | −8.6% (−47.3% to +42.9%); −13.6 mm2 (−103.4 to +51.7) |
+| 12 November | 120 | −14.9% (−57.3% to +29.2%); −41.0 mm2 (−174.6 to +27.3) | −13.7% (−38.1% to +18.9%); −34.9 mm2 (−144.7 to +43.4) |
+| Both dates | 240 | −14.6% (−63.1% to +29.2%); −29.5 mm2 (−174.6 to +27.3) | −11.8% (−47.3% to +42.9%); −21.4 mm2 (−144.7 to +51.7) |
+| Both dates without the 9 tuning plants | 231 | −15.0% (−63.1% to +29.2%) | −11.7% (−47.3% to +42.9%) |
+| The 9 tuning plants (12 Nov) | 9 | −11.5% (−15.0% to +3.5%) | −12.1% (−18.4% to +3.0%) |
+
+The rig reads lower than Helios on 229 of 240 plants (before photo) and 206 of 240 (after photo). The quartiles of
+the rig before difference are −21.9%, −14.6% and −9.4%.
+
+**Time from each rig photo to the scan.** Before photo, minutes before the scan: 6 Nov median 26.9 (21.9 to 43.5),
+12 Nov 23.3 (17.3 to 29.7). After photo, minutes after the scan: 6 Nov median 27.1 (10.5 to 32.1), 12 Nov 7.7 (4.3
+to 12.7). On 12 November the after photo is the closer one; on 6 November the two are about equal.
+
+**By plant size.** Four groups of 60 plants by the mean of the rig before and Helios areas, with edges fixed from that
+list alone before any difference was looked at (the same groups are used for the after photo; the choice of the before
+photo for the mean is this run's reading of "the mean of the two cameras' areas", since the after photo has a third
+area).
+
+| Group | Mean area (mm2) | Rig before: median (range), % | Rig before: median mm2 | Rig after: median (range), % | Rig after: median mm2 |
+|---|---|---|---|---|---|
+| 1 | 44 to 134 | −19.3 (−53.3 to +29.2) | −19.0 | −16.0 (−37.8 to +42.9) | −17.0 |
+| 2 | 134 to 191 | −15.2 (−63.1 to +18.5) | −25.7 | −10.5 (−47.3 to +33.0) | −16.3 |
+| 3 | 192 to 253 | −13.3 (−57.3 to +2.6) | −30.5 | −6.7 (−31.6 to +16.2) | −15.7 |
+| 4 | 255 to 538 | −12.0 (−41.4 to +6.6) | −45.3 | −12.8 (−35.7 to +17.9) | −47.1 |
+
+In percent, the rig before reading is lower for the smallest plants; in mm2 the gap is larger for the largest.
+
+**Tuning check, applied as set before the run** (a median more than 3 percentage points from the all-plants median
+means the all-plants result is optimistic).
+
+| Subset | Rig before: median, difference from all-plants (−14.6%) | Rig after: median, difference from all-plants (−11.8%) |
+|---|---|---|
+| Without the 9 tuning plants | −15.0%, −0.4 points | −11.7%, +0.0 points |
+| 6 November alone | −14.4%, +0.2 points | −8.6%, +3.2 points |
+
+Rig before: both within 3 points, so the all-plants result is not optimistic by this rule. Rig after: 6 November alone
+is 3.2 points from the all-plants median, more than 3, so by the rule set before the run the all-plants result for the
+after photo is reported as optimistic. The after photo is a second photo of the same plants, taken after handling
+(35.6), and the 6 November after photos come from a different date's handling, so a different median on that date is
+expected and is not read as the tuning.
+
+**What this says.** On 240 plants over two dates, with each camera's own tuned cutoff, the rig's area is a median
+14.6% below Helios's with the before photo (range −63.1% to +29.2%) and 11.8% below with the after photo (−47.3% to
++42.9%). The shortfall is one-sided: the rig reads lower on 95% of plants (before photo). The spread from plant to
+plant is wide (quartiles −21.9% to −9.4% before) next to the 3% hand-outline variation on one square (35.8) and the
+5.7% sd of repeat outlines (section 24). The median of the 9 outlined plants (−11.5%) is within 3.1 points of the
+all-plants median, so those 9 are a fair sample of the 240 for this comparison. This figure is not 35.10's: 35.10's
+left-out median (−5.5%) is each camera's mask against its own outline, in pixels, and here no outline is used and each
+camera's area comes from its own scale. The two do not need to agree, and the difference between them (4 to 6 points
+on the same 9 plants, against 35.10's chosen-cutoff and left-out medians) is not explained by this run. This is an agreement figure, not an accuracy figure: Helios is
+not truth (35). It says which way and by how much the two cameras differ, not which is right.
+
+**Looking at the largest differences (Figure 35.12c).** In the 12 plants with the largest rig before ÷ Helios − 1 (−38%
+to −63%), 5 are in tray 4, 3 in tray 6, 3 in tray 1 and 1 in tray 5; 7 are on 6 November. In several Helios
+panels (tray 4 D5 on both dates, tray 4 B5 and D4 on 6 November, tray 1 B5, tray 5 C5, tray 6 C5) red marks the pot
+rim or a dark strip at the cell edge as well as the leaves, which adds to the Helios area; in tray 4 D5 the blue mat
+is also displaced. The mask sheet shows the masks, not the cause of every
+difference: tray 1 D1 reads −44% before and +43% after, so the plant changed or moved between the photos.
+The 1 mm2 speck rule does not remove edge marks larger than 1 mm2. No other rule to remove them is tried here
+(35.12: no other rule).
+
+**Limits.** As the method states: short plants on blue mats, height not covered (the tag sits about 2 mm below the soil,
+so a Helios area reads large by an unmeasured amount that grows with height, 35.3; the rig scale differs by about
+0.145% per mm), two dates, one growth stage per date, the rig photo 17 to 44 minutes from the scan. The cutoffs were
+chosen on 9 plants of 12 November. Exclusions were made by eye, by the agent that ran the method, and are listed above. Tray 7 holds
+plants in 6 cells only, so it contributes 12 of the 240 plants. Helios masks pick up edge pixels in some
+cells, as above; this is a property of these masks and is not corrected.
+
+**Deviations from the method.** None in the steps. Two points the method left open were fixed by this run: the size
+groups use the mean of rig before and Helios (above), and the 12 plants of the mask sheet are ranked by the absolute
+value of rig before ÷ Helios − 1.
+
+**Figures.**
+
+- [figures/35.12/difference_plot.png](figures/35.12/difference_plot.png) (Figure 35.12a): rig ÷ Helios − 1 against the
+  mean of the rig before and Helios areas of each plant. Left: rig before photo. Right: rig after photo. Orange circles
+  are 6 November, blue squares 12 November; rings mark the 9 plants the cutoffs were tuned on; the dashed line is the
+  median of all 240. Made by `all_plants_figs.py`.
+- [figures/35.12/difference_by_size.png](figures/35.12/difference_by_size.png) (Figure 35.12b): the same difference by
+  size group of 60 plants. Bars are medians, lines run from lowest to highest, dots are plants. The table repeats
+  the medians and ranges.
+- [figures/35.12/mask_sheet_largest_differences.jpg](figures/35.12/mask_sheet_largest_differences.jpg) (Figure
+  35.12c): the 12 plants with the largest |rig before ÷ Helios − 1|. Each row: rig before, Helios, rig after, turned
+  to face alike (no panel mirrored), mask in red, the area outside the cell opening darkened, each panel with its
+  area in mm2.
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 

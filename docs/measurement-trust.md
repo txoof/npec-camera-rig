@@ -595,7 +595,11 @@ metrology log backs it.
   -12.9% to +2.0%). These hold for small, low plants on blue mats only. A better segmentation method may narrow
   the gap, and how much is not measured. One fitted colour rule per camera (Fisher's linear discriminant on the
   outline pixels, 35.11) did not: it scored lower IoU than the fixed rule on every plant, on both cameras. Hand outlines vary by about 3% on one square
-  (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24).
+  (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24). On all 240 plants of 6 and 12 November
+  (7 trays, benchmarks and the empty cell left out, no outlines, each camera's own scale; metrology log 35.12), the
+  rig's area is a median 14.6% below Helios's with the photo taken before the scan (range -63% to +29%) and 11.8%
+  below with the photo taken after (-47% to +43%); it reads lower on 229 of 240 plants. This is agreement between two
+  cameras, not accuracy: Helios is not truth.
 
 ### Trays and tags (round 1, 2026-10-19)
 
