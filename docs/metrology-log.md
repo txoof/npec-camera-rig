@@ -11963,6 +11963,268 @@ not run here.
 **Raw data (to be).** `experiments/round3-helios/cores_hue.py` and `cores_hue_figs.py`, with CSVs beside them, and
 figures in `docs/figures/35.17/`.
 
+### 35.17 Results (reference comparison, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/cores_hue.py` carries out the method above (modes `tune`, `run`, `stats`, `sheets`;
+pictures 4 and 5 from `cores_hue_figs.py`, which needs the system python3). It imports 35.15's code
+(`hue_all_plants.py`) and through it 35.12's and 35.13's (`all_plants.py`, `fitted_function.py`,
+`score_own_outlines.py`) for the hue band, speck removal, pictures, scales, cell placement, outlines and scoring; the
+one new step is 1(c). Files in `experiments/round3-helios/`: `cores_hue_tune.csv` (35.15's fold bands, the
+reproduction check, every tuning step, the median IoU and ratio at each of the 56 cutoffs, and per-plant scores),
+`cores_hue_choice.csv` (the band and core cutoff per camera, read by `run`), `cores_hue.csv` (one row per plant: areas
+under this rule, the 35.15 areas reproduced by this code, core pixel counts, pieces found and kept, the 35.12 and 35.15
+areas and differences beside them, and the sensitivity areas at c = −0.10) and `cores_hue_results.csv` (every median,
+range and count, for 35.12, 35.15, this rule and the sensitivity reading). The plants, exclusions, pictures, scales
+and cell placement are 35.12's.
+
+**Reproduction check (method step 2).** 35.15 did not store its per-fold bands, so they were worked out again with
+35.15's own code and choosing rule on its grid. All-9 bands: rig [38°, 212°], Helios [60°, 194°], the same as
+`hue_all_plants_bands.csv`. Folds: rig low 22° to 38°, high 210° to 212°; Helios low 52° to 60°, high 194° in all 9,
+the same as the 35.15 results. With no core requirement this code gives 35.15's masks on the 9 outlined plants (crop
+window): pixel counts, IoU and ratio, all-9 and left out, equal on 9 of 9 plants for each camera. On all 240 plants
+the no-core pixel counts equal `hue_all_plants.csv` on 720 of 720 pictures (rig before, Helios, rig after). No
+difference to explain. As in 35.15 step 4, the 9 outlined plants' pixel counts under this rule from the
+whole-picture run equal the crop-window counts on 18 of 18 pictures.
+
+**Step 3: the core cutoff on the 9 outlined plants (12 November), grid −0.10 to +1.00 in 0.02 steps.**
+
+| Camera | Band (35.15) | All-9 core cutoff c | Median IoU all 9 (range) | Median ratio all 9 (range) | 20 mm square: ratio / IoU | Left-out median IoU (change) | Left-out median ratio (change) | Decision rule |
+|---|---|---|---|---|---|---|---|---|
+| Rig | [38°, 212°] | +0.44 | 0.891 (0.868 to 0.915) | 0.942 (0.901 to 0.993) | 1.146 / 0.873 | 0.880 (−0.011) | 0.907 (−3.7%) | **optimistic** |
+| Helios | [60°, 194°] | +0.54 | 0.942 (0.879 to 0.962) | 0.982 (0.910 to 1.037) | 1.042 / 0.957 | 0.940 (−0.002) | 0.980 (−0.2%) | holds |
+
+35.15's values with the same bands and no core rule: rig 0.890 and 0.951, Helios 0.942 and 0.984; 20 mm square rig
+1.146 / 0.873 (unchanged by the core rule), Helios 1.066 / 0.936.
+
+**The choice of c is a tie on these 9 plants.** On the rig the median IoU is the same, 0.8905, at every c from −0.10
+to +0.44 (28 of the 56 values). Then it is 0.888 at +0.46 and +0.48, 0.875 at +0.50, and 0 from +0.52 up, where
+whole plants have no pixel above c and read zero. On Helios it is 0.9416 from −0.10 to +0.14, the same 0.9421 at every c
+from +0.16 to +0.54 (20 values), 0.940 at +0.56 and +0.58, 0.938 from +0.60 to +0.68, and 0 from +0.70 up
+(Figure 35.17f). The pre-set tie rule (highest c) therefore chose, on both cameras, the last value before IoU starts
+to fall: on the rig 0.08 below the step where the median IoU on the 9 plants drops to 0. So on these 9 plants the core
+rule removes little: the largest change is the rig's tray 2 B2 (216 px removed; IoU 0.827 to 0.868, ratio 0.977 to
+0.927); the other 8 rig plants lose 0 to 105 px and the 9 Helios plants 0 to 272 px. The cutoff is set by the tie rule, not by the outlines.
+
+**Leave-one-out.** Fold cutoffs: rig +0.44 to +0.48, Helios +0.54 to +0.58. In each camera the fold without tray 1
+B2 chose the higher value (rig +0.48, Helios +0.58), and at that cutoff tray 1 B2 has no core pixel and reads zero
+(IoU 0, ratio 0) on both cameras. That one plant moves the rig's left-out median ratio by −3.7%, more than the 3% of
+the decision rule, so **by the rule set before the run the rig's all-9 result is optimistic**. Helios holds. **No
+chosen cutoff, all-9 or in any fold, lies on the edge of the grid** (−0.10, +1.00). The left-out gap rig ÷ Helios − 1
+on the 9 plants is −5.4% in area (range −14.2% to +9.8%, 8 plants; tray 1 B2 reads zero left out on both cameras and
+has no ratio) and −0.045 in IoU (−0.102 to +0.023), against −5.0% and −0.049 for 35.15.
+
+**Step 4: what the core rule removes, and cells with no core.** Area removed from 35.15's mask, median (range), with
+cells that read zero included at 100%:
+
+| Picture | Date | Removed, mm² | Removed, percent of 35.15 area | Cells with no core pixel (of 120) | Cells reading zero (of 120) |
+|---|---|---|---|---|---|
+| Rig before | 6 Nov | 11.5 (0 to 369.5) | 8.8% (0 to 100%) | 17 | 17 |
+| Rig before | 12 Nov | 3.8 (0 to 378.9) | 1.7% (0 to 100%) | 38 | 38 |
+| Helios | 6 Nov | 3.0 (0 to 151.2) | 1.9% (0 to 100%) | 16 | 19 |
+| Helios | 12 Nov | 3.3 (0 to 247.4) | 1.3% (0 to 100%) | 26 | 26 |
+| Rig after | 6 Nov | 8.4 (0 to 402.4) | 5.6% (0 to 100%) | 18 | 18 |
+| Rig after | 12 Nov | 5.6 (0 to 373.2) | 2.6% (0 to 100%) | 36 | 36 |
+
+Both dates: rig before 55 of 240 cells read zero, Helios 45, rig after 54. On the cells that do not read zero the
+median removal is 3.9% (6 Nov) and 0.0% (12 Nov) on the rig before, 1.5% and 1.0% on Helios, 2.7% and 0.4% on the rig
+after. The cells that read zero are not empty: under 35.15 their area was median 120 mm² (33 to 352) on the rig
+before, 132 mm² (48 to 247) on Helios and 122 mm² (39 to 373) on the rig after. On Helios three cells on 6 Nov
+(1 D1, 2 B3, 4 D5) hold core pixels but read zero: their core pixels are outside the hue band, and the method does
+not add them. None of the 9 tuning plants reads zero at the all-9 cutoffs. Per cell the hue mask had median 5
+pieces (1 to 144) on the 6 Nov rig before photo and 2 (1 to 120) on 12 Nov; at most 2 pieces are kept in any cell.
+
+Cells reading zero (tray, cell), listed and not left out:
+
+- Rig before, 6 Nov (17): 1 A2, 1 A5, 1 B1, 1 D1, 2 A3, 2 B3, 3 B4, 3 D3, 4 B3, 4 C2, 4 D3, 4 D5, 5 C1, 6 A5, 6 B2,
+  6 D5, 7 C1.
+- Rig before, 12 Nov (38): 1 A3, 1 A5, 1 C5, 1 D1, 1 D5, 2 A3, 2 A5, 2 B1, 2 B3, 2 B4, 2 C5, 2 D3, 2 D5, 3 A2, 3 A5,
+  3 B4, 3 D1, 3 D3, 3 D5, 4 A5, 4 C2, 4 C5, 4 D3, 5 A2, 5 A4, 5 B3, 5 C1, 5 D1, 5 D3, 6 A2, 6 A3, 6 A5, 6 B2, 6 C5,
+  6 D2, 6 D5, 7 B1, 7 C1.
+- Helios, 6 Nov (19): 1 A5, 1 B1, 1 D1, 2 A3, 2 A4, 2 B3, 3 A2, 3 B4, 3 C1, 4 A5, 4 C5, 4 D5, 5 A4, 5 C1, 6 A2, 6 A5,
+  6 B2, 6 C4, 6 D5.
+- Helios, 12 Nov (26): 1 A2, 1 A3, 1 A5, 1 C2, 1 C5, 1 D1, 2 A2, 2 B1, 2 B3, 3 A2, 3 B4, 4 A5, 4 C2, 4 C5, 5 A2, 5 A4,
+  5 C1, 5 C4, 5 D3, 6 A2, 6 A5, 6 B2, 6 D5, 7 A2, 7 C1, 7 C2.
+- Rig after, 6 Nov (18): 1 A5, 1 B1, 1 C5, 1 D1, 2 A3, 2 A4, 2 B3, 2 C5, 2 D1, 3 A2, 3 A5, 4 D3, 4 D5, 5 A3, 5 C1,
+  6 A5, 6 B5, 7 C1.
+- Rig after, 12 Nov (36): 1 A2, 1 A3, 1 A5, 1 C2, 1 C5, 1 D1, 1 D2, 1 D3, 1 D5, 2 A2, 2 A3, 2 A5, 2 B1, 2 B3, 2 C5,
+  2 D3, 3 B4, 3 C1, 3 D1, 3 D3, 4 A5, 4 B1, 4 C2, 4 C5, 4 D3, 4 D5, 5 C4, 5 D3, 6 A2, 6 A3, 6 A4, 6 A5, 6 B2, 6 B5,
+  6 C4, 7 C1.
+
+**How the zeros enter the differences.** A plant whose Helios area is zero has no ratio rig ÷ Helios − 1. Those plants
+(19 on 6 Nov, 26 on 12 Nov, 45 of 240) are left out of every percent median and range below, and the number of plants
+used is given. A plant where the rig reads zero and Helios does not reads −100% and is kept (before photo: 6 on 6 Nov,
+18 on 12 Nov; after photo: 8 and 17). Both cameras read zero on 31 plants (before photo) and 29 (after). The mm²
+differences use all 240 plants (zero counts as zero). The method did not say how a zero Helios area enters a ratio;
+this handling is a choice made after the run.
+
+**Per-plant difference, rig ÷ Helios − 1, percent (mm²), hue band grown from cores.** Median and, in brackets, lowest
+to highest, with 35.15's and 35.12's medians on all 240 plants beside it, and in brackets those two rules' medians on
+the same plants as this rule's percent figure.
+
+| | Plants with a ratio | Rig before ÷ Helios − 1, this rule | 35.15 (same plants) | 35.12 (same plants) | Rig after ÷ Helios − 1, this rule | 35.15 (same plants) | 35.12 (same plants) |
+|---|---|---|---|---|---|---|---|
+| 6 November | 101 of 120 | −5.9% (−100% to +16.5%); −5.5 mm² | −0.5% (−0.6%) | −14.4% (−13.3%) | −0.2% (−100% to +29.1%); 0.0 mm² | +1.1% (+2.2%) | −8.6% (−7.7%) |
+| 12 November | 94 of 120 | −12.6% (−100% to +13.2%); −26.0 mm² | −12.2% (−11.1%) | −14.9% (−14.4%) | −12.8% (−100% to +8.1%); −28.2 mm² | −12.5% (−11.3%) | −13.7% (−13.5%) |
+| Both dates | 195 of 240 | −9.1% (−100% to +16.5%); −13.3 mm² (−423.8 to +246.4) | −6.7% (−6.4%) | −14.6% (−14.1%) | −7.8% (−100% to +29.1%); −7.7 mm² (−423.8 to +222.8) | −7.4% (−5.3%) | −11.8% (−11.4%) |
+| Both dates without the 9 tuning plants | 186 of 231 | −9.4% | −6.7% | −15.0% | −7.8% | −7.3% | −11.7% |
+| The 9 tuning plants (12 Nov) | 9 of 9 | −8.6% (−11.0% to +5.4%) | −6.7% | −11.5% | −9.2% (−46.0% to +6.9%) | −9.2% | −12.1% |
+
+The rig reads lower than Helios on 158 of 195 plants (before photo; 35.15: 166 of 240, 35.12: 229 of 240) and 140 of
+195 (after photo; 35.15: 162, 35.12: 206). Quartiles of the rig before difference: −17.9%, −9.1%, −2.8% (35.15: −14.7%,
+−6.7%, +3.0%). Median areas, both dates, all 240 plants with zeros: rig before 146.0 mm², Helios 176.6 mm², rig after
+160.0 mm² (35.15: 190.7, 192.3 and 184.6).
+
+**Against 35.15, by the 3-point rule of the method.** Both dates, the median moves from −6.7% to −9.1% on the before
+photo (2.3 points) and from −7.4% to −7.8% on the after photo (0.4 points): under 3 points, so not a change. On 6 Nov
+the before photo moves from −0.5% to −5.9% (5.4 points, a change) and the after photo from +1.1% to −0.2% (1.4 points);
+on 12 Nov from −12.2% to −12.6% and −12.5% to −12.8% (0.4 and 0.3 points). The plant sets differ: this rule's percent
+figures leave out 45 plants with no Helios area, and on the same 195 plants 35.15 reads −6.4% (before) and −5.3%
+(after). Against 35.12, both dates: 5.5 points less on the before photo and 4.0 points less on the after photo.
+
+**By plant size (the same four groups of 60 plants as 35.12, fixed by plant).** Median (range), percent; plants with a
+ratio in brackets after the group.
+
+| Group | 35.12 mean area (mm²) | Rig before, this rule | Rig before, 35.15 | Rig before, 35.12 | Rig after, this rule | Rig after, 35.15 | Rig after, 35.12 |
+|---|---|---|---|---|---|---|---|
+| 1 (37 of 60) | 44 to 134 | −9.0 (−100 to +10) | −6.4 | −19.3 | −11.7 (−100 to +19) | −8.5 | −16.0 |
+| 2 (45 of 60) | 134 to 191 | −9.4 (−100 to +12) | −5.5 | −15.2 | −2.9 (−100 to +21) | −0.8 | −10.5 |
+| 3 (53 of 60) | 192 to 253 | −7.3 (−100 to +13) | −4.9 | −13.3 | −2.8 (−100 to +29) | −5.0 | −6.7 |
+| 4 (60 of 60) | 255 to 538 | −10.5 (−100 to +16) | −9.2 | −12.0 | −10.4 (−100 to +27) | −10.8 | −12.8 |
+
+The plants with no Helios area are mostly small: 23 of the 45 are in group 1, none in group 4. Second reading, the
+35.12 mm² edges applied to the mean areas under this rule (54, 50, 45 and 46 plants with a ratio): rig before −15.4%,
+−10.6%, −7.1%, −9.0%; rig after −15.7%, −4.9%, −1.4%, −10.3% (`cores_hue_results.csv`).
+
+**Tuning check, as set before the run (a median more than 3 points from the all-plants median means the all-plants
+result is optimistic).** Plants with a ratio only.
+
+| Subset | Rig before: median, difference from all-plants (−9.1%) | Rig after: median, difference from all-plants (−7.8%) |
+|---|---|---|
+| Without the 9 tuning plants (186) | −9.4%, −0.3 points | −7.8%, +0.1 points |
+| 6 November alone (101) | −5.9%, +3.2 points | −0.2%, +7.6 points |
+
+**6 November alone is 3.2 points (before) and 7.6 points (after) from the all-plants median, more than 3, so by the
+rule set before the run the all-plants result is reported as optimistic.** The tuning check fails, as in 35.15
+(6.2 and 8.5 points there). The two dates differ by 6.7 points on the before photo (−5.9% and −12.6%; 35.15: 11.7
+points) and 12.6 points on the after photo (−0.2% and −12.8%; 35.15: 13.6 points).
+
+**Plants above +25%.** Rig before ÷ Helios − 1 above +25%: 0 of 120 on 6 November and 0 of 120 on 12 November (35.15:
+19 and 1). Rig after: 2 and 0 (35.15: 18 and 4); the two are tray 3 A4 (+27.4%) and tray 5 D4 (+29.1%), both 6 Nov.
+Plants with no Helios area are not counted here, as they have no ratio.
+
+**Comparison table, the three rules on the same 240 plants.** Percent medians (this rule: plants with a ratio).
+
+| | 35.12 rule | 35.15 hue band | 35.17 hue band grown from cores |
+|---|---|---|---|
+| Rig before, 6 Nov / 12 Nov / both | −14.4 / −14.9 / −14.6 | −0.5 / −12.2 / −6.7 | −5.9 / −12.6 / −9.1 |
+| Rig after, 6 Nov / 12 Nov / both | −8.6 / −13.7 / −11.8 | +1.1 / −12.5 / −7.4 | −0.2 / −12.8 / −7.8 |
+| Range, rig before, both dates | −63.1 to +29.2 | −56.6 to +360.7 | −100 to +16.5 |
+| Tuning check, 6 Nov alone (before / after), points | +0.2 / +3.2 | +6.2 / +8.5 | +3.2 / +7.6 |
+| Plants above +25%, before (6 / 12 Nov) | 0 / 1 | 19 / 1 | 0 / 0 |
+| Plants above +25%, after (6 / 12 Nov) | 3 / 0 | 18 / 4 | 2 / 0 |
+| Rig lower than Helios, before / after | 229 / 206 of 240 | 166 / 162 of 240 | 158 / 140 of 195 |
+| Cells reading zero, rig before / Helios / rig after | 0 / 0 / 0 | 0 / 0 / 0 | 55 / 45 / 54 |
+
+**Sensitivity reading at c = −0.10, both cameras (NOT part of the method set before the run).** Asked for after the
+tune to see whether the tie-break drives the result. Same bands and code, the core cutoff set to −0.10 on both
+cameras instead of +0.44 (rig) and +0.54 (Helios); −0.10 is inside the rig's tie and below the Helios tie. No pictures
+were made for it. No cell reads zero at −0.10 on either camera, so all 240 plants have a ratio.
+
+| | Rig before ÷ Helios − 1, c = −0.10 | Rig after ÷ Helios − 1, c = −0.10 |
+|---|---|---|
+| 6 November (120) | −7.5% (−56.6% to +13.2%) | −2.9% (−56.1% to +27.9%) |
+| 12 November (120) | −13.7% (−44.3% to +11.1%) | −13.2% (−47.9% to +20.3%) |
+| Both dates (240) | −10.9% (−56.6% to +13.2%) | −10.0% (−56.1% to +27.9%) |
+| Without the 9 tuning plants (231) | −11.4%, −0.5 points from all plants | −10.0%, −0.0 points |
+| 6 November alone | −7.5%, +3.4 points from all plants | −2.9%, +7.1 points |
+| Plants above +25%, 6 / 12 Nov | 0 / 0 | 2 / 0 |
+| Rig lower than Helios | 209 of 240 | 185 of 240 |
+
+At c = −0.10 the 6 November tuning check is still more than 3 points from the all-plants median (3.4 and 7.1), and no
+plant reads zero. The plants above +25% drop to the same count as at the chosen cutoffs. The cutoff from the tie rule
+changes the median through the zeros (both dates, before photo: −9.1% at the chosen cutoffs on 195 plants, −10.9% at
+−0.10 on 240); it does not change whether the tuning check fails.
+
+**What the pictures show (seen, not measured).**
+
+- Picture 1 (Figure 35.17a), the 12 plants of Figure 35.15c, 35.15's mask above and this rule below. The mat specks
+  that 35.15 counted over the whole cell on the rig before photo (trays 2 B2, 5 C4 on 12 Nov, 2 A4, 3 B1, 1 D1, 2 A2,
+  2 A3, 1 C1, 5 C4 on 6 Nov, 6 B5, 3 A2) and on some rig after photos (5 C4 on 6 Nov, 1 C1) are gone in every lower
+  row; no red is seen on the mat in any of the 36 lower panels. Where the plant is kept its red looks the same as
+  above. In 16 of the 36 lower panels the whole plant is gone (0 mm²) though green leaves are plainly visible: trays
+  1 D1, 2 A3 and 1 B1 on all three pictures, 5 C4 (12 Nov), 2 A4 and 3 A2 on Helios and rig after, 6 B5 on the rig
+  after. So the largest 35.15 differences go from +361% to +2% (2 B2), +166% to −8% (3 B1), +101% to −7% (2 A2), +75%
+  to +13% (1 C1), +74% to +5% (5 C4, 6 Nov) and +73% to +10% (6 B5) where all three plants are kept on the before
+  and Helios pictures; the other six have no ratio, or read −100%, under this rule.
+- Picture 2 (Figure 35.17b), the 12 largest |rig before ÷ Helios − 1| under this rule. All 12 are −100%: the rig
+  before photo reads 0 mm² while the plant is visible on it, and Helios shows a fully red plant (36 to 373 mm²). They
+  are the first 12 of the 24 plants at −100% in sort order; 6 are on 6 Nov and 6 on 12 Nov, and they include large
+  plants (tray 1 D5, 12 Nov: Helios 373 mm²; tray 2 B4: 357 mm²). The rig after photo of the same plant is red in 5 of
+  them and 0 mm² in 7. No mat specks are seen.
+- Picture 3 (Figure 35.17c), the 9 outlined plants and the 20 mm square. The red follows the yellow hand outline on
+  all 18 plant panels, as in 35.15; small gaps inside leaves and at the leaf joins are seen on the rig. A few red
+  pixels lie just outside the outline at leaf edges (rig tray 2 C3, tray 3 B2). On the 20 mm square a short red strip
+  next to the square remains on Helios (on the dark strip at its left), and a thin red edge on the rig's right side.
+- Picture 4 (Figures 35.17d and 35.17e). The difference plot shows no plant above +30% and a row of plants at
+  −100% (drawn at the bottom edge, 25 below −70% before and 25 after); the rest lie between about −50% and +17%
+  (before). By size, the medians of this rule on the before photo lie between 35.12's and 35.15's in all four groups
+  (group 4: −10.5% against −12.0% and −9.2%); the ranges run to −100% in every group.
+- Picture 5 (Figure 35.17f). Median IoU on the 9 plants is flat over most of the grid and falls to zero in one step
+  (rig at +0.52, Helios at +0.70). The chosen cutoffs (dashed lines) sit at the right end of the flat part.
+
+**What this says.** On the question asked: yes, the core rule removes the mat specks (picture 1, and 0 plants above
++25% on the before photo against 35.15's 20). The tuning check still fails (6 November alone 3.2 points before and
+7.6 points after from the all-plants median). The median gap on the before photo is −9.1% both dates (195 plants),
+−5.9% on 6 November and −12.6% on 12 November; on 12 November it is within 0.4 points of 35.15's and within 2.3
+points of 35.12's. With the cutoff set by the pre-set tie rule, the rule also removes whole plants: 55 rig before,
+45 Helios and 54 rig after cells of 240 read zero, and 45 plants have no ratio. This happens because on the 9
+outlined plants the median IoU does not depend on c from −0.10 to +0.44 (rig) and +0.16 to +0.54 (Helios), so the
+tie rule took the highest value, the edge just below where whole plants drop out; on the 240 plants many plants have
+no pixel that green. The rig's left-out result is optimistic by the decision rule for the same reason (tray 1 B2 reads
+zero when left out). The sensitivity reading at c = −0.10 (not pre-set) keeps every plant, gives −10.9% both dates
+(before) and −13.7% on 12 November, and the tuning check still fails there (3.4 and 7.1 points). So in both readings a
+gap of 12 to 14 points stays on 12 November, and 6 November reads 6 to 7 points smaller than 12 November on the
+before photo after the specks are removed. This is an agreement figure, not an accuracy figure: Helios is not truth.
+
+**Limits.** As the method states: short plants on blue mats, height not covered, two dates, one growth stage per
+date, the rig photo 17 to 44 minutes from the scan, everything tuned on 9 plants of 12 November, three tuned numbers
+per camera. The 9 tuning plants do not constrain c over most of the grid (above). Plants with no Helios area are left
+out of the percent figures, so the percent figures of this rule are on fewer plants than 35.15's (195, not 240). The
+sensitivity reading at c = −0.10 was asked for after the numbers were seen and is not part of the method. Why the
+greenest pixels of whole plants fall below the cutoff on one camera and not the other was not looked at.
+
+**Deviations from the method.** None in the steps. Three things the method did not fix, decided after the run and
+stated here: (1) 35.15's per-fold bands were not in its files, so they were worked out again with 35.15's code and
+checked against the 35.15 results (they match). (2) A plant whose Helios area is zero has no ratio and is left out of
+the percent medians and the +25% counts; the mm² figures keep it. (3) The c = −0.10 reading for both cameras was added
+as a sensitivity reading, marked as not pre-set. The core index is computed with R, G and B scaled 0 to 1 as the
+method says (35.10's `index_map` used 0 to 255; the two differ only in the 1e-6 term).
+
+**Figures.**
+
+- [figures/35.17/compare_3515_worst12.jpg](figures/35.17/compare_3515_worst12.jpg) (Figure 35.17a): the 12 plants of
+  Figure 35.15c (35.15's largest |rig before ÷ Helios − 1|). Each plant in a grey box: upper row "35.15 hue band",
+  lower row "35.17 hue band grown from cores"; rig before, Helios, rig after, turned to face alike, mask in pure red,
+  the area outside the cell opening darkened, area in mm² in each label, the difference under each rule in the
+  heading.
+- [figures/35.17/mask_sheet_largest_differences.jpg](figures/35.17/mask_sheet_largest_differences.jpg) (Figure
+  35.17b): the 12 plants with the largest |rig before ÷ Helios − 1| under this rule, as Figure 35.15c, with the
+  35.12 and 35.15 differences in each label.
+- [figures/35.17/mask_sheet_nine_outlined.jpg](figures/35.17/mask_sheet_nine_outlined.jpg) (Figure 35.17c): the 9
+  outlined plants and the 20 mm square under this rule, rig before photo and Helios; red mask, yellow hand outline,
+  IoU and ratio in each label.
+- [figures/35.17/difference_plot.png](figures/35.17/difference_plot.png) (Figure 35.17d): rig ÷ Helios − 1 against
+  the mean of the rig before and Helios areas under this rule. Left: rig before photo. Right: rig after photo. Orange
+  circles 6 November, blue squares 12 November; rings mark the 9 tuning plants; the dashed line is the median of the
+  195 plants with a Helios area above 0. Plants below −70% (the −100% plants) are drawn at the bottom edge; plants with
+  no Helios area are not drawn. Compare Figures 35.12a and 35.15a.
+- [figures/35.17/difference_by_size.png](figures/35.17/difference_by_size.png) (Figure 35.17e): the same four groups
+  of 60 plants under 35.12's rule, 35.15's hue band and this rule. Bars are medians, lines run from lowest to highest
+  (clipped to the axis), dots are plants; the table gives the plants with a ratio in each group.
+- [figures/35.17/iou_against_core_cutoff.png](figures/35.17/iou_against_core_cutoff.png) (Figure 35.17f): left, the
+  median IoU against the hand outlines on the 9 plants for each core cutoff c, both cameras, with 35.15's value (no
+  core rule) dotted and the chosen c dashed; right, the median ratio.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
