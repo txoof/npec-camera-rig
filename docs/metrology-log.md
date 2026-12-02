@@ -11700,6 +11700,86 @@ from 35.12 is called a change", is applied to the all-dates median (−14.6% to 
   face alike, mask in pure red, the area outside the cell opening darkened, area in mm² in each label, with 35.12's difference
   for the same plant in the title.
 
+### 35.16 Method, written before the run: Otsu's cutoff per cell (reference comparison)
+
+**Method, written before the run (2 December 2026).** This section is written before the run, so the method is
+fixed before the numbers are seen.
+
+**Label: reference comparison.** As 35.12 and 35.15: the rig's plant area against Helios's on the same plants.
+Neither is a known answer (35, *Helios is not truth*).
+
+**Question.** Every cutoff so far (35.10's rule, 35.15's hue band) was tuned on the 9 hand-outlined plants of 12
+November. A Helios researcher suggested Otsu's method. Otsu's method takes the values of the pixels in one cell
+and picks the cutoff that splits them into two groups with the largest difference between the groups (largest
+between-group variance). It looks only at that cell's own pixel values, so no number is tuned on the outlines and
+no cutoff is carried from one picture to another. With Otsu's cutoff on both cameras, how close are the rig's and
+Helios's plant areas, and how much of the −14.6% (35.12) and −6.7% (35.15) remains? This is not a study of
+segmentation methods; the only rules run are the two below, each done the same way on both cameras.
+
+**Method.**
+
+1. **Two numbers per pixel, each split by Otsu's method, the same way on both cameras.**
+   (a) (4G − 3B − R) / (R + G + B), as 35.10 (R, G, B scaled 0 to 1, 1e-6 added to the denominator as in
+   `colour_spaces.py`); plant = pixels with a value above the cell's Otsu cutoff.
+   (b) HSV hue in degrees, 0 to 360 (`cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2HSV)`, channel 0, as 35.15);
+   plant = the side of the cell's Otsu cutoff that holds green, which is hue at or below the cutoff (green
+   leaves lie near 100° to 140°, the blue mat above 200°, soil below 60°).
+   Library function: `skimage.filters.threshold_otsu(values, nbins=256)`. scikit-image is not installed in the
+   project's environment, so the run uses a numpy copy of that function (256 equal-width bins between the lowest
+   and highest value in the cell opening, the bin centre of the split with the largest between-group variance is
+   the cutoff), checked before the run against `cv2.threshold(..., THRESH_OTSU)` on 8-bit data. Otsu is computed
+   only on the pixels inside the cell opening (the polygon of the cell, `place_cells` for the rig and
+   `helios_cells` for Helios, as 35.9), one cutoff per cell, picture and number. No pixel outside the opening and
+   no hand outline enters the cutoff. A cell whose pixels are all one value has no cutoff; it would be reported
+   and given an empty mask.
+   *Known in advance.* (i) Hue cannot exclude soil with one cutoff: soil has a hue below green, so on the hue
+   number soil counts as plant. (ii) Otsu splits a cell into two groups whatever the groups are. In a cell with a
+   very small plant the largest split may be the mat's light patches against its dark patches, or a shadow, and
+   not plant against mat; then the mask is wrong in a way no cutoff check shows. Step 5 counts the cells where
+   this is likely.
+2. **Clean-up as 35.12.** Blobs under 1 mm² removed (8-connected), the mask restricted to the cell opening, no
+   hole filling, no closing. For the 9 outlined plants the specks are removed in the crop window, as
+   35.13 and 35.15 (`colour_spaces.py`). For the 240 plants each cell's mask is put into a picture-sized mask
+   (cell openings only) and specks are removed on that, so a blob is cut at the cell edge; this differs from
+   35.12, where a blob could run across a cell edge, and the number of the 9 plants whose pixel count differs
+   between the two routes is reported. Nothing is tuned, so there is no leave-one-out.
+3. **Accuracy on the 9 outlined plants (12 November, rig before photos and Helios pictures, each against its
+   own hand outline; tray 7 C3, the 20 mm square, kept apart).** Median IoU and median ratio (mask pixels ÷
+   outline pixels) with the range, for each number and camera, beside the left-out values of 35.10 (rule
+   (4G − 3B − R) / (R + G + B) tuned: rig IoU 0.846, Helios 0.915) and 35.15 (hue band tuned: rig 0.880, Helios
+   0.940). The Otsu values are not left-out values and not all-9 values in the tuning sense: nothing was chosen
+   on the outlines, so the 9 plants are 9 new plants for this rule, and the comparison with the other two is
+   between their left-out values and these.
+4. **All 240 plants exactly as 35.12.** The same 266 cells and 26 exclusions (`all_plants_exclusions.csv`), the
+   same pictures (rig before, Helios, rig after), the same scale for each picture (pixels per mm from its tray
+   tag), no height correction. Rig before ÷ Helios − 1 and rig after ÷ Helios − 1, in percent and mm², median and
+   range per date (6 November, 12 November) and both dates, for each number. By size: the same four groups of 60
+   plants as 35.12 (fixed by plant). A comparison table against 35.12 and 35.15 on the same plants (medians and
+   ranges, per date, per group, the number of plants where the rig reads lower). Since nothing is tuned, the
+   3-point tuning check of 35.12 is not applicable and is replaced by reporting 6 November and 12 November side
+   by side; a difference between the two dates larger than 3 points (the project's figure for hand-outline
+   variation, 35.8; not a published standard) is stated as a date difference. A change of 3 points or more in
+   the all-dates median from 35.12 or 35.15 is called a change; less is not.
+5. **Otsu's cutoffs and failures.** Each cell's cutoff reported as the median and range per camera, date and
+   number. Count of cells where the mask covers more than half the cell opening (a sign that Otsu split the mat
+   and not the plant); the cells are listed by tray, cell, date and picture, and shown in the mask sheet when
+   they are among the largest differences.
+6. **Pictures.** (1) The difference plot as 35.12 (rig before and rig after, both dates, one colour and one
+   shape per date), for each number. (2) The per-size plot, with 35.12's and 35.15's beside it. (3) A mask sheet
+   of the 12 plants with the largest |rig before ÷ Helios − 1| for the better of the two numbers (the one with
+   the smaller median |rig before ÷ Helios − 1| over the 240 plants): rig before, Helios, rig after, turned to
+   face alike, masks in pure red, the area outside the opening darkened, labels in words with tray, cell, date
+   and area. (4) A small mask sheet of the 9 outlined plants (rig before and Helios) with the hand outline as a
+   yellow line. What the masks miss or add is described as seen, not measured.
+
+**Limits, known in advance.** As 35.12: short plants on blue mats, height not covered, one growth stage per date,
+two dates, the rig photo 17 to 44 minutes from the scan. Otsu's cutoff comes from a single cell's own histogram,
+so it depends on how much plant is in the cell: it can be steady on large plants and wander on small ones. The 9
+outlines remain the only accuracy check, and nothing here says which camera is right on the other 231 plants.
+
+**Raw data (to be).** `experiments/round3-helios/otsu_cells.py` and `otsu_cells_figs.py`, with CSVs beside them
+(`otsu_cells_*.csv`), and figures in `docs/figures/35.16/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
