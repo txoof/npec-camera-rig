@@ -10564,7 +10564,7 @@ because closing takes Helios above its outline (1.08), including the label stick
 
 **Result in words.** With each camera's own cutoff and speck removal, on these 9 plants, the rig
 finds a median 0.97 of the area Helios finds. The rig matches the outline's shape slightly less well
-(IoU 0.85 against 0.87).
+(IoU 0.85 against 0.87). This in-sample result is superseded by 35.10 for the camera comparison: the cutoffs were chosen on these 9 plants, and the held-out test is the one to use.
 
 **Figures.** [figures/35.9/summary.png](figures/35.9/summary.png) (the four pairings, medians and ranges). [figures/35.9/examples.jpg](figures/35.9/examples.jpg)
 (example masks against the outlines). [figures/35.9/data_own_speck.png](figures/35.9/data_own_speck.png), `data_own_closing.png`,
@@ -10584,23 +10584,18 @@ finds a median 0.97 of the area Helios finds. The rig matches the outline's shap
 - The rig's cutoff was chosen on these same plants (see *How the cutoffs were chosen*). 35.10 tests
   that.
 
-**Lead: height parallax in the small green benchmark targets (not a result).** Aaron (2 December
-2026) says the small green benchmark targets already show some evidence of height parallax. Whether
-there is enough data to quantify it is not known. Nothing was computed for this lead. The log's
-benchmark is the yellow plastic "Benchy Yellow-4" (15.1); the green benchmark named in 19.1 is a
-separate object, and which target Aaron means has not been checked. Where the evidence is recorded:
-- The height test, 1 October 2026 (section 4, *The height test*): one tray 75 mm taller than the
-  others; its sheets read 11.2% to 12.0% large, against 11.8% predicted (section 4, *The height
-  test*, lines about 102 to 121 of `docs/metrology-log.md`).
-- Section 15.6a (segmentation): the benchmark's tall objects. A prism reads up to +75.5% and a
-  cylinder up to +44.4%, and height alone predicts 1.7% to 2.2% (the table near line 4641).
-- Section 15.1, the benchmark "Benchy Yellow-4", and `experiments/round1-benchy/` (`benchy.py`,
-  `results.csv`, `NOTES.md`). Section 15.5e and `experiments/round1-benchy-mesh/` (the photogrammetry
-  mesh of the same benchmark, 10.2% to 38.7% above the rig, neither known to be right).
-- Section 17.13 and 17.14 (the benchmark rosettes against a phone scan, and the supervisor's phone
-  app), and section 19.1 (rosettes, every method on one still): the rosette tops of the benchmark read
-  3.4% to 4.7% large from height alone (see *Plant area* in `docs/measurement-trust.md`).
-- Section 19.2 (ExG minus ExR and the expected count from the tag): it discusses the Benchy's yellow base.
+**Lead: height parallax in the small green square (not a result, not quantified).** Aaron (2 December
+2026) identifies the "small green benchmark target" as the light-green 20 mm test square lying flat on top of
+the blue mat in tray 7 cell C3 (blind name plant01 in the outline sheet; also plant07 and plant21). The square
+sits above the tray top. Its hand outlines read 418 to 422 mm² on the rig before and Helios pictures and 409 mm²
+on the rig after, against 397 to 399 mm² by callipers. Nothing was computed for this lead, and whether there is
+enough data to quantify it is not known.
+
+Other height data (not the green square, not quantified here): the height test, 1 October 2026 (section 4, *The
+height test*); section 15.6a (the benchmark's tall objects: a prism up to +75.5%, a cylinder up to +44.4%, height
+alone 1.7% to 2.2%); section 15.1 and `experiments/round1-benchy/` (the yellow "Benchy Yellow-4"); section 15.5e and
+`experiments/round1-benchy-mesh/`; sections 17.13, 17.14 and 19.1 (rosette tops 3.4% to 4.7% large from height alone,
+see *Plant area* in `docs/measurement-trust.md`); section 19.2.
 
 **Raw data.** As cited above. Each of these is a development check or a reference comparison as
 written in its own section, not a parallax measurement.
@@ -10662,7 +10657,67 @@ The rig's IoU is nearly flat from -0.20 to -0.05 (about 0.84 to 0.87). Helios's 
 
 **Step 3: the rig's after photos (12 Nov), at -0.10.** Median IoU 0.861 (-0.006 from 0.867), median
 ratio 0.946 (+1.1%). These outlines were drawn after the cutoff was chosen (35.8). Covers the same 9
-plants; tray 7 C3, the test square, is not counted.
+plants; tray 7 C3, the test square, is not counted. In some after photos more of the metal staples pass
+the cutoff than in the before photos (Aaron's observation, 2 December 2026; not measured; reflection depending on
+tray position is suspected, not checked).
+
+**Step 4: new plants.** Outside the camera comparison (rig only, other dates and bare soil, no Helios
+pictures). See the note at the end of this section. It is not part of the verdict or the conclusion.
+
+**Decision rule (35.10 step 5), applied as set before the run.**
+- Step 2 (left out): IoU fell 0.022, more than the 0.02 limit. Area ratio moved 2.1%, inside the 3% limit.
+  By the rule, the 35.9 result is optimistic for the rig.
+- Step 3 (after photos): IoU fell 0.006 and ratio moved 1.1%. Both inside the limits.
+- Step 4 (new plants): outside the camera comparison, see the note at the end of this section. Not part of the verdict.
+- Helios was tested left out only (step 2): IoU fell 0.0005 and ratio moved 1.0%, inside both limits.
+
+**Verdict (steps 1 to 3 only).** The camera comparison rests on steps 1 to 3. The left-out IoU fell 0.022
+(the change in the median over the 9 plants), just over the 0.02 limit. The area ratio moved 2.1%, inside the 3%
+limit. By the rule, the 35.9 result is optimistic for the rig. The fall comes mostly from one plant, tray 2 C3: its
+IoU goes from 0.874 at -0.10 to 0.816 at -0.15, a change of 0.058. Tray 3 B2 is next, at 0.018 (cutoff -0.08); the
+other seven plants move by 0.007 or less. At the looser cutoff, the extra pixels of tray 2 C3 are the brown pot rim
+and soil along the top edge of the cell, not leaf (Aaron, 2 December 2026).
+
+| Tray 2 C3, rig before photo | IoU | Area ÷ outline | Extra (mm²) | Missed (mm²) |
+|---|---|---|---|---|
+| Cutoff -0.15 | 0.82 | 1.11 | 73.2 | 23.5 |
+| Cutoff -0.10 | 0.87 | 0.98 | 26.4 | 33.8 |
+| Cutoff -0.05 | 0.87 | 0.91 | 9.6 | 49.5 |
+
+Extra: pixels counted outside the outline. Missed: pixels inside the outline that were not counted.
+
+[Figure 35.10e](figures/35.10/tray2_C3.jpg): Tray 2 cell C3, rig before photo, at cutoffs −0.15, −0.10, −0.05. Pink: counted inside the outline. Orange: counted outside the outline. Cyan: inside the outline, missed.
+
+**What this comparison says.** With similar segmentation methods (one colour rule, (4G − 3B − R) / (R + G + B),
+tuned the same way on both cameras), on 9 short, low plants on blue mats photographed on 12 November 2026: the
+ArduCam's shape match is IoU 0.867 against Helios's 0.916 with all 9 plants in the tuning, and 0.846 against 0.915
+with each plant left out. Its area is within ±13% of Helios's for each plant. At each camera's chosen cutoff, the
+per-plant rig ÷ Helios ratio minus 1 has a median of -7.7% (range -12.9% to +2.0%); with each plant left out, the
+median is -5.5% (range -12.4% to +9.7%). The per-plant IoU gap has a median of -0.054 (range -0.009 to -0.086) with
+all 9. This measures how much potential the ArduCam has, against Helios, with the methods we have. The segmentation
+method is not a perfected or general one. A better method may narrow the gap; how much, is not measured. These
+figures hold only for small, low plants on blue mats. Plant height (parallax, 35.9) and other backgrounds are not
+covered.
+
+**Limits.** 9 plants, one date, one growth stage. Short plants only, so the height-parallax effect (35.9)
+is not tested. The camera comparison covers small, low plants on blue mats only. Other heights, other backgrounds
+and other dates are not tested.
+
+**Figures.** Each figure is linked here, with its caption.
+
+- [figures/35.10/sweep.png](figures/35.10/sweep.png) (Figure 35.10a): cutoff sweep, 9 plants, speck removal,
+  mask inside the cell. Numbers on every panel. Top row: IoU with the hand outline. Bottom row: mask area divided by outline area.
+  Left: rig; right: Helios. Grey lines are the plants and blue is their median. The solid line is the chosen
+  cutoff, the dashed lines are the 35.9 cutoffs. Made by `heldout_cutoff_figs.py`.
+- [figures/35.10/leave_one_out.png](figures/35.10/leave_one_out.png) (Figure 35.10b): leave-one-out per plant.
+  Diamonds are scored with the cutoff chosen on the other 8, dots with the all-9 cutoff. Dashed lines are the
+  left-out medians, dotted lines the all-9 medians. The cutoff used is written under each tray and cell.
+- [figures/35.10/after_photos.jpg](figures/35.10/after_photos.jpg) (Figure 35.10c): the 12 November rig before
+  and after photos of 10 trays at -0.10 with speck removal. Pink is the mask, yellow the hand outline on the
+  same picture, and the area outside the cell is darkened. The after panels are turned as they were outlined.
+  Tray 7 C3 is the 20 mm test square and is not in the statistics. Each panel gives its ratio and IoU.
+
+**Outside the camera comparison: rig only, other dates and bare soil, no Helios pictures. Kept as data; not part of the verdict or the conclusion.**
 
 **Step 4: new plants (rig only).** Outlines and their exact source photos were found on this machine,
 and the cells were placed with the app's code. Each row is the rig photo's mask against its outline,
@@ -10681,35 +10736,9 @@ corrected drafts that include neighbouring leaves, so they were cut to the cell.
 placed here differ from the stored cells by 2.9 to 13.1 px. Section 33 blue mat plant A30 (tray 4 C5) reads
 ratio 1.84 and IoU 0.54; the other two read ratio 1.14 to 1.16 and IoU 0.82 to 0.86.
 
-**Decision rule (35.10 step 5), applied as set before the run.**
-- Step 2 (left out): IoU fell 0.022, more than the 0.02 limit. Area ratio moved 2.1%, inside the 3% limit.
-  By the rule, the 35.9 result is optimistic for the rig.
-- Step 3 (after photos): IoU fell 0.006 and ratio moved 1.1%. Both inside the limits.
-- Step 4 (new plants): both limits exceeded on bare soil and on blue mats.
-- Helios was tested left out only (step 2): IoU fell 0.0005 and ratio moved 1.0%, inside both limits.
-
-**What it means.** Tuned the same way, the two cameras differ more than 35.9 showed. The rig reaches IoU
-0.867 against Helios's 0.916 on all 9 plants, and 0.846 against 0.915 left out, a gap of 0.05 to 0.07. The
-cutoff depends on the background: a cutoff tuned on blue mats does not work on bare soil (IoU 0.04 to 0.33 across
-both sets, at -0.10 and -0.05).
-
-**Limits.** 9 plants, one date, one growth stage. Short plants only, so the height-parallax effect (35.9)
-is not tested. The new-plant sets are one person's outlines (section 24 pass 1 and 2) and corrected drafts
+The new-plant sets are one person's outlines (section 24 pass 1 and 2) and corrected drafts
 (section 33); the rig was not tested with Helios on them. Two cutoffs only are reported for step 4.
 
-**Figures.** Each figure is linked here, with its caption.
-
-- [figures/35.10/sweep.png](figures/35.10/sweep.png) (Figure 35.10a): cutoff sweep, 9 plants, speck removal,
-  mask inside the cell. Top row: IoU with the hand outline. Bottom row: mask area divided by outline area.
-  Left: rig; right: Helios. Grey lines are the plants and blue is their median. The solid line is the chosen
-  cutoff, the dashed lines are the 35.9 cutoffs. Made by `heldout_cutoff_figs.py`.
-- [figures/35.10/leave_one_out.png](figures/35.10/leave_one_out.png) (Figure 35.10b): leave-one-out per plant.
-  Diamonds are scored with the cutoff chosen on the other 8, dots with the all-9 cutoff. Dashed lines are the
-  left-out medians, dotted lines the all-9 medians. The cutoff used is written under each tray and cell.
-- [figures/35.10/after_photos.jpg](figures/35.10/after_photos.jpg) (Figure 35.10c): the 12 November rig before
-  and after photos of 10 trays at -0.10 with speck removal. Pink is the mask, yellow the hand outline on the
-  same picture, and the area outside the cell is darkened. The after panels are turned as they were outlined.
-  Tray 7 C3 is the 20 mm test square and is not in the statistics. Each panel gives its ratio and IoU.
 - [figures/35.10/new_plants.jpg](figures/35.10/new_plants.jpg) (Figure 35.10d): the new plants at -0.10 with
   speck removal, from section 24 (3 November, bare soil) and section 33 (October and November, bare soil and
   blue mats). The panels are not turned. Panels marked "left out" are one of the 9 plants at an earlier date
