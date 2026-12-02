@@ -10549,7 +10549,7 @@ IoU with each camera's own cutoff and speck removal: rig before 0.85 (0.81–0.8
 (0.83–0.93), rig after 0.84 (0.81–0.89). The rig is below Helios on IoU on 8 of 9 plants (before)
 and 7 of 9 (after). On area ratio the rig is below Helios on 5 of 9 plants in both cases.
 With each camera's own cutoff and closing, the rig's area is below Helios on 9 of 9 plants, mostly
-because closing takes Helios above its outline (1.08), including the label stick and stems.
+because closing takes Helios above its outline (1.08), including the metal staple and stems.
 
 **What each step does.**
 - Cutoff, shared to own: raises the rig by +0.20 to +0.23 (median), at either clean-up. Helios is
@@ -10558,8 +10558,8 @@ because closing takes Helios above its outline (1.08), including the label stick
 - Square: mask divided by outline is 0.96 to 1.03 in every pairing.
 - Seen in the pictures: at the shared cutoff the rig leaves dark leaf areas out in 8 × 8 pixel
   blocks (tray 3 B2, tray 5 C3). The rig stores photos as JPEG, and JPEG works in 8 × 8 blocks, so
-  compression is suspected, not checked. With closing, Helios takes in the label stick, stems and
-  strips along the cell edge. With the rig's −0.05, the label stick partly passes. Tray 6 C3's rig
+  compression is suspected, not checked. With closing, Helios takes in the staple, stems and
+  strips along the cell edge. With the rig's −0.05, the staple partly passes. Tray 6 C3's rig
   masks include a red spot outside the outline, about 8 mm².
 
 **Result in words.** With each camera's own cutoff and speck removal, on these 9 plants, the rig
@@ -10859,7 +10859,7 @@ stick, the dark stem and crack lines in the mat, and, on the rig, the brown stri
 edge, tray 3 C3 right edge, tray 4 C3 corner). Inside the outlines, the leaves look fully counted.
 Background is 85% to 98% of each cell's fitting pixels, and by eye most of it is blue mat. A straight-line split fitted to the
 averages and spread of plant and mat colours learns plant against mat, and has almost no pixels that teach it about
-the label stick, stems and soil. This explanation is suspected, not tested.
+the metal staple, stems and soil. This explanation is suspected, not tested.
 
 **What this says.** Fitting the colour rule to each camera from the outlines, with Fisher's linear discriminant,
 does not improve on 35.10's fixed rule for either camera. 35.10 stays the camera comparison: tuned the same way on
