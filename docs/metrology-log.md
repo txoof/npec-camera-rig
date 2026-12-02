@@ -10880,6 +10880,100 @@ one background, weighted by its pixel count. Only one fitting method was tried, 
   Plants are scored with the function fitted on the other 8; the square with the all-9 function. Made by
   `fitted_function.py`.
 
+### 35.12 Method, written before the run: every cell, rig against Helios (reference comparison, 6 and 12 Nov 2026)
+
+**Draft under review (2 December 2026). Not yet run. No number below is a result.** The project owner is
+still going through the points one by one, so any point can change. This section is written before the run,
+so the method is fixed before the numbers are seen.
+
+**Label: reference comparison.** The rig's measurement of plant area is compared with an independent
+instrument's measurement of the same plants (Helios, 35). Neither is a known answer (35, *Helios is not
+truth*), so this shows how closely the two cameras agree, not which is right.
+
+**Question.** How close is the ArduCam to Helios, with similar segmentation methods, on the same plants? It
+communicates what the ArduCam can do against Helios. It is not a study of segmentation methods, and each
+step is done the same way on both cameras, on the same cells. There is no rig-only step and no test of how a
+method carries over to other backgrounds or dates.
+
+**Method.**
+
+1. **Cells.** Every plant cell of the 7 trays (rig tray tags 1 to 7, Helios 2688 to 2694) on both dates, 6 and
+   12 November 2026. Each tray has 20 cells and cell A1 holds the tray tag and no plant, so 7 trays x 19 cells
+   x 2 dates = 266 cells (the same count as 35.3; `default_formula.csv` has 266 rows per camera and role).
+   Established from: 14 scans (7 trays x 2 dates) in `experiments/round3-helios/pairs.json` and `bracket.json`
+   (14 entries each); the scan file of each tray and date in `HELIOS_FILE` in `default_formula.py`. Rig cells
+   are placed by `place_cells` and Helios cells by `helios_cells`, as in 35.9. Not established: how many of the
+   266 are empty or dead (nothing has been counted), and how many are marked by the app as having leaves over
+   other cells. Tray 7 cell C3 holds the 20 mm square (35.8) and is reported on its own, not as a plant; whether
+   other cells of tray 7 are squares is not established here (open point).
+2. **Pairing.** Each Helios scan is paired with the rig "before" photo of the same tray: the last lit,
+   not excluded photo before the tray was carried away (`bracket.json`, 35.3). Rig photos used: capture 23610
+   for all 7 trays on 6 November; captures 32300 (trays 1, 3, 4, 7) and 32285 (trays 2, 5, 6) on 12 November.
+   Time from the rig photo to the scan, taking the Helios file-name time as Dutch local time, UTC+1 (35.1):
+   21.9 to 43.5 minutes on 6 November and 17.4 to 29.8 minutes on 12 November (from `pairs.json`). The "after"
+   photos show the trays after handling (35.6) and are not used as a second rig reading.
+3. **Mask.** Each camera with its own tuned rule from 35.10, unchanged: the pixels where
+   (4 x G - 3 x B - R) / (R + G + B) is above -0.10 on the rig and above +0.03 on Helios; blobs under 1 mm2
+   removed (8-connected); the mask restricted to the cell opening. 35.11 showed a fitted rule does not do
+   better, so no other rule is tried. Area in mm2 of each cell from each camera's own scale (the tray tag in
+   the picture, 35.1 and 35.3). No height correction is applied.
+4. **Agreement between the cameras, all cells.** A difference plot with limits of agreement. For each cell:
+   the difference in area (rig - Helios), in mm2 and as a percentage of the mean of the two, against the mean
+   of the two. Reported: the mean difference, and the 95% limits of agreement (mean difference +/- 1.96 x the
+   standard deviation of the differences). Intervals for the mean difference and for each limit come from
+   resampling by tray: whole trays are drawn again, with replacement, from the 7, with both dates of a drawn
+   tray kept together, because the cells of one tray share one photo and one scan, so they are not
+   independent. Number of resamples: 10,000 (open point). With 7 trays these intervals will be wide, and are
+   reported as they come out.
+5. **By plant size.** The cells are grouped by the mean of the two cameras' areas, and the mean percentage
+   difference and the limits are reported per group. The bin edges are a decision, not a measurement: four
+   groups with about the same number of cells each (quartiles of the mean area of all cells), edges fixed
+   from that list of mean areas alone, before any difference is looked at (open point).
+6. **Accuracy only where there is an outline.** The all-cells agreement says how closely the cameras agree.
+   Which camera is right can only be read where there is a hand outline: the 9 outlined plants of 12 November
+   (35.9, 35.10; C3 on trays 1 to 6 and B2 on trays 1 to 3). With one person's outlines varying by sd 5.7% of
+   area on repeat (section 24, 15 plants), the mean of 9 has an uncertainty of about 5.7 / sqrt(9) = 1.9%,
+   so a 95% band of about +/-4%; about 30 outlined plants would give 5.7 / sqrt(30) x 1.96 = about +/-2%.
+   These are estimates from the section 24 spread, not measurements of this comparison, and they assume
+   independent outlines of equal spread.
+7. **Tuning kept apart from testing.** The two cutoffs were chosen on the 9 outlined plants of 12 November
+   (35.10). Reported three ways: all cells; all cells except those 9 (266 less 9 = 257, before any other
+   exclusion); and 6 November alone, no cell of which was used in tuning (133 cells, before exclusions). If the 12 November result without the 9 cells,
+   or the 6 November result, differs from the all-cells result by more than the rule in step 8, the all-cells
+   result is optimistic and is reported as such.
+8. **Decision rule, set before the run (a decision, not a measurement).** The cameras are said to agree
+   within the hand-outline variation if all three hold: (a) the mean percentage difference of all cells, and
+   its 95% resampling interval, lie inside +/-3% (the hand-outline variation on one square, 35.8); (b) the
+   95% limits of agreement of the percentage difference lie inside +/-16%, the range expected between two
+   independent hand outlines of one plant (1.96 x sqrt(2) x 5.7% = 15.8%, section 24); (c) the mean percentage
+   difference without the 9 tuning cells, and of 6 November alone, each lie within 3 points of the all-cells
+   mean. If (a) fails, the cameras differ by a bias. If only (b) fails, they differ in scatter. If only (c)
+   fails, the tuning result does not carry over. Each is reported as it is.
+
+**Pictures to be made.** (1) The difference plot, both dates, one colour and one shape per date, with the mean
+difference and the limits drawn and the 9 tuned cells ringed. (2) The per-size table and plot. (3) A mask sheet
+of the cells with the largest differences (the 12 largest by percentage, both cameras side by side, turned to
+face alike, in the style of Figure 35.11b).
+
+**Limits, known in advance.** Short plants on blue mats, as 35.10. Height is not covered: the tag sits about
+2 mm below the soil, so a Helios area reads large by an unmeasured amount that grows with plant height (35.3),
+and the rig's scale differs by about 0.145% per mm of height; the 20 mm square (35.9) is the only flat target
+of known area. One growth stage per date, two dates. Empty or dead cells carry no plant and give a percentage
+of nothing. The 9 outlines are the only accuracy check. Plants whose leaves cross into neighbouring cells are
+counted in the cell opening only.
+
+**Raw data (to be).** `experiments/round3-helios/`, a new script and CSV with one row per cell, and figures
+in `docs/figures/35.12/`.
+
+**Open points for Aaron (not decided):**
+- Empty cells and cells where one camera finds no plant: kept (percentage undefined, difference in mm2 only), left out, or reported as their own count?
+- Cells whose leaves cross into neighbouring cells (the app's mark): kept, left out, or reported both ways?
+- Tray 7: only C3 is the 20 mm square (35.8). Are the other 18 cells of tray 7 plants and kept?
+- Size bins: quartiles of the mean area (proposed), or fixed edges in mm2?
+- Number of resamples: 10,000 proposed.
+- Decision rule limits (+/-3% for the mean, +/-16% for the limits of agreement, 3 points for tuning and 6 November): proposed, not agreed.
+- Mask sheet: the 12 largest differences, or a different number?
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
