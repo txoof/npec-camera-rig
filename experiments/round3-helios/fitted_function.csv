@@ -1,0 +1,37 @@
+step,camera,what,value,note
+check,both,crop-window speck removal vs heldout_cutoff_sweep.csv at 35.10 cutoffs,30 of 30 exact,largest IoU difference 0.00000
+1,rig,"weights, all 9",(-0.76 R +4.00 G -3.24 B) / (R + G + B),
+1,rig,"cutoff, all 9",-0.2547,"grid -0.711 to 0.183, index 51 of 0..100"
+1,rig,"median IoU, all 9",0.844,range 0.616 to 0.909
+1,rig,"median ratio, all 9",1.108,range 0.991 to 1.475
+1,rig,20 mm square: ratio / IoU,1.151 / 0.868,
+2,rig,left-out cutoffs (range),-0.2711 to -0.0677,
+2,rig,left-out weights wR / wG / wB (ranges),-0.88 to -0.52 / +4.00 to +4.00 / -3.48 to -3.12,
+2,rig,left-out median IoU,0.824,range 0.600 to 0.888; change from all 9 -0.0204
+2,rig,left-out median ratio,1.029,range 0.829 to 1.484; change from all 9 -7.12%
+rule,rig,decision rule (IoU fall > 0.02 or ratio move > 3%),optimistic,
+3,rig,"after photos, step 1 function: median IoU",0.830,change from all 9 -0.0136
+3,rig,"after photos, step 1 function: median ratio",1.100,change from all 9 -0.72%
+1,helios,"weights, all 9",(-0.01 R +4.00 G -3.99 B) / (R + G + B),
+1,helios,"cutoff, all 9",-0.0454,"grid -0.704 to 0.251, index 69 of 0..100"
+1,helios,"median IoU, all 9",0.879,range 0.827 to 0.922
+1,helios,"median ratio, all 9",1.071,range 0.987 to 1.112
+1,helios,20 mm square: ratio / IoU,1.112 / 0.894,
+2,helios,left-out cutoffs (range),-0.0239 to 0.0041,
+2,helios,left-out weights wR / wG / wB (ranges),-0.08 to +0.07 / +3.93 to +4.00 / -4.00 to -3.92,
+2,helios,left-out median IoU,0.884,range 0.828 to 0.916; change from all 9 +0.0049
+2,helios,left-out median ratio,1.041,range 0.974 to 1.095; change from all 9 -2.82%
+rule,helios,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,
+compare per plant,rig vs helios,tray 1 B2,"area -10.7%, IoU -0.022","35.10 left out: area -5.5%, IoU -0.027; 35.11 rig IoU 0.862 ratio 0.888, Helios IoU 0.884 ratio 0.994"
+compare per plant,rig vs helios,tray 1 C3,"area -6.1%, IoU -0.035","35.10 left out: area -4.1%, IoU -0.068; 35.11 rig IoU 0.824 ratio 0.985, Helios IoU 0.859 ratio 1.049"
+compare per plant,rig vs helios,tray 2 B2,"area -6.0%, IoU -0.058","35.10 left out: area -10.6%, IoU -0.054; 35.11 rig IoU 0.771 ratio 1.029, Helios IoU 0.828 ratio 1.095"
+compare per plant,rig vs helios,tray 2 C3,"area +23.7%, IoU -0.117","35.10 left out: area +9.7%, IoU -0.082; 35.11 rig IoU 0.736 ratio 1.284, Helios IoU 0.852 ratio 1.038"
+compare per plant,rig vs helios,tray 3 B2,"area -17.4%, IoU -0.081","35.10 left out: area -12.4%, IoU -0.076; 35.11 rig IoU 0.822 ratio 0.829, Helios IoU 0.903 ratio 1.003"
+compare per plant,rig vs helios,tray 3 C3,"area +42.0%, IoU -0.302","35.10 left out: area -7.0%, IoU -0.094; 35.11 rig IoU 0.600 ratio 1.484, Helios IoU 0.902 ratio 1.045"
+compare per plant,rig vs helios,tray 4 C3,"area +0.4%, IoU -0.000","35.10 left out: area -8.2%, IoU -0.008; 35.11 rig IoU 0.855 ratio 1.057, Helios IoU 0.856 ratio 1.053"
+compare per plant,rig vs helios,tray 5 C3,"area -4.2%, IoU -0.028","35.10 left out: area -0.9%, IoU -0.024; 35.11 rig IoU 0.888 ratio 0.933, Helios IoU 0.916 ratio 0.974"
+compare per plant,rig vs helios,tray 6 C3,"area +4.3%, IoU -0.069","35.10 left out: area +4.2%, IoU -0.089; 35.11 rig IoU 0.834 ratio 1.086, Helios IoU 0.902 ratio 1.041"
+compare,rig vs helios,"35.11 fitted, left out: area rig / Helios - 1, median (range)",-4.2%,-17.4% to +42.0%
+compare,rig vs helios,"35.11 fitted, left out: IoU rig - Helios, median (range)",-0.058,-0.302 to -0.000
+compare,rig vs helios,"35.10 fixed rule, left out: area rig / Helios - 1, median (range)",-5.5%,-12.4% to +9.7%
+compare,rig vs helios,"35.10 fixed rule, left out: IoU rig - Helios, median (range)",-0.068,-0.094 to -0.008

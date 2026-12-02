@@ -590,10 +590,11 @@ metrology log backs it.
   shape slightly less well (IoU 0.85 against 0.87). With closing instead of speck removal the rig's area is 0.85 of Helios's (rig ÷ Helios; the rig against its own outline is 0.89), so the result depends on the clean-up step (metrology log 35.9). The 9 plants were short, on one date,
   at one growth stage, and there is very little data on taller plants or plants seen at a side angle. The
   cutoffs were chosen on these same 9 plants. Held out (35.10), with similar segmentation methods tuned the same way on both cameras, the
-  ArduCam's IoU is 0.846 against Helios's 0.915 (all 9: 0.867 against 0.916), and its area is within ±13%
-  of Helios's for each plant (median -5.5% with each plant left out, -7.7% at the chosen cutoffs). These
-  hold for small, low plants on blue mats only; a better segmentation method may narrow the gap, and how
-  much is not measured. Hand outlines vary by about 3% on one square
+  ArduCam's IoU is 0.846 against Helios's 0.915 (all 9: 0.867 against 0.916), and its area reads lower than
+  Helios's: median -5.5% with each plant left out (range -12.4% to +9.7%), -7.7% at the chosen cutoffs (range
+  -12.9% to +2.0%). These hold for small, low plants on blue mats only. A better segmentation method may narrow
+  the gap, and how much is not measured. One fitted colour rule per camera (Fisher's linear discriminant on the
+  outline pixels, 35.11) did not: it scored lower IoU than the fixed rule on every plant, on both cameras. Hand outlines vary by about 3% on one square
   (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24).
 
 ### Trays and tags (round 1, 2026-10-19)

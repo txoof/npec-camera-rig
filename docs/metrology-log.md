@@ -10691,7 +10691,7 @@ Extra: pixels counted outside the outline. Missed: pixels inside the outline tha
 **What this comparison says.** With similar segmentation methods (one colour rule, (4G − 3B − R) / (R + G + B),
 tuned the same way on both cameras), on 9 short, low plants on blue mats photographed on 12 November 2026: the
 ArduCam's shape match is IoU 0.867 against Helios's 0.916 with all 9 plants in the tuning, and 0.846 against 0.915
-with each plant left out. Its area is within ±13% of Helios's for each plant. At each camera's chosen cutoff, the
+with each plant left out. The rig's area reads lower than Helios's at the median. At each camera's chosen cutoff, the
 per-plant rig ÷ Helios ratio minus 1 has a median of -7.7% (range -12.9% to +2.0%); with each plant left out, the
 median is -5.5% (range -12.4% to +9.7%). The per-plant IoU gap has a median of -0.054 (range -0.009 to -0.086) with
 all 9. This measures how much potential the ArduCam has, against Helios, with the methods we have. The segmentation
@@ -10794,6 +10794,91 @@ search for the best segmentation method.
 **Pictures to be made.** Per plant: left-out IoU and ratio, both cameras, with 35.10's left-out values beside
 them. Masks of the 9 plants on both cameras, left out, against the outlines. The fitted weights of each fold,
 per camera.
+
+### 35.11 Results (development check, run 2026-12-02)
+
+**Run.** `experiments/round3-helios/fitted_function.py` carries out the method above (figure from
+`fitted_function_figs.py`, which needs the system python3). Results: `fitted_function.csv` (every step),
+`fitted_function_folds.csv` (the weights and cutoff of each fit) and `fitted_function_per_plant.csv` (every
+plant, picture and fit), all in `experiments/round3-helios/`. Run twice, same results.
+
+**Check (method step 6).** Speck removal on the crop window, with (4G − 3B − R) at 35.10's cutoffs, gives 35.10's
+mask, outline, overlap and union pixel counts exactly on 30 of 30 pictures. Separately, the same code given 35.10's
+rule and a 0.01 grid picks 35.10's cutoffs and medians (rig −0.10, IoU 0.867; Helios +0.03, IoU 0.916).
+
+**Step 1: fitted on all 9 plants.** Weights in the form (wR × R + wG × G + wB × B) / (R + G + B).
+
+| | Rig (12 Nov before photos) | Helios (FishEyeCorrected) |
+|---|---|---|
+| Fitted weights | −0.76 R + 4.00 G − 3.24 B | −0.01 R + 4.00 G − 3.99 B |
+| Cutoff | −0.255 | −0.045 |
+| Median IoU (range) | 0.844 (0.616 to 0.909) | 0.879 (0.827 to 0.922) |
+| Median ratio (range) | 1.108 (0.991 to 1.475) | 1.071 (0.987 to 1.112) |
+| 35.10 for comparison (4G − 3B − R, tuned cutoff) | IoU 0.867, ratio 0.936 | IoU 0.916, ratio 1.021 |
+| 20 mm square: ratio / IoU | 1.151 / 0.868 | 1.112 / 0.894 |
+
+The rig's fitted weights are close to Helios's rule (−1, 4, −3). The Helios fit puts all the negative weight on blue
+and none on red.
+
+**Step 2: leave-one-out. Each plant scored with the function fitted on the other 8.**
+
+| | Rig | Helios |
+|---|---|---|
+| Weights of the 9 fits (wR / wG / wB) | −0.88 to −0.52 / 4.00 / −3.48 to −3.12 | −0.08 to +0.07 / 3.93 to 4.00 / −4.00 to −3.92 |
+| Cutoffs of the 9 fits | −0.271 to −0.068 | −0.024 to +0.004 |
+| Left-out median IoU (change from all 9) | 0.824 (−0.020) | 0.884 (+0.005) |
+| Left-out median ratio (change from all 9) | 1.029 (−7.1%) | 1.041 (−2.8%) |
+| 35.10 left out, for comparison | IoU 0.846, ratio 0.956 | IoU 0.915, ratio 1.012 |
+
+The rig's cutoff moves most when tray 2 C3 (−0.271) or tray 3 C3 (−0.264) is left out: those are the two cells with
+brown strips along the cell edge. With tray 3 C3 left out, its own picture is scored at the loose cutoff and reads
+ratio 1.48, IoU 0.60.
+
+**Step 3: the rig after photos, all-9 rig function.** Median IoU 0.830 (−0.014 from all 9), median ratio 1.100
+(−0.7%).
+
+**Decision rule (method step 11), applied as set before the run.**
+- Rig: left-out IoU fell 0.0204 (limit 0.02) and the ratio moved 7.1% (limit 3%). By the rule, the all-9 result is
+  optimistic for the rig.
+- Helios: IoU rose 0.005, ratio moved 2.8%. Inside both limits.
+- After photos (rig): IoU fell 0.014, ratio moved 0.7%. Inside both limits.
+
+**Comparison, per plant, left out (method step 10).**
+
+| | 35.11 fitted function | 35.10 fixed rule, cutoff tuned |
+|---|---|---|
+| Area rig ÷ Helios − 1, median (range) | −4.2% (−17.4% to +42.0%) | −5.5% (−12.4% to +9.7%) |
+| IoU rig − Helios, median (range) | −0.058 (−0.302 to −0.000) | −0.068 (−0.094 to −0.008) |
+| Left-out median IoU, rig / Helios | 0.824 / 0.884 | 0.846 / 0.915 |
+
+The fitted function scores lower IoU than 35.10's rule on every plant, 9 of 9 on the rig and 9 of 9 on Helios
+(Figure 35.11a). Its median area gap is 1.3 points closer to zero, but its range is about three times wider.
+
+**Seen in the pictures (Figure 35.11b, not measured).** On both cameras the fitted function counts the label
+stick, the dark stem and crack lines in the mat, and, on the rig, the brown strips along the cell edge (tray 2 C3 top
+edge, tray 3 C3 right edge, tray 4 C3 corner). Inside the outlines, the leaves look fully counted.
+Background is 85% to 98% of each cell's fitting pixels, and by eye most of it is blue mat. A straight-line split fitted to the
+averages and spread of plant and mat colours learns plant against mat, and has almost no pixels that teach it about
+the label stick, stems and soil. This explanation is suspected, not tested.
+
+**What this says.** Fitting the colour rule to each camera from the outlines, with Fisher's linear discriminant,
+does not improve on 35.10's fixed rule for either camera. 35.10 stays the camera comparison: tuned the same way on
+both cameras, with each plant left out, the ArduCam's IoU is 0.846 against Helios's 0.915 and its area is −5.5% at
+the median (−12.4% to +9.7%). This result is about one fitting method, not about what a better method could reach.
+
+**Limits.** As 35.10: 9 short plants on blue mats, one date. The fit treats every non-leaf pixel in the cell as
+one background, weighted by its pixel count. Only one fitting method was tried, as the method set out.
+
+**Figures.**
+- [figures/35.11/left_out.png](figures/35.11/left_out.png) (Figure 35.11a): each plant, left out. Left: IoU with the
+  hand outline; right: mask area ÷ outline area, with a dashed line at 1.0. Blue circles are the rig, orange squares
+  Helios. Filled marks are the 35.11 fitted function, hollow marks 35.10's fixed rule with each plant left out. Made
+  by `fitted_function_figs.py`.
+- [figures/35.11/masks.jpg](figures/35.11/masks.jpg) (Figure 35.11b): the 9 plants and the 20 mm square, rig before
+  photo on the left and Helios on the right of each pair, turned to face alike. Pink: counted by the fitted
+  function, inside the cell. Yellow line: the hand outline on that picture. Darkened: outside the cell opening.
+  Plants are scored with the function fitted on the other 8; the square with the all-9 function. Made by
+  `fitted_function.py`.
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
