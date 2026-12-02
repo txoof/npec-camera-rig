@@ -3,11 +3,17 @@
 Field and option ids for `txoof/npec-camera-rig` board 5 (`PVT_kwHOANmg6c4BmGmA`), and the
 commands referenced from CLAUDE.md's *Parallel work*.
 
+Every card lookup goes through `docs/agents/board-items.sh`, not a direct `gh project item-list`
+call. It makes one `gh` call (`gh` itself pages through the results), with a limit well above the
+board's current size, and fails loudly instead of silently missing cards past the limit, which is
+what the old hardcoded `--limit 500` did (#626). It needs `jq` on the machine running it. Run it
+with the repo root resolved, since agent shells change directory between commands.
+
 ## Listing the current round's Todo cards
 
 ```bash
-gh project item-list 5 --owner txoof --limit 500 --format json \
-  --jq '.items[] | select(.round != null and .status == "Todo")
+"$(git rev-parse --show-toplevel)/docs/agents/board-items.sh" -r \
+  '.items[] | select(.round != null and .status == "Todo")
     | select((.round.startDate | strptime("%Y-%m-%d") | mktime) as $s
         | now >= $s and now < $s + .round.duration * 86400)
     | [.round.title, .priority, .content.number, .title] | @tsv'
@@ -17,12 +23,14 @@ gh api repos/txoof/npec-camera-rig/milestones --jq '.[] | "\(.title)\n\(.descrip
 ## Adding or moving a card
 
 The board may already hold the card (it can add new issues on its own), and `item-add` then fails
-with "Content already exists". Look the card up first and add it only when it is missing:
+with "Content already exists". Look the card up first and add it only when it is missing. Stop if
+the lookup itself fails, do not fall through to `item-add` for a card that may already be there:
 
 ```bash
 url=<issue-or-PR-URL>
-item=$(gh project item-list 5 --owner txoof --limit 500 --format json \
-  --jq ".items[] | select(.content.url==\"$url\") | .id")
+board="$(git rev-parse --show-toplevel)/docs/agents/board-items.sh"
+item=$("$board" -r ".items[] | select(.content.url==\"$url\") | .id") \
+  || { echo "board lookup failed, not falling back to item-add" >&2; exit 1; }
 [ -n "$item" ] || item=$(gh project item-add 5 --owner txoof --url "$url" --format json --jq .id)
 gh project item-edit --project-id PVT_kwHOANmg6c4BmGmA --id "$item" \
   --field-id PVTSSF_lAHOANmg6c4BmGmAzhkw6FQ --single-select-option-id <column-id>
