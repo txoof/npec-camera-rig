@@ -248,10 +248,13 @@ cover today). An issue with no Round is started only when Aaron asks for it.
 
 **Picking an issue.** When Aaron names no issue ("pick the next task"), list the current round's
 Todo cards, then read the milestone descriptions: they hold the triage and the order he decided.
+Every card lookup goes through `docs/agents/board-items.sh` (`docs/agents/project-board.md`), not
+a direct `gh project item-list` call: it fails loudly instead of silently missing a card if the
+board has grown past what it can see (#626).
 
 ```bash
-gh project item-list 5 --owner txoof --limit 500 --format json \
-  --jq '.items[] | select(.round != null and .status == "Todo")
+"$(git rev-parse --show-toplevel)/docs/agents/board-items.sh" -r \
+  '.items[] | select(.round != null and .status == "Todo")
     | select((.round.startDate | strptime("%Y-%m-%d") | mktime) as $s
         | now >= $s and now < $s + .round.duration * 86400)
     | [.round.title, .priority, .content.number, .title] | @tsv'
@@ -426,12 +429,14 @@ After the merge, remove the worktree and the local branch.
 In Progress when claimed, In Review when the PR is opened, back to Todo when a claim is released
 unfinished. Closing and merging move cards to Done by themselves. The board may already hold the
 card (it can add new issues on its own), and `item-add` then fails with "Content already exists".
-So look the card up first and add it only when it is missing:
+So look the card up first and add it only when it is missing. Stop if the lookup itself fails,
+do not fall through to `item-add` for a card that may already be there:
 
 ```bash
 url=<issue-or-PR-URL>
-item=$(gh project item-list 5 --owner txoof --limit 500 --format json \
-  --jq ".items[] | select(.content.url==\"$url\") | .id")
+board="$(git rev-parse --show-toplevel)/docs/agents/board-items.sh"
+item=$("$board" -r ".items[] | select(.content.url==\"$url\") | .id") \
+  || { echo "board lookup failed, not falling back to item-add" >&2; exit 1; }
 [ -n "$item" ] || item=$(gh project item-add 5 --owner txoof --url "$url" --format json --jq .id)
 gh project item-edit --project-id PVT_kwHOANmg6c4BmGmA --id "$item" \
   --field-id PVTSSF_lAHOANmg6c4BmGmAzhkw6FQ --single-select-option-id <column-id>
