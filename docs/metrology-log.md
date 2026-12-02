@@ -9800,7 +9800,7 @@ this comparison. The tray stands at 90 degrees to the Helios view; the cell name
 
 *Figure 35.1-c. Three of the ten crop pairs, rig on the left and Helios on the right, each pair the
 same plant: tray tag 1 cell C3, tag 5 cell C3, tag 3 cell B2. Shown at a common size here; the crops
-themselves are not resampled. The label stick and the leaf arrangement identify each plant in both
+themselves are not resampled. The metal staple and the leaf arrangement identify each plant in both
 cameras. No mask or area is drawn.*
 
 **The scale of a Helios photo: the tray tag, 39.95 mm.** Section 35 left this to be chosen when the
@@ -9889,7 +9889,7 @@ first. So the 20 crops are renamed `plant01` to `plant20` in a shuffled order (`
 `crops/blind_key.csv`, not opened until the outlines are saved. The cameras still look different
 and the person will know which is which; what is hidden is which crops are a pair. The rulebook
 given with them is that of section 24, with one change: yellow is counted as not plant, following
-section 33 (Aaron, 2026-11-10), and the white label stick is never plant. The zoom is set from the
+section 33 (Aaron, 2026-11-10), and the metal staple is never plant. The zoom is set from the
 crop's width, 400% for the Helios crops and 800% for the rig crops, so a plant fills the same
 amount of screen either way (about 0.026 mm per screen pixel) and the person's judgement of an
 edge is made at the same apparent size on both cameras. Areas are taken in pixels, with no scale
@@ -10357,7 +10357,7 @@ plant alone. Adding a second, negative point on the mat -- the standard way to t
 a region -- was tried on both and did not fix either: the top candidates stayed whole-cell-sized.
 
 On Helios, the same one point, no negative point, top-scored candidate (0.970): a clean mask of the
-plant alone, excluding the mat and the cell's own plant-label stick, at 474.7 mm² against a 430.3
+plant alone, excluding the mat and the cell's own metal staple, at 474.7 mm² against a 430.3
 mm² outline (1.10). Figure 35.5-a.
 
 **Reading this.** Consistent with 24.5's explanation: the rig's resolution may not give SAM, or any
