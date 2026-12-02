@@ -10882,8 +10882,8 @@ one background, weighted by its pixel count. Only one fitting method was tried, 
 
 ### 35.12 Method, written before the run: every plant, rig against Helios (reference comparison, 6 and 12 Nov 2026)
 
-**Draft under review (2 December 2026). Not yet run. No number below is a result.** Points 1 to 5 and 7 of
-the review are decided (Aaron, 2 December 2026); the decision rule (step 8) is still open. This section is
+**Draft under review (2 December 2026). Not yet run. No number below is a result.** All points of the review are
+decided (Aaron, 2 December 2026). This section is
 written before the run, so the method is fixed before the numbers are seen.
 
 **Label: reference comparison.** The rig's measurement of plant area is compared with an independent
@@ -10938,9 +10938,11 @@ method carries over to other backgrounds or dates.
 7. **Tuning kept apart from testing.** The two cutoffs were chosen on the 9 outlined plants of 12 November
    (35.10). Reported three ways: all plants; all plants except those 9; and 6 November alone, no plant of which
    was used in tuning.
-8. **Decision rule (open, not agreed).** Proposed: keep only a tuning check, as 35.10 did: if the median
-   difference without the 9 tuning plants, or of 6 November alone, is more than 3 points from the all-plants
-   median, the all-plants result is optimistic and is reported as such. No pass or fail on whether the cameras
+8. **Decision rule, set before the run (a decision, not a measurement; agreed by Aaron, 2 December 2026).**
+   Only a tuning check, as 35.10 did: if the median difference without the 9 tuning plants, or of 6 November
+   alone, is more than 3 percentage points from the all-plants median, the all-plants result is optimistic and
+   is reported as such. The 3 points is not a published standard. It is this project's own figure for how much
+   hand outlines vary: the two rig outlines of the 20 mm square differ by 3% (35.8), the limit 35.10 also used. No pass or fail on whether the cameras
    "agree"; the median and range are reported as they are, beside the hand-outline variation (35.8, section 24)
    for scale.
 
