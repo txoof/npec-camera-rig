@@ -11082,6 +11082,61 @@ value of rig before ÷ Helios − 1.
   to face alike (no panel mirrored), mask in red, the area outside the cell opening darkened, each panel with its
   area in mm2.
 
+### 35.13 Method, written before the run: three other colour spaces (development check)
+
+**Method, written before the run (2 December 2026).** This section is written before the run, so the method
+is fixed before the numbers are seen. A Helios researcher suggested working outside RGB space. Aaron agreed to try
+three colour spaces against the current rule (2 December 2026). The question is the same as 35.10's: does any of
+them narrow the gap between the rig's ArduCam and Helios, with similar segmentation methods, on the same plants?
+Every step is done the same way on both cameras. No other colour space, contrast, Otsu, or edge method is tried
+here.
+
+1. **Plants and pictures.** As 35.10 and 35.11: the 9 plants, the 12 November rig before photos (rig) and the
+   Helios FishEyeCorrected pictures (Helios), each picture scored against its own hand outline. Tray 7 C3, the
+   20 mm square, is kept out of fitting and out of every plant statistic, and is reported on its own, with the
+   all-9 choice. Crops, outlines and cell openings come from `score_own_outlines.build`, as in 35.11.
+2. **Mask.** The mask is restricted to the cell opening. Blobs under 1 mm² are removed (8-connected), on the crop
+   window as in 35.11. No hole filling, no closing. Check before any result is read: with (4G − 3B − R) /
+   (R + G + B) at 35.10's cutoffs (rig −0.10, Helios +0.03) the masks must give 35.10's mask, outline, overlap and
+   union pixel counts, as 35.11's check does (`fitted_function.check`). If any plant's IoU differs by more than
+   0.002, the run stops.
+3. **Four rules.** Each is one number per pixel (rule 3: one hue) and a cutoff or band. Pixel values are RGB / 255
+   in float.
+   1. *Reference.* (4G − 3B − R) / (R + G + B + 1e-6) above the cutoff. 35.10's rule, tuned here exactly as the
+      others, so that all four are treated alike. Cutoff grid: −0.60 to +0.60 in steps of 0.01 (121 values).
+   2. *CIELAB a\** (the green–red axis). `cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2Lab)`: sRGB primaries,
+      D65 white point, float conversion, a\* in about −127 to +127. Plant: a\* below the cutoff. Cutoff grid:
+      −40 to +10 in steps of 0.5 (101 values).
+   3. *HSV hue* in degrees, 0 to 360 (`cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2HSV)`, channel 0). Plant:
+      hue inside a band [low, high]. Both limits are chosen together on a 2D grid: low from 30° to 150° and high
+      from 60° to 210°, both in steps of 5°, with high above low (every band is at least 5° wide). **This rule has
+      two tuned numbers; the others have one.** No saturation or value limit is applied: grey and dark pixels
+      have a hue like any other.
+   4. *YCrCb Cr.* `cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2YCrCb)`, channel 1, which in float is
+      Cr = 0.713 × (R − Y) + 0.5, with Y = 0.299 R + 0.587 G + 0.114 B. Plant: Cr below the cutoff. Cutoff grid:
+      0.20 to 0.60 in steps of 0.005 (81 values).
+   If a chosen cutoff or band limit lies on the edge of its grid, the result says so.
+4. **Tuning.** For each rule and each camera, the cutoff (rule 3: the band) with the highest median IoU over the
+   fitting plants is chosen on the stated grid. Ties go to the first value in grid order (rule 3: lowest low, then
+   lowest high).
+5. **Step 1, all 9 plants.** Tune on all 9. Report the cutoff or band, the median IoU and the median ratio (mask
+   pixels ÷ outline pixels) with ranges, and the 20 mm square's ratio and IoU.
+6. **Step 2, leave-one-out.** Each plant is scored with the cutoff or band chosen on the other 8.
+7. **Reported per rule and camera.** All-9 and left-out median IoU and median ratio, with ranges, and the change
+   from all-9 to left-out.
+8. **Gap, per plant, left out.** Area rig ÷ Helios − 1, from the two left-out ratios (as 35.10 and 35.11 did), and
+   IoU rig − Helios. Median and range, per rule, beside 35.10's left-out numbers (rig IoU 0.846, Helios 0.915,
+   area −5.5%, range −12.4% to +9.7%) and 35.11's (area −4.2%, range −17.4% to +42.0%).
+9. **Decision rule, set before the run (a decision, not a measurement).** As 35.10: if the left-out median IoU
+   falls by more than 0.02, or the median ratio moves by more than 3%, from the all-9 result, that rule's all-9
+   result is optimistic for that camera and is reported as such.
+10. **Best rule.** The rule with the highest left-out median IoU on each camera is the best rule for that camera.
+    "Narrows the gap" means a smaller absolute median area gap and a smaller absolute median IoU gap than the
+    reference rule's, in the same left-out table.
+
+**Pictures to be made.** Per plant, left out: IoU and ratio for the four rules, rig and Helios. A mask sheet, like
+35.11's, for the best rule on each camera, left out, with masks in pure red and the hand outline as a yellow line.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
