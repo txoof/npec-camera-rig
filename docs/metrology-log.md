@@ -11495,6 +11495,85 @@ above.
   before / Helios - 1 in share against the distance of the cell centre from the rig picture centre. An asterisk marks the
   two 55 mm squares that fill the cell.
 
+### 35.15 Method, written before the run: the hue band on every plant (reference comparison, 6 and 12 Nov 2026)
+
+**Method, written before the run (2 December 2026).** This section is written before the run, so the method is
+fixed before the numbers are seen.
+
+**Label: reference comparison.** As 35.12: the rig's plant area against Helios's on the same plants. Neither is a
+known answer (35, *Helios is not truth*).
+
+**Question.** In 35.12 the rig read a median 14.6% below Helios on 240 plants (before photo), with the rule
+(4G − 3B − R) / (R + G + B) at rig −0.10 and Helios +0.03. 35.13 found that an HSV hue band fits both cameras'
+hand outlines better than that rule (left-out IoU rig 0.887, Helios 0.940; 35.10's rule: 0.846 and 0.915), but the
+rig's band reached the edge of its grid (high limit 210° in all 9 fits, low limit 30° to 35° with the grid starting
+at 30°). 35.14 found flat squares agree between the cameras within a few percent, so the plant gap is not the
+cameras' scale or lens. With a hue band on both cameras, how much of the −14.6% remains? If it shrinks a lot, the
+35.12 mask was the cause. If it stays near 14%, the cause is the plants or the confounds listed in 35.12. This is
+not a study of colour spaces and no other rule is tried.
+
+**Method.**
+
+1. **Re-tune the hue band on the 9 outlined plants (12 November), both cameras, one grid.** Same pictures, outlines,
+   cell openings, crop-window speck removal (blobs under 1 mm² removed, 8-connected) and scoring as 35.13
+   (`colour_spaces.py`, `fitted_function.py`): the 9 plants, rig before photos and Helios FishEyeCorrected pictures,
+   each scored against its own hand outline; tray 7 C3 (the 20 mm square) kept out of fitting and reported on its
+   own. Rule: hue in degrees, 0 to 360 (`cv2.cvtColor(rgb_float32_0_to_1, cv2.COLOR_RGB2HSV)`, channel 0); plant =
+   hue from `low` to `high` inclusive. No saturation or value limit. **Grid, the same for both cameras:** low
+   0° to 120° and high 120° to 300°, both in steps of 2° (61 × 61 values, with high above low; the one pair with
+   low = high = 120° is left out, 3720 bands). Hue is not wrapped round 360°: a band is a plain interval, so a band
+   cannot include both reds at 0° and at 360°. Green leaves sit well inside 0° to 300° and the grid's ends are not
+   leaf colours, so no wrap is needed (what a band picks up at its ends is seen in the pictures). Choosing rule as
+   35.13: the band with the highest median IoU against the hand outlines over the fitting plants; ties go to the
+   lowest low, then the lowest high.
+2. **Reproduction check, before anything is reported.** With 35.13's grid (low 30° to 150° and high 60° to 210°,
+   steps of 5°) this code must pick 35.13's all-9 bands (rig [40°, 210°], Helios [60°, 195°]) and the same
+   left-out medians (rig IoU 0.887, ratio 0.919; Helios IoU 0.940, ratio 0.987). If it does not, the difference is
+   explained in the results before the new grid is used.
+3. **All-9 band and leave-one-out, as 35.13.** Report the all-9 band, the median IoU and median ratio (mask pixels ÷
+   outline pixels) with ranges, the 20 mm square, and then the left-out values (each plant scored with the band
+   chosen on the other 8). Decision rule as 35.13, set before the run: if the left-out median IoU falls by more than
+   0.02, or the left-out median ratio moves by more than 3%, from the all-9 result, that camera's all-9 band is
+   optimistic and is reported as such. The result states whether either chosen limit (all-9, and any of the 9 folds)
+   lies on the edge of the new grid. If one does, it is said in the results and the grid is not widened again.
+4. **Apply each camera's all-9 band to every one of the 240 plants, as 35.12 did.** The same 266 cells and the same
+   26 exclusions (`all_plants_exclusions.csv`), the same pictures (rig before, Helios, rig after, from
+   `bracket.json`, `pairs.json` and `HELIOS_FILE`), the same scale for each picture (pixels per mm from its tray tag),
+   speck removal of blobs under 1 mm² on the whole picture, the mask restricted to the cell opening, no hole filling,
+   no closing, no height correction. The one change from 35.12 is the mask rule. The 9 outlined plants' mask pixel
+   counts from this whole-picture run are compared with the crop-window counts of step 1 (the two differ only in
+   where speck removal looks); the number that agree is reported.
+5. **Per-plant difference and groups.** For each plant, rig before ÷ Helios − 1 and rig after ÷ Helios − 1 in percent
+   and mm². Median and range, per date (6 November, 12 November) and both dates. By size: the same four groups of 60
+   plants as 35.12, fixed by plant (each plant keeps its 35.12 group, whose edges in mm² are 44 to 134, 134 to 191,
+   192 to 253 and 255 to 538 on the mean of the rig before and Helios areas under the 35.12 rule), so the two runs
+   compare plant for plant. As a second reading the same four mm² edges are also applied to the mean areas under
+   the hue band, and the group counts stated.
+6. **Tuning check, as 35.12.** All plants, all plants without the 9 tuning plants, and 6 November alone; a median more
+   than 3 percentage points from the all-plants median means the all-plants result is optimistic (the rule of
+   35.12, step 8).
+7. **Comparison table.** 35.12's rule against the hue band on the same 240 plants: medians and ranges per date and
+   both dates, per size group, the tuning check, and the number of plants on which the rig reads lower than Helios.
+   No pass or fail on "agree": the numbers are reported beside 35.12's, the hand-outline variation (35.8, section 24)
+   and the confounds of 35.12. A change of the median of 3 points or more from 35.12 is called a change; less is not.
+   (The 3 points is this project's figure for hand-outline variation, 35.8; it is not a published standard.)
+
+**Pictures to be made.**
+1. The difference plot as 35.12a: rig before and rig after, both dates (one colour and one shape per date), the 9
+   tuned plants ringed.
+2. The per-size plot with 35.12's beside it.
+3. A mask sheet of the 12 plants with the largest |rig before ÷ Helios − 1| under the hue band: rig before, Helios,
+   rig after, turned to face alike, masks pure red, labels in words with tray, cell, date and area. What the masks
+   miss or add is described as seen, not measured.
+
+**Limits, known in advance.** As 35.12: short plants on blue mats, height not covered, one growth stage per date, two
+dates, the rig photo 17 to 44 minutes from the scan, the cutoffs chosen on 9 plants of 12 November. The hue band has
+two tuned numbers on 9 plants and the rule it replaces has one. Only the hue rule and the one grid are run, and the
+comparison with 35.12 is on the same plants, not on new ones.
+
+**Raw data (to be).** `experiments/round3-helios/hue_all_plants.py` and `hue_all_plants_figs.py`, with CSVs
+beside them, and figures in `docs/figures/35.15/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
