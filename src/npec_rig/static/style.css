@@ -93,6 +93,11 @@ h2 { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
 .work-head h1 { font-size: 1.35rem; margin: 0; text-wrap: balance; }
 .work-head .sub { color: var(--fg-2); font-size: 0.9rem; margin: 2px 0 0; }
 .work-head .breadcrumb { margin: 0; font-size: 1.1rem; }
+/* The rig's name at the right of every head (#82). It gives way to the title and the buttons: it
+   shrinks and is cut with an ellipsis before it pushes anything off a narrow screen. */
+.work-head .rig-name { margin-left: auto; flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-size: 0.9rem; }
+.work-head .help-btn ~ .rig-name, .work-head .head-actions ~ .rig-name { margin-left: 0; }
 /* The scrolling area keeps a control-free lane on the right, shaded so people learn where it is
    safe to put the stylus or a thumb to scroll. */
 .scroll {
