@@ -162,7 +162,7 @@
       {{ ui.field_button("tl-cell", "Cell", "tray", kind="choice", options=cell_options) }}
     </div>
     {%- else %}
-    <p>No tray has been found in this experiment's latest photos.</p>
+    <p>No tray has been found in this experiment.</p>
     {%- endif %}
   </div>
   <div class="tl-row">
@@ -187,7 +187,8 @@
   </div>
   {#- One (?) for the whole tab, under the last option, in words a researcher can act on (#602). -#}
   {%- call ui.help("About time lapse") %}
-  <p><strong>Tray.</strong> The list holds the trays found in the latest photos of this experiment.
+  <p><strong>Tray.</strong> The list holds every tray found in this experiment, also trays taken
+    off the table before it ended. A tray has no video for a time after it was taken off.
     All trays makes one video per tray, in one zip, with every tray found in the time chosen.
     All trays shows only when more than one tray is found.</p>
   <p><strong>Cell.</strong> A cell video shows that cell with half a cell around it. It uses only
