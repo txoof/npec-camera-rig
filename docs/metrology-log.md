@@ -12889,6 +12889,88 @@ seen before the method was written.
   6 November, blue squares 12 November, a grey line joining each plant's two points; dashed lines the medians of each
   date; the grey band is within 3% of the 12 November median; the thin black line is 1.0.
 
+### 35.20 Conclusion: the ArduCam against Helios, and the method used to compare them (reference comparison, 3 December 2026)
+
+**Label: reference comparison.** A summary of 35.6 to 35.19; no new measurement. Helios is not truth (35): every
+figure below is agreement between two cameras on the same plants, not accuracy.
+
+**Purpose (Aaron, 2026-12-02 and 2026-12-03).** To compare the rig's ArduCam with the lab's Helios on the same plants,
+using one segmentation method done the same way on both cameras, and so show what the ArduCam can do. It is not a
+search for a general plant segmenter, and the method is not taken into the app.
+
+**The method chosen: rule A of 35.18, the hue band grown from cores.** Per picture: HSV hue from 38° to 212° on the
+rig and 60° to 194° on Helios (35.15, tuned on the 9 outlined plants of 12 November), blobs under 1 mm² removed, the
+mask restricted to the cell opening, and only the pieces kept that hold at least one pixel with
+(4G − 3B − R) / (R + G + B) above −0.10 (the core cutoff, the same on both cameras, not tuned; 35.17, 35.18). Code:
+`experiments/round3-helios/cores_compare.py` (rule A), built on `cores_hue.py` and `hue_all_plants.py`.
+
+**Why this one.** The test of fairness is whether the method misses or adds the same share of the plant on both
+cameras, so that what remains belongs to the cameras and the plants. Measured against Aaron's hand outlines, the
+same 9 plants on two dates (35.18, 35.19):
+
+| | Rule A (chosen) | 35.12's rule | The app's grow from leaf cores (rule B) |
+|---|---|---|---|
+| IoU with the outlines, rig / Helios, 12 Nov (left out) | 0.880 / 0.940 | 0.846 / 0.915 | 0.781 / 0.851 |
+| IoU, rig / Helios, 6 Nov (nothing tuned on 6 Nov) | 0.887 / 0.936 | 0.835 / 0.903 | 0.785 / 0.897 |
+| Mask bias against the rig, (rig ratio ÷ Helios ratio) − 1, 6 / 12 Nov | −2.1% / −4.3% | −7.0% / −7.7% | −18.6% / −13.5% |
+| 240 plants beyond ±25% (before photo) | 26 | 39 | 101 |
+| Cells where the mask failed (zero or most of the cell) | 0 | 0 | 0 |
+
+Rule A has the highest IoU on both cameras and both dates, the smallest mask bias between the cameras, and the
+fewest plants far apart. 35.12's rule is steadier between dates but makes the rig read about 7% lower through the mask
+alone; the app's rule does so by 13% to 19% (it leaves out the darker leaf parts on the rig). Ruled out: Fisher's
+linear discriminant fitted per camera (35.11, lower IoU on every plant), CIELAB a* and YCrCb Cr (35.13, fail on one or
+both cameras), the hue band without cores (35.15, counts blue-mat specks on the rig's 6 November photos), Otsu's
+cutoff per cell (35.16, the mask covers most of the cell on 10 rig cells), a contrast stretch before Otsu (35.16
+follow-up, not logged as a result: the mask filled the cell on both cameras), and the cores at the strictest tied
+cutoff (35.17, whole plants read zero on 45 to 55 of 240 cells).
+
+**The result, 240 plants, 7 trays, 6 and 12 November 2026 (35.18, rule A).** Rig ÷ Helios − 1, median (range):
+
+| | 6 November (120) | 12 November (120) | Both dates (240) |
+|---|---|---|---|
+| Rig photo before the scan | −7.5% | −13.7% | −10.9% (−56.6% to +13.2%) |
+| Rig photo after the scan | −2.9% | −13.2% | −10.0% (−56.1% to +27.9%) |
+
+The two cameras are a median 11.2% apart plant by plant (before photo); the rig reads lower than Helios on 209 of 240
+plants. In short: **with the fairest method found, the ArduCam reads plant area about 11% lower than Helios on these
+plants, 3% to 14% depending on the date and photo.**
+
+**What the gap is not, and what it may be.**
+
+- *Not the mask.* Under rule A the mask itself accounts for 2% to 4% of the gap (mask bias, above). The hand outlines
+  alone, with no rule, put the rig 6.8% (6 Nov) and 3.1% (12 Nov) below Helios on the same 9 plants (35.19, on
+  35.12's rig scale), so part of the gap is in the pictures, before any segmentation.
+- *Not the cameras' scale or lens at tray height, to within a few percent.* On 12 flat green squares the rig reads
+  +3.5% (before photo) and +0.7% (after photo) of Helios (35.14).
+- *The two dates differ by 6 points* under rule A (−7.5% and −13.7%). By the pre-set rule of 35.19 this is not mask
+  error, but the 9 outlined plants show only a 2-point date difference themselves, so they cannot settle it.
+- *Plants change between the photos.* The rig photo was taken 17 to 44 minutes before the scan and 4 to 32 minutes
+  after it, and the trays were carried to Helios and back. Aaron sees visible changes in the plants between the
+  chamber and Helios (2026-12-03); leaves move with time and surroundings, and this is not measured.
+- *The rest of 35.12's confounds* (height and Helios's closer camera, viewing angle, sharpness, lighting, Helios's
+  fish-eye correction) are not separated from each other.
+
+**Limits.**
+
+1. *Rig scale, unexplained.* Two rig scales differ by 2% to 4%: 35.12's flat scale from the tray tags, used for every
+   240-plant figure, and the app's calibration used for the outline crops (35.19). On the 20 mm square the app's scale
+   agrees with Helios within about 1% and 35.12's reads 2% to 3% high. The difference cannot be accounted for (Aaron,
+   2026-12-03); if the app's scale is the right one, the rig's figures above are 2% to 4% higher than they should be,
+   which would widen the gap by about that much.
+2. *Tuned on 12 November.* The hue bands were chosen on 9 plants of 12 November (three numbers per camera with the
+   core cutoff, two of them tuned). The 6 November outlines were used only to check, never to tune (35.19).
+3. *Few outlines, one person.* 9 plants per date, outlined by Aaron; repeat outlines vary by about 3% on a square
+   (35.8) and sd 5.7% of area on 15 plants (35.9).
+4. *Short plants on blue mats, two dates, one growth stage per date, 7 trays.* Height parallax is not covered (35.14
+   covers flat targets only).
+5. *Rule A's tuning check fails* on the 240 plants (6 November alone is 3.4 and 7.1 points from the all-plants median),
+   so its all-plants figures are optimistic by the rule set in 35.12; the date difference above is the reason.
+
+**Where the data are.** Methods and results in 35.6 to 35.19 above; code and CSVs in `experiments/round3-helios/`;
+figures in `docs/figures/35.12/` to `docs/figures/35.19/`; hand outlines of 12 November from #411 and this issue,
+of 6 November in `experiments/round3-helios/outlines_6nov/returned/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
