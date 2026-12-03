@@ -12932,8 +12932,28 @@ cutoff (35.17, whole plants read zero on 45 to 55 of 240 cells).
 | Rig photo before the scan | −7.5% | −13.7% | −10.9% (−56.6% to +13.2%) |
 | Rig photo after the scan | −2.9% | −13.2% | −10.0% (−56.1% to +27.9%) |
 
-The two cameras are a median 11.2% apart plant by plant (before photo); the rig reads lower than Helios on 209 of 240
-plants. In short: **with the fairest method found, the ArduCam reads plant area about 11% lower than Helios on these
+*Before and after the Helios scan, in full.* Each plant has two rig photos: one taken 17 to 44 minutes before its
+Helios scan, one 4 to 32 minutes after the tray came back. Each is compared with the same Helios scan. Rule A, rig ÷
+Helios − 1 per plant; the gap plant by plant is the median of the size of each plant's difference, whichever way it
+goes. Read from the `ruleA` rows of `experiments/round3-helios/cores_compare_results.csv` (35.18's run); no new
+measurement.
+
+| Rig photo | Date | Plants | Median (range) | Median, mm² | Gap plant by plant | Rig lower than Helios | Beyond ±25% (above / below) |
+|---|---|---|---|---|---|---|---|
+| Before the scan | 6 Nov | 120 | −7.5% (−56.6% to +13.2%) | −10.1 | 8.7% | 100 of 120 | 11 (0 / 11) |
+| Before the scan | 12 Nov | 120 | −13.7% (−44.3% to +11.1%) | −31.0 | 13.7% | 109 of 120 | 15 (0 / 15) |
+| Before the scan | Both | 240 | −10.9% (−56.6% to +13.2%) | −19.8 | 11.2% | 209 of 240 | 26 (0 / 26) |
+| After the scan | 6 Nov | 120 | −2.9% (−56.1% to +27.9%) | −4.6 | 9.6% | 70 of 120 | 12 (2 / 10) |
+| After the scan | 12 Nov | 120 | −13.2% (−47.9% to +20.3%) | −34.6 | 13.5% | 115 of 120 | 16 (0 / 16) |
+| After the scan | Both | 240 | −10.0% (−56.1% to +27.9%) | −17.0 | 11.7% | 185 of 240 | 28 (2 / 26) |
+
+On 12 November the two rig photos give the same answer to within 0.5 points (−13.7% and −13.2%). On 6 November they
+differ by 4.6 points (−7.5% and −2.9%), and after the scan the rig reads lower than Helios on only 70 of 120 plants,
+against 100 before. The 6 November after-photo figure is the one farthest from the all-plants median (7.1 points;
+limit 5 below). Why the 6 November photos differ is not measured; the trays were handled for the scan in between
+(below).
+
+In short: **with the fairest method found, the ArduCam reads plant area about 11% lower than Helios on these
 plants, 3% to 14% depending on the date and photo.**
 
 **What the gap is not, and what it may be.**
