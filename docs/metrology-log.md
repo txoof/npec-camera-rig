@@ -12951,13 +12951,15 @@ measurement.
 | After the scan | Both | 240 | −10.0% (−56.1% to +27.9%) | −17.0 | 11.7% | 185 of 240 | 28 (2 / 26) |
 
 On 12 November the two rig photos give the same answer to within 0.5 points (−13.7% and −13.2%). On 6 November they
-differ by 4.6 points (−7.5% and −2.9%), and after the scan the rig reads lower than Helios on only 70 of 120 plants,
+differ by 4.5 points (−7.5% and −2.9%), and after the scan the rig reads lower than Helios on only 70 of 120 plants,
 against 100 before. The 6 November after-photo figure is the one farthest from the all-plants median (7.1 points;
 limit 5 below). Why the 6 November photos differ is not measured; the trays were handled for the scan in between
 (below).
 
 In short: **with the fairest method found, the ArduCam reads plant area about 11% lower than Helios on these
-plants, 3% to 14% depending on the date and photo.**
+plants, 3% to 14% depending on the date and photo.** With each rig tray scaled from its own tag instead of one scale
+per photo (35.21), the gap is 10.2% before the scan and 9.0% after, 1.5% to 13.6% by date and photo; the differences
+between dates and photos stay.
 
 **What the gap is not, and what it may be.**
 
@@ -13029,6 +13031,43 @@ run rule A again with each tray's own tag scale.
 2% to 4% difference between 35.12's tag scale and the app's calibration (35.20, limit 1), which is a different
 comparison. A tray's tag sits in cell A1 at the tray's edge, so its scale is that of one place on the tray; the tray's
 tilt across its width is not measured. Code: `experiments/round3-helios/per_tray_scale.py`.
+
+### 35.21 Results (reference comparison, run 2026-12-03)
+
+**Label: reference comparison.** Run as written above, on media-server, `experiments/round3-helios/per_tray_scale.py`;
+per plant in `per_tray_scale.csv`, every figure in `per_tray_scale_results.csv`.
+
+**Check (step 5).** With the flat scale put back, the code gives all 56 of `cores_compare_results.csv`'s `ruleA`
+figures exactly (56 equal, 0 differ).
+
+**Rule A, rig ÷ Helios − 1 per plant, the flat scale per photo (35.20) against each tray's own tag.** Median (range);
+the gap plant by plant is the median size of each plant's difference.
+
+| Rig photo | Date | Flat scale: median (range) | Own tag: median (range) | Change | Gap plant by plant, flat / own | Rig lower than Helios, flat / own | Beyond ±25%, flat / own |
+|---|---|---|---|---|---|---|---|
+| Before the scan | 6 Nov | −7.5% (−56.6% to +13.2%) | −6.6% (−57.3% to +17.2%) | +0.9 | 8.7% / 7.8% | 100 / 96 of 120 | 11 / 10 |
+| Before the scan | 12 Nov | −13.7% (−44.3% to +11.1%) | −13.6% (−43.7% to +11.8%) | +0.1 | 13.7% / 13.6% | 109 / 110 of 120 | 15 / 15 |
+| Before the scan | Both | −10.9% (−56.6% to +13.2%) | −10.2% (−57.3% to +17.2%) | +0.6 | 11.2% / 11.0% | 209 / 206 of 240 | 26 / 25 |
+| After the scan | 6 Nov | −2.9% (−56.1% to +27.9%) | −1.5% (−55.9% to +27.5%) | +1.4 | 9.6% / 9.6% | 70 / 72 of 120 | 12 / 12 |
+| After the scan | 12 Nov | −13.2% (−47.9% to +20.3%) | −12.4% (−47.5% to +19.5%) | +0.8 | 13.5% / 12.9% | 115 / 114 of 120 | 16 / 15 |
+| After the scan | Both | −10.0% (−56.1% to +27.9%) | −9.0% (−55.9% to +27.5%) | +1.0 | 11.7% / 10.9% | 185 / 186 of 240 | 28 / 27 |
+
+Median difference in mm², flat / own: before −19.8 / −18.4, after −17.0 / −15.6 (both dates). 35.12's tuning check,
+own tag: 6 November alone is 3.6 (before) and 7.5 (after) points from the all-plants median, 12 November −3.4 and
+−3.3; it still fails, as with the flat scale (3.4, 7.1).
+
+**What this shows.**
+
+- *The flat scale moved the medians by 0.1 to 1.4 points*, always making the rig read a little lower. With each tray's
+  own tag the rig reads a median 10.2% below Helios before the scan and 9.0% after, against 10.9% and 10.0%.
+- *It does not explain the differences between dates or photos.* The two dates stay about 7 points apart (before:
+  −6.6% and −13.6%). On 6 November the before and after photos differ by 5.1 points (−6.6% and −1.5%), against 4.5
+  with the flat scale; on 12 November by 1.3 points, against 0.5.
+- *The spread plant by plant hardly changes* (11.2% to 11.0% before, 11.7% to 10.9% after), so the up to 4% scale
+  error per tray was a small part of it.
+
+**Limits.** As planned above. The masks were not made again, so the 1 mm² speck cutoff is at the flat scale. The
+tray's tag scale is read from `tag_side_px` (to 0.01 px of about 197 px).
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
