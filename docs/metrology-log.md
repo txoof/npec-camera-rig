@@ -5219,6 +5219,163 @@ largest percent changes all come from the smallest areas.
 - The by-eye check of tray 8 looked at the benchmark only once.
 - **Decision, not a measurement:** whether these numbers are small enough is Aaron's call (16.4).
 
+#### 16.9 results, the #395 rerun with grow from leaf cores (2026-12-01)
+
+**Label: development check.** The whole-run tables above redone for the production rule chosen
+since #373, `grow from leaf cores, core 0.07`, on the same undisturbed pairs as the green
+threshold, so the two rules are compared like for like (#395). Answers the question 16.9 itself
+raised: a rule closer to the hand outlines (#352, log 24) could still be less steady from photo to
+photo; this checks whether it is.
+
+**Data.** The finished Reprocess of experiment 18 (#444, #511, metrology log 41.1): every reading
+of the run made by the current code, `rig.db` from the x86_64-box completion, schema matching
+production's `v0.5.0`. Both rules' area are stored on the same `tray_reading` row
+(`area_mm2`, the green threshold; `grown_area_mm2`, grow from leaf cores), so no second read of
+the photos was needed. Script: `experiments/round2-run/steadiness/rerun_395.py`, reusing
+`analysis.py`'s pair-finding unchanged from `script_a.py`.
+
+**Check against the published figures.** Before trusting the new rule's numbers, the rerun was
+checked against 16.9's own published ones for the green threshold, pairs unchanged: 16,118
+undisturbed pairs, 193,086 undisturbed tray pairs, and the same break-down by reason (8,137 not
+read, 999 excluded, 774 in a shuffle window, 7 app restarts, 6 the 28 Oct duplicate-tag photos) —
+all exact. Tray 8's whole-run RMS came out 1.09% against the published 1.04%, and the position
+slope 3.68% per 1,000 px against the published 3.7%; the small gap is the 37 app-restart pairs
+that the published figures drop from sidecar files (16.9's point 3) and this rerun does not, for
+the same reason script_a.py gives: no sidecar copy was available. This is a known, small gap
+(37 of about 193,000 pairs) carried over unchanged, not a new one.
+
+**Question 1, tray 8 (the benchmark).** RMS change in percent of the mean of the two photos:
+
+| Period | Pairs | Green threshold | Grow from leaf cores |
+|---|---|---|---|
+| Whole run | 16,043 | 1.09 | 0.20 |
+| 22 to 25 Oct | 3,321 | 2.29 | 0.32 |
+| 26 Oct to 5 Nov | 9,904 | 0.26 | 0.16 |
+| 6 to 9 Nov | 2,818 | 0.58 | 0.10 |
+
+Grow from leaf cores is steadier in every period, most in 22 to 25 Oct (the grid-speckle noise of
+the original run, 7x steadier) and 6 to 9 Nov (the South 4 pale-tip loss, 5.8x steadier). The one
+period where the green threshold was already closest to its best (26 Oct to 5 Nov) still improves,
+but by less (1.6x).
+
+![Tray 8 steadiness by period, both rules](figures/16.9/rerun_tray8_rms_by_period.png)
+
+*RMS change in area from one undisturbed photo to the next, tray 8, by period, green threshold
+against grow from leaf cores. Same pairs both bars. Made by `rerun_395.py`.*
+
+**Tray 8 by slot**, the spread of area across all its undisturbed photos (standard deviation as a
+percent of the mean):
+
+| Slot | Green threshold | Grow from leaf cores |
+|---|---|---|
+| North 1 | 1.39 | 0.32 |
+| North 6 | 6.52 | 0.24 |
+| South 1 | 2.14 | 0.33 |
+| South 2 | 0.30 | 0.04 |
+| South 4 | 2.31 | 0.04 |
+| South 5 | 1.46 | 0.09 |
+| South 6 | 8.47 | 0.38 |
+
+Under the green threshold, slots range 28x from best to worst, 0.30% to 8.47% (South 2 to South
+6). Under grow from leaf cores every slot is under 0.4%, 0.04% to 0.38%, still close to a 10x
+range but on much smaller numbers. This matches the two rules' own mechanics: the green threshold
+classifies each pixel against one fixed colour cutoff, so a colour shift
+between table positions shifts the count with it; grow from leaf cores starts from pixels it is
+sure of and grows outward, which does not rest on hitting one fixed colour number.
+
+![Tray 8 steadiness by slot, both rules](figures/16.9/rerun_tray8_slot_spread.png)
+
+*Standard deviation of area across all undisturbed photos of tray 8, by slot, both rules. Made by
+`rerun_395.py`.*
+
+**Position: area against distance from the photo centre.** A linear fit of each undisturbed
+photo's area against its plant-pixel centre's distance from the photo centre (9152x6944 px,
+centre 4576, 3472; `photo_size.py`, log 26.1), by period:
+
+| Period | Green threshold, %/1,000 px | Grow from leaf cores, %/1,000 px |
+|---|---|---|
+| Whole run | 9.18 | 0.64 |
+| 22 to 25 Oct | 53.10 | 0.78 |
+| 26 Oct to 5 Nov | 3.68 | 0.02 |
+| 6 to 9 Nov | 7.87 | 0.76 |
+
+26 Oct to 5 Nov, the period 16.9 reported as "area rose about 139 mm² per 1,000 px" under the
+green threshold (141.0 mm², 3.68%, in this rerun), reads flat under grow from leaf cores: 6.1 mm²
+per 1,000 px, 0.02%. The other two periods still show a slope under grow from leaf cores (0.76 to
+0.78%), smaller than the green threshold's in the same periods (7.87 to 53.10%) but not zero: those
+two periods carry the grid-speckle and pale-tip issues the published 16.9 already described, not
+explained here either.
+
+**Question 1, trays 1 to 7 (the plants).** RMS change in percent, whole run, same pairs both rules:
+
+| Tray | Green threshold | Grow from leaf cores |
+|---|---|---|
+| 1 | 9.01 | 5.87 |
+| 2 | 6.36 | 4.08 |
+| 3 | 6.04 | 3.71 |
+| 4 | 9.23 | 3.67 |
+| 5 | 10.01 | 4.52 |
+| 6 | 9.84 | 5.04 |
+| 7 | 6.45 | 3.84 |
+
+Every tray is steadier under grow from leaf cores, by about a third to a half. As in 16.9, this
+plant figure mixes the rig's own error with real leaf movement and cannot separate them, so it is
+an upper bound on the rig's error for plants under either rule.
+
+![Plants, trays 1 to 7, whole-run RMS, both rules](figures/16.9/rerun_plants_rms_whole_run.png)
+
+*RMS change in area from one undisturbed photo to the next, trays 1 to 7, whole run, both rules.
+Made by `rerun_395.py`.*
+
+**Question 1, cells** (6 Nov 12:28 to 9 Nov 10:40 UTC, as 16.9; 352,146 pairs under this rerun's
+restart handling, against the published 352,279). Median change per tray, mm²:
+
+| Tray | Green threshold | Grow from leaf cores |
+|---|---|---|
+| 1 | 4.16 | 2.15 |
+| 2 | 3.50 | 2.59 |
+| 3 | 4.12 | 2.29 |
+| 4 | 2.83 | 1.50 |
+| 5 | 4.18 | 2.17 |
+| 6 | 3.32 | 1.56 |
+| 7 | 2.73 | 0.98 |
+| All | 3.48 | 1.81 |
+
+Lower under grow from leaf cores on every tray but one (tray 2, close: 3.50 against 2.59, still
+lower). By cell size, grow from leaf cores' cells are not the same cells as the green threshold's
+at a given size bin, since it reads substantially more area per cell (17.1, 24): fewer of its cells
+fall in the smallest bins and more in the largest. At matching bins its percent change is lower
+throughout: 50 to 100 mm², 5.93% (green threshold) against 2.14% (grow from leaf cores); 100 to
+200 mm², 3.72% against 1.29%. Tray 7's largest single change under grow from leaf cores is 137.6
+mm², larger than any tray's under the green threshold (35 to 68 mm² in the published 16.9); tray 7
+holds the test squares moved in on 5 Nov (16.9's note 2) throughout this cell window, and this one
+large change was not looked into further this round.
+
+**Looked at by eye.** Not done this round: the by-eye look at the 20 largest changes needs the
+photos themselves, and no per-photo copy was pulled from the T7 archive's disk image for this
+rerun (only `rig.db`). The largest magnitudes are reported instead, from the same CSVs 16.9 used:
+tray 8's largest change falls from 22.35% (green threshold) to 1.44% (grow from leaf cores); the
+plants' largest falls from 131.3% to 79.2%, both rules' largest changes on the smallest areas, as
+16.9 found by eye for the green threshold. `experiments/round2-run/steadiness/rerun_395.py` writes
+`largest20_tray8.csv` and `largest20_trays1-7.csv` per rule for a future by-eye check.
+
+**What it covers.** Grow from leaf cores is steadier than the green threshold everywhere this
+rerun checked it on the same photos and the same pairs: every time period, every table slot, every
+plant tray and, at matching cell sizes, every size bin. The position effect that was 16.9's
+clearest systematic error (about 3.7% per 1,000 px in its best period) is reduced to near zero in
+that same period and much reduced, not gone, in the two periods with other known issues.
+
+**Limits of the evidence.**
+- All of 16.9's own limits above still apply: one object stands in for a plant on the benchmark,
+  no true area is known, leaf movement is not separated from the rig's error for the plants, and
+  the two periods that read worse are described, not explained, for either rule.
+- The by-eye check is not done this round (see above).
+- Restart detection keeps 16.9's own sidecar gap (37 of about 193,000 pairs).
+- Tray 7's one large change under grow from leaf cores, during the window its cells hold the test
+  squares, was not looked into.
+- **Decision, not a measurement:** whether grow from leaf cores is steady enough to adopt is
+  Aaron's call, as the green threshold's numbers were (16.4).
+
 ### 16.7 results: the check on 20 October (2026-10-23)
 
 `read_photos.py ~/scratch/223-analysis/exp16 --experiment 16` read 1390 photo records (1 was
@@ -16730,3 +16887,191 @@ few seconds than to the 60 s budget, but this is an expectation, not a measureme
 **What was done (2026-11-29, Aaron, from this figure).** `cell_crops.build` runs synchronously
 inside the `POST /api/data/cell-crops` request: no job id, no polling screen. Confirmed on
 `npec-rig-01` (the development rig) by trying the Cell crops tab for real, not only measured here.
+
+## 59. Production camera fault of 2026-11-30: what happened, and whether the readings after it moved (issue #600, written 2026-12-01, after the evidence was read)
+
+**Label: development check.** A record of one camera fault on production (`d6-daylight`) and a
+comparison of the photos taken before and after it. It is not a validation: it adds no area band
+and changes none.
+
+*Data.* Read only, from the controller, on 2026-12-01: production's `rig.db` (tables
+`camera_events`, `capture`, the tray and cell readings, `app_start`, opened read only), the
+thermal log `/var/log/npec-thermal.csv` on the Pi, the git reflog of `~/npec_camera_rig` there,
+and `GET /camera/health`. Experiment 2, a photo every 300 s (1460 slots). Nothing was written,
+no photo was taken and no service was restarted. The app's own log for 2026-11-30 could not be
+read: the systemd journal on production is kept in memory only (`/var/log/journal` is empty), and
+the Pi rebooted at 2026-12-01 02:36 UTC (txoof/ansible-npec#21 asks for a persistent journal).
+
+*What happened (UTC, 2026-11-30; lights off about 00:30 to 08:00).*
+
+| Time | Event | Source |
+|---|---|---|
+| about 05:00 | The Pi booted (thermal log gap 04:59:14 to 05:01:39). Cause not known | thermal log, `app_start` |
+| 07:00:50 | Last photo before the fault | `capture` |
+| about 07:02:46 | One CPU core goes to 100% (load 0.14 to 1.0), 3.5 min before the capture below | thermal log |
+| 07:06:17 | `capture_full_res did not finish within 30 s` (fault id 3, app version 4a43efe, uptime 7539 s, lens locked at 6.0). The app could not end the camera program | `camera_events` |
+| 07:06 to 07:42 | 34 rows `cannot_end`, one every 65 s, `reboot_needed` 1. The CPU temperature is 83 to 84.5 C with the soft temperature limit active | `camera_events`, thermal log |
+| 07:43:07 | CPU load drops | thermal log |
+| 07:43:09 | The camera program restarts without anyone touching it (`restarted`, `recovery_s` 2211.5, same boot) | `camera_events` |
+| 07:45:50, 07:50:50 | Photos 1108 and 1109 are taken; both dark, flagged as inside the camera fault window | `capture` |
+| about 07:51 to 07:53 | The Pi reboots (thermal gap 07:51:13 to 07:53:28). Aaron did not do it (2026-12-01). Cause not known | thermal log, `app_start` |
+| 09:21:12 | Promotion of #598 to production (reflog), app start 09:21:14 | reflog, `app_start` |
+
+Fault 1 (2026-11-25 09:48:05, version 9498c0f) was a different case: the camera program ended
+during `capture_array`, no photo was in progress and no experiment was running. The row
+numbered 2 is its `restarted` row, 0.45 s later. Nothing else has failed in experiment 2:
+1452 of 1460 slots were taken.
+
+*Photos lost.* 8, slots 1068 to 1075 (due 07:05:47 to 07:40:47). The first carries "the camera
+stopped responding ... and is being restarted"; the other 7 carry "its program could not be
+ended, so the camera cannot be reopened. The Pi needs a restart." The second text was wrong
+for this fault: the camera came back by itself after 36 min 52 s (issue #628 corrects the wording).
+All 8 slots lay in the dark, before the lights came on at about 08:00, so no photo of the plants
+was lost.
+
+*Which part of the code this was.* The call that did not finish is the case the camera program
+watchdog was built for (#51, section 8, *Camera-fault window*). The recovery used was its second
+path, not the first: the program could not be ended, so the app retried every 65 s until it
+could. A third case, in which the camera program answers a call with an error instead of hanging,
+raises no fault row and starts no restart. It was not seen here and is not covered by anything
+tested.
+
+*Did the readings move?* Lit photos only, no exclusion, all trays. The first row is the
+reference (the previous days at the same hours); the two bold rows are the only photos taken
+after the fault.
+
+| Window (UTC) | n | Corner tag side, px (mean ± sd) | Tray tag side, px (median) | Corner tag centre x / y, px | Grown area, all trays, mm² | Photo to photo step, sd |
+|---|---|---|---|---|---|---|
+| 28 Nov 22:00 to 24:00 | 24 | 239.12 ± 0.05 | 194.49 | 4532.72 / 3502.38 | 2195 | 2.7% |
+| 29 Nov 08:35 to 09:15 | 9 | 239.12 ± 0.05 | 194.50 | 4532.75 / 3502.60 | 2484 | 2.6% |
+| 29 Nov 09:25 to 10:10 | 9 | 239.17 ± 0.04 | 194.56 | 4532.71 / 3503.08 | 2725 | 1.6% |
+| 29 Nov 22:00 to 24:00, before the fault | 24 | 239.20 ± 0.04 | 194.60 | 4532.68 / 3502.61 | 2467 | 2.3% |
+| **30 Nov 08:35 to 09:15, after the fault and the reboot** | 9 | 239.30 ± 0.04 | 194.71 | 4532.08 / 3501.10 | 2478 | 2.2% |
+| **30 Nov 09:25 to 10:10, after the 09:21 restart** | 5 | 239.28 ± 0.07 | 194.64 | 4531.85 / 3501.52 | 2854 | 3.7% |
+
+- Lens position 6.0 and the lock at 6.0 on every photo. Exposure and gain follow the lights the
+  same way on both days (5300 then 5144 µs on 29 Nov, 5144 then 5092 µs on 30 Nov, gain 1.0).
+- Tag side: about 0.1 px larger than the evening before (+0.04% in length, about +0.08% in
+  area). The means of the earlier windows already differ from each other by 0.08 px, so this is
+  not distinguishable from the day to day variation.
+- Corner tag centres moved about 0.6 px in x and 1.5 px in y (about 0.2 mm) from 08:45 on, and
+  stayed there after the 09:21 restart. A shift of the picture does not change an area.
+- Grown area per photo on the morning of 30 Nov matches the morning of 29 Nov photo for photo
+  (08:35: 2389 against 2348; 09:15: 2695 against 2715 mm²), within the 2 to 3% photo to photo
+  noise. The rise between the two morning windows, +6 to +16% per tray, happens on both days.
+- Fixed area (green threshold) rose from 1323 to 1725 mm², almost all of it trays 6 and 7; the
+  other 9 trays changed by between -12 and +2 mm². Trays were out and moved from 10:15 to 12:30,
+  so the afternoon cannot be compared. Trays 6 and 27 read oddly in the visit window 09:20 to
+  09:45.
+
+**Result.** No step larger than the photo to photo noise is seen after the fault, the reboot or
+the 09:21 restart. The shift after a cold start recorded earlier (-1.73 points of area right after
+a power cut, section 8) is not seen.
+
+**Limits of the evidence.**
+- One fault, one morning, one rig. It does not show that a fault never shifts readings.
+- No lit photo exists between the fault and the two reboots, so their separate effects cannot be
+  told apart. The first lit photo was taken about 68 min after the 07:52 reboot, longer than the
+  60 minute windows (decisions, not measurements, section 8) the app flags. An effect that wore
+  off before then would not show.
+- Sharpness was not measured (no pixels were decoded). A fault on 2026-10-06 left the central
+  trays about half as sharp at the same reported lens position (section 8.1, run 3g), which
+  tag size and area would not show.
+- The two photos after the camera came back (07:45, 07:50) are dark and found no trays. They
+  are unusable because of the dark, not because of the fault.
+- The cause of the hang is not known. The CPU core was busy 3.5 min before the call, the
+  temperature was 83 to 84.5 C from 07:09 and the load fell 2 s before the camera came back;
+  the temperature before 07:02 was not read for this record. These happen together; which came
+  first is not shown, and a cause is not claimed.
+- The cause of the three Pi reboots (about 05:00 and 07:51 on 30 Nov, 02:36 on 1 Dec, the last
+  with an unclean shutdown: NUL bytes in the thermal log, `EXT4 orphan cleanup`) is not known.
+  The app log that might say is gone.
+
+**What was decided (Aaron, 2026-12-01).** No flag or retry change, because the data shows no shift
+and the evidence gate for one is not met. The wrong "Pi needs a restart" text is corrected in
+issue #628. The persistent journal is txoof/ansible-npec#21. `docs/measurement-trust.md` is not
+changed: one fault in the dark does not add to or weaken a step of the case.
+
+*Where the raw data is.* Production: `/var/lib/npec-rig/rig.db` (`camera_events` rows 1 to 38,
+failed schedule slots 1068 to 1075, photos 1107 to 1109 around the fault),
+`/var/log/npec-thermal.csv`, `~/npec_camera_rig/.git` reflog.
+
+## 60. Production CPU temperature, 25 Nov to 3 Dec 2026: the hot and busy stretches (issue #600, ansible-npec#17, written 2026-12-03, after the evidence was read)
+
+**Label: development check.** A record of every stretch on production (`d6-daylight`, a Pi 5 with
+no fan) in which the CPU was hot, busy or throttled, and what the rig was doing at the time. It
+adds no area band and changes none. It is the evidence that txoof/ansible-npec#17 (fanless check)
+asks for.
+
+*Data.* Read only, on 2026-12-03, from `/var/log/npec-thermal.csv` on production: one sample a
+minute of the CPU temperature, `vcgencmd get_throttled`, the CPU clock and the 1 minute load.
+11,056 samples from 2026-11-25 14:28:02 to 2026-12-03 08:58:34 UTC, no malformed line after the
+NUL padding left by the unclean reboot of 2026-12-01 was stripped. The causes come from
+production's `rig.db` (`app_start`, `camera_events`, experiments, captures). All times below are
+UTC; the Pi's own clock and the CSV are in CET (+1 h). Since 2026-12-01 21:28:49 UTC the same
+reading is also in the journal (`journalctl -t npec-temp`, txoof/ansible-npec#21).
+
+*Method.* A stretch is any sample with temperature of 76 C or more, load of 0.8 or more, a
+throttle code other than 0x0, or a clock below 1500 MHz. The 76 C is a search filter chosen to
+list every unusual sample, not a limit of the rig. Neighbouring samples are joined into one
+stretch.
+
+*Every day.*
+
+| UTC date | Samples | Min / median / max, C | Max load | Throttle codes |
+|---|---|---|---|---|
+| 25 Nov (from 14:28) | 566 | 52.7 / 56.0 / 59.3 | 0.45 | 0x80000 |
+| 26 Nov | 1426 | 50.5 / 57.1 / **83.4** | 0.70 | 0x80000, 0x80008 x4 |
+| 27 Nov | 1424 | 51.0 / 59.3 / 75.2 | 0.66 | 0x80000 |
+| 28 Nov | 1425 | 53.8 / 59.3 / 74.1 | 0.56 | 0x80000 |
+| 29 Nov | 1425 | 53.8 / 58.7 / 75.2 | 0.71 | 0x80000 |
+| 30 Nov | 1422 | 52.1 / 58.7 / **84.5** | 1.09 | 0x0, 0x80000, 0x80008 x2, 0xe0008 x31, 0xe0000 x9 |
+| 1 Dec | 1422 | 52.7 / 58.7 / 75.7 | 0.66 | 0x0 |
+| 2 Dec | 1417 | 52.1 / 58.2 / 74.1 | 0.67 | 0x0 |
+| 3 Dec (to 08:58) | 529 | 53.2 / 57.1 / 72.5 | 0.45 | 0x0 |
+
+*The stretches.*
+
+| Stretch (UTC) | Longest | Max temperature, load | What the rig was doing |
+|---|---|---|---|
+| 26 Nov 13:04:33, 4 samples with 0x80008 | not read | 83.4 C, load 0.63 | Experiment 1 (named "I78 Milestone", 12:37:06 to 13:07:27): one photo a minute, 18 photos from 12:50 to 13:07, each with a capture analysis and a tray reading. No camera event. Experiment 2 began 14:05:47 |
+| 30 Nov 05:29:02 to 05:31:02 | 2 min | 77.4 C, load 1.00, clock 2400 MHz | Nothing recorded. Photos at 05:25:50 and 05:30:50 normal. Aaron was not on the device (2026-12-03) |
+| 30 Nov 06:39:32 to 06:40:33 | 1 min | 69.7 C, load 0.89 | Nothing recorded. Photos at 06:35:50 and 06:40:50 normal. Aaron was not on the device |
+| 30 Nov 07:03:46 to 07:51:13 | 47 min | **84.5 C** at 07:22:03, load 1.09, clock down to 2146 MHz | The camera fault (section 59): `capture_full_res` over its limit at 07:06:17, 34 `cannot_end` rows, the camera back at 07:43:09, a Pi reboot at about 07:51. Codes 0xe0008 x31, 0xe0000 x9 |
+| 30 Nov 09:21:41 | 1 sample | 77.4 C, load 1.01 | App start after the promotion of #598 (09:21:13) |
+| 30 Nov 10:11:17 | 1 sample | 71.4 C, load 0.81 | Nothing recorded |
+
+No sample after 30 Nov 10:12 meets any of the four conditions. No clock reading is below 1500 MHz
+in the whole record (1500 is the idle setting). The sampling gaps are the three Pi reboots:
+30 Nov 04:59:14 to 05:01:39, 30 Nov 07:51:13 to 07:53:28, 1 Dec 02:34:57 to 02:37:26.
+
+**Result.**
+- On seven of the nine days the maximum is 72.5 to 75.7 C, with a photo every 5 minutes
+  and no throttling. The median is 56 to 59 C.
+- Two days went higher: 26 Nov (83.4 C) at one photo a minute, and 30 Nov (84.5 C) during the
+  camera fault.
+- Short stretches at load near 1.0 (05:29, 09:21, 10:11 on 30 Nov) reached 71 to 77 C within one
+  or two samples, so one busy core is enough to reach the 70s on this Pi without a fan. That fits
+  the heat on 30 Nov following the busy core, not the reverse. It does not show why the core was
+  busy.
+- The sticky flag 0x80000 ("the soft temperature limit has occurred since boot", from the
+  Raspberry Pi documentation of `get_throttled`, not checked on this Pi) was set on the first
+  sample and stayed until the reboot at 05:00 on 30 Nov, so the limit was reached at least once
+  before the record began.
+- By the criteria written into ansible-npec#17 (a temperature past about 75 to 80 C, or a "now"
+  throttle bit, or a clock below the top speed under load), two days meet them and seven do not.
+  The decision on a fan is Aaron's and is not made here.
+
+**Limits of the evidence.**
+- One Pi, nine days, no fan, in a chamber whose own air temperature is not logged. The sensor is
+  the CPU's, not the chamber's.
+- A sample a minute reads a 1 minute average load, so a burst shorter than that can be missed.
+- The cause of the busy core at 05:29, 06:39 and 07:03 on 30 Nov is not known. The 26 Nov peak
+  coincides with a test, but whether the minute-by-minute pace, the tray readings or something else
+  heated the Pi was not separated.
+- The earlier peak that set the 0x80000 flag was not logged.
+- The hand-installed logger `npec-thermal-log` is temporary (ansible-npec#17). The journal copy
+  from #21 is the permanent one.
+
+*Where the raw data is.* Production: `/var/log/npec-thermal.csv`, `rig.db` (`app_start`,
+`camera_events`, experiments 1 and 2, captures), `journalctl -t npec-temp` from 2026-12-01 21:28:49.

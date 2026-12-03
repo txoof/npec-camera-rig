@@ -13,8 +13,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>NPEC Camera Rig{% block title_suffix %}{% endblock %}</title>
-  <link rel="icon" href="/static/favicon{{ '-dev' if is_development_rig() }}.svg" type="image/svg+xml">
+  <title>{{ rig_name() }} | NPEC Camera Rig{% block title_suffix %}{% endblock %}</title>
+  <link rel="icon" href="/favicon.svg?colour={{ rig_tab_colour() }}" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/squareness-guides.js"></script>
   <script src="/static/ui.js" defer></script>

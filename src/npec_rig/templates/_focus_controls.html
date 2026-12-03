@@ -26,6 +26,9 @@
       {{ ui.button("Autofocus", id="autofocus-btn") }}
       {{ ui.button("Lock focus", "primary", id="lock-btn") }}
     </div>
+    {#- Shown only for a camera with no lens motor (the HQ camera, #515): the operator sets and
+        tightens the focus ring by hand, and Lock focus is their word that it is locked. -#}
+    <p class="lens-total" id="hand-lens-note" hidden></p>
     <div class="focus-row lens-fault" id="lens-fault" hidden>
       <span class="lens-error" id="lens-error"></span>
       {{ ui.button("Reset camera", id="camera-reset-btn") }}
@@ -36,24 +39,24 @@
       <img id="roi-crop" src="/focus/roi.mjpg" alt="The focus area, magnified">
       <span class="tag">Sharpness <strong id="score-value">-</strong></span>
     </div>
-    <p class="lens-total">Lens position <strong id="lens-total">-</strong> dpt</p>
-    <div class="focus-row">{{ ui.stepper("lens-coarse", "Coarse", "", "dpt", 0, 15, 1, 2, tight=true) }}</div>
-    <div class="focus-row">{{ ui.stepper("lens-fine", "Fine", "", "dpt", 0, 0.99, 0.05, 2, tight=true) }}</div>
+    <p class="lens-total" id="lens-total-line">Lens position <strong id="lens-total">-</strong> dpt</p>
+    <div class="focus-row" id="lens-coarse-row">{{ ui.stepper("lens-coarse", "Coarse", "", "dpt", 0, 15, 1, 2, tight=true) }}</div>
+    <div class="focus-row" id="lens-fine-row">{{ ui.stepper("lens-fine", "Fine", "", "dpt", 0, 0.99, 0.05, 2, tight=true) }}</div>
     <div class="focus-row">{{ ui.switch("peaking-toggle", "Focus peaking", compact=true) }}</div>
   </div>
 </div>
 
 {% set focus_todo = [
   "Tap the [Live view] on the area you want sharp. The [Magnified view] shows that area.",
-  "Press [Autofocus], or set the lens yourself with [Coarse] and [Fine] while watching the magnified view.",
+  "Press [Autofocus], or set the lens yourself with [Coarse] and [Fine] while watching the magnified view. A camera with no lens motor (the HQ camera) has neither: turn the focus ring on the lens by hand while watching the magnified view.",
   "Check the image is neither too dark nor washed out. Exposure and gain are on the Setup page, under Rig settings.",
-  "When the magnified view is as sharp as it gets, press [Lock focus].",
+  "When the magnified view is as sharp as it gets, press [Lock focus]. On a camera with no lens motor, tighten the focus ring first: [Lock focus] is your word that the focus ring is locked.",
 ] %}
 {% set focus_controls = [
   ("Live view", "The whole table as the camera sees it. Tap it to move the focus area (the red box). The label in its corner shows whether focus is locked, at which lens position, and the position the current calibration was taken at."),
   ("Magnified view", "The focus area enlarged, so small changes in sharpness are visible. The corner shows the sharpness number: higher is sharper."),
-  ("Autofocus", "Lets the camera find focus on the focus area. Greyed out while focus is locked."),
-  ("Lock focus", "Moves the lens to the set position, always the same way, and waits until the camera reports it there. Calibration and validation use the locked position. While focus is locked the lens controls and Autofocus are greyed out; press [Unlock focus] to change it."),
+  ("Autofocus", "Lets the camera find focus on the focus area. Greyed out while focus is locked. Not shown for a camera with no lens motor."),
+  ("Lock focus", "Moves the lens to the set position, always the same way, and waits until the camera reports it there. Calibration and validation use the locked position. While focus is locked the lens controls and Autofocus are greyed out; press [Unlock focus] to change it. On a camera with no lens motor there is no position to move: the button records that you have locked the focus ring by hand, and the focus must not be turned until you press [Unlock focus]."),
   ("Reset camera", "Shown only when the lens does not follow a command. Restarts the camera and moves the lens back to its set position."),
   ("Coarse", "Lens position in whole dioptres (dpt). Minus and plus move one step. Tap the value to type one: a value such as 6.8 sets Coarse to 6 and Fine to 0.80."),
   ("Fine", "Added to Coarse, 0 to 0.99 dpt. Minus and plus move 0.05, and stop at 0 and 0.99: for the next whole dioptre, use Coarse. Use it for the last bit of sharpness."),
@@ -267,17 +270,30 @@
       ]);
       const data = await r.json();
       const calLens = cal && cal.exists && cal.lens_position != null ? cal.lens_position : null;
+      // A camera with no lens motor (the HQ camera, #515) is locked by hand: no lens position, so
+      // no motor controls, and a calibration taken at a position can never match it.
+      const handLens = data.lens_motor === false;
       const mismatch = data.locked && calLens != null &&
-        Math.abs(data.lens_position - calLens) > 0.005;
+        (data.lens_position == null || Math.abs(data.lens_position - calLens) > 0.005);
       locked = data.locked;
+      for (const id of ["autofocus-btn", "lens-total-line", "lens-coarse-row", "lens-fine-row"]) {
+        $(id).hidden = handLens;
+      }
+      const handNote = $("hand-lens-note");
+      handNote.hidden = !handLens;
+      handNote.textContent = data.locked
+        ? "Focus ring locked. Do not turn it."
+        : "Set the focus with the ring on the lens, tighten it, then press Lock focus.";
       // While locked, nothing on the page can move the lens (Aaron, 2026-10-06: no one at the
       // rig changes a locked focus); the server refuses those commands too (FocusLockedError).
       ui.setDisabled(coarseStepper, data.locked);
       ui.setDisabled(fineStepper, data.locked);
       autofocusBtn.disabled = data.locked;
-      let text = data.locked
-        ? `Focus locked at ${data.lens_position.toFixed(2)}`
-        : "Focus unlocked";
+      let text = !data.locked
+        ? "Focus unlocked"
+        : data.lens_position == null
+          ? "Focus locked by hand"
+          : `Focus locked at ${data.lens_position.toFixed(2)}`;
       if (mismatch) {
         text += `, not the calibration's ${calLens.toFixed(2)}`;
       } else if (calLens != null) {
