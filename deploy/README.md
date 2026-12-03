@@ -29,7 +29,7 @@ sudo deploy/install.sh
 It installs `npec-rig.service` and `time-wait-limit.conf`, enables them, and starts the service
 if it is not running. Run it again after either file changes. A running service is not
 restarted, so an experiment is not interrupted; the script says when a restart is needed.
-It warns when `ffmpeg` is missing (time lapse videos need it, #64); it does not install packages.
+It warns when `ffmpeg` is missing (time lapse videos need it, #64); it does not install packages. On a rig set up with Ansible, run `make packages HOST=<rig>` in `~/ansible-npec` to install it.
 Rigs set up with Ansible (`txoof/ansible-npec`) do not run this script. Ansible installs its own
 copy of `npec-rig.service`, kept in step with the one here (its header names the commit it was
 last synced with), and the same `time-wait-limit.conf`, and enables both. It writes per-rig
