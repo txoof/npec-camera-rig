@@ -29,6 +29,8 @@
       </a>
       {%- endfor %}
       <div class="rail-spacer"></div>
+      {#- The rig's name on every page, so a screen says which rig it shows (#82). One place, here. -#}
+      <div class="rail-name">{{ rig_name() }}</div>
       {#- Pages outside the sections, at the foot of the rail. About will also hold manuals and links (#390). -#}
       <a class="rail-btn hit" href="/about"{% if nav_active == "about" %} aria-current="page"{% endif %}>
         {{ ui.icon("about") }}About
@@ -42,8 +44,6 @@
           {% block breadcrumb %}
             {%- for key, href, icon_name, label in sections if key == nav_active %}<h1>{{ label }}</h1>{% endfor -%}
           {% endblock %}
-          {#- The rig's name on every page, so a screen says which rig it shows (#82). One place, here. -#}
-          <span class="rig-name">{{ rig_name() }}</span>
         </header>
         {#- A bar under the head that stays put while the work area scrolls: the wizard's steps. -#}
         {% block subhead %}{% endblock %}
