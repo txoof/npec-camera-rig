@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import multiprocessing
 import os
 import re
@@ -29,8 +30,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 from npec_rig import captures, database, dwell, health, images, segmentation, tray_readings, validation_store
-from npec_rig.calibration import build_table_frame
-from npec_rig.calibration_store import calibration_for_photos, load_saved_calibration
+from npec_rig.calibration_store import calibration_for_photos
 from npec_rig.tray_placement import nearest_slot
 from npec_rig.text_render import text_layer
 from npec_rig.tray_placement import TRAY_SIZE_MM
@@ -144,57 +144,98 @@ def _median(centres: list) -> tuple[float, float] | None:
     return (statistics.median(c[0] for c in centres), statistics.median(c[1] for c in centres)) if centres else None
 
 
-def _table(calibration: str | None):
-    """The table frame (from the four corner tags, as dwell.py's table locations) and the scale
-    field of the calibration photos taken under `calibration` are read with; None without them."""
-    try:
-        artifact = load_saved_calibration(calibration_for_photos(calibration))
-        if artifact.corner_baseline is None:
+_PLACE_NAME = re.compile(r"^(North|South) (\d+)$")
+
+
+def _slot_places(slots: list[dict] | None) -> dict[str, tuple[int, int]] | None:
+    """Each slot of a layout named like the table's ("North 1" to "North 6" over "South 1" to
+    "South 6", north up the photo) as its (column, row) place on the table's grid; None for any
+    other layout, and for none."""
+    places = {}
+    for slot in slots or []:
+        m = _PLACE_NAME.match(slot["name"])
+        if m is None:
             return None
-        return build_table_frame(artifact.corner_baseline), artifact.scale_field
-    except Exception:  # noqa: BLE001 -- no table only leaves the map out
+        places[slot["name"]] = (int(m[2]) - 1, 0 if m[1] == "North" else 1)
+    return places or None
+
+
+def _grid_place(point: tuple[float, float], slots: list[dict], places: dict[str, tuple[int, int]]) -> tuple[str | None, tuple[float, float]]:
+    """Where a tray centred at `point` (photo pixels) is on the table's grid, as (slot name or None,
+    (column, row)): snapped to a slot when the point lies inside its box, else between places, as far
+    between as it lies between the real slot centres (a position on the grid, not a measurement of
+    the table). A layout that is not a full grid has no between: the nearest slot."""
+    for slot in slots:
+        x0, y0, x1, y1 = slot["box"]
+        if x0 <= point[0] <= x1 and y0 <= point[1] <= y1:
+            return slot["name"], tuple(float(v) for v in places[slot["name"]])
+    centre = {places[s["name"]]: np.asarray(s["centre"], dtype=float) for s in slots}
+    columns = max(c for c, _ in centre) + 1
+    rows = max(r for _, r in centre) + 1
+    if rows != 2 or len(centre) != rows * columns or columns < 2:
+        nearest = nearest_slot(*point, slots)[0]
+        return nearest, tuple(float(v) for v in places[nearest])
+    north, south = [centre[(c, 0)] for c in range(columns)], [centre[(c, 1)] for c in range(columns)]
+    middle = [(n + so) / 2 for n, so in zip(north, south)]
+    p = np.asarray(point, dtype=float)
+    best = None  # (distance, segment, position along it)
+    for i in range(columns - 1):
+        a, b = middle[i], middle[i + 1]
+        t = float(np.dot(p - a, b - a) / np.dot(b - a, b - a))
+        clamped = min(max(t, 0.0), 1.0)
+        distance = float(np.linalg.norm(p - (a + clamped * (b - a))))
+        beyond = (i == 0 and t < 0) or (i == columns - 2 and t > 1)  # past either end: carry on in line
+        if best is None or distance < best[0]:
+            best = (distance, i, t if beyond else clamped)
+    _, i, t = best
+    top, bottom = north[i] + t * (north[i + 1] - north[i]), south[i] + t * (south[i + 1] - south[i])
+    v = float(np.dot(p - top, bottom - top) / np.dot(bottom - top, bottom - top))
+    return None, (i + t, v)
+
+
+def _turn(tray: dict) -> int | None:
+    """How far a tray lies turned clockwise from upright, in quarter turns (0, 90, 180 or 270),
+    from the corner of the tray, as seen in the photo, that holds its tag: SW upright, NW 90, NE 180,
+    SE 270 (Aaron, 2026-12-03: quarter turns only). None for a tray with no tag cell."""
+    tag = next((c["centre_px"] for c in tray["cells"] if c["holds"] == "tag"), None)
+    if tag is None:
         return None
+    west, north = tag[0] < tray["centre_px"][0], tag[1] < tray["centre_px"][1]
+    return {(True, False): 0, (True, True): 90, (False, True): 180, (False, False): 270}[(west, north)]
 
 
 def _smooth(frames: list[dict], tray_id: int) -> None:
-    """Give each frame `map_trays`: every tray seen in its photo, drawn at the centre of its slot,
-    the nearest slot of the frame's layout to the tray's own centre in that photo (as
-    `_slots_over_time`; the stored `slot` is empty since #331, Aaron, 2026-12-03). A tray jumps
-    only at the frame its slot changes, with no distance or time threshold. Without a layout a tray
-    is drawn at its own centre. The video's tray also gets the centre of the slot of its stay
-    before (`previous_centre`), when that stay was in the video. A tray with `not_counted` reasons
-    (two trays carry its tag) is left out of the frame, as `experiment_tray_positions` does."""
-    stays: dict[int, list[list]] = {}  # tray ID: its stays, each a list of (frame index, tray, drawn centre)
+    """Give each frame `map_trays`: every tray seen in its photo, in its place on the table's grid
+    (`_grid_place`): the slot of the frame's layout the tray's own centre in that photo lies in, else
+    between places (the stored `slot` is empty since #331, Aaron, 2026-12-03). A tray jumps only at
+    the frame it moves to another slot or off the slots, with no distance or time threshold. A frame whose layout
+    is not the table's has none. Each tray also has its `turn` (`_turn`). The video's tray also gets
+    the place and turn of its stay before (`previous_place`), when that stay was in the video. A tray with `not_counted` reasons (two
+    trays carry its tag) is left out of the frame, as `experiment_tray_positions` does."""
+    stays: dict[int, list[list]] = {}  # tray ID: its stays, each a list of (frame index, place)
     last: dict[int, str | None] = {}
     for i, frame in enumerate(frames):
-        slots = frame["slots"]
+        frame["map_trays"] = []
+        places = _slot_places(frame["slots"])
+        if places is None:
+            continue
         for t in frame["readings"]["trays"]:
             tid = t["tray_id"]
-            # A tag two trays carry (`not_counted`) says which tray is where in neither place.
             if tid is None or t["placement"] != "placed" or t["not_counted"]:
                 continue
-            if slots:
-                slot = nearest_slot(*t["centre_px"], slots)[0]
-                centre = next(s["centre"] for s in slots if s["name"] == slot)
-            else:
-                slot, centre = None, t["centre_px"]
+            slot, place = _grid_place(t["centre_px"], frame["slots"], places)
             if tid not in stays or slot != last[tid]:
                 stays.setdefault(tid, []).append([])
-            stays[tid][-1].append((i, t, centre))
+            stays[tid][-1].append((i, place, _turn(t)))
             last[tid] = slot
-        frame["map_trays"] = []
     for tid, runs in stays.items():
         for k, run in enumerate(runs):
-            for n, (i, t, centre) in enumerate(run):
-                tag = next((c["centre_px"] for c in t["cells"] if c["holds"] == "tag"), None)
-                frames[i]["map_trays"].append({
-                    "tray_id": tid, "centre": centre, "tilt_deg": t["tilt_deg"] or 0.0, "video": tid == tray_id,
-                    # Where the tag lies from the tray's own centre in this photo: its corner on the map.
-                    "tag_offset": None if tag is None else (tag[0] - t["centre_px"][0], tag[1] - t["centre_px"][1])})
+            for n, (i, place, turn) in enumerate(run):
+                frames[i]["map_trays"].append({"tray_id": tid, "place": place, "turn": turn, "video": tid == tray_id})
                 if tid == tray_id:
                     # Frames since the move, for the fade; a move before the video started is
-                    # not counted in frames, so its earlier position is not drawn.
-                    frames[i]["previous_centre"] = runs[k - 1][-1][2] if k else None
+                    # not counted in frames, so its earlier place is not drawn.
+                    frames[i]["previous_place"] = runs[k - 1][-1][1:] if k else None
                     frames[i]["since_move"] = n if k else None
 
 
@@ -220,7 +261,6 @@ def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: dat
             by_step.setdefault(_step(p["taken_at"], per_hour), []).append(captures[p["capture_id"]])
     locations = dwell.LocationFinder()
     layouts: dict[str | None, list[dict] | None] = {}
-    tables: dict[str | None, object] = {}
     frames, skipped, gap = [], 0, 0  # gap: lit steps skipped since the last frame
     unreadable = []
     for step in sorted(by_step):
@@ -240,13 +280,10 @@ def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: dat
                 tray = None
             if tray is not None:
                 slot, previous = slots.get(capture["id"], (None, None))
-                if capture["calibration"] not in tables:
-                    tables[capture["calibration"]] = _table(capture["calibration"])
                 if capture["calibration"] not in layouts:
                     layouts[capture["calibration"]] = slot_layout(capture["calibration"])
                 frames.append({"capture": capture, "readings": readings, "tray": tray, "slots": layouts[capture["calibration"]],
-                               "slot": slot, "previous_slot": previous, "gap_minutes": gap * 60 // per_hour,
-                               "table": tables[capture["calibration"]]})
+                               "slot": slot, "previous_slot": previous, "gap_minutes": gap * 60 // per_hour})
                 gap = 0
                 break
             dark = dark and readings is not None and readings["exclusion"] == "lights off"
@@ -376,73 +413,82 @@ def cell_upright(tray: dict, cell: str) -> tuple[np.ndarray, tuple[int, int]]:
 
 # The table map under each frame's label (Aaron, 2026-11-20): about 200 px across. Colours with
 # words beside them in the label (the slot names), never colour alone.
-MAP_WIDTH_PX, MAP_HEIGHT_PX = 200, 120
+MAP_WIDTH_PX, MAP_HEIGHT_PX = 240, 120
 # The strip under the label that holds the map, the slot and the warnings: the same height on every
 # frame, as a video's frames must all be one size.
 STRIP_PX, STRIP_SCALE, STRIP_LINE_PX = MAP_HEIGHT_PX + 12, 0.42, 24
-MAP_NOW, MAP_BEFORE = (30, 110, 255), (80, 80, 80)
-
-
-MAP_TABLE, MAP_TABLE_EDGE, MAP_OTHER = (245, 245, 245), (120, 120, 120), (170, 170, 170)
-# After a move, the tray's earlier position fades out over this many frames (2 s of playback at
-# FPS 12), then is not drawn until the next move. A choice about the look of the video (Aaron,
-# 2026-11-21), not a measurement limit.
+MAP_NOW = (30, 110, 255)
+MAP_TABLE, MAP_TABLE_EDGE, MAP_OTHER, MAP_TRAY_EDGE = (245, 245, 245), (120, 120, 120), (205, 205, 205), (140, 140, 140)
+# The map is a drawing of the table's grid of places, not the photo: every tray one size, the places
+# a tight grid (a gap of 6% of a tray between neighbours, Aaron, 2026-12-03), half a tray of table
+# round the grid.
+MAP_GAP, MAP_MARGIN = 0.06, 0.4
+# After a move, the video's tray's earlier place is outlined in dark grey that fades to the others'
+# light grey over this many frames (2 s of playback at FPS 12), then is not drawn until the next
+# move. A choice about the look of the video (Aaron, 2026-12-03), not a measurement limit.
+MAP_BEFORE = (80, 80, 80)
 OLD_SLOT_FADE_FRAMES = 24
+TRAY_ASPECT = TRAY_SIZE_MM[1] / TRAY_SIZE_MM[0]
 
 
 def draw_map(frame: dict) -> Image.Image | None:
-    """A small map of the table for frame `frame` (from `choose_frames`), from the corner tags'
-    table frame (as dwell.py's table locations): every tray seen in the frame's photo as a
-    rectangle of one size (TRAY_SIZE_MM at the calibration's scale), square to the table, at its
-    smoothed centre (`_smooth`), with a small black and white square at its tag's corner. The
-    video's tray bright blue, the others light grey, and after a move the video's tray's earlier
-    position in dark grey (Aaron, 2026-12-03), fading out over OLD_SLOT_FADE_FRAMES. None without a table frame."""
-    if not frame.get("table"):
+    """A small drawing of the table for frame `frame` (from `choose_frames`): its grid of places
+    (`_slot_places`), every tray seen in the frame's photo (`_smooth`) as a box of one size in
+    its place, the video's tray bright blue and the others light grey, and after a move the video's
+    tray's earlier place outlined in dark grey, fading to light grey over OLD_SLOT_FADE_FRAMES.
+    None when the frame's slot layout is not the table's."""
+    places = _slot_places(frame.get("slots"))
+    if places is None:
         return None
-    table, scale = frame["table"]
-    tl, tr, br, bl = (np.asarray(c, dtype=float) for c in table.corners_px)
-    width = (np.linalg.norm(tr - tl) + np.linalg.norm(br - bl)) / 2
-    height = (np.linalg.norm(bl - tl) + np.linalg.norm(br - tr)) / 2
-    k = min(MAP_WIDTH_PX / width, MAP_HEIGHT_PX / height)
-    size = (max(1, round(width * k)), max(1, round(height * k)))
-    to_map = lambda x, y: tuple(f * n for f, n in zip(table.to_fraction(x, y), size))
-    image = Image.new("RGB", size, MAP_TABLE)
+    columns, rows = max(c for c, _ in places.values()) + 1, max(r for _, r in places.values()) + 1
+    pitch_u, pitch_v = 1 + MAP_GAP, TRAY_ASPECT * (1 + MAP_GAP)  # in tray widths
+    width_u = (columns - 1) * pitch_u + 1 + 2 * MAP_MARGIN
+    height_v = (rows - 1) * pitch_v + TRAY_ASPECT + 2 * MAP_MARGIN
+    k = min(MAP_WIDTH_PX / width_u, MAP_HEIGHT_PX / height_v)
+    image = Image.new("RGB", (round(width_u * k), round(height_v * k)), MAP_TABLE)
     draw = ImageDraw.Draw(image)
-    draw.rectangle([0, 0, size[0] - 1, size[1] - 1], outline=MAP_TABLE_EDGE)
+    draw.rectangle([0, 0, image.width - 1, image.height - 1], outline=MAP_TABLE_EDGE)
 
-    def tray(centre, tilt_deg, fill, tag_offset=None):
-        # Square to the table (Aaron, 2026-11-21): the stored heading snapped to a quarter turn,
-        # so a tray turned about 90 degrees lies with its long side across.
-        ppm = scale.px_per_mm(*centre)
-        w_mm, h_mm = TRAY_SIZE_MM if round(tilt_deg / 90) % 2 == 0 else TRAY_SIZE_MM[::-1]
-        cx, cy, hw, hh = centre[0], centre[1], w_mm / 2 * ppm, h_mm / 2 * ppm
-        points = [to_map(x, y) for x, y in ((cx - hw, cy - hh), (cx + hw, cy - hh), (cx + hw, cy + hh), (cx - hw, cy + hh))]
-        x0, x1 = min(p[0] for p in points), max(p[0] for p in points)
-        y0, y1 = min(p[1] for p in points), max(p[1] for p in points)
-        draw.rectangle([x0, y0, x1, y1], fill=fill)
-        if tag_offset is None:
+    def corners(place, turn, local):
+        """The map points of `local` (tray widths from the tray's centre, upright), turned clockwise
+        by `turn` degrees about the tray's centre in `place`."""
+        cx = (place[0] * pitch_u + 0.5 + MAP_MARGIN) * k
+        cy = (place[1] * pitch_v + TRAY_ASPECT / 2 + MAP_MARGIN) * k
+        # A tray found further out than the table's margin is drawn at the edge of the map, whole:
+        # a box turned a quarter lies across, so its room is the box turned.
+        half_x, half_y = ((TRAY_ASPECT, 1) if (turn or 0) % 180 == 90 else (1, TRAY_ASPECT))
+        half_x, half_y = half_x * k / 2 + 2, half_y * k / 2 + 2
+        cx, cy = min(max(cx, half_x), image.width - half_x), min(max(cy, half_y), image.height - half_y)
+        a = math.radians(turn or 0)
+        return [(cx + (x * math.cos(a) - y * math.sin(a)) * k, cy + (x * math.sin(a) + y * math.cos(a)) * k) for x, y in local]
+
+    body = [(-0.5, -TRAY_ASPECT / 2), (0.5, -TRAY_ASPECT / 2), (0.5, TRAY_ASPECT / 2), (-0.5, TRAY_ASPECT / 2)]
+
+    def tray(place, turn, fill):
+        draw.polygon(corners(place, turn, body), fill=fill, outline=MAP_TRAY_EDGE)
+        if turn is None:
             return
-        # The tag's corner: the one on the side of the cell holding the tag, snapped to the nearest.
-        side = 0.25 * min(x1 - x0, y1 - y0)
-        tx = x0 if tag_offset[0] < 0 else x1 - side
-        ty = y0 if tag_offset[1] < 0 else y1 - side
-        draw.rectangle([tx, ty, tx + side, ty + side], fill=(255, 255, 255))
-        inset = 0.16 * side
-        draw.rectangle([tx + inset, ty + inset, tx + side - inset, ty + side - inset], fill=(0, 0, 0))
+        # The dot at the corner where the tag lies: the tray's own lower left (A1), turned with it.
+        side = 0.25
+        for inset, colour in ((0, (255, 255, 255)), (0.16 * side, (0, 0, 0))):
+            x0, x1, y1, y0 = -0.5 + inset, -0.5 + side - inset, TRAY_ASPECT / 2 - inset, TRAY_ASPECT / 2 - side + inset
+            draw.polygon(corners(place, turn, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]), fill=colour)
 
     trays = frame.get("map_trays", [])
     for t in trays:
         if not t["video"]:
-            tray(t["centre"], t["tilt_deg"], MAP_OTHER, t["tag_offset"])
-    video = next((t for t in trays if t["video"]), None)
+            tray(t["place"], t["turn"], MAP_OTHER)
+    for t in trays:
+        if t["video"]:
+            tray(t["place"], t["turn"], MAP_NOW)
     fade = frame.get("since_move")
-    if frame.get("previous_centre") and video and fade is not None and fade < OLD_SLOT_FADE_FRAMES:
-        # From full dark grey at the move to the table's colour, linearly.
+    if frame.get("previous_place") and fade is not None and fade < OLD_SLOT_FADE_FRAMES:
+        # On top, so it shows when another tray has taken the place. From full dark grey at the
+        # move to the light grey of the other trays, linearly.
         t = fade / OLD_SLOT_FADE_FRAMES
-        colour = tuple(round(b * (1 - t) + c * t) for b, c in zip(MAP_BEFORE, MAP_TABLE))
-        tray(frame["previous_centre"], video["tilt_deg"], colour)
-    if video:
-        tray(video["centre"], video["tilt_deg"], MAP_NOW, video["tag_offset"])
+        colour = tuple(round(b * (1 - t) + c * t) for b, c in zip(MAP_BEFORE, MAP_OTHER))
+        place, turn = frame["previous_place"]
+        draw.polygon(corners(place, turn, body), outline=colour, width=3)
     return image
 
 
