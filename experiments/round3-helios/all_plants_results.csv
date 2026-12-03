@@ -1,0 +1,47 @@
+group,subset,rig_photo,unit,n,median,low,high
+date,6 Nov,before,pct,120,-14.37,-63.05,18.54
+date,6 Nov,before,mm2,120,-22.73,-137.82,26.47
+date,6 Nov,after,pct,120,-8.57,-47.28,42.9
+date,6 Nov,after,mm2,120,-13.56,-103.35,51.72
+date,12 Nov,before,pct,120,-14.92,-57.26,29.21
+date,12 Nov,before,mm2,120,-40.98,-174.58,27.26
+date,12 Nov,after,pct,120,-13.68,-38.14,18.9
+date,12 Nov,after,mm2,120,-34.89,-144.73,43.35
+date,both dates,before,pct,240,-14.6,-63.05,29.21
+date,both dates,before,mm2,240,-29.46,-174.58,27.26
+date,both dates,after,pct,240,-11.76,-47.28,42.9
+date,both dates,after,mm2,240,-21.38,-144.73,51.72
+date,both dates without the 9 tuning plants,before,pct,231,-14.96,-63.05,29.21
+date,both dates without the 9 tuning plants,before,mm2,231,-29.07,-174.58,27.26
+date,both dates without the 9 tuning plants,after,pct,231,-11.74,-47.28,42.9
+date,both dates without the 9 tuning plants,after,mm2,231,-20.95,-144.73,51.72
+date,the 9 tuning plants,before,pct,9,-11.5,-14.97,3.5
+date,the 9 tuning plants,before,mm2,9,-43.52,-59.2,4.31
+date,the 9 tuning plants,after,pct,9,-12.09,-18.35,2.97
+date,the 9 tuning plants,after,mm2,9,-51.3,-78.35,3.66
+size,"group 1 (44 to 134 mm2, 60 plants)",before,pct,60,-19.34,-53.3,29.21
+size,"group 1 (44 to 134 mm2, 60 plants)",before,mm2,60,-19.0,-83.95,27.26
+size,"group 1 (44 to 134 mm2, 60 plants)",after,pct,60,-16.0,-37.84,42.9
+size,"group 1 (44 to 134 mm2, 60 plants)",after,mm2,60,-17.03,-53.07,37.01
+size,"group 2 (134 to 191 mm2, 60 plants)",before,pct,60,-15.17,-63.05,18.54
+size,"group 2 (134 to 191 mm2, 60 plants)",before,mm2,60,-25.69,-137.82,26.47
+size,"group 2 (134 to 191 mm2, 60 plants)",after,pct,60,-10.51,-47.28,33.03
+size,"group 2 (134 to 191 mm2, 60 plants)",after,mm2,60,-16.33,-103.35,51.72
+size,"group 3 (192 to 253 mm2, 60 plants)",before,pct,60,-13.33,-57.26,2.63
+size,"group 3 (192 to 253 mm2, 60 plants)",before,mm2,60,-30.51,-164.62,6.57
+size,"group 3 (192 to 253 mm2, 60 plants)",after,pct,60,-6.7,-31.59,16.23
+size,"group 3 (192 to 253 mm2, 60 plants)",after,mm2,60,-15.72,-89.49,34.55
+size,"group 4 (255 to 538 mm2, 60 plants)",before,pct,60,-12.05,-41.43,6.64
+size,"group 4 (255 to 538 mm2, 60 plants)",before,mm2,60,-45.26,-174.58,17.13
+size,"group 4 (255 to 538 mm2, 60 plants)",after,pct,60,-12.82,-35.66,17.86
+size,"group 4 (255 to 538 mm2, 60 plants)",after,mm2,60,-47.12,-144.73,46.09
+tuning check,without the 9 tuning plants,before,pct,231,-14.96,-14.6,-0.37
+tuning check,6 Nov alone,before,pct,120,-14.37,-14.6,0.22
+tuning check,without the 9 tuning plants,after,pct,231,-11.74,-11.76,0.02
+tuning check,6 Nov alone,after,pct,120,-8.57,-11.76,3.19
+minutes between rig photo and scan,6 Nov,before,min,120,26.9,21.9,43.5
+minutes between rig photo and scan,12 Nov,before,min,120,23.3,17.3,29.7
+minutes between rig photo and scan,both dates,before,min,240,25.65,17.3,43.5
+minutes between rig photo and scan,6 Nov,after,min,120,27.1,10.5,32.1
+minutes between rig photo and scan,12 Nov,after,min,120,7.7,4.3,12.7
+minutes between rig photo and scan,both dates,after,min,240,11.7,4.3,32.1

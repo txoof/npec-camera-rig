@@ -1,0 +1,38 @@
+check,picture,trays,result,levels
+rule B: grow_trays mask = tray-by-tray masks,2026-11-06_092753_629904,12,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-06_102153_631760,12,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-12_100153_637089,12,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-12_101653_622476,9,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-12_103553_628032,8,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-12_103653_636688,8,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,2026-11-12_104653_639512,12,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_10-49-49_PS_Tray_2688,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_10-50-27_PS_Tray_2689,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_10-52-15_PS_Tray_2690,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_11-10-14_PS_Tray_2691,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_10-54-48_PS_Tray_2692,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_10-56-05_PS_Tray_2693,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_1_2026-11-06_11-11-26_PS_Tray_2694,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-34-14_PS_Tray_2688,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-31-38_PS_Tray_2689,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-36-34_PS_Tray_2690,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-35-26_PS_Tray_2691,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-29-50_PS_Tray_2692,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-29-11_PS_Tray_2693,1,equal,equal
+rule B: grow_trays mask = tray-by-tray masks,138_2_2026-11-12_11-40-10_PS_Tray_2694,1,equal,equal
+rule A: area at c = -0.10 = cores_hue.csv sensitivity area,240 plants x 3,,720 of 720 equal,
+rule A: no-core pixels = 35.15 pixels (cores_hue.csv),240 plants x 3,,720 of 720 equal,
+Helios picture mode (PIL),138_1_2026-11-06_10-49-49_PS_Tray_2688,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_10-50-27_PS_Tray_2689,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_10-52-15_PS_Tray_2690,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_10-54-48_PS_Tray_2692,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_10-56-05_PS_Tray_2693,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_11-10-14_PS_Tray_2691,,RGB,
+Helios picture mode (PIL),138_1_2026-11-06_11-11-26_PS_Tray_2694,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-29-11_PS_Tray_2693,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-29-50_PS_Tray_2692,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-31-38_PS_Tray_2689,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-34-14_PS_Tray_2688,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-35-26_PS_Tray_2691,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-36-34_PS_Tray_2690,,RGB,
+Helios picture mode (PIL),138_2_2026-11-12_11-40-10_PS_Tray_2694,,RGB,

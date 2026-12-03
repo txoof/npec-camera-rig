@@ -1,0 +1,211 @@
+step,camera,what,value,note
+2 folds,rig,35.15 all-9 band recomputed / stored,"[38, 212] / [38, 212]",same
+2 folds,rig,35.15 fold bands: low range / high range,22 to 38 / 210 to 212,same as 35.15 results
+fold band,rig,left out tray 1 B2,"[38, 212]",
+fold band,rig,left out tray 1 C3,"[38, 212]",
+fold band,rig,left out tray 2 B2,"[36, 210]",
+fold band,rig,left out tray 2 C3,"[38, 212]",
+fold band,rig,left out tray 3 B2,"[36, 210]",
+fold band,rig,left out tray 3 C3,"[36, 210]",
+fold band,rig,left out tray 4 C3,"[38, 212]",
+fold band,rig,left out tray 5 C3,"[36, 210]",
+fold band,rig,left out tray 6 C3,"[22, 212]",
+2 repro,rig,tray 1 B2 no-core: px / IoU / ratio / left-out IoU / ratio,9272 / 0.8905 / 0.9416 / 0.8905 / 0.9416,35.15: 9272 / 0.8905 / 0.9416 / 0.8905 / 0.9416
+2 repro,rig,tray 1 C3 no-core: px / IoU / ratio / left-out IoU / ratio,2993 / 0.9056 / 0.9511 / 0.9056 / 0.9511,35.15: 2993 / 0.9056 / 0.9511 / 0.9056 / 0.9511
+2 repro,rig,tray 2 B2 no-core: px / IoU / ratio / left-out IoU / ratio,4184 / 0.8271 / 0.9773 / 0.8642 / 0.8890,35.15: 4184 / 0.8271 / 0.9773 / 0.8642 / 0.8890
+2 repro,rig,tray 2 C3 no-core: px / IoU / ratio / left-out IoU / ratio,10727 / 0.8902 / 0.9663 / 0.8902 / 0.9663,35.15: 10727 / 0.8902 / 0.9663 / 0.8902 / 0.9663
+2 repro,rig,tray 3 B2 no-core: px / IoU / ratio / left-out IoU / ratio,11199 / 0.8691 / 0.9245 / 0.8597 / 0.8891,35.15: 11199 / 0.8691 / 0.9245 / 0.8597 / 0.8891
+2 repro,rig,tray 3 C3 no-core: px / IoU / ratio / left-out IoU / ratio,7135 / 0.8850 / 0.9402 / 0.8796 / 0.9068,35.15: 7135 / 0.8850 / 0.9402 / 0.8796 / 0.9068
+2 repro,rig,tray 4 C3 no-core: px / IoU / ratio / left-out IoU / ratio,10072 / 0.9152 / 0.9795 / 0.9152 / 0.9795,35.15: 10072 / 0.9152 / 0.9795 / 0.9152 / 0.9795
+2 repro,rig,tray 5 C3 no-core: px / IoU / ratio / left-out IoU / ratio,11939 / 0.8753 / 0.9058 / 0.8683 / 0.8875,35.15: 11939 / 0.8753 / 0.9058 / 0.8683 / 0.8875
+2 repro,rig,tray 6 C3 no-core: px / IoU / ratio / left-out IoU / ratio,6735 / 0.8930 / 1.0084 / 0.8616 / 1.0487,35.15: 6735 / 0.8930 / 1.0084 / 0.8616 / 1.0487
+2 repro,rig,no-core masks equal to 35.15 (9 plants),9 of 9,
+3,rig,all-9 core cutoff c,+0.44,
+3,rig,"median IoU, all 9",0.8905,range 0.8676 to 0.9152
+3,rig,"median ratio, all 9",0.9416,range 0.9012 to 0.9927
+3,rig,20 mm square: ratio / IoU,1.1460 / 0.8726,no core rule: 1.1460 / 0.8726
+3,rig,cutoffs tied at the top median IoU,-0.10 to +0.44,28 of 56 values
+curve,rig,c -0.10,0.89054,median ratio 0.94161
+curve,rig,c -0.08,0.89054,median ratio 0.94161
+curve,rig,c -0.06,0.89054,median ratio 0.94161
+curve,rig,c -0.04,0.89054,median ratio 0.94161
+curve,rig,c -0.02,0.89054,median ratio 0.94161
+curve,rig,c +0.00,0.89054,median ratio 0.94161
+curve,rig,c +0.02,0.89054,median ratio 0.94161
+curve,rig,c +0.04,0.89054,median ratio 0.94161
+curve,rig,c +0.06,0.89054,median ratio 0.94161
+curve,rig,c +0.08,0.89054,median ratio 0.94161
+curve,rig,c +0.10,0.89054,median ratio 0.94161
+curve,rig,c +0.12,0.89054,median ratio 0.94161
+curve,rig,c +0.14,0.89054,median ratio 0.94161
+curve,rig,c +0.16,0.89054,median ratio 0.94161
+curve,rig,c +0.18,0.89054,median ratio 0.94161
+curve,rig,c +0.20,0.89054,median ratio 0.94161
+curve,rig,c +0.22,0.89054,median ratio 0.94161
+curve,rig,c +0.24,0.89054,median ratio 0.94161
+curve,rig,c +0.26,0.89054,median ratio 0.94161
+curve,rig,c +0.28,0.89054,median ratio 0.94161
+curve,rig,c +0.30,0.89054,median ratio 0.94161
+curve,rig,c +0.32,0.89054,median ratio 0.94161
+curve,rig,c +0.34,0.89054,median ratio 0.94161
+curve,rig,c +0.36,0.89054,median ratio 0.94161
+curve,rig,c +0.38,0.89054,median ratio 0.94161
+curve,rig,c +0.40,0.89054,median ratio 0.94161
+curve,rig,c +0.42,0.89054,median ratio 0.94161
+curve,rig,c +0.44,0.89054,median ratio 0.94161
+curve,rig,c +0.46,0.88799,median ratio 0.93675
+curve,rig,c +0.48,0.88799,median ratio 0.93675
+curve,rig,c +0.50,0.87462,median ratio 0.92689
+curve,rig,c +0.52,0.00000,median ratio 0.00000
+curve,rig,c +0.54,0.00000,median ratio 0.00000
+curve,rig,c +0.56,0.00000,median ratio 0.00000
+curve,rig,c +0.58,0.00000,median ratio 0.00000
+curve,rig,c +0.60,0.00000,median ratio 0.00000
+curve,rig,c +0.62,0.00000,median ratio 0.00000
+curve,rig,c +0.64,0.00000,median ratio 0.00000
+curve,rig,c +0.66,0.00000,median ratio 0.00000
+curve,rig,c +0.68,0.00000,median ratio 0.00000
+curve,rig,c +0.70,0.00000,median ratio 0.00000
+curve,rig,c +0.72,0.00000,median ratio 0.00000
+curve,rig,c +0.74,0.00000,median ratio 0.00000
+curve,rig,c +0.76,0.00000,median ratio 0.00000
+curve,rig,c +0.78,0.00000,median ratio 0.00000
+curve,rig,c +0.80,0.00000,median ratio 0.00000
+curve,rig,c +0.82,0.00000,median ratio 0.00000
+curve,rig,c +0.84,0.00000,median ratio 0.00000
+curve,rig,c +0.86,0.00000,median ratio 0.00000
+curve,rig,c +0.88,0.00000,median ratio 0.00000
+curve,rig,c +0.90,0.00000,median ratio 0.00000
+curve,rig,c +0.92,0.00000,median ratio 0.00000
+curve,rig,c +0.94,0.00000,median ratio 0.00000
+curve,rig,c +0.96,0.00000,median ratio 0.00000
+curve,rig,c +0.98,0.00000,median ratio 0.00000
+curve,rig,c +1.00,0.00000,median ratio 0.00000
+fold c,rig,left out tray 1 B2,+0.48,"band [38, 212]; "
+fold c,rig,left out tray 1 C3,+0.44,"band [38, 212]; "
+fold c,rig,left out tray 2 B2,+0.44,"band [36, 210]; "
+fold c,rig,left out tray 2 C3,+0.44,"band [38, 212]; "
+fold c,rig,left out tray 3 B2,+0.44,"band [36, 210]; "
+fold c,rig,left out tray 3 C3,+0.44,"band [36, 210]; "
+fold c,rig,left out tray 4 C3,+0.44,"band [38, 212]; "
+fold c,rig,left out tray 5 C3,+0.44,"band [36, 210]; "
+fold c,rig,left out tray 6 C3,+0.44,"band [22, 212]; "
+3 left-out,rig,fold cutoffs: range,+0.44 to +0.48,0 of 9 folds on a grid edge
+3 left-out,rig,left-out median IoU,0.8796,range 0.0000 to 0.9152; change from all 9 -0.0109
+3 left-out,rig,left-out median ratio,0.9068,range 0.0000 to 0.9991; change from all 9 -3.69%
+rule,rig,decision rule (IoU fall > 0.02 or ratio move > 3%),optimistic,"IoU fall +0.0109, ratio move -3.69%"
+per plant,rig,tray 1 B2,all-9 IoU 0.8905 ratio 0.9416 px 9272,left-out IoU 0.0000 ratio 0.0000; no-core px 9272
+per plant,rig,tray 1 C3,all-9 IoU 0.9056 ratio 0.9511 px 2993,left-out IoU 0.9056 ratio 0.9511; no-core px 2993
+per plant,rig,tray 2 B2,all-9 IoU 0.8676 ratio 0.9269 px 3968,left-out IoU 0.8642 ratio 0.8890; no-core px 4184
+per plant,rig,tray 2 C3,all-9 IoU 0.8941 ratio 0.9617 px 10676,left-out IoU 0.8941 ratio 0.9617; no-core px 10727
+per plant,rig,tray 3 B2,all-9 IoU 0.8691 ratio 0.9245 px 11199,left-out IoU 0.8597 ratio 0.8891; no-core px 11199
+per plant,rig,tray 3 C3,all-9 IoU 0.8880 ratio 0.9368 px 7109,left-out IoU 0.8796 ratio 0.9068; no-core px 7135
+per plant,rig,tray 4 C3,all-9 IoU 0.9152 ratio 0.9795 px 10072,left-out IoU 0.9152 ratio 0.9795; no-core px 10072
+per plant,rig,tray 5 C3,all-9 IoU 0.8746 ratio 0.9012 px 11878,left-out IoU 0.8662 ratio 0.8853; no-core px 11939
+per plant,rig,tray 6 C3,all-9 IoU 0.9065 ratio 0.9927 px 6630,left-out IoU 0.9023 ratio 0.9991; no-core px 6735
+2 folds,helios,35.15 all-9 band recomputed / stored,"[60, 194] / [60, 194]",same
+2 folds,helios,35.15 fold bands: low range / high range,52 to 60 / 194 to 194,same as 35.15 results
+fold band,helios,left out tray 1 B2,"[52, 194]",
+fold band,helios,left out tray 1 C3,"[60, 194]",
+fold band,helios,left out tray 2 B2,"[60, 194]",
+fold band,helios,left out tray 2 C3,"[60, 194]",
+fold band,helios,left out tray 3 B2,"[60, 194]",
+fold band,helios,left out tray 3 C3,"[60, 194]",
+fold band,helios,left out tray 4 C3,"[60, 194]",
+fold band,helios,left out tray 5 C3,"[60, 194]",
+fold band,helios,left out tray 6 C3,"[60, 194]",
+2 repro,helios,tray 1 B2 no-core: px / IoU / ratio / left-out IoU / ratio,38467 / 0.9426 / 0.9838 / 0.9391 / 0.9911,35.15: 38467 / 0.9426 / 0.9838 / 0.9391 / 0.9911
+2 repro,helios,tray 1 C3 no-core: px / IoU / ratio / left-out IoU / ratio,10747 / 0.9396 / 0.9840 / 0.9396 / 0.9840,35.15: 10747 / 0.9396 / 0.9840 / 0.9396 / 0.9840
+2 repro,helios,tray 2 B2 no-core: px / IoU / ratio / left-out IoU / ratio,17022 / 0.9092 / 1.0367 / 0.9092 / 1.0367,35.15: 17022 / 0.9092 / 1.0367 / 0.9092 / 1.0367
+2 repro,helios,tray 2 C3 no-core: px / IoU / ratio / left-out IoU / ratio,45638 / 0.9416 / 0.9762 / 0.9416 / 0.9762,35.15: 45638 / 0.9416 / 0.9762 / 0.9416 / 0.9762
+2 repro,helios,tray 3 B2 no-core: px / IoU / ratio / left-out IoU / ratio,41377 / 0.9619 / 0.9834 / 0.9619 / 0.9834,35.15: 41377 / 0.9619 / 0.9834 / 0.9619 / 0.9834
+2 repro,helios,tray 3 C3 no-core: px / IoU / ratio / left-out IoU / ratio,28959 / 0.9464 / 0.9948 / 0.9464 / 0.9948,35.15: 28959 / 0.9464 / 0.9948 / 0.9464 / 0.9948
+2 repro,helios,tray 4 C3 no-core: px / IoU / ratio / left-out IoU / ratio,39539 / 0.9425 / 0.9866 / 0.9425 / 0.9866,35.15: 39539 / 0.9425 / 0.9866 / 0.9425 / 0.9866
+2 repro,helios,tray 5 C3 no-core: px / IoU / ratio / left-out IoU / ratio,50913 / 0.9362 / 0.9598 / 0.9362 / 0.9598,35.15: 50913 / 0.9362 / 0.9598 / 0.9362 / 0.9598
+2 repro,helios,tray 6 C3 no-core: px / IoU / ratio / left-out IoU / ratio,28132 / 0.8764 / 0.9191 / 0.8764 / 0.9191,35.15: 28132 / 0.8764 / 0.9191 / 0.8764 / 0.9191
+2 repro,helios,no-core masks equal to 35.15 (9 plants),9 of 9,
+3,helios,all-9 core cutoff c,+0.54,
+3,helios,"median IoU, all 9",0.9421,range 0.8794 to 0.9619
+3,helios,"median ratio, all 9",0.9819,range 0.9102 to 1.0367
+3,helios,20 mm square: ratio / IoU,1.0423 / 0.9573,no core rule: 1.0658 / 0.9362
+3,helios,cutoffs tied at the top median IoU,+0.16 to +0.54,20 of 56 values
+curve,helios,c -0.10,0.94160,median ratio 0.98379
+curve,helios,c -0.08,0.94160,median ratio 0.98379
+curve,helios,c -0.06,0.94160,median ratio 0.98379
+curve,helios,c -0.04,0.94160,median ratio 0.98379
+curve,helios,c -0.02,0.94160,median ratio 0.98379
+curve,helios,c +0.00,0.94160,median ratio 0.98379
+curve,helios,c +0.02,0.94160,median ratio 0.98379
+curve,helios,c +0.04,0.94160,median ratio 0.98379
+curve,helios,c +0.06,0.94160,median ratio 0.98379
+curve,helios,c +0.08,0.94160,median ratio 0.98379
+curve,helios,c +0.10,0.94162,median ratio 0.98361
+curve,helios,c +0.12,0.94162,median ratio 0.98361
+curve,helios,c +0.14,0.94162,median ratio 0.98343
+curve,helios,c +0.16,0.94207,median ratio 0.98343
+curve,helios,c +0.18,0.94207,median ratio 0.98343
+curve,helios,c +0.20,0.94207,median ratio 0.98343
+curve,helios,c +0.22,0.94207,median ratio 0.98343
+curve,helios,c +0.24,0.94207,median ratio 0.98187
+curve,helios,c +0.26,0.94207,median ratio 0.98187
+curve,helios,c +0.28,0.94207,median ratio 0.98187
+curve,helios,c +0.30,0.94207,median ratio 0.98187
+curve,helios,c +0.32,0.94207,median ratio 0.98187
+curve,helios,c +0.34,0.94207,median ratio 0.98187
+curve,helios,c +0.36,0.94207,median ratio 0.98187
+curve,helios,c +0.38,0.94207,median ratio 0.98187
+curve,helios,c +0.40,0.94207,median ratio 0.98187
+curve,helios,c +0.42,0.94207,median ratio 0.98187
+curve,helios,c +0.44,0.94207,median ratio 0.98187
+curve,helios,c +0.46,0.94207,median ratio 0.98187
+curve,helios,c +0.48,0.94207,median ratio 0.98187
+curve,helios,c +0.50,0.94207,median ratio 0.98187
+curve,helios,c +0.52,0.94207,median ratio 0.98187
+curve,helios,c +0.54,0.94207,median ratio 0.98187
+curve,helios,c +0.56,0.93992,median ratio 0.98031
+curve,helios,c +0.58,0.93992,median ratio 0.97568
+curve,helios,c +0.60,0.93799,median ratio 0.95794
+curve,helios,c +0.62,0.93799,median ratio 0.95794
+curve,helios,c +0.64,0.93799,median ratio 0.95794
+curve,helios,c +0.66,0.93799,median ratio 0.95794
+curve,helios,c +0.68,0.93799,median ratio 0.95794
+curve,helios,c +0.70,0.00000,median ratio 0.00000
+curve,helios,c +0.72,0.00000,median ratio 0.00000
+curve,helios,c +0.74,0.00000,median ratio 0.00000
+curve,helios,c +0.76,0.00000,median ratio 0.00000
+curve,helios,c +0.78,0.00000,median ratio 0.00000
+curve,helios,c +0.80,0.00000,median ratio 0.00000
+curve,helios,c +0.82,0.00000,median ratio 0.00000
+curve,helios,c +0.84,0.00000,median ratio 0.00000
+curve,helios,c +0.86,0.00000,median ratio 0.00000
+curve,helios,c +0.88,0.00000,median ratio 0.00000
+curve,helios,c +0.90,0.00000,median ratio 0.00000
+curve,helios,c +0.92,0.00000,median ratio 0.00000
+curve,helios,c +0.94,0.00000,median ratio 0.00000
+curve,helios,c +0.96,0.00000,median ratio 0.00000
+curve,helios,c +0.98,0.00000,median ratio 0.00000
+curve,helios,c +1.00,0.00000,median ratio 0.00000
+fold c,helios,left out tray 1 B2,+0.58,"band [52, 194]; "
+fold c,helios,left out tray 1 C3,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 2 B2,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 2 C3,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 3 B2,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 3 C3,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 4 C3,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 5 C3,+0.54,"band [60, 194]; "
+fold c,helios,left out tray 6 C3,+0.54,"band [60, 194]; "
+3 left-out,helios,fold cutoffs: range,+0.54 to +0.58,0 of 9 folds on a grid edge
+3 left-out,helios,left-out median IoU,0.9399,range 0.0000 to 0.9619; change from all 9 -0.0022
+3 left-out,helios,left-out median ratio,0.9803,range 0.0000 to 1.0367; change from all 9 -0.16%
+rule,helios,decision rule (IoU fall > 0.02 or ratio move > 3%),holds,"IoU fall +0.0022, ratio move -0.16%"
+per plant,helios,tray 1 B2,all-9 IoU 0.9443 ratio 0.9819 px 38392,left-out IoU 0.0000 ratio 0.0000; no-core px 38467
+per plant,helios,tray 1 C3,all-9 IoU 0.9399 ratio 0.9836 px 10743,left-out IoU 0.9399 ratio 0.9836; no-core px 10747
+per plant,helios,tray 2 B2,all-9 IoU 0.9092 ratio 1.0367 px 17022,left-out IoU 0.9092 ratio 1.0367; no-core px 17022
+per plant,helios,tray 2 C3,all-9 IoU 0.9421 ratio 0.9757 px 45614,left-out IoU 0.9421 ratio 0.9757; no-core px 45638
+per plant,helios,tray 3 B2,all-9 IoU 0.9619 ratio 0.9834 px 41377,left-out IoU 0.9619 ratio 0.9834; no-core px 41377
+per plant,helios,tray 3 C3,all-9 IoU 0.9464 ratio 0.9948 px 28959,left-out IoU 0.9464 ratio 0.9948; no-core px 28959
+per plant,helios,tray 4 C3,all-9 IoU 0.9483 ratio 0.9803 px 39288,left-out IoU 0.9483 ratio 0.9803; no-core px 39539
+per plant,helios,tray 5 C3,all-9 IoU 0.9380 ratio 0.9579 px 50812,left-out IoU 0.9380 ratio 0.9579; no-core px 50913
+per plant,helios,tray 6 C3,all-9 IoU 0.8794 ratio 0.9102 px 27860,left-out IoU 0.8794 ratio 0.9102; no-core px 28132
+gap,rig vs helios,"area rig / Helios - 1, left out, median (range)",-5.4%,"-14.2% to +9.8%; 8 of 9 plants (the others read zero on a camera: [(1, 'B2')])"
+gap,rig vs helios,"IoU rig - Helios, left out, median (range)",-0.045,-0.102 to +0.023

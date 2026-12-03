@@ -1,0 +1,3 @@
+camera,low,high,core_cutoff,edge,all9_iou,all9_ratio,leftout_iou,leftout_ratio,fold_c_low,fold_c_high,folds_on_edge,verdict
+rig,38,212,0.44,,0.8905,0.9416,0.8796,0.9068,0.44,0.48,0,optimistic
+helios,60,194,0.54,,0.9421,0.9819,0.9399,0.9803,0.54,0.58,0,holds

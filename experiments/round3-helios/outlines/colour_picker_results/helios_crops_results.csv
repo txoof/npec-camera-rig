@@ -1,0 +1,19 @@
+image,label,wR,wG,wB,threshold,target_mean_rgb,background_mean_rgb,when
+tag1_B2_helios.png,Fitted from your samples,7.0857,-9.7889,-36.2194,-14.7557,61.8 72.1 60.9,54.7 81.9 97.1,2026-12-01 10:40
+
+tag1_C3_helios.png,Fitted from your samples,13.7857,-6.0835,-43.0969,-13.7061,70.8 82.4 62.4,57.0 88.4 105.5,2026-12-01 10:41
+
+tag2_B2_helios.png,Fitted from your samples,6.3532,-14.1182,-43.4442,-19.2297,63.7 75.2 62.2,57.3 89.3 105.7,2026-12-01 10:42
+
+tag2_C3_helios.png,Fitted from your samples,24.1103,-6.7481,-42.9424,-13.0797,62.3 73.7 59.6,38.2 80.4 102.6,2026-12-01 10:42
+
+tag3_B2_helios.png,Fitted from your samples,6.3314,-12.8486,-41.3886,-18.2169,62.0 73.6 62.6,55.6 86.4 104.0,2026-12-01 10:43
+
+tag3_C3_helios.png,Fitted from your samples,28.9528,2.3531,-40.6106,-6.8237,67.8 78.9 58.0,38.8 76.5 98.6,2026-12-01 10:43
+
+tag4_C3_helios.png,Fitted from your samples,19.6137,-4.2275,-40.6382,-11.756,64.1 76.2 60.9,44.5 80.4 101.5,2026-12-01 10:44
+
+tag5_C3_helios.png,Fitted from your samples,14.1118,-14.1212,-45.454,-18.7242,61.4 72.4 60.9,47.3 86.5 106.3,2026-12-01 10:44
+
+tag6_C3_helios.png,Fitted from your samples,19.8693,-8.5784,-47.2703,-15.5509,68.4 79.6 62.7,48.5 88.2 110.0,2026-12-01 10:45
+
