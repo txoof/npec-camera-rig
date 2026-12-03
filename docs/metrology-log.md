@@ -12225,6 +12225,98 @@ method says (35.10's `index_map` used 0 to 255; the two differ only in the 1e-6 
   median IoU against the hand outlines on the 9 plants for each core cutoff c, both cameras, with 35.15's value (no
   core rule) dotted and the chosen c dashed; right, the median ratio.
 
+### 35.18 Method, written before the run: the hue band grown from cores at c = −0.10, beside the app's grow from leaf cores (reference comparison, 6 and 12 Nov 2026)
+
+**Method, written before the run (3 December 2026).** This section is written before the run, so the method is
+fixed before the numbers are seen, except where it says otherwise. A research test in `experiments/round3-helios/`
+only; nothing in the app changes (Aaron, 2026-12-02).
+
+**Label: reference comparison.** As 35.12 to 35.17: the rig's plant area against Helios's on the same plants.
+Neither is a known answer (35, *Helios is not truth*).
+
+**Question.** 35.17's core rule removed the mat specks of 35.15's hue band, but its tie rule took the strictest core
+cutoff and whole plants read zero (45 to 55 of 240 cells per picture). (1) With the core cutoff at −0.10 on both
+cameras, how do the cameras compare? (2) The app already counts plants with a grow-from-cores rule of its own
+(`segmentation.grow_from_cores`, #363; metrology log 24.8, 33.1, 34.1). Does the hue band grown from cores, with three
+numbers tuned per camera, do better than the app's rule, run unchanged, on the same plants (Aaron, 2026-12-03)? This
+is not a study of segmentation methods; the two rules are run the same way on both cameras.
+
+**Not blind for rule A.** The cutoff c = −0.10 was chosen after 35.17's sensitivity reading at −0.10 had been seen
+(240 plants: rig before −10.9%, 12 November −13.7%, tuning check +3.4 / +7.1 points). On the 9 outlined plants 35.17
+found the median IoU flat from −0.10 to +0.44 on the rig, and on Helios 0.9416 at −0.10 against 0.9421 at the best;
+−0.10 is the lowest value of 35.17's grid and keeps every plant. Rule A's 240-plant numbers are therefore known in
+advance; this run repeats them as a check and adds what 35.17 did not make for them (the 9-plant scores, pictures
+and the comparison with rule B). Rule B has not been run on these photos.
+
+**The two rules.**
+
+- **Rule A, the hue band grown from cores at c = −0.10.** 35.17's rule exactly (method step 1), with 35.15's bands
+  (rig [38°, 212°], Helios [60°, 194°]; in leave-one-out, 35.15's band for each fold) and the core cutoff fixed at
+  −0.10 on both cameras, not tuned. Blobs under 1 mm² removed, restricted to the cell opening, pieces with no core
+  dropped.
+- **Rule B, the app's grow from leaf cores, unchanged.** `npec_rig.segmentation.grow_from_cores` as on `main` at
+  ce36738 (the same file on this branch), imported, not copied, with its own constants (core: excess green (2G − R − B) / (R + G + B) above 0.07 with
+  green above red; grown through 8-connected pixels above the lower cutoff and not blue; lower cutoff 0.07 above the
+  tray's soil level, never below −0.045, and −0.045 when blue mats hide the soil; tray tag and white paper left out).
+  Run as the app runs it: one tray box at a time, `inside` = the tray outline, `tag_corners` = the tray tag's corners,
+  `cells` = the tray's cells, the tag's cell left out. For the rig photos the tray outline and cells come from the
+  same placement as 35.12's cells (`tray_placement`). For the Helios pictures (one tray each) the same placement is
+  used on the Helios picture with its own tag and scale; if it cannot be, `inside` is the outer edge of the tray's
+  cell openings as placed in 35.12, and the results say which was used. The picture's R, G, B go in as 0 to 255
+  whole numbers (a 16-bit picture is divided by 257 and rounded; the results say whether that was needed). The app
+  does not remove small blobs, so none are removed. The mask is then restricted to the cell opening, as every rule
+  in 35, for the area.
+
+Rule B has no number tuned on these plants on either camera. Its core cutoff 0.07 was tuned on the rig's own photos
+of other plants (34.1); nothing in it was set on Helios. Rule A has three tuned numbers per camera (two from 35.15,
+c fixed here).
+
+**Method.**
+
+1. **Reproduction check, before anything is reported.** Rule A at c = −0.10 must give 35.17's sensitivity areas
+   (`cores_hue.csv`) on all 240 plants × 3 pictures. Rule B: the app's own unit tests pass on this checkout
+   (`pytest tests/test_segmentation.py`, unit tier), and on one rig photo the masks from `grow_trays` (the app's call)
+   and from this run's tray-by-tray calls are equal. If either check fails, the difference is explained in the
+   results before anything else is run.
+2. **The 9 outlined plants (12 November) and the 20 mm square.** Each rule scored against each picture's own hand
+   outline, as 35.17 step 3: median IoU and median ratio (mask pixels ÷ outline pixels) with ranges, all 9 and, for
+   rule A, left out (each plant scored with the bands of 35.15's fold without it; c is not tuned). Rule B tunes
+   nothing on these plants, so its all-9 values are its left-out values.
+3. **All 240 plants, as 35.17 step 4 to 6.** The same 266 cells, 26 exclusions, pictures, scales and cell
+   placement. For each rule: rig before ÷ Helios − 1 and rig after ÷ Helios − 1, median and range per date and both
+   dates, in percent and mm²; the four size groups of 60 plants fixed by plant; the tuning check (all plants,
+   without the 9 tuning plants, 6 November alone; more than 3 points from the all-plants median means optimistic;
+   rule B tunes nothing on these plants, and its check is reported the same way as a reading of the date
+   difference); plants above +25% and below −25% per date and picture; cells reading zero per camera, picture and
+   date, listed; and the median of |rig ÷ Helios − 1| (how far apart the cameras are plant by plant, not only at the
+   median). A plant whose Helios area is zero has no ratio and is left out of the percent figures, counted and listed,
+   as 35.17 did.
+4. **Comparison table.** 35.12's rule, 35.15's hue band, 35.17 as run, rule A and rule B on the same plants. Rule A is
+   called better or worse than rule B on a camera only where its left-out median IoU on the 9 plants differs by 0.02
+   or more (the step 35.10 used), and on the 240 plants only where a median or the median |difference| differs by 3
+   points or more, or the count of plants beyond ±25% differs by 5 or more of 240. Smaller differences are called no
+   difference. (The 3 points is this project's figure for hand-outline variation, 35.8; the 0.02 and the 5 plants are
+   decisions for this comparison, not measurements.)
+
+**Pictures to be made.**
+1. The 9 outlined plants and the 20 mm square, four columns: rig rule A, rig rule B, Helios rule A, Helios rule B;
+   red mask, yellow hand outline, IoU and ratio in each label.
+2. The 12 plants of Figure 35.15c, three rows per plant: 35.15's hue band, rule A, rule B; rig before, Helios, rig
+   after, turned to face alike, rows labelled in words.
+3. Mask sheets of the 12 plants with the largest |rig before ÷ Helios − 1| under rule A and under rule B, as Figure
+   35.15c.
+4. The difference plot for each rule as Figure 35.15a, and the per-size plot with 35.12's, 35.15's, rule A and rule B.
+What the masks miss or add is described as seen, not measured.
+
+**Limits, known in advance.** As 35.17: short plants on blue mats, height not covered, two dates, the rig photo 17 to
+44 minutes from the scan, rule A tuned on 9 plants of 12 November and its cutoff chosen after 35.17's numbers were
+seen. Rule B was built and tuned for the rig on soil and blue mats; how it behaves on Helios's colours is part of what
+is measured, and a poor result on Helios says that its constants do not carry over, not that Helios's pictures are
+poor. Rule B's soil level and lower cutoff are set per tray, rule A's per camera.
+
+**Raw data (to be).** `experiments/round3-helios/cores_compare.py` and `cores_compare_figs.py`, with CSVs beside them,
+and figures in `docs/figures/35.18/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
