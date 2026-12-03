@@ -486,21 +486,20 @@ def draw_frame(frame: dict, values: dict, *, mask: str | None = None, cell: str 
     return Image.fromarray(canvas)
 
 
-# The trays offered for a video: those found in the experiment's latest photos. A full scan of a
-# long experiment's readings would make the page slow to open.
-RECENT_PHOTOS = 200
-
-
 def experiment_trays(experiment_id: int, *, start: datetime | None = None, end: datetime | None = None) -> list[int]:
-    """The tray IDs for the page's list: those found in the experiment's latest RECENT_PHOTOS
-    photos, lowest first. With `start` and `end`, every tray found in any photo taken from `start`
-    up to `end`, which is what the all-trays zip holds (#502)."""
+    """The tray IDs for the page's list: every tray read in any of the experiment's photos, lowest
+    first, so a tray harvested early and the trays of an experiment that ended in the dark are
+    listed (#639, #624). The Growth tab's query (#613): it reads every tray reading of the
+    experiment. For experiment 18's 47,457 photos on ac-testing (Pi 5, 4 GB, idle, 2026-12-03):
+    1.95 s the first time the file is read, 0.18 s after; the newest-200-photos list it replaces
+    took 0.47 s. With `start` and
+    `end`, every tray found in any photo taken from `start` up to `end`, which is what the all-trays
+    zip holds (#502)."""
     if start is not None and end is not None:
         first, last = start.isoformat(), end.isoformat()
         return sorted({p["tray_id"] for p in database.experiment_tray_positions(experiment_id)
                        if first <= p["taken_at"] < last})
-    ids = [c["id"] for c in database.captures_for_experiment(experiment_id)[-RECENT_PHOTOS:]]
-    return sorted({p["tray_id"] for p in database.experiment_tray_positions(experiment_id, ids)})
+    return database.experiment_tray_ids(experiment_id)
 
 
 # --- The video job ---------------------------------------------------------------------------------
