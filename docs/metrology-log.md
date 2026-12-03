@@ -12660,6 +12660,235 @@ seen before this was written (above).
 **Raw data (to be).** `experiments/round3-helios/check_6nov.py` and `check_6nov_figs.py`, with CSVs beside them, the
 returned outlines in `experiments/round3-helios/outlines_6nov/returned/`, and figures in `docs/figures/35.19/`.
 
+### 35.19 Results (reference comparison, run 2026-12-03)
+
+**Run.** `experiments/round3-helios/check_6nov.py` carries out the method above (modes `run` and `sheet`; picture 2
+from `check_6nov_figs.py`, which needs the system python3). The three rules are imported, not copied: rule A is
+35.18's (`cores_hue.py` and `hue_all_plants.py`, bands rig [38°, 212°], Helios [60°, 194°], core cutoff −0.10, made on
+the crop window as `cores_compare.py nine` makes it); rule B is `npec_rig.segmentation.grow_from_cores`, run on the
+whole tray box by `cores_compare.py`'s own functions (rig: 35.12's placement; Helios: the app's placement, which found
+and named the tray on all 7 Helios pictures of 6 November, as on 12 November); 35.12's rule is 35.10's sweep code
+(`heldout_cutoff.clean_mask`, whole picture) at −0.10 on the rig and +0.03 on Helios. Each crop window, cell opening
+and outline come from `score_own_outlines.build`, unchanged; for 6 November its tables (manifest, key, Helios files,
+outlined images, ROI folder) are pointed at the 6 November set. `build` rebuilds each crop from its source picture
+and stops unless it equals the image Aaron outlined, pixel for pixel; it did not stop on any of the 20 crops of
+either date. Rule B's lower cutoff: rig −0.045 (the floor) on every 6 November tray picture; Helios +0.065 on trays 1
+to 6 and +0.105 on tray 7, as on 12 November. Files in `experiments/round3-helios/`: `check_6nov.csv` (one row per
+date, camera and cell: outline pixels and mm² on both scales, pixels, IoU and ratio for the three rules),
+`check_6nov_checks.csv` (the reproduction checks), `check_6nov_results.csv` (every median and range, step 3, and the
+pre-set verdicts of step 4).
+
+**Reproduction check on 12 November, before 6 November was scored.** The same code was run on the 12 November
+outlines first; the script stops if any line differs.
+
+| Check | Result |
+|---|---|
+| Rule A, pixels and IoU per picture, against `cores_compare_nine.csv` (35.18), 9 plants and the square, 2 cameras | 20 of 20 equal |
+| Rule B, the same | 20 of 20 equal |
+| 35.12's rule at −0.10 / +0.03, pixels and IoU, against `heldout_cutoff_sweep.csv` (35.10) | 20 of 20 equal |
+| Outline pixels against `score_own_outlines.csv` (35.9) | 20 of 20 equal |
+| Outline mm² (key scale) against `score_own_outlines.csv` | 20 of 20 equal (to 0.05 mm²) |
+| All-9 median IoU / ratio, rule A, rig / Helios | 0.89054 / 0.94161 and 0.94160 / 0.98379, as 35.18 |
+| All-9 median IoU / ratio, rule B, rig / Helios | 0.7809 / 0.7897 and 0.8511 / 0.9078, as 35.18 |
+| All-9 median IoU / ratio, 35.12's rule, rig / Helios | 0.867 / 0.936 and 0.916 / 1.021, as 35.10 |
+
+**A check on 6 November.** The 6 November masks in the crop windows against the 240-plant run's whole-picture
+counts for the same 9 cells (`cores_compare.csv`): rule A 18 of 18 pictures equal in pixels, rule B 18 of 18, 35.12's
+rule 18 of 18 equal in mm² (to 0.01). So rule A made on the crop window gives the same mask as on the whole picture
+here, and these 9 plants are the same plants, with the same masks, as in the 240-plant figures of 35.18.
+
+**The outlines (step 3, outline part, and the scales).** Outline area per plant, median (lowest to highest), in mm²
+from the key's scales (rig: the app's calibration, mm² per pixel from `cell_reading`; Helios: the tray tag at
+39.95 mm):
+
+| | Rig, 6 Nov | Helios, 6 Nov | Rig, 12 Nov | Helios, 12 Nov |
+|---|---|---|---|---|
+| 9 plants | 212.2 (85.4 to 364.2) | 214.7 (76.1 to 338.6) | 402.5 (128.6 to 535.3) | 430.3 (120.2 to 581.1) |
+| 20 mm square | 414.8 | 419.9 | 421.6 | 417.7 |
+
+No outline of either date reaches outside its cell opening. 35.12's rig scale (flat, from the tray tags in the photo,
+used for all 240-plant figures) gives 4.1% more mm² per rig pixel than the key's scale on 6 November (rig square
+430.0 mm²); on Helios the two scales are the same.
+
+**Step 2: scores per plant, per camera, per rule.** IoU / ratio (mask pixels ÷ outline pixels) against the outline
+drawn on the same picture. The last two columns are step 3's (rig ratio ÷ Helios ratio) − 1.
+
+Rule A:
+
+| Plant | Rig 6 Nov | Rig 12 Nov | Helios 6 Nov | Helios 12 Nov | Step 3, 6 Nov | Step 3, 12 Nov |
+|---|---|---|---|---|---|---|
+| tray 1 B2 | 0.874 / 0.961 | 0.891 / 0.942 | 0.934 / 1.011 | 0.943 / 0.984 | −4.9% | −4.3% |
+| tray 2 B2 | 0.858 / 1.104 | 0.868 / 0.927 | 0.950 / 0.995 | 0.909 / 1.037 | +11.0% | −10.6% |
+| tray 3 B2 | 0.908 / 0.985 | 0.869 / 0.924 | 0.939 / 1.006 | 0.962 / 0.983 | −2.1% | −6.0% |
+| tray 1 C3 | 0.872 / 0.919 | 0.906 / 0.951 | 0.913 / 1.030 | 0.940 / 0.984 | −10.8% | −3.3% |
+| tray 2 C3 | 0.887 / 0.987 | 0.894 / 0.962 | 0.936 / 1.008 | 0.942 / 0.976 | −2.2% | −1.5% |
+| tray 3 C3 | 0.881 / 0.933 | 0.888 / 0.937 | 0.942 / 0.996 | 0.946 / 0.995 | −6.4% | −5.8% |
+| tray 4 C3 | 0.904 / 1.001 | 0.915 / 0.979 | 0.928 / 1.022 | 0.942 / 0.987 | −2.0% | −0.7% |
+| tray 5 C3 | 0.901 / 0.989 | 0.877 / 0.904 | 0.937 / 0.984 | 0.936 / 0.960 | +0.6% | −5.8% |
+| tray 6 C3 | 0.888 / 0.981 | 0.906 / 0.993 | 0.925 / 1.002 | 0.876 / 0.919 | −2.1% | +8.0% |
+| **20 mm square** | 0.918 / 1.090 | 0.873 / 1.146 | 0.936 / 1.064 | 0.936 / 1.066 | +2.4% | +7.5% |
+
+Rule B:
+
+| Plant | Rig 6 Nov | Rig 12 Nov | Helios 6 Nov | Helios 12 Nov | Step 3, 6 Nov | Step 3, 12 Nov |
+|---|---|---|---|---|---|---|
+| tray 1 B2 | 0.750 / 0.770 | 0.746 / 0.759 | 0.916 / 0.955 | 0.851 / 0.870 | −19.4% | −12.8% |
+| tray 2 B2 | 0.742 / 0.755 | 0.727 / 0.727 | 0.900 / 0.936 | 0.843 / 0.963 | −19.3% | −24.5% |
+| tray 3 B2 | 0.785 / 0.792 | 0.704 / 0.707 | 0.913 / 0.948 | 0.850 / 0.861 | −16.5% | −17.8% |
+| tray 1 C3 | 0.678 / 0.678 | 0.771 / 0.771 | 0.829 / 1.050 | 0.840 / 0.982 | −35.4% | −21.5% |
+| tray 2 C3 | 0.770 / 0.771 | 0.822 / 0.825 | 0.892 / 0.970 | 0.866 / 0.896 | −20.5% | −7.9% |
+| tray 3 C3 | 0.794 / 0.794 | 0.790 / 0.790 | 0.909 / 0.975 | 0.914 / 0.972 | −18.6% | −18.8% |
+| tray 4 C3 | 0.816 / 0.832 | 0.791 / 0.792 | 0.897 / 0.995 | 0.879 / 0.916 | −16.3% | −13.5% |
+| tray 5 C3 | 0.836 / 0.839 | 0.791 / 0.810 | 0.894 / 0.942 | 0.818 / 0.840 | −10.9% | −3.6% |
+| tray 6 C3 | 0.788 / 0.790 | 0.781 / 0.882 | 0.887 / 0.949 | 0.860 / 0.908 | −16.7% | −2.9% |
+| **20 mm square** | 0.950 / 0.955 | 0.955 / 0.958 | 0.987 / 1.001 | 0.987 / 1.005 | −4.7% | −4.6% |
+
+35.12's rule (rig −0.10, Helios +0.03):
+
+| Plant | Rig 6 Nov | Rig 12 Nov | Helios 6 Nov | Helios 12 Nov | Step 3, 6 Nov | Step 3, 12 Nov |
+|---|---|---|---|---|---|---|
+| tray 1 B2 | 0.849 / 0.942 | 0.883 / 0.917 | 0.920 / 1.022 | 0.916 / 0.993 | −7.8% | −7.7% |
+| tray 2 B2 | 0.809 / 1.059 | 0.812 / 0.936 | 0.903 / 1.033 | 0.866 / 1.075 | +2.5% | −12.9% |
+| tray 3 B2 | 0.880 / 0.970 | 0.867 / 0.880 | 0.914 / 1.023 | 0.928 / 0.996 | −5.2% | −11.7% |
+| tray 1 C3 | 0.754 / 0.961 | 0.827 / 0.973 | 0.855 / 1.095 | 0.898 / 1.025 | −12.3% | −5.1% |
+| tray 2 C3 | 0.824 / 0.948 | 0.874 / 0.984 | 0.892 / 1.056 | 0.898 / 1.012 | −10.2% | −2.8% |
+| tray 3 C3 | 0.784 / 1.033 | 0.839 / 0.931 | 0.883 / 1.079 | 0.924 / 1.035 | −4.2% | −10.1% |
+| tray 4 C3 | 0.835 / 1.018 | 0.896 / 0.929 | 0.859 / 1.114 | 0.906 / 1.021 | −8.6% | −9.0% |
+| tray 5 C3 | 0.918 / 0.939 | 0.893 / 0.938 | 0.928 / 1.004 | 0.924 / 0.963 | −6.5% | −2.5% |
+| tray 6 C3 | 0.880 / 0.935 | 0.844 / 1.042 | 0.920 / 1.006 | 0.931 / 1.021 | −7.0% | +2.0% |
+| **20 mm square** | 0.971 / 1.018 | 0.965 / 1.032 | 0.973 / 1.023 | 0.977 / 1.021 | −0.5% | +1.1% |
+
+**Medians and ranges, 9 plants.** Median (lowest to highest).
+
+| Rule | Camera | IoU, 6 Nov | IoU, 12 Nov | Ratio, 6 Nov | Ratio, 12 Nov |
+|---|---|---|---|---|---|
+| A | Rig | 0.887 (0.858 to 0.908) | 0.891 (0.868 to 0.915) | 0.985 (0.919 to 1.104) | 0.942 (0.904 to 0.993) |
+| A | Helios | 0.936 (0.913 to 0.950) | 0.942 (0.876 to 0.962) | 1.006 (0.984 to 1.030) | 0.984 (0.919 to 1.037) |
+| B | Rig | 0.785 (0.678 to 0.836) | 0.781 (0.704 to 0.822) | 0.790 (0.678 to 0.839) | 0.790 (0.707 to 0.882) |
+| B | Helios | 0.897 (0.829 to 0.916) | 0.851 (0.818 to 0.914) | 0.955 (0.936 to 1.050) | 0.908 (0.840 to 0.982) |
+| 35.12 | Rig | 0.835 (0.754 to 0.918) | 0.867 (0.812 to 0.896) | 0.961 (0.935 to 1.059) | 0.936 (0.880 to 1.042) |
+| 35.12 | Helios | 0.903 (0.855 to 0.928) | 0.916 (0.866 to 0.931) | 1.033 (1.004 to 1.114) | 1.021 (0.963 to 1.075) |
+
+The 12 November column is 35.18's all-9 values (rules A and B) and 35.10's (35.12's rule), reproduced above.
+
+**The 20 mm square,** ratio / IoU, 6 November (12 November): rule A rig 1.090 / 0.918 (1.146 / 0.873), Helios
+1.064 / 0.936 (1.066 / 0.936); rule B rig 0.955 / 0.950 (0.958 / 0.955), Helios 1.001 / 0.987 (1.005 / 0.987);
+35.12's rule rig 1.018 / 0.971 (1.032 / 0.965), Helios 1.023 / 0.973 (1.021 / 0.977).
+
+**Step 3: how much of the camera gap is mask error, per date.** Median (lowest to highest) over the 9 plants.
+
+| | 6 November | 12 November | 6 Nov minus 12 Nov |
+|---|---|---|---|
+| Rule A, (rig ratio ÷ Helios ratio) − 1 | −2.1% (−10.8% to +11.0%) | −4.3% (−10.6% to +8.0%) | +2.2 points |
+| Rule B, the same | −18.6% (−35.4% to −10.9%) | −13.5% (−24.5% to −2.9%) | −5.1 points |
+| 35.12's rule, the same | −7.0% (−12.3% to +2.5%) | −7.7% (−12.9% to +2.0%) | +0.7 points |
+| Hand outlines, rig ÷ Helios − 1 in mm², key scales | −9.3% (−15.7% to +12.1%) | −4.6% (−19.1% to +7.6%) | −4.7 points |
+| Hand outlines, 20 mm square, key scales | −1.2% | +0.9% | |
+
+Not pre-set, given so the 9 plants can be set beside the 240-plant figures: the hand outlines on 35.12's scales (the
+240-plant run's) are −6.8% (−13.1% to +16.7%) on 6 November and −3.1% (−16.6% to +9.0%) on 12 November (square
++2.4% and +3.3%). The mask areas rig ÷ Helios − 1 on 35.12's scales, on these 9 plants, are, under rule A, −6.8%
+(6 Nov) and −8.8% (12 Nov); under rule B −24.6% and −16.2%; under 35.12's rule −9.7% and −11.5%. Rule A's −6.8% and
+−8.8% equal the medians of these 9 plants in `cores_compare.csv`. So on these 9 plants rule A's area gap differs
+between the dates by 2.0 points, against 6.2 points on the 120 plants of each date (35.18: −7.5% and −13.7%).
+
+**Step 4: the decision rules, set before the run (rule A only).**
+
+| Test | 6 November | 12 November | Difference | Pre-set step | Verdict |
+|---|---|---|---|---|---|
+| Rig, median ratio | 0.985 | 0.942 | 6 Nov 4.6% higher | within 3% | different |
+| Rig, median IoU | 0.887 | 0.891 | −0.004 | within 0.02 | (within) |
+| Helios, median ratio | 1.006 | 0.984 | 6 Nov 2.3% higher | within 3% | (within) |
+| Helios, median IoU | 0.936 | 0.942 | −0.005 | within 0.02 | (within) |
+| Median (rig ratio ÷ Helios ratio) − 1 | −2.1% | −4.3% | +2.2 points | 3 points or more, toward Helios | less than 3 points |
+
+**By the rules set before the run:**
+
+- **Rig, rule A: the mask error is called different on the two dates.** The median IoU is within 0.02 (0.887 against
+  0.891), but the median ratio is 4.6% higher on 6 November (0.985 against 0.942), more than 3%. Direction: on
+  6 November the rig's rule A mask is larger relative to its hand outline than on 12 November.
+- **Helios, rule A: the mask error is called the same on both dates** (median ratio 1.006 against 0.984, 2.3%; median
+  IoU 0.936 against 0.942, −0.005).
+- **The date difference under rule A is called not mask error.** The median of (rig ratio ÷ Helios ratio) − 1 is
+  −2.1% on 6 November and −4.3% on 12 November: 2.2 points higher on 6 November, the direction that would make
+  6 November read closer to Helios, but less than the 3-point step.
+
+The two calls fit together: both cameras' rule A masks are larger relative to their outlines on 6 November (rig by
+4.6%, Helios by 2.3%), so the rig's change is partly matched on Helios, and what is left between the cameras is
+2.2 points. No verdict was set before the run for rule B or 35.12's rule; for information, with the same steps, rule
+B's median ratio changes by 0.0% on the rig and +5.2% on Helios (IoU +0.004 and +0.046), and its step 3 figure is
+5.1 points lower on 6 November (the direction that would make 6 November read further from Helios); 35.12's rule
+changes by +2.6% (rig) and +1.2% (Helios) in ratio, −0.033 and −0.013 in IoU, and +0.7 points in step 3.
+
+**What the pictures show (seen, not measured).**
+
+- Picture 1 (Figure 35.19a), 6 November, four columns. Rule A's red follows the yellow hand outline on both cameras,
+  as on 12 November (Figure 35.18a). On the rig, tray 2 B2 (ratio 1.104) has red outside the yellow line: a thin
+  fringe along most of the leaf edges, a thin strand running from the left leaf onto the mat and a piece reaching
+  into the dark slit in the mat above the plant. On tray 1 C3 (rig, ratio 0.919) the yellow line lies outside the red
+  along the left and lower edges, where the leaf edge is pale and blurred. On Helios, rule A's red covers the
+  plants to the yellow line; the staple is red along its edge on tray 1 C3, 2 C3, 4 C3 and 6 C3 (inside the cell
+  opening, so it counts), and a few red specks lie at the cell edge on tray 1 B2 and 6 C3. Rule B on the rig stops
+  short of the yellow line along the leaf edges on every plant and leaves small unred patches inside the darker leaf
+  centres (tray 1 C3, 2 B2, 3 B2), as on 12 November. On Helios rule B covers the leaves with a few unred pixels at
+  the plant centres (tray 1 B2, 2 B2, 4 C3). On the 20 mm square rule A adds red on the dark strip to the square's
+  left on Helios and a thin edge on the rig; rule B's red fits the square on both cameras, as on 12 November.
+  Zoomed views of rig tray 2 B2 and 1 C3 and Helios tray 1 C3, and a list of the Helios rule A red pieces lying more than 7 pixels from the outline (long thin pieces on the four staples named), made only to check this, showed the same.
+- Picture 2 (Figure 35.19b), rule A's ratio per plant. On the rig, 6 of the 9 orange 6 November points lie to the
+  right of their blue 12 November points; the largest move is tray 2 B2 (0.927 to 1.104), then tray 5 C3 (0.904 to
+  0.989) and 3 B2 (0.924 to 0.985); tray 1 C3, 3 C3 and 6 C3 lie to the left (1 C3 by 0.03, the other two by 0.01
+  or less). The rig's 6 November median (0.985) lies outside the grey 3%
+  band round the 12 November median (0.942). On Helios the 6 November points lie in a narrower spread (0.984 to 1.030)
+  than the 12 November points (0.919 to 1.037); tray 6 C3 moves from 0.919 to 1.002 and tray 2 B2 from 1.037 to 0.995;
+  the 6 November median (1.006) lies inside the grey band.
+
+**What this says.** On these 9 plants rule A's masks are as close to the hand outlines on 6 November as on
+12 November by IoU on both cameras (rig 0.887 against 0.891, Helios 0.936 against 0.942). By ratio the rig's mask is
+4.6% larger relative to its outline on 6 November, and Helios's 2.3% larger; between the cameras that leaves 2.2
+points, under the 3-point step, so by the pre-set rule the 6-point date difference of 35.18 is not called mask error.
+Two things limit what this can say about that difference. First, these 9 plants do not carry it in full: their rule
+A area gap is −6.8% on 6 November and −8.8% on 12 November, 2.0 points apart, against 6.2 points on 120 plants. Second,
+the hand outlines themselves put the rig further below Helios on 6 November (−9.3%) than on 12 November (−4.6%), so
+on these plants the outlines and the masks move in opposite directions between the dates. This is an agreement
+figure, not an accuracy figure: Helios is not truth, and each outline is one person's reading of one picture.
+
+**Deviations from the method and choices made in the run.**
+
+1. Rule A was made on the crop window, as `cores_compare.py nine` made it for 35.18's 9-plant scores, not on the
+   whole picture. On these 9 cells the crop-window and whole-picture masks are equal in pixels on all 18 pictures of
+   6 November (and 18 of 18 on 12 November, 35.18), so the choice changes nothing here.
+2. The reproduction check covered the 20 mm square and the outlines (pixels and mm²) as well as the 9 plants. The
+   first run stopped after the 12 November per-picture checks had all passed, on a fault in the script's own
+   comparison of the printed medians (a rounding of the reference value); the fault was fixed and the whole run,
+   12 November check included, was repeated. Nothing else changed between the two runs.
+3. "Within 3%" was read as |6 Nov median ratio ÷ 12 Nov median ratio − 1| ≤ 3%, and "within 0.02" as
+   |difference| ≤ 0.02. Read as an absolute difference of ratios (rig 0.043, Helios 0.022), the verdicts are the same.
+4. Outline mm² use the key's scales, as in the look taken before the method was written. The same figures on 35.12's
+   rig scale are given beside them, marked not pre-set.
+5. Rule B and 35.12's rule were compared between the dates with rule A's steps, for information; the method set no
+   verdict for them.
+6. The returned `rois.zip` was unpacked to `~/temp.nobackup/tmp-589/3519/rois_6nov/` for `build`; the outlined images
+   were read from the package folder in `~/temp.nobackup/scratch/589-camera-comparison/npec-589-outlines-6nov/images/`.
+
+**Limits.** As the method states: 9 plants per date, one person's outlines, the rig before photo only, short plants
+on blue mats, and the 6 November plants about half the 12 November outline area (median about 212 mm² on both
+cameras against about 400 to 430), so edge pixels are a larger share of each plant. The two outline sets were drawn
+on different days (12 November set returned 2 December, 6 November set 3 December), by the same person with the same
+rules and macro. The 9 plants' rule A area gap differs between the dates by 2.0 points, so a check on them cannot
+show how much of a 6.2-point difference on 120 plants is mask error. Height is not covered. The outline areas were
+seen before the method was written.
+
+**Figures.**
+
+- [figures/35.19/mask_sheet_nine_outlined_6nov.jpg](figures/35.19/mask_sheet_nine_outlined_6nov.jpg) (Figure
+  35.19a): the 9 outlined plants and the 20 mm square, 6 November, in four columns: rig before photo with rule A, rig
+  before photo with rule B, Helios with rule A, Helios with rule B. Red mask, yellow hand outline, area outside the
+  cell opening darkened, IoU and ratio in each label. Compare Figure 35.18a (12 November).
+- [figures/35.19/ratio_6nov_vs_12nov_rule_a.png](figures/35.19/ratio_6nov_vs_12nov_rule_a.png) (Figure 35.19b):
+  rule A's ratio (mask pixels ÷ outline pixels) per plant, left the rig before photo, right Helios. Orange circles
+  6 November, blue squares 12 November, a grey line joining each plant's two points; dashed lines the medians of each
+  date; the grey band is within 3% of the 12 November median; the thin black line is 1.0.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
