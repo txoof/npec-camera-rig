@@ -59,10 +59,10 @@ package:
               Its record is records/validations/<this>.json. Empty when there was none.
           - name: lens_position
             type: number
-            description: The focus lens position the camera reported.
+            description: The focus lens position the camera reported. Empty for a camera with no lens motor (the Raspberry Pi HQ Camera), whose lens is set by hand.
           - name: focus_locked_at
             type: number
-            description: The lens position the focus was locked at. Empty when the focus was not locked.
+            description: The lens position the focus was locked at. Empty when the focus was not locked, and also for a camera with no lens motor (the Raspberry Pi HQ Camera), where the operator locks the focus ring by hand and there is no position to record; for that camera an empty value does not mean unlocked.
           - name: exposure_us
             type: integer
             description: Exposure time, microseconds.

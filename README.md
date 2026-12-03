@@ -23,7 +23,8 @@ Python interpreter, not one `uv` downloads itself — `picamera2` is a system pa
 against.
 
 System packages from apt: `python3-opencv` and `python3-picamera2`, and `ffmpeg` for the
-time lapse videos (#64). On the rigs, `~/ansible-npec` installs all three.
+time lapse videos (#64). On the rigs, `~/ansible-npec` installs all three. If a rig reports that
+`ffmpeg` is not installed, run `make packages HOST=<rig>` in `~/ansible-npec`.
 
 ```bash
 uv venv --system-site-packages --python /usr/bin/python3 .venv

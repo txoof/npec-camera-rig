@@ -9,8 +9,17 @@
    so the 40x40 bar runs left-right under the bracket.  The 20-leg's runs up
    the leg (along Z), along the 20x20 bar's axis.
 
-   Set `copies` under [Build Plate] to lay out that many brackets in a grid,
-   centred on the origin.  copies = 1 renders the single part at the origin.
+   Default view is the print orientation: the bracket lies on its side so both
+   legs are in the XY plane (corner at the origin, 40-leg along +X, 20-leg
+   along +Y), resting on the 40-leg's side face (Z0).  The 20-leg is narrower
+   than the 40-leg, so its side face sits 10 mm above the bed and needs support.
+   `bracket_4020_print()` is that orientation; `bracket_4020()` is unchanged
+   (assembly orientation).
+
+   Set `copies` under [Build Plate] to lay out that many brackets, centred on
+   the origin.  Brackets are laid out in nested pairs (the second turned 180
+   degrees about Z, its legs tucked into the first's); pairs go in a grid.
+   copies = 1 renders the single part with its corner at the origin.
 
    The part name and [Revision] stamp are engraved into the 40-leg top
    face, one each side of the M8 hole (name +Y, revision -Y), both reading
@@ -94,7 +103,7 @@ foot_thk_ref_20 = 1.5;  // must match t_slot_bolt.scad's foot_thk_20
 bolt_color      = "DarkSlateGray"; // color for all bolt standins
 
 /* [Build Plate] */
-copies       = 1;   // how many brackets to lay out  [1:200]
+copies       = 2;   // how many brackets to lay out (nested in pairs)  [1:200]
 plate_gap    = 5;   // clear space between neighbours, mm
 plate_cols   = 0;   // columns across X; 0 = auto (near-square grid)
 
@@ -108,13 +117,21 @@ eps = 0.01;
 // chamfer edge and the leg's side edge (+Y name, -Y revision)
 label_x = (len40 - corner_r) / 2;
 label_y = (m8_dia / 2 + hole_cham + w40 / 2) / 2;
-// bracket footprint: X runs -ridge20_h .. len40, Y is centred on the 40-leg width
-part_dx   = len40 + ridge20_h;
-part_dy   = w40;
-grid_cols = plate_cols > 0 ? plate_cols : ceil(sqrt(copies));
-grid_rows = ceil(copies / grid_cols);
-pitch_x   = part_dx + plate_gap;
-pitch_y   = part_dy + plate_gap;
+// Print orientation footprint (plan view, corner at the origin): X runs
+// -ridge20_h .. len40, Y runs -ridge40_h .. len20.  A nested pair is the
+// bracket plus a copy turned 180 degrees about Z with its corner at
+// (pair_tx, pair_ty): its 40-leg lies across the top, plate_gap above the
+// first's 20-leg, and its 20-leg drops down the right edge, plate_gap above
+// the first's 40-leg.
+pair_tx   = len40 - ridge20_h;
+pair_ty   = len20 + plate_gap + thk40;
+pair_dx   = len40 + ridge20_h;
+pair_dy   = pair_ty + 2 * ridge40_h;
+pairs     = ceil(copies / 2);
+grid_cols = plate_cols > 0 ? plate_cols : ceil(sqrt(pairs));
+grid_rows = ceil(pairs / grid_cols);
+pitch_x   = pair_dx + plate_gap;
+pitch_y   = pair_dy + plate_gap;
 
 // ---------------------------------------------------------------------------
 
@@ -262,15 +279,24 @@ module bracket_4020_bolted() {
                             shaft_length = thk20 + lip_depth_20);
 }
 
-module plate(n) {
-    // grid is centred on the origin; index 0 is the -X/-Y corner
-    x0 = -(grid_cols * pitch_x - plate_gap) / 2 + ridge20_h;
-    y0 = -(grid_rows * pitch_y - plate_gap) / 2 + part_dy / 2;
-    for (i = [0 : n - 1])
-        translate([x0 + (i % grid_cols)     * pitch_x,
-                   y0 + floor(i / grid_cols) * pitch_y,
-                   0])
-            bracket_4020();
+module bracket_4020_print() {
+    // print orientation: turned onto its side (Y -> -Z), both legs in the XY
+    // plane, the 40-leg's side face on Z0
+    translate([0, 0, w40 / 2]) rotate([-90, 0, 0]) bracket_4020();
 }
 
-if (copies > 1) plate(copies); else bracket_4020();
+module plate(n) {
+    // grid of nested pairs, centred on the origin; pair 0 is the -X/-Y corner
+    x0 = -(grid_cols * pitch_x - plate_gap) / 2 + ridge20_h;
+    y0 = -(grid_rows * pitch_y - plate_gap) / 2 + ridge40_h;
+    for (i = [0 : n - 1]) {
+        c = floor(i / 2);
+        translate([x0 + (c % grid_cols)      * pitch_x,
+                   y0 + floor(c / grid_cols) * pitch_y,
+                   0])
+            if (i % 2 == 0) bracket_4020_print();
+            else translate([pair_tx, pair_ty, 0]) rotate([0, 0, 180]) bracket_4020_print();
+    }
+}
+
+if (copies > 1) plate(copies); else bracket_4020_print();

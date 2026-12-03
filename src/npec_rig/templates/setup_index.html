@@ -138,6 +138,20 @@ window.addEventListener("load", () => {
     </dl>
     <div class="card-actions">{{ ui.link_button("Change on Focus & Square", "/setup/focus") }}</div>
   </section>
+  <section class="card" aria-labelledby="tc-title">
+    <div class="card-head"><h3 id="tc-title">Rig name and tab icon</h3></div>
+    <dl class="readout"><dt>Rig name</dt><dd>{{ rig_name() }}</dd></dl>
+    <p class="field-help">The rig name starts the title of every page. Pick a different colour for each rig, to tell tabs apart.</p>
+    <style>
+      .tc-swatch { display: inline-block; width: 28px; height: 28px; border-radius: 50%; margin-right: 12px; vertical-align: middle;
+        background: var(--sw-light); border: 2px solid var(--fg-2); }
+      @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tc-swatch { background: var(--sw-dark); } }
+      :root[data-theme="dark"] .tc-swatch { background: var(--sw-dark); }
+    </style>
+    {%- set tc_options = [] %}
+    {%- for c in tab_colours %}{% set _ = tc_options.append((c.name, c.name, "")) %}{% endfor %}
+    {{ ui.choices("tc-colour", "Tab icon colour", tc_options, tab_colour) }}
+  </section>
 </div>
 <script>
 window.addEventListener("load", () => {
@@ -151,6 +165,34 @@ window.addEventListener("load", () => {
   const saved = {{ saved | tojson }}, now = { ...saved };
   const when = (iso) => new Date(iso).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
   const bar = document.querySelector(".action-bar"), save = $("pq-save");
+
+  // Tab icon colour: a tap saves at once (#617), a swatch beside each name, the tab icon changes
+  // without a reload.
+  const TAB_COLOURS = {{ tab_colours | tojson }};
+  const tc = $("tc-colour");
+  tc.querySelectorAll("[data-value]").forEach((b) => {
+    const c = TAB_COLOURS.find((x) => x.name === b.dataset.value);
+    const dot = document.createElement("span");
+    dot.className = "tc-swatch";
+    dot.style.setProperty("--sw-light", c.light);
+    dot.style.setProperty("--sw-dark", c.dark);
+    b.prepend(dot);
+  });
+  let tcSaved = {{ tab_colour | tojson }};
+  const tcShow = (name) => tc.querySelectorAll("[data-value]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === name)));
+  ui.bindChoices(tc, async (name) => {
+    try {
+      const r = await fetch("/api/tab-colour", { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ colour: name }) });
+      if (!r.ok) throw new Error(r.statusText);
+      tcSaved = (await r.json()).colour;
+      document.querySelector('link[rel="icon"]').href = "/favicon.svg?colour=" + encodeURIComponent(tcSaved);
+      ui.toast("Tab icon colour saved: " + tcSaved);
+    } catch (err) {
+      ui.toast("Tab icon colour could not be saved");
+    }
+    tcShow(tcSaved);
+  });
 
   // Save sits in the action bar, shown on the Rig settings tab only.
   const tabs = $("setup-tabs");

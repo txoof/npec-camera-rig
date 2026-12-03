@@ -881,7 +881,7 @@ FLAG_TIMES = 5
 FLAG_MIN_DIFFERENCE_MM2 = 100.0
 
 
-def _grown_far_above_fixed(grown: float | None, fixed: float | None) -> bool:
+def grown_far_above_fixed(grown: float | None, fixed: float | None) -> bool:
     """Whether a cell's grown area is flagged against its fixed-cutoff area (None is no plant: 0).
     `grown > 5 * fixed`, so a fixed area of 0 works. Never flagged with no grown area."""
     if grown is None:
@@ -955,10 +955,10 @@ def capture_readings(capture: dict, *, history: bool = True, locations: dwell.Lo
                     "holds": cell["holds"], "over_other_cells": cell["grown_over_other_cells"], "plant_px": cell["grown_plant_px"]})
                 if not cell["grown_plant_px"] or cell["holds"] == "tag":
                     cell["grown_area_mm2"] = None
-                cell["flagged"] = _grown_far_above_fixed(cell["grown_area_mm2"], cell["area_mm2"])
+                cell["flagged"] = grown_far_above_fixed(cell["grown_area_mm2"], cell["area_mm2"])
             # A tray with no cells (1 x 1) is one cell: the same rule on its whole area (#484).
             flagged = [c["grown_area_mm2"] for c in tray["cells"] if c["flagged"]] if tray["cells"] else (
-                [tray.get("grown_area_mm2")] if _grown_far_above_fixed(tray.get("grown_area_mm2"), tray.get("area_mm2")) else [])
+                [tray.get("grown_area_mm2")] if grown_far_above_fixed(tray.get("grown_area_mm2"), tray.get("area_mm2")) else [])
             tray["cells_flagged"], tray["cells_flagged_grown_area_mm2"] = len(flagged), sum(flagged)
             if flagged:
                 n, total = len(flagged), sum(flagged)

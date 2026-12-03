@@ -10,8 +10,10 @@ from npec_rig.app import app
 from npec_rig.camera import (
     CameraBusyError,
     CameraManager,
+    CameraUnavailableError,
     SIMULATED_AUTOFOCUS_POSITION,
     SyntheticBackend,
+    SyntheticHQBackend,
 )
 from npec_rig.routes.focus import _mjpeg_frames, focus_roi_stream, preview
 from tests.helpers import LockingBackend
@@ -315,10 +317,124 @@ def test_focus_lock_and_unlock() -> None:
     assert response.json() == {"locked": True, "lens_position": 6.3}
 
     response = client.get("/focus/status")
-    assert response.json() == {"locked": True, "lens_position": 6.3}
+    assert response.json() == {
+        "locked": True, "lens_position": 6.3, "lens_motor": True, "model": None
+    }
 
     response = client.post("/focus/unlock")
     assert response.json() == {"locked": False, "lens_position": None}
+
+
+class _CameraThatCanGoDown(SyntheticBackend):
+    """A camera that answers until `down` is set, then is restarting or faulted, as the camera
+    program reports it (CameraUnavailableError)."""
+
+    down = False
+
+    def available_controls(self) -> dict[str, tuple]:
+        if self.down:
+            raise CameraUnavailableError("The camera is restarting.")
+        return super().available_controls()
+
+
+def test_focus_status_still_answers_while_the_camera_was_never_reached() -> None:
+    # Code review of #515: /focus/status read only memory before; it must not turn into a 503
+    # while the camera opens or restarts, or the page shows a locked focus as unlocked.
+    backend = _CameraThatCanGoDown()
+    backend.down = True
+    CameraManager.set_instance(CameraManager(backend))
+
+    response = TestClient(app).get("/focus/status")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "locked": False, "lens_position": None, "lens_motor": None, "model": None
+    }
+
+
+def test_focus_status_keeps_what_it_learned_about_the_camera_when_it_goes_down() -> None:
+    backend = _CameraThatCanGoDown()
+    CameraManager.set_instance(CameraManager(backend))
+    client = TestClient(app)
+    client.post("/focus/lock")
+    assert client.get("/focus/status").json()["lens_motor"] is True
+
+    backend.down = True
+
+    status = client.get("/focus/status")
+    assert status.status_code == 200
+    assert status.json()["locked"] is True
+    assert status.json()["lens_motor"] is True
+
+
+def test_focus_status_says_the_hq_camera_has_no_lens_motor() -> None:
+    # "imx477" is the model name libcamera reports for the Raspberry Pi HQ Camera (rpicam-hello
+    # --list-cameras on d5-daylight, 2026-12-01, #515).
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    status = TestClient(app).get("/focus/status").json()
+
+    assert status["lens_motor"] is False
+    assert status["model"] == "imx477"
+
+
+def test_controls_list_the_lens_position_for_a_camera_with_a_lens_motor() -> None:
+    controls = TestClient(app).get("/controls").json()
+
+    assert "LensPosition" in controls["available"]
+    assert "LensPosition" in controls["values"]
+
+
+def test_controls_list_no_lens_position_for_the_hq_camera() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    controls = TestClient(app).get("/controls").json()
+
+    assert "LensPosition" not in controls["available"]
+    assert "LensPosition" not in controls["values"]
+
+
+def test_setting_the_lens_position_of_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).post("/controls/lens-position", json={"value": 6.3})
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_reading_the_lens_position_of_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).get("/controls/lens-position")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_autofocus_on_the_hq_camera_is_refused() -> None:
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    response = TestClient(app).post("/focus/autofocus")
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+
+
+def test_the_operator_locks_the_focus_of_the_hq_camera_by_hand() -> None:
+    # The lens is set and tightened by hand; pressing Lock is the operator's word that the camera
+    # is locked at the focus they want (Aaron, 2026-12-01, #515), so there is no lens position.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+    client = TestClient(app)
+    assert client.get("/focus/status").json()["locked"] is False
+
+    response = client.post("/focus/lock")
+
+    assert response.status_code == 200
+    assert response.json() == {"locked": True, "lens_position": None}
+    assert client.get("/focus/status").json()["locked"] is True
+
+    assert client.post("/focus/unlock").json() == {"locked": False, "lens_position": None}
 
 
 def test_capture_sidecar_lens_check_follows_the_lock() -> None:
@@ -334,6 +450,53 @@ def test_capture_sidecar_lens_check_follows_the_lock() -> None:
     assert record["lens_check"]["reported"] == record["lens_check"]["locked"]
     assert "focus not locked" not in record["flags"]
     assert set(record["uptime"]) >= {"boot_id", "pi_up_s", "app_up_s", "app_start", "flagged"}
+
+
+def test_a_photo_of_the_hq_camera_is_the_full_sensor_size() -> None:
+    # 4056x3040 is the IMX477's full-resolution mode (rpicam-hello --list-cameras on d5-daylight,
+    # 2026-12-01, #515), and it is the size of the still rpicam-still saved there.
+    from PIL import Image
+
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    with Image.open(captures.photo_file(record["path"])) as image:
+        assert image.size == (4056, 3040)
+
+
+def test_a_photo_of_the_hq_camera_reports_no_lens_position() -> None:
+    # The sidecar of the capture taken on d5-daylight holds "LensPosition": null (2026-12-01).
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    assert record["sensor_metadata"]["LensPosition"] is None
+
+
+def test_a_photo_of_the_hq_camera_records_no_lens_position_of_its_own() -> None:
+    # Code review of #515: the sidecar took the manager's lens position, which is the 1.0
+    # default for a camera that has no lens. The capture on d5-daylight (2026-12-01) showed it.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+
+    record = TestClient(app).post("/capture").json()
+
+    assert record["lens_position"] is None
+
+
+def test_a_photo_of_the_hand_locked_hq_camera_is_not_flagged_for_its_lens() -> None:
+    # The HQ camera reports no lens position and has none to lock: the operator's lock is the
+    # whole check (#515). Unlocked, the photo is flagged as before.
+    CameraManager.set_instance(CameraManager(SyntheticHQBackend()))
+    client = TestClient(app)
+    assert client.post("/capture").json()["lens_check"]["reason"] == "focus not locked"
+
+    client.post("/focus/lock")
+    record = client.post("/capture").json()
+    client.post("/focus/unlock")
+
+    assert record["lens_check"]["flagged"] is False
+    assert "focus not locked" not in record["flags"]
 
 
 def test_health_says_opening_until_the_app_start_has_opened_the_camera() -> None:
