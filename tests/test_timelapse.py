@@ -58,6 +58,18 @@ def _photo(experiment_id: int, taken: datetime, *, exclusion: str | None = None,
     return capture_id
 
 
+@pytest.fixture(autouse=True)
+def no_slot_layout():
+    """The test calibration's slot layout is saved in a folder shared by the whole test session, and
+    the map now draws trays in the slots of the layout it finds: none to start with, none left behind."""
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    validation_store.delete_slot_layout(TABLE_STEM)
+    yield
+    validation_store.delete_slot_layout(TABLE_STEM)
+
+
 @pytest.fixture
 def experiment() -> int:
     e = database.create_experiment(uuid="u-64", created_at=START.isoformat())
@@ -368,55 +380,122 @@ def _map_at(image, x: float, y: float) -> tuple[int, int, int]:
 
 
 BLUE = lambda c: c[2] > 200 and c[0] < 90  # the video's tray
-PALE = lambda c: c[2] > c[0] + 15 and c[0] > 110  # its last different slot
+DARK = lambda c: abs(c[0] - c[1]) < 12 and abs(c[1] - c[2]) < 12 and 60 < c[0] < 110  # its last different slot
 GREY = lambda c: abs(c[0] - c[1]) < 12 and abs(c[1] - c[2]) < 12 and 130 < c[0] < 215  # another tray
 EMPTY = lambda c: min(c) > 225  # the table, nothing on it
 
 
-def test_the_map_draws_each_tray_at_the_median_of_its_stay_all_trays_one_size(experiment):
+def test_the_map_draws_each_tray_at_its_own_centre_without_a_slot_layout_all_trays_one_size(experiment):
     from tests.helpers import TABLE_STEM, table_calibration
 
     # 0.4 px/mm: a tray (305 x 366 mm) is 122 x 146 px, on the map about 35 x 42 px.
     table_calibration(px_per_mm=0.4)
     h = timedelta(hours=1)
-    for i, x in enumerate((500, 460, 540)):  # one stay of tray 4 in North 1; its median x is 500
-        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=(x, 300), slot="North 1",
-               others=((7, (250, 300), "North 0"),))
+    for i, x in enumerate((500, 460, 540)):  # tray 4 at three centres, with no slot layout to place it in
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=(x, 300),
+               others=((7, (250, 300), None),))
     frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 3 * h, per_hour=1)["frames"]
 
     image = timelapse.draw_map(frames[1])  # the photo with tray 4 at x 460
 
-    # Drawn at the median, x 439 to 561, not at 460 (x 399 to 521).
-    assert EMPTY(_map_at(image, 418, 300))
-    assert BLUE(_map_at(image, 450, 300))
+    # Drawn at its own centre, x 399 to 521, not at the median of the three, x 439 to 561.
+    assert BLUE(_map_at(image, 410, 300))
+    assert EMPTY(_map_at(image, 380, 300))
     assert GREY(_map_at(image, 250, 300))  # tray 7, also seen in this photo
     row = [image.getpixel((x, int(200 * 200 / 700))) for x in range(image.width)]
     blue, grey = sum(map(BLUE, row)), sum(map(GREY, row))
     assert abs(blue - grey) <= 2 and 30 <= blue <= 40  # one size: 305 mm is about 35 map px
     # The tag's corner: the cell holding the tag lies to the lower left, so the square is there.
-    assert max(_map_at(image, 439 + 8, 373 - 8)) < 90
+    assert max(_map_at(image, 399 + 8, 373 - 8)) < 90
 
 
 def test_the_map_jumps_only_when_the_slot_changes_and_shows_the_last_slot_and_only_trays_seen(experiment):
-    from tests.helpers import TABLE_STEM, table_calibration
+    from tests.helpers import TABLE_STEM
 
-    table_calibration(px_per_mm=0.4)
+    _slot_pair_table()
     h = timedelta(hours=1)
-    _photo(experiment, START, calibration=TABLE_STEM, centre=(250, 250), slot="North 1",
-           others=((9, (400, 420), "South 2"),))  # tray 9 is seen in this photo only
-    _photo(experiment, START + h, calibration=TABLE_STEM, centre=(270, 250), slot="North 1")
-    _photo(experiment, START + 2 * h, calibration=TABLE_STEM, centre=(550, 250), slot="North 2")
-    _photo(experiment, START + 3 * h, calibration=TABLE_STEM, centre=(570, 250), slot="North 2")
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(340, 260),
+           others=((9, (400, 420), None),))  # tray 9, in South 3, is seen in this photo only
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=(330, 270))
+    _photo(experiment, START + 2 * h, calibration=TABLE_STEM, centre=(560, 340))
+    _photo(experiment, START + 3 * h, calibration=TABLE_STEM, centre=(570, 330))
     frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 4 * h, per_hour=1)["frames"]
 
     before, after = timelapse.draw_map(frames[1]), timelapse.draw_map(frames[3])
 
-    # In North 1 the tray is at the median of 250 and 270; after the move, of 550 and 570.
-    assert BLUE(_map_at(before, 260, 250)) and not BLUE(_map_at(before, 560, 250))
-    assert BLUE(_map_at(after, 560, 250))
-    assert PALE(_map_at(after, 260, 250))  # where it was before the move
+    # In South 2 the tray stays at the slot's centre however its own centre moves; then North 4.
+    assert BLUE(_map_at(before, 350, 365)) and not BLUE(_map_at(before, 650, 235))
+    assert BLUE(_map_at(after, 650, 235))
+    assert DARK(_map_at(after, 350, 365))  # where it was before the move
     assert GREY(_map_at(timelapse.draw_map(frames[0]), 400, 420))  # tray 9, seen in the first photo
     assert EMPTY(_map_at(after, 400, 420))  # and not drawn where it was not seen
+
+
+def _slot_pair_table() -> None:
+    """Calibration TABLE_STEM at 0.4 px/mm with three slots: South 2 centred at (300, 300), North 4
+    at (600, 300) and South 3 at (450, 420). A tray (122 x 146 px) drawn in a slot covers 61 px either side of its
+    centre in x and 73 px in y."""
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM, table_calibration
+
+    table_calibration(px_per_mm=0.4)
+    validation_store.save_slot_layout(TABLE_STEM, [
+        {"name": "South 2", "centre": [300, 300], "box": [200, 200, 400, 400]},
+        {"name": "North 4", "centre": [600, 300], "box": [500, 200, 700, 400]},
+        {"name": "South 3", "centre": [450, 420], "box": [350, 320, 550, 520]},
+    ], [])
+
+
+def test_the_map_draws_a_tray_in_its_slot_found_from_its_own_photo_when_no_slot_is_stored(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_pair_table()
+    h = timedelta(hours=1)
+    # Since #331 a reading stores no slot. Tray 4 lies off the centre of South 2, then of North 4.
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(340, 260), slot=None)
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=(560, 340), slot=None)
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 2 * h, per_hour=1)["frames"]
+
+    first, second = timelapse.draw_map(frames[0]), timelapse.draw_map(frames[1])
+
+    # Drawn at the slot's centre, not the tray's own: South 2 covers x 239 to 361, y 227 to 373.
+    assert BLUE(_map_at(first, 350, 365)) and EMPTY(_map_at(first, 390, 200))
+    assert EMPTY(_map_at(first, 650, 235))  # not in North 4 yet
+    # The next photo: North 4 covers x 539 to 661, y 227 to 373.
+    assert BLUE(_map_at(second, 650, 235)) and EMPTY(_map_at(second, 510, 400))
+    assert not BLUE(_map_at(second, 350, 365))  # and no longer in South 2
+
+
+def test_the_map_leaves_out_a_tray_whose_tag_two_trays_carry(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_pair_table()
+    # Tray 7 is read twice in the photo, in North 4 and in South 3: which is tray 7 is not known.
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(340, 260),
+           others=((7, (560, 340), None), (7, (450, 420), None)))
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    image = timelapse.draw_map(frame)
+
+    assert BLUE(_map_at(image, 350, 365))  # tray 4, in South 2
+    assert EMPTY(_map_at(image, 650, 235)) and EMPTY(_map_at(image, 400, 420))  # tray 7 in neither
+
+
+def test_a_dark_photo_between_two_frames_is_no_frame_and_leaves_both_maps_as_they_were(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_pair_table()
+    h = timedelta(hours=1)
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(340, 260))
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=(560, 340), exclusion="lights off")
+    _photo(experiment, START + 2 * h, calibration=TABLE_STEM, centre=(335, 265))
+    found = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 3 * h, per_hour=1)
+
+    assert len(found["frames"]) == 2 and found["skipped"] == 0
+    for frame in found["frames"]:
+        image = timelapse.draw_map(frame)
+        assert BLUE(_map_at(image, 350, 365)) and EMPTY(_map_at(image, 650, 235))  # in South 2, never North 4
+        assert frame["previous_centre"] is None  # and no move from the dark photo's reading
 
 
 def test_the_size_estimate_of_all_trays_covers_every_tray_in_the_zip(experiment):
@@ -448,20 +527,20 @@ def test_the_map_draws_trays_square_to_the_table_with_the_tag_at_the_nearest_cor
 
 
 def test_the_old_slot_fades_over_24_frames_after_a_move_and_is_then_not_drawn(experiment):
-    from tests.helpers import TABLE_STEM, table_calibration
+    from tests.helpers import TABLE_STEM
 
-    table_calibration(px_per_mm=0.4)
+    _slot_pair_table()
     step = timedelta(minutes=12)  # 5 frames an hour
     for i in range(2):
-        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(250, 250), slot="North 1")
+        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(340, 260))
     for i in range(2, 2 + 25):
-        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(560, 250), slot="North 2")
+        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(560, 340))
     frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 27 * step, per_hour=5)["frames"]
-    old = lambda n: _map_at(timelapse.draw_map(frames[2 + n]), 250, 250)  # n frames after the move
+    old = lambda n: _map_at(timelapse.draw_map(frames[2 + n]), 350, 365)  # n frames after the move, in South 2
 
-    # Pale blue (150, 175, 215) fading into the table (245, 245, 245): full, halfway, gone.
-    assert all(abs(a - b) <= 2 for a, b in zip(old(0), (150, 175, 215)))
-    assert all(abs(a - b) <= 2 for a, b in zip(old(12), (197.5, 210, 230)))
+    # Dark grey (80, 80, 80) fading into the table (245, 245, 245): full, halfway, gone (Aaron, 2026-12-03).
+    assert all(abs(a - b) <= 2 for a, b in zip(old(0), (80, 80, 80)))
+    assert all(abs(a - b) <= 2 for a, b in zip(old(12), (162.5, 162.5, 162.5)))
     assert old(24) == (245, 245, 245)
 
 

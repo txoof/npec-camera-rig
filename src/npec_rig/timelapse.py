@@ -157,26 +157,35 @@ def _table(calibration: str | None):
 
 
 def _smooth(frames: list[dict], tray_id: int) -> None:
-    """Give each frame `map_trays`: every tray seen in its photo, at the median of its centres over
-    its stay, the run of the chosen frames since its stored slot last changed. A tray jumps only at
-    the frame its slot changes, with no distance or time threshold (Aaron, 2026-11-21). The video's
-    tray also gets the median of its stay before (`previous_centre`), when that stay was in the video."""
-    stays: dict[int, list[list]] = {}  # tray ID: its stays, each a list of (frame index, tray)
+    """Give each frame `map_trays`: every tray seen in its photo, drawn at the centre of its slot,
+    the nearest slot of the frame's layout to the tray's own centre in that photo (as
+    `_slots_over_time`; the stored `slot` is empty since #331, Aaron, 2026-12-03). A tray jumps
+    only at the frame its slot changes, with no distance or time threshold. Without a layout a tray
+    is drawn at its own centre. The video's tray also gets the centre of the slot of its stay
+    before (`previous_centre`), when that stay was in the video. A tray with `not_counted` reasons
+    (two trays carry its tag) is left out of the frame, as `experiment_tray_positions` does."""
+    stays: dict[int, list[list]] = {}  # tray ID: its stays, each a list of (frame index, tray, drawn centre)
     last: dict[int, str | None] = {}
     for i, frame in enumerate(frames):
+        slots = frame["slots"]
         for t in frame["readings"]["trays"]:
             tid = t["tray_id"]
-            if tid is None or t["placement"] != "placed":
+            # A tag two trays carry (`not_counted`) says which tray is where in neither place.
+            if tid is None or t["placement"] != "placed" or t["not_counted"]:
                 continue
-            if tid not in stays or t["slot"] != last[tid]:
+            if slots:
+                slot = nearest_slot(*t["centre_px"], slots)[0]
+                centre = next(s["centre"] for s in slots if s["name"] == slot)
+            else:
+                slot, centre = None, t["centre_px"]
+            if tid not in stays or slot != last[tid]:
                 stays.setdefault(tid, []).append([])
-            stays[tid][-1].append((i, t))
-            last[tid] = t["slot"]
+            stays[tid][-1].append((i, t, centre))
+            last[tid] = slot
         frame["map_trays"] = []
     for tid, runs in stays.items():
         for k, run in enumerate(runs):
-            centre = _median([t["centre_px"] for _, t in run])
-            for i, t in run:
+            for n, (i, t, centre) in enumerate(run):
                 tag = next((c["centre_px"] for c in t["cells"] if c["holds"] == "tag"), None)
                 frames[i]["map_trays"].append({
                     "tray_id": tid, "centre": centre, "tilt_deg": t["tilt_deg"] or 0.0, "video": tid == tray_id,
@@ -185,8 +194,8 @@ def _smooth(frames: list[dict], tray_id: int) -> None:
                 if tid == tray_id:
                     # Frames since the move, for the fade; a move before the video started is
                     # not counted in frames, so its earlier position is not drawn.
-                    frames[i]["previous_centre"] = _median([x["centre_px"] for _, x in runs[k - 1]]) if k else None
-                    frames[i]["since_move"] = [j for j, _ in run].index(i) if k else None
+                    frames[i]["previous_centre"] = runs[k - 1][-1][2] if k else None
+                    frames[i]["since_move"] = n if k else None
 
 
 def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: datetime, per_hour: int,
@@ -371,7 +380,7 @@ MAP_WIDTH_PX, MAP_HEIGHT_PX = 200, 120
 # The strip under the label that holds the map, the slot and the warnings: the same height on every
 # frame, as a video's frames must all be one size.
 STRIP_PX, STRIP_SCALE, STRIP_LINE_PX = MAP_HEIGHT_PX + 12, 0.42, 24
-MAP_NOW, MAP_BEFORE = (30, 110, 255), (150, 175, 215)
+MAP_NOW, MAP_BEFORE = (30, 110, 255), (80, 80, 80)
 
 
 MAP_TABLE, MAP_TABLE_EDGE, MAP_OTHER = (245, 245, 245), (120, 120, 120), (170, 170, 170)
@@ -387,7 +396,7 @@ def draw_map(frame: dict) -> Image.Image | None:
     rectangle of one size (TRAY_SIZE_MM at the calibration's scale), square to the table, at its
     smoothed centre (`_smooth`), with a small black and white square at its tag's corner. The
     video's tray bright blue, the others light grey, and after a move the video's tray's earlier
-    position in pale blue, fading out over OLD_SLOT_FADE_FRAMES. None without a table frame."""
+    position in dark grey (Aaron, 2026-12-03), fading out over OLD_SLOT_FADE_FRAMES. None without a table frame."""
     if not frame.get("table"):
         return None
     table, scale = frame["table"]
@@ -428,7 +437,7 @@ def draw_map(frame: dict) -> Image.Image | None:
     video = next((t for t in trays if t["video"]), None)
     fade = frame.get("since_move")
     if frame.get("previous_centre") and video and fade is not None and fade < OLD_SLOT_FADE_FRAMES:
-        # From full pale blue at the move to the table's colour, linearly.
+        # From full dark grey at the move to the table's colour, linearly.
         t = fade / OLD_SLOT_FADE_FRAMES
         colour = tuple(round(b * (1 - t) + c * t) for b, c in zip(MAP_BEFORE, MAP_TABLE))
         tray(frame["previous_centre"], video["tilt_deg"], colour)
