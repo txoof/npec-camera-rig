@@ -12317,6 +12317,291 @@ poor. Rule B's soil level and lower cutoff are set per tray, rule A's per camera
 **Raw data (to be).** `experiments/round3-helios/cores_compare.py` and `cores_compare_figs.py`, with CSVs beside them,
 and figures in `docs/figures/35.18/`.
 
+### 35.18 Results (reference comparison, run 2026-12-03)
+
+**Run.** `experiments/round3-helios/cores_compare.py` carries out the method above (modes `run`, `nine`, `stats`,
+`sheets`; picture 4 from `cores_compare_figs.py`, which needs the system python3). Rule A is 35.17's code, imported
+(`cores_hue.py`, and through it 35.15's, 35.13's and 35.12's: `hue_all_plants.py`, `fitted_function.py`,
+`score_own_outlines.py`, `all_plants.py`), with the core cutoff fixed at c = −0.10. Rule B is
+`npec_rig.segmentation.grow_from_cores`, imported from `src/npec_rig/` on this branch (the same file as on `main` at
+ce36738; `git diff ce36738 -- src/npec_rig/segmentation.py` is empty), with its own constants, one tray box at a
+time. Files in `experiments/round3-helios/`: `cores_compare.csv` (one row per plant: rule A and rule B pixels and
+areas on rig before, Helios and rig after, the area from the app's whole-photo mask beside the tray's own, rule B's
+lower cutoff, the 35.15 no-core area, and the 35.12, 35.15 and 35.17 areas and differences beside them),
+`cores_compare_trays.csv` (rule B per tray and picture: placement used, soil level, lower cutoff, blue coverage, soil
+hidden or soil green, cells used for blue coverage, tag detections, tray outline; for Helios the offset between the
+app's cells and 35.12's), `cores_compare_checks.csv` (the reproduction checks and the Helios picture mode),
+`cores_compare_nine.csv` and `cores_compare_nine_summary.csv` (the 9 outlined plants and the 20 mm square, both
+rules, both cameras), `cores_compare_results.csv` (every median, range and count, for 35.12's rule, 35.15's hue band,
+35.17 as run, rule A and rule B, and the pre-set verdicts). The plants, exclusions, pictures, scales and cell
+openings are 35.12's.
+
+**Placement for rule B.** Rig photos: 35.12's placement (`find_outlines` and `name_trays` on the draft-decoded
+quarter-size photo, flat scale from the tray tags), tray outline as `inside`, every detection of the tray's tag as
+`tag_corners`, and `place_cells` on that outline, the tag's cell left out, as `cells`. The app also runs
+`recut_short_blocks`, which 35.12's placement does not; on all 7 rig photos it would change no outline. **Helios
+pictures: the app's placement ran on all 14** (`detect_tags`, `find_outlines`, `recut_short_blocks`, `name_trays`,
+`place_cells`, at 35.12's Helios scale from the tag): one tray outline found and named by its tag on each, none
+reaching the picture's edge, `recut_short_blocks` changed nothing. The fallback written in the method (the outer edge
+of 35.12's cell openings) was not needed. The app's Helios cells lie 0.8 to 3.7 mm (median per picture) from
+35.12's, at most 6.2 mm; they are used only for rule B's blue coverage, and the area is counted in 35.12's cell
+openings on both cameras. **The Helios PNGs are 8-bit RGB** (all 14 `_RGB2_FishEyeCorrected.png`, checked with
+`file` and PIL), so R, G, B go into rule B as read, with no division by 257.
+
+**Reproduction checks (method step 1), before anything else.**
+
+| Check | Result |
+|---|---|
+| Rule A at c = −0.10 against `cores_hue.csv`'s sensitivity areas (`*_mm2_sens_c_m010`), 240 plants × 3 pictures | 720 of 720 equal |
+| Rule A's no-core masks against 35.15's pixel counts (`*_px_3515_repro`), 240 × 3 | 720 of 720 equal |
+| Rule A on the 9 outlined plants, all-9 median IoU / ratio at c = −0.10, against 35.17's curve (`cores_hue_tune.csv`) | rig 0.89054 / 0.94161, Helios 0.94160 / 0.98379: the same |
+| The app's unit tests, `pytest tests/test_segmentation.py` (unit tier) on this checkout | 29 passed |
+| Rule B, `grow_trays` (the app's call) against this run's tray-by-tray `grow_from_cores` calls: whole-photo mask, and every tray's soil level, lower cutoff and blue coverage | equal on 7 of 7 rig photos (8 to 12 trays each) and on 14 of 14 Helios pictures |
+| Both rules, the 9 plants' pixels in the crop window against the 240-plant run's whole-picture count for the same cell | 18 of 18 equal for each rule |
+
+The method asked for the `grow_trays` check on one rig photo; it was run on every picture. No difference to explain.
+Cell by cell, rule B's area from the tray's own mask and from the app's whole-photo mask (trays joined) are equal on
+720 of 720 pictures of cells, so where touching trays overlap makes no difference here.
+
+**Rule B's lower cutoff, per tray.** On the rig the soil level found was −0.105 to −0.165 (greenness), so the lower
+cutoff is the floor −0.045 on 27 of 28 tray pictures; tray 7 on 12 November (before photo) is at −0.035. On one
+(tray 1, 12 November, after photo) the soil level was in the top bin and blue covered 96% of the tray, so the soil
+counted as hidden and the floor was used. On Helios the soil level was −0.005 on trays 1 to 6 (lower cutoff +0.065)
+and +0.035 on tray 7 (lower cutoff +0.105), both dates. Blue coverage: rig 0.949 to 0.987, Helios 0.808 to 0.910. No
+tray was marked "soil looks unusually green".
+
+**Step 2: the 9 outlined plants (12 November) and the 20 mm square.** Each rule against each picture's own hand
+outline, rig before photo and Helios, as 35.17 step 3. Median (range). Rule B tunes nothing on these plants, so its
+all-9 values are its left-out values.
+
+| Camera | Rule | Median IoU, all 9 | Median ratio, all 9 | Median IoU, left out | Median ratio, left out | 20 mm square: ratio / IoU |
+|---|---|---|---|---|---|---|
+| Rig | A | 0.891 (0.868 to 0.915) | 0.942 (0.904 to 0.993) | 0.880 (0.860 to 0.915) | 0.942 (0.888 to 1.033) | 1.146 / 0.873 |
+| Rig | B | 0.781 (0.704 to 0.822) | 0.790 (0.707 to 0.882) | same as all 9 | same as all 9 | 0.958 / 0.955 |
+| Helios | A | 0.942 (0.876 to 0.962) | 0.984 (0.919 to 1.037) | 0.940 (0.876 to 0.962) | 0.984 (0.919 to 1.037) | 1.066 / 0.936 |
+| Helios | B | 0.851 (0.818 to 0.914) | 0.908 (0.840 to 0.982) | same as all 9 | same as all 9 | 1.005 / 0.987 |
+
+Rule A left out uses 35.15's band of each fold (rig [22°, 212°] to [38°, 212°], Helios [52°, 194°] to [60°, 194°]),
+c not tuned. Rule B's IoU is below rule A's left-out IoU on all 9 plants on both cameras (rig by 0.072 to 0.155, Helios by 0.016
+to 0.118). On the 20 mm square rule B is the closer of the two on both cameras. The left-out gap rig ÷ Helios − 1 on
+the 9 plants: rule A −5.0% (−14.2% to +12.4%), IoU −0.047 (−0.102 to −0.002); rule B −13.5% (−24.5% to −2.9%), IoU
+−0.088 (−0.145 to −0.027).
+
+**Step 3: all 240 plants.** No cell reads zero under either rule on any picture or date (0 of 120 each), and no
+plant has a Helios area of zero, so every percent figure below is on all 240 plants and nothing is left out for want
+of a ratio.
+
+Per-plant difference, rig ÷ Helios − 1, median (lowest to highest), percent and mm²:
+
+| | Rule A, rig before | Rule A, rig after | Rule B, rig before | Rule B, rig after |
+|---|---|---|---|---|
+| 6 November (120) | −7.5% (−56.6% to +13.2%); −10.1 mm² | −2.9% (−56.1% to +27.9%); −4.6 mm² | −23.8% (−75.3% to +8.3%); −30.5 mm² | −21.2% (−64.0% to +36.5%); −26.8 mm² |
+| 12 November (120) | −13.7% (−44.3% to +11.1%); −31.0 mm² | −13.2% (−47.9% to +20.3%); −34.6 mm² | −21.8% (−50.6% to +154.2%); −48.6 mm² | −18.9% (−48.6% to +190.4%); −37.6 mm² |
+| Both dates (240) | −10.9% (−56.6% to +13.2%); −19.8 mm² (−159.4 to +37.3) | −10.0% (−56.1% to +27.9%); −17.0 mm² (−101.7 to +70.8) | −23.2% (−75.3% to +154.2%); −39.4 mm² (−123.9 to +105.3) | −19.6% (−64.0% to +190.4%); −31.9 mm² (−105.7 to +130.1) |
+| Both dates without the 9 tuning plants (231) | −11.4% | −10.0% | −23.4% | −19.7% |
+| The 9 tuning plants (12 Nov) | −8.8% (−10.9% to +5.4%) | −9.2% (−21.0% to +6.9%) | −16.2% (−24.6% to −8.7%) | −16.5% (−25.7% to −7.1%) |
+
+Rule A's figures are the same as 35.17's sensitivity reading at c = −0.10, as the reproduction check requires. The rig
+reads lower than Helios on 209 (before) and 185 (after) of 240 plants under rule A, and on 230 and 223 under rule B.
+Quartiles of the rig before difference: rule A −18.3%, −10.9%, −4.4%; rule B −28.9%, −23.2%, −16.9%. Median areas,
+both dates: rule A rig before 169.4 mm², Helios 192.3 mm², rig after 176.8 mm²; rule B 130.1, 161.8 and 142.5 mm².
+Against 35.15's hue band on the same picture, rule B's area is median −25.7% on the rig before photo, −10.3% on
+Helios and −22.2% on the rig after photo; rule A's −1.4%, 0.0% and −0.5%.
+
+**Median |rig ÷ Helios − 1|** (how far apart the cameras are plant by plant), percent:
+
+| | Rule A, before | Rule A, after | Rule B, before | Rule B, after |
+|---|---|---|---|---|
+| 6 November | 8.7 | 9.6 | 23.8 | 21.3 |
+| 12 November | 13.7 | 13.5 | 22.7 | 19.6 |
+| Both dates | 11.2 | 11.7 | 23.5 | 19.9 |
+
+**By plant size (the same four groups of 60 plants as 35.12, fixed by plant).** Median (range), percent.
+
+| Group | 35.12 mean area (mm²) | Rule A, before | Rule A, after | Rule B, before | Rule B, after | 35.12, before | 35.15, before |
+|---|---|---|---|---|---|---|---|
+| 1 | 44 to 134 | −16.2 (−57 to +13) | −14.5 (−56 to +20) | −29.6 (−75 to +2) | −29.8 (−64 to +13) | −19.3 | −6.4 |
+| 2 | 134 to 191 | −11.0 (−45 to +10) | −5.3 (−48 to +21) | −22.1 (−58 to +27) | −19.7 (−50 to +37) | −15.2 | −5.5 |
+| 3 | 192 to 253 | −8.7 (−37 to +11) | −5.7 (−35 to +27) | −22.2 (−47 to +154) | −16.0 (−49 to +190) | −13.3 | −4.9 |
+| 4 | 255 to 538 | −10.3 (−44 to +12) | −11.3 (−28 to +28) | −19.1 (−39 to +42) | −17.9 (−30 to +51) | −12.0 | −9.2 |
+
+Under rule B the smallest plants differ most (group 1, −29.6%); under rule A too (−16.2%). Second reading, the 35.12
+mm² edges applied to each rule's own mean areas, is in `cores_compare_results.csv`.
+
+**Tuning check, as set before the run (a median more than 3 points from the all-plants median means the all-plants
+result is optimistic).** The 12 November line is added for the reading of the date difference; it is not part of the
+pre-set check.
+
+| Subset | Rule A, before (all −10.9%) | Rule A, after (all −10.0%) | Rule B, before (all −23.2%) | Rule B, after (all −19.6%) |
+|---|---|---|---|---|
+| Without the 9 tuning plants (231) | −11.4%, −0.5 points | −10.0%, −0.0 points | −23.4%, −0.2 points | −19.7%, −0.0 points |
+| 6 November alone (120) | −7.5%, **+3.4 points** | −2.9%, **+7.1 points** | −23.8%, −0.6 points | −21.2%, −1.6 points |
+| 12 November alone (120), not pre-set | −13.7%, −2.8 points | −13.2%, −3.2 points | −21.8%, +1.4 points | −18.9%, +0.7 points |
+
+**Rule A: 6 November alone is 3.4 points (before) and 7.1 points (after) from the all-plants median, more than 3, so by
+the rule set before the run rule A's all-plants result is reported as optimistic**, as 35.17 found at c = −0.10. Its
+two dates differ by 6.2 points (before) and 10.2 points (after). **Rule B: every subset is within 3 points (0.0 to
+1.6), so the check does not flag it.** Rule B tunes nothing on these plants, so this reads as how much the two dates
+differ: 2.0 points (before, −23.8% and −21.8%) and 2.3 points (after).
+
+**Plants beyond ±25%.** Count of 120 per date, rig ÷ Helios − 1:
+
+| | Rule A, before | Rule A, after | Rule B, before | Rule B, after |
+|---|---|---|---|---|
+| Above +25%, 6 / 12 Nov | 0 / 0 | 2 / 0 | 0 / 4 | 1 / 5 |
+| Below −25%, 6 / 12 Nov | 11 / 15 | 10 / 16 | 53 / 44 | 45 / 31 |
+| Beyond ±25%, both dates (of 240) | 26 | 28 | 101 | 82 |
+
+Above +25%: rule A, after photo, 6 Nov: tray 3 A4 (+27.9%), tray 5 D4 (+26.6%). Rule B, all on tray 7: before photo,
+12 Nov: A2 (+26.6%), B1 (+42.2%), C1 (+154.2%), C2 (+31.8%); after photo, 6 Nov: C1 (+36.5%); 12 Nov: A2 (+37.4%),
+B1 (+51.5%), B2 (+40.1%), C1 (+190.4%), C2 (+45.5%). Tray 7 is the one tray where Helios's soil level gave rule B a
+higher lower cutoff (+0.105 against +0.065 on the other trays); there rule B's Helios area is 19% to 72% below rule
+A's (12 Nov C1: 68.3 against 242.4 mm²); on trays 1 to 6 it is a median 10.0% below (−34.9% to +1.9%). The plants below −25% are listed in the `stats` output and in
+`cores_compare.csv`.
+
+**Cells reading zero**, per rule, camera, picture and date: none (0 of 120 on every one of the 12 combinations). No
+list to give.
+
+**Step 4: comparison table, the five rules on the same 240 plants.** Percent medians; 35.17 as run on the 195 plants
+with a Helios area (45 have none). The 9-plant left-out IoU of 35.12's rule (35.10's), 35.15 and 35.17 are taken from
+their results, not recomputed here.
+
+| | 35.12 rule | 35.15 hue band | 35.17 as run | Rule A (c = −0.10) | Rule B (app) |
+|---|---|---|---|---|---|
+| 9 plants, left-out median IoU, rig / Helios | 0.846 / 0.915 | 0.880 / 0.940 | 0.880 / 0.940 | 0.880 / 0.940 | 0.781 / 0.851 |
+| Rig before, 6 Nov / 12 Nov / both | −14.4 / −14.9 / −14.6 | −0.5 / −12.2 / −6.7 | −5.9 / −12.6 / −9.1 | −7.5 / −13.7 / −10.9 | −23.8 / −21.8 / −23.2 |
+| Rig after, 6 Nov / 12 Nov / both | −8.6 / −13.7 / −11.8 | +1.1 / −12.5 / −7.4 | −0.2 / −12.8 / −7.8 | −2.9 / −13.2 / −10.0 | −21.2 / −18.9 / −19.6 |
+| Median \|difference\|, before / after, both dates | 15.0 / 12.6 | 11.5 / 12.0 | 10.2 / 10.2 | 11.2 / 11.7 | 23.5 / 19.9 |
+| Range, rig before, both dates | −63.1 to +29.2 | −56.6 to +360.7 | −100 to +16.5 | −56.6 to +13.2 | −75.3 to +154.2 |
+| Tuning check, 6 Nov alone (before / after), points | +0.2 / +3.2 | +6.2 / +8.5 | +3.2 / +7.6 | +3.4 / +7.1 | −0.6 / −1.6 |
+| Plants above +25%, before (6 / 12 Nov) | 0 / 1 | 19 / 1 | 0 / 0 | 0 / 0 | 0 / 4 |
+| Plants below −25%, before (6 / 12 Nov) | 20 / 18 | 5 / 12 | 10 / 23 | 11 / 15 | 53 / 44 |
+| Plants beyond ±25%, before / after, of 240 | 39 / 37 | 37 / 44 | 33 / 37 | 26 / 28 | 101 / 82 |
+| Rig lower than Helios, before / after | 229 / 206 of 240 | 166 / 162 of 240 | 158 / 140 of 195 | 209 / 185 of 240 | 230 / 223 of 240 |
+| Cells reading zero, rig before / Helios / rig after | 0 / 0 / 0 | 0 / 0 / 0 | 55 / 45 / 54 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+For 35.17 as run, the plants reading −100% count as below −25%.
+
+**The pre-set verdicts, rule A against rule B.** Steps: 0.02 in left-out median IoU on the 9 plants (per camera);
+on the 240 plants, 3 points in a median or in the median |difference|, or 5 plants in the count beyond ±25%. On the
+240 plants a smaller |median|, a smaller median |difference| and fewer plants beyond ±25% are read as better (closer
+agreement between the cameras); these figures compare the cameras with each other, so they have no per-camera
+verdict.
+
+| Measure | Rule A | Rule B | Difference | Verdict |
+|---|---|---|---|---|
+| 9 plants, left-out median IoU, rig | 0.880 | 0.781 | +0.099 | rule A better |
+| 9 plants, left-out median IoU, Helios | 0.940 | 0.851 | +0.089 | rule A better |
+| \|Median\|, before, 6 Nov / 12 Nov / both | 7.5 / 13.7 / 10.9 | 23.8 / 21.8 / 23.2 | 16.3 / 8.1 / 12.3 points | rule A better on all three |
+| \|Median\|, after, 6 Nov / 12 Nov / both | 2.9 / 13.2 / 10.0 | 21.2 / 18.9 / 19.6 | 18.3 / 5.8 / 9.6 points | rule A better on all three |
+| Median \|difference\|, before, 6 Nov / 12 Nov / both | 8.7 / 13.7 / 11.2 | 23.8 / 22.7 / 23.5 | 15.2 / 9.0 / 12.3 points | rule A better on all three |
+| Median \|difference\|, after, 6 Nov / 12 Nov / both | 9.6 / 13.5 / 11.7 | 21.3 / 19.6 / 19.9 | 11.7 / 6.1 / 8.2 points | rule A better on all three |
+| Beyond ±25%, before, 6 Nov / 12 Nov / both | 11 / 15 / 26 | 53 / 48 / 101 | 42 / 33 / 75 plants | rule A better on all three |
+| Beyond ±25%, after, 6 Nov / 12 Nov / both | 12 / 16 / 28 | 46 / 36 / 82 | 34 / 20 / 54 plants | rule A better on all three |
+
+**By the rules set before the run, rule A is better than rule B on every measure: on the 9 plants on both cameras, and
+on all 18 of the 240-plant comparisons.** The smallest margin is 5.8 points (12 Nov, after photo, |median|), above
+the 3-point step. The tuning check is not one of the verdict measures: there rule B holds and rule A does not.
+
+**What the pictures show (seen, not measured).**
+
+- Picture 1 (Figure 35.18a), the 9 outlined plants and the 20 mm square in four columns. Rule A's red follows the
+  yellow hand outline on both cameras, as in Figure 35.17c. On the rig, rule B's red stops short of the outline: a band
+  along every leaf edge inside the yellow line is not red, and on trays 1 B2, 3 B2 and 5 C3 there are unred patches
+  inside the leaves where the leaf is darker. On tray 6 C3 (rig) rule B also counts a yellow-brown piece lying on the
+  mat to the left of the plant, which rule A leaves out. On Helios, rule B's red covers the leaves but with small
+  scattered unred pixels inside them, most on trays 1 B2, 3 B2 and 5 C3, and single red pixels lie on the mat around
+  the plants (rule B removes no small blobs). On the 20 mm square rule B's red fits the square on both cameras; rule
+  A's adds a strip on the dark strip to the square's left on Helios and a thin edge on the rig, as in 35.17. Zoomed
+  views of rig trays 1 C3, 3 B2, 5 C3 and 6 C3 and Helios tray 1 C3, made only to check this, showed the same: on the
+  rig rule B misses a band 1 to 3 rig pixels wide at the leaf edges (about 0.2 to 0.6 mm at 4.9 px/mm).
+- Picture 2 (Figure 35.18b), the 12 plants of Figure 35.15c, three rows each. The mat specks of 35.15's top row on the
+  rig before photos (and on the rig after photo of tray 5 C4, 6 Nov) are gone in both the rule A and the rule B rows;
+  no red is seen on the mat in any of the 72 lower panels at this size. In rule A's rows every plant is kept (no panel at 0 mm²). Rule B's rows show the same plants with less red on the rig: on tray 1
+  D1 (6 Nov) the rig before panel is red only at the leaf tips, the darker centre of the plant not red (15 mm² against
+  70 mm² under rule A; Helios 60 against 71 mm²), and on tray 1 B1 only one leaf is red on the rig before photo under
+  both rules (B 18 mm², A 33 mm²). On Helios rule B's plants look close to rule A's. Under rule A these 12 read −57% to
+  +13% (rig before ÷ Helios − 1); under rule B −75% to −6.5%, all 12 below zero.
+- Picture 3 (Figures 35.18c and 35.18d), the 12 largest |rig before ÷ Helios − 1| under each rule. Under rule A all 12
+  are below zero (−33% to −57%); on the rig before photo parts of the plant are not red where the photo is blurred or
+  the leaf is dark (trays 1 B1, 3 D1, 1 A5, 6 D5), while on Helios the whole plant is red; on Helios the staple is red
+  on several (tray 6 D5, 1 A5, 4 A5, 6 A5) and on tray 4 D5 a red line runs along the tray rim at the cell's edge.
+  Under rule B the first is tray 7 C1 on 12 November at +154%: the rig before and after panels are red over the plant,
+  while on Helios only a sparse scatter of red lies over the leaves (68 mm² against 174 mm² on the rig before). The
+  other 11 are −46% to −75%: on the rig before photo the darker leaf parts and plant centres are not red, on Helios
+  the plant is red. No mat specks are seen on either sheet.
+- Picture 4 (Figures 35.18e, 35.18f, 35.18g). Rule A's difference plot is Figure 35.17d without the row at −100%: all
+  plants between −57% and +28%, the dashed median at −10.9%, the orange 6 November points above the blue 12 November
+  ones. Rule B's sits lower, its median at −23.2%, the two dates mixed together, with a short column of blue 12
+  November points above zero (tray 7) reaching +154% (before) and +190% (after, drawn at the top edge); small plants
+  (mean area under 100 mm²) spread down to −75%. By size, rule B's medians are the lowest of the four rules in every
+  group, before and after; rule A's lie between 35.12's and 35.15's in all four groups on the before photo.
+
+**What this says.** On question (1): with the core cutoff at −0.10 on both cameras, no plant reads zero and the rig
+reads lower than Helios by a median 10.9% (before photo, both dates; −7.5% on 6 November, −13.7% on 12 November) and
+10.0% (after photo); plant by plant the two cameras are a median 11.2% apart, and 26 of 240 plants differ by more than
+25%. The tuning check fails (6 November 3.4 and 7.1 points from the all-plants median), so rule A's all-plants
+figures are optimistic by the pre-set rule. These repeat 35.17's sensitivity reading, as the method expected. On
+question (2): by every pre-set measure rule A is better than rule B, run unchanged: left-out IoU on the 9 plants 0.880
+against 0.781 on the rig and 0.940 against 0.851 on Helios; on the 240 plants rule B puts the rig a median 23.2% below
+Helios (before photo) with 101 of 240 plants beyond ±25%. Rule B is the closer of the two on the 20 mm square on both
+cameras, and its rig-to-Helios difference changes little between the dates (2.0 and 2.3 points), where rule A's
+changes by 6.2 and 10.2. Rule B's lower agreement comes mostly from the rig side: its rig area is a median 25.7% below
+35.15's hue band, its Helios area 10.3% below. This is an agreement figure, not an accuracy figure: Helios is not
+truth, and the hand outlines are one person's reading of each picture.
+
+**Deviations from the method and choices made in the run.**
+
+1. The worktree's `.venv` had no pytest. pytest 9.2.0, pytest-xdist, pytest-timeout and httpx were installed into it
+   (uv cache in `~/temp.nobackup/tmp-589/uvcache`) to run `tests/test_segmentation.py`. Nothing in `src/` changed.
+2. The `grow_trays` check was run on all 21 pictures, not one rig photo.
+3. Helios placement: `find_outlines` needs a picture 4 times smaller. The app gets it from the JPEG draft decoder; a
+   PNG has none, so the Helios picture was reduced 4 times with `cv2.resize(..., INTER_AREA)`. The scale is a flat
+   scale at 35.12's Helios value (tag side ÷ 39.95 mm).
+4. Rig placement is 35.12's, which does not run the app's `recut_short_blocks`; on these 7 photos that step would
+   change nothing. The rig's blue-coverage cells come from `place_cells` at 35.12's flat scale, not the rig's
+   calibration scale field.
+5. Rig photos are decoded with `cv2.imread`, as in 35.12; the app decodes with its own `images.decode_full`. The two
+   were not compared.
+6. On the 240 plants, "better" was read as nearer zero (|median|), smaller median |difference| and fewer plants beyond
+   ±25%; the verdicts were applied to each date and both dates, before and after photo. The method did not spell this
+   out.
+7. The 12 November line of the tuning check is added and marked as not pre-set.
+8. No plant had a Helios area of zero, so 35.17's handling of zero areas was not needed.
+
+**Limits.** As the method states: short plants on blue mats, height not covered, two dates, one growth stage per date,
+the rig photo 17 to 44 minutes from the scan, rule A tuned on 9 plants of 12 November with its cutoff chosen after
+35.17's numbers were seen. Rule B was built and tuned for the rig on soil and blue mats; on these photos its lower
+cutoff on the rig is the floor (−0.045) on 27 of 28 tray pictures, because the soil level it finds on the mats is low,
+and on Helios it is +0.065 (+0.105 on tray 7). None of its constants was set on Helios, so its Helios result says how
+its constants carry over, not how good Helios's pictures are. Rule B's soil level and lower cutoff are set per tray,
+rule A's per camera. Why rule B leaves the leaf edges and darker leaf parts out on the rig was looked at only by eye.
+
+**Figures.**
+
+- [figures/35.18/mask_sheet_nine_outlined.jpg](figures/35.18/mask_sheet_nine_outlined.jpg) (Figure 35.18a): the 9
+  outlined plants and the 20 mm square, 12 November, in four columns: rig before photo with rule A, rig before photo
+  with rule B, Helios with rule A, Helios with rule B. Red mask, yellow hand outline, area outside the cell opening
+  darkened, IoU and ratio in each label.
+- [figures/35.18/compare_3515_worst12.jpg](figures/35.18/compare_3515_worst12.jpg) (Figure 35.18b): the 12 plants of
+  Figure 35.15c, each in a grey box with three rows labelled "35.15 hue band", "rule A: hue band grown from cores,
+  c = −0.10" and "rule B: app grow from leaf cores"; rig before, Helios, rig after, turned to face alike; area in mm²
+  in each label, the difference under each rule in the heading.
+- [figures/35.18/mask_sheet_largest_differences_rule_a.jpg](figures/35.18/mask_sheet_largest_differences_rule_a.jpg)
+  (Figure 35.18c): the 12 plants with the largest |rig before ÷ Helios − 1| under rule A, as Figure 35.15c, with the
+  35.15 and rule B differences in each label.
+- [figures/35.18/mask_sheet_largest_differences_rule_b.jpg](figures/35.18/mask_sheet_largest_differences_rule_b.jpg)
+  (Figure 35.18d): the same under rule B, with the 35.15 and rule A differences in each label.
+- [figures/35.18/difference_plot_rule_a.png](figures/35.18/difference_plot_rule_a.png) (Figure 35.18e) and
+  [figures/35.18/difference_plot_rule_b.png](figures/35.18/difference_plot_rule_b.png) (Figure 35.18f): rig ÷ Helios
+  − 1 against the mean of the rig before and Helios areas under each rule. Left: rig before photo. Right: rig after
+  photo. Orange circles 6 November, blue squares 12 November; rings mark the 9 outlined plants; the dashed line is the
+  median of the 240 plants. Plants outside −70% to +130% are drawn at the edge and counted in the panel title. Compare
+  Figures 35.15a and 35.17d.
+- [figures/35.18/difference_by_size.png](figures/35.18/difference_by_size.png) (Figure 35.18g): the same four groups
+  of 60 plants under 35.12's rule, 35.15's hue band, rule A and rule B. Bars are medians, lines run from lowest to
+  highest (clipped to the axis), dots are plants; the table gives each group's median and range.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
