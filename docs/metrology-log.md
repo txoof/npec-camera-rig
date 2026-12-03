@@ -12602,6 +12602,64 @@ rule A's per camera. Why rule B leaves the leaf edges and darker leaf parts out 
   of 60 plants under 35.12's rule, 35.15's hue band, rule A and rule B. Bars are medians, lines run from lowest to
   highest (clipped to the axis), dots are plants; the table gives each group's median and range.
 
+### 35.19 Method, written before the run: the masks checked against hand outlines of 6 November (reference comparison)
+
+**Method, written before the run (3 December 2026).** This section is written before any mask is scored against the
+new outlines. One thing was seen before it was written: to check the scales, the outline areas of the 20 crops were
+converted to mm² with the key's scales (the 20 mm square: Helios 419.9 mm², rig 414.8 mm², both about 4% above 400 mm²,
+as 35.14 found for both cameras). The plant outline areas were printed in the same step and seen. No mask was scored.
+
+**Label: reference comparison.** As 35.12 to 35.18 (35, *Helios is not truth*). The hand outlines are one person's
+reading of each picture.
+
+**Question.** Under rule A of 35.18 (35.15's hue band grown from cores at c = −0.10), the rig reads 7.5% below Helios on
+6 November and 13.7% below on 12 November (before photo, median of 120 plants each). The masks were only checked against
+hand outlines of 12 November. Are rule A's masks as close to the outlines on 6 November as on 12 November, on both
+cameras? If the mask error differs between the dates, the 6-point date difference is at least partly mask error; if it
+does not, it is in the plants or the pictures. Nothing is tuned: this is a check of rules already fixed.
+
+**The outlines.** 20 crops of 6 November, made by `make_crops_6nov.py` (`make_crops.py` with the 6 November photos):
+the 12 November set's cells, trays 1 to 6 C3 and trays 1 to 3 B2 (9 plants) and tray 7 C3 (the 20 mm square), each from
+the rig before photo (2026-11-06 09:27:53 UTC, capture 23610) and from Helios's FishEyeCorrected picture. Shuffled
+(seed 589), named plant01 to plant20; the key (`experiments/round3-helios/outlines_6nov/key.csv`) was not in the package.
+Outlined by Aaron on 3 December 2026 with the 12 November rules and macro (`outline_plants.ijm`, n set to 20), returned
+as `results.csv` and `rois.zip` (`experiments/round3-helios/outlines_6nov/returned/`).
+
+**Method.**
+
+1. **Rules, all fixed, none tuned here.** Rule A of 35.18 (bands rig [38°, 212°], Helios [60°, 194°], core cutoff
+   −0.10); rule B of 35.18 (the app's `grow_from_cores`, unchanged, run on the tray as in 35.18); and 35.12's rule
+   ((4G − 3B − R) / (R + G + B) above −0.10 on the rig and +0.03 on Helios), for the baseline. Each made the same way as
+   in 35.18 (whole picture, blobs under 1 mm² removed where that rule removes them, restricted to the cell opening) and
+   read in each crop's window, as the 12 November scoring did.
+2. **Scores per plant, per camera, per rule.** IoU against the picture's own hand outline, and the ratio mask pixels ÷
+   outline pixels. Median and range over the 9 plants; the 20 mm square on its own. Beside them, the same rule's scores
+   on the same 9 plants on 12 November with the same fixed numbers (35.18: all-9 values; for 35.12's rule, 35.10's all-9
+   values at its cutoffs).
+3. **How much of the camera gap is mask error, per date.** Per plant, (rig ratio ÷ Helios ratio) − 1: how much larger or
+   smaller the rig's mask is, relative to its outline, than Helios's. Median over the 9 plants, 6 and 12 November.
+   Also, per plant, rig outline area ÷ Helios outline area − 1 in mm² (the camera gap in the hand outlines, no rule
+   involved), median and range, both dates.
+4. **Decision rules, set before the run.** For rule A, per camera: the mask error is called the same on both dates when
+   the 6 November median ratio is within 3% of the 12 November median ratio and the median IoU within 0.02; otherwise it
+   is called different, and its direction is stated. The date difference under rule A is called mask error when the
+   median of step 3's (rig ratio ÷ Helios ratio) − 1 differs between the dates by 3 points or more, in the direction that
+   would make 6 November read closer to Helios; less is called not mask error. The 3% and 0.02 are the steps used in
+   35.10 to 35.18; with 9 plants per date they are decisions, not measured limits.
+
+**Pictures to be made.**
+1. The 9 plants and the 20 mm square of 6 November, four columns (rig rule A, rig rule B, Helios rule A, Helios rule B),
+   red mask, yellow hand outline, IoU and ratio in each label, as Figure 35.18's 9-plant sheet.
+2. Per-plant ratio (mask ÷ outline) under rule A, 6 November against 12 November, both cameras.
+
+**Limits, known in advance.** 9 plants per date, one person's outlines, rig before photo only (no after photo
+outlined), short plants on blue mats. The 6 November plants are six days younger and smaller (median outline about
+210 mm² on both cameras), so edge pixels are a larger share of each plant. The outline areas were
+seen before this was written (above).
+
+**Raw data (to be).** `experiments/round3-helios/check_6nov.py` and `check_6nov_figs.py`, with CSVs beside them, the
+returned outlines in `experiments/round3-helios/outlines_6nov/returned/`, and figures in `docs/figures/35.19/`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
