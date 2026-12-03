@@ -13118,6 +13118,17 @@ plants, 3% to 14% depending on the date and photo.** With each rig tray scaled f
 per photo (35.21), the gap is 10.2% before the scan and 9.0% after, 1.5% to 13.6% by date and photo; the differences
 between dates and photos stay.
 
+**The bottom line (Aaron, 2026-12-03).** The ArduCam reads plant area about 10% smaller than Helios (median 10.2%
+before the scan and 9.0% after, lower on 206 of 240 plants before; 35.21), varying from 1.5% to 13.6% by date and
+photo. This does not show that the ArduCam misses 10% of the plant: Helios is not truth (35), and on flat green squares
+the two cameras agree within +0.7% to +3.5% (35.14), so the gap appears only on plants. Which camera is off is not
+known. Three causes are possible and none is measured: the rig missing fine leaf edges at its lower resolution (about
+4.9 px/mm against Helios's 9.5 px/mm), Helios's closer camera making taller leaves look larger, and the plants changing
+between the photos. Four inconsistencies are not explained: the two dates differ by about 7 points; on 6 November the
+rig's before and after photos differ by 5.1 points; the rig's two scales (the tray tags and the app's calibration)
+differ by 2% to 4% (limit 1); and on the flat squares the rig's before and after photos differ by 2.8 points against
+the same Helios scan (35.14).
+
 **What the gap is not, and what it may be.**
 
 - *Mostly not the mask.* Under rule A the mask itself accounts for 2.1% (6 Nov) and 4.3% (12 Nov) of the gap (mask
