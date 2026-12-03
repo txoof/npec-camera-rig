@@ -1,0 +1,385 @@
+rule,group,subset,rig_photo,unit,n,median,low,high
+rule3512,difference,6 Nov,before,pct,120,-14.37,-63.05,18.54
+rule3512,difference,12 Nov,before,pct,120,-14.93,-57.26,29.21
+rule3512,difference,both dates,before,pct,240,-14.6,-63.05,29.21
+rule3512,difference,both dates without the 9 tuning plants,before,pct,231,-14.96,-63.05,29.21
+rule3512,difference,the 9 tuning plants,before,pct,9,-11.5,-14.97,3.5
+rule3512,difference,size group 1,before,pct,60,-19.34,-53.3,29.21
+rule3512,difference,size group 2,before,pct,60,-15.17,-63.05,18.54
+rule3512,difference,size group 3,before,pct,60,-13.32,-57.26,2.63
+rule3512,difference,size group 4,before,pct,60,-12.05,-41.43,6.64
+rule3512,median |difference|,6 Nov,before,pct,120,14.78,0.45,63.05
+rule3512,plants above +25%,6 Nov,before,plants,120,0,,
+rule3512,plants below -25%,6 Nov,before,plants,120,20,,
+rule3512,plants beyond +-25%,6 Nov,before,plants,120,20,,
+rule3512,rig lower than Helios,6 Nov,before,plants,120,112,,
+rule3512,median |difference|,12 Nov,before,pct,120,14.96,1.37,57.26
+rule3512,plants above +25%,12 Nov,before,plants,120,1,,
+rule3512,plants below -25%,12 Nov,before,plants,120,18,,
+rule3512,plants beyond +-25%,12 Nov,before,plants,120,19,,
+rule3512,rig lower than Helios,12 Nov,before,plants,120,117,,
+rule3512,median |difference|,both dates,before,pct,240,14.96,0.45,63.05
+rule3512,plants above +25%,both dates,before,plants,240,1,,
+rule3512,plants below -25%,both dates,before,plants,240,38,,
+rule3512,plants beyond +-25%,both dates,before,plants,240,39,,
+rule3512,rig lower than Helios,both dates,before,plants,240,229,,
+rule3512,tuning check,without the 9 tuning plants,before,pct,231,-14.96,-14.6,-0.37
+rule3512,tuning check,6 Nov alone,before,pct,120,-14.37,-14.6,0.22
+rule3512,tuning check,12 Nov alone,before,pct,120,-14.93,-14.6,-0.33
+rule3512,difference,6 Nov,after,pct,120,-8.57,-47.28,42.9
+rule3512,difference,12 Nov,after,pct,120,-13.68,-38.14,18.9
+rule3512,difference,both dates,after,pct,240,-11.76,-47.28,42.9
+rule3512,difference,both dates without the 9 tuning plants,after,pct,231,-11.74,-47.28,42.9
+rule3512,difference,the 9 tuning plants,after,pct,9,-12.09,-18.35,2.97
+rule3512,difference,size group 1,after,pct,60,-16.0,-37.84,42.9
+rule3512,difference,size group 2,after,pct,60,-10.51,-47.28,33.03
+rule3512,difference,size group 3,after,pct,60,-6.7,-31.59,16.23
+rule3512,difference,size group 4,after,pct,60,-12.82,-35.66,17.86
+rule3512,median |difference|,6 Nov,after,pct,120,10.42,0.02,47.28
+rule3512,plants above +25%,6 Nov,after,plants,120,3,,
+rule3512,plants below -25%,6 Nov,after,plants,120,19,,
+rule3512,plants beyond +-25%,6 Nov,after,plants,120,22,,
+rule3512,rig lower than Helios,6 Nov,after,plants,120,97,,
+rule3512,median |difference|,12 Nov,after,pct,120,13.94,0.06,38.14
+rule3512,plants above +25%,12 Nov,after,plants,120,0,,
+rule3512,plants below -25%,12 Nov,after,plants,120,15,,
+rule3512,plants beyond +-25%,12 Nov,after,plants,120,15,,
+rule3512,rig lower than Helios,12 Nov,after,plants,120,109,,
+rule3512,median |difference|,both dates,after,pct,240,12.57,0.02,47.28
+rule3512,plants above +25%,both dates,after,plants,240,3,,
+rule3512,plants below -25%,both dates,after,plants,240,34,,
+rule3512,plants beyond +-25%,both dates,after,plants,240,37,,
+rule3512,rig lower than Helios,both dates,after,plants,240,206,,
+rule3512,tuning check,without the 9 tuning plants,after,pct,231,-11.74,-11.76,0.02
+rule3512,tuning check,6 Nov alone,after,pct,120,-8.57,-11.76,3.19
+rule3512,tuning check,12 Nov alone,after,pct,120,-13.68,-11.76,-1.92
+hue3515,difference,6 Nov,before,pct,120,-0.51,-56.56,360.65
+hue3515,difference,12 Nov,before,pct,120,-12.15,-44.26,226.36
+hue3515,difference,both dates,before,pct,240,-6.74,-56.56,360.65
+hue3515,difference,both dates without the 9 tuning plants,before,pct,231,-6.75,-56.56,360.65
+hue3515,difference,the 9 tuning plants,before,pct,9,-6.74,-10.7,5.38
+hue3515,difference,size group 1,before,pct,60,-6.42,-56.56,360.65
+hue3515,difference,size group 2,before,pct,60,-5.46,-37.34,226.36
+hue3515,difference,size group 3,before,pct,60,-4.92,-36.82,74.56
+hue3515,difference,size group 4,before,pct,60,-9.23,-44.26,14.35
+hue3515,median |difference|,6 Nov,before,pct,120,9.44,0.28,360.65
+hue3515,plants above +25%,6 Nov,before,plants,120,19,,
+hue3515,plants below -25%,6 Nov,before,plants,120,5,,
+hue3515,plants beyond +-25%,6 Nov,before,plants,120,24,,
+hue3515,rig lower than Helios,6 Nov,before,plants,120,61,,
+hue3515,median |difference|,12 Nov,before,pct,120,12.58,0.37,226.36
+hue3515,plants above +25%,12 Nov,before,plants,120,1,,
+hue3515,plants below -25%,12 Nov,before,plants,120,12,,
+hue3515,plants beyond +-25%,12 Nov,before,plants,120,13,,
+hue3515,rig lower than Helios,12 Nov,before,plants,120,105,,
+hue3515,median |difference|,both dates,before,pct,240,11.48,0.28,360.65
+hue3515,plants above +25%,both dates,before,plants,240,20,,
+hue3515,plants below -25%,both dates,before,plants,240,17,,
+hue3515,plants beyond +-25%,both dates,before,plants,240,37,,
+hue3515,rig lower than Helios,both dates,before,plants,240,166,,
+hue3515,tuning check,without the 9 tuning plants,before,pct,231,-6.75,-6.74,-0.0
+hue3515,tuning check,6 Nov alone,before,pct,120,-0.51,-6.74,6.24
+hue3515,tuning check,12 Nov alone,before,pct,120,-12.15,-6.74,-5.41
+hue3515,difference,6 Nov,after,pct,120,1.14,-56.05,330.45
+hue3515,difference,12 Nov,after,pct,120,-12.48,-47.84,106.25
+hue3515,difference,both dates,after,pct,240,-7.39,-56.05,330.45
+hue3515,difference,both dates without the 9 tuning plants,after,pct,231,-7.25,-56.05,330.45
+hue3515,difference,the 9 tuning plants,after,pct,9,-9.18,-19.75,6.91
+hue3515,difference,size group 1,after,pct,60,-8.5,-56.05,220.01
+hue3515,difference,size group 2,after,pct,60,-0.82,-47.84,330.45
+hue3515,difference,size group 3,after,pct,60,-4.98,-33.34,123.05
+hue3515,difference,size group 4,after,pct,60,-10.8,-27.37,44.86
+hue3515,median |difference|,6 Nov,after,pct,120,9.95,0.09,330.45
+hue3515,plants above +25%,6 Nov,after,plants,120,18,,
+hue3515,plants below -25%,6 Nov,after,plants,120,8,,
+hue3515,plants beyond +-25%,6 Nov,after,plants,120,26,,
+hue3515,rig lower than Helios,6 Nov,after,plants,120,51,,
+hue3515,median |difference|,12 Nov,after,pct,120,13.54,0.04,106.25
+hue3515,plants above +25%,12 Nov,after,plants,120,4,,
+hue3515,plants below -25%,12 Nov,after,plants,120,14,,
+hue3515,plants beyond +-25%,12 Nov,after,plants,120,18,,
+hue3515,rig lower than Helios,12 Nov,after,plants,120,111,,
+hue3515,median |difference|,both dates,after,pct,240,12.01,0.04,330.45
+hue3515,plants above +25%,both dates,after,plants,240,22,,
+hue3515,plants below -25%,both dates,after,plants,240,22,,
+hue3515,plants beyond +-25%,both dates,after,plants,240,44,,
+hue3515,rig lower than Helios,both dates,after,plants,240,162,,
+hue3515,tuning check,without the 9 tuning plants,after,pct,231,-7.25,-7.39,0.14
+hue3515,tuning check,6 Nov alone,after,pct,120,1.14,-7.39,8.53
+hue3515,tuning check,12 Nov alone,after,pct,120,-12.48,-7.39,-5.09
+cores3517,difference,6 Nov,before,pct,101,-5.88,-100.0,16.49
+cores3517,difference,12 Nov,before,pct,94,-12.56,-100.0,13.16
+cores3517,difference,both dates,before,pct,195,-9.06,-100.0,16.49
+cores3517,difference,both dates without the 9 tuning plants,before,pct,186,-9.41,-100.0,16.49
+cores3517,difference,the 9 tuning plants,before,pct,9,-8.62,-10.98,5.41
+cores3517,difference,size group 1,before,pct,37,-8.95,-100.0,9.87
+cores3517,difference,size group 2,before,pct,45,-9.45,-100.0,11.91
+cores3517,difference,size group 3,before,pct,53,-7.33,-100.0,13.38
+cores3517,difference,size group 4,before,pct,60,-10.5,-100.0,16.49
+cores3517,median |difference|,6 Nov,before,pct,101,7.33,0.21,100.0
+cores3517,plants above +25%,6 Nov,before,plants,120,0,,
+cores3517,plants below -25%,6 Nov,before,plants,120,10,,
+cores3517,plants beyond +-25%,6 Nov,before,plants,120,10,,
+cores3517,rig lower than Helios,6 Nov,before,plants,101,73,,
+cores3517,median |difference|,12 Nov,before,pct,94,12.67,1.64,100.0
+cores3517,plants above +25%,12 Nov,before,plants,120,0,,
+cores3517,plants below -25%,12 Nov,before,plants,120,23,,
+cores3517,plants beyond +-25%,12 Nov,before,plants,120,23,,
+cores3517,rig lower than Helios,12 Nov,before,plants,94,85,,
+cores3517,median |difference|,both dates,before,pct,195,10.21,0.21,100.0
+cores3517,plants above +25%,both dates,before,plants,240,0,,
+cores3517,plants below -25%,both dates,before,plants,240,33,,
+cores3517,plants beyond +-25%,both dates,before,plants,240,33,,
+cores3517,rig lower than Helios,both dates,before,plants,195,158,,
+cores3517,tuning check,without the 9 tuning plants,before,pct,186,-9.41,-9.06,-0.35
+cores3517,tuning check,6 Nov alone,before,pct,101,-5.88,-9.06,3.18
+cores3517,tuning check,12 Nov alone,before,pct,94,-12.56,-9.06,-3.5
+cores3517,difference,6 Nov,after,pct,101,-0.24,-100.0,29.06
+cores3517,difference,12 Nov,after,pct,94,-12.76,-100.0,8.07
+cores3517,difference,both dates,after,pct,195,-7.81,-100.0,29.06
+cores3517,difference,both dates without the 9 tuning plants,after,pct,186,-7.75,-100.0,29.06
+cores3517,difference,the 9 tuning plants,after,pct,9,-9.18,-46.02,6.94
+cores3517,difference,size group 1,after,pct,37,-11.68,-100.0,18.58
+cores3517,difference,size group 2,after,pct,45,-2.9,-100.0,20.88
+cores3517,difference,size group 3,after,pct,53,-2.79,-100.0,29.06
+cores3517,difference,size group 4,after,pct,60,-10.4,-100.0,27.45
+cores3517,median |difference|,6 Nov,after,pct,101,8.07,0.09,100.0
+cores3517,plants above +25%,6 Nov,after,plants,120,2,,
+cores3517,plants below -25%,6 Nov,after,plants,120,10,,
+cores3517,plants beyond +-25%,6 Nov,after,plants,120,12,,
+cores3517,rig lower than Helios,6 Nov,after,plants,101,51,,
+cores3517,median |difference|,12 Nov,after,pct,94,12.76,0.58,100.0
+cores3517,plants above +25%,12 Nov,after,plants,120,0,,
+cores3517,plants below -25%,12 Nov,after,plants,120,25,,
+cores3517,plants beyond +-25%,12 Nov,after,plants,120,25,,
+cores3517,rig lower than Helios,12 Nov,after,plants,94,89,,
+cores3517,median |difference|,both dates,after,pct,195,10.24,0.09,100.0
+cores3517,plants above +25%,both dates,after,plants,240,2,,
+cores3517,plants below -25%,both dates,after,plants,240,35,,
+cores3517,plants beyond +-25%,both dates,after,plants,240,37,,
+cores3517,rig lower than Helios,both dates,after,plants,195,140,,
+cores3517,tuning check,without the 9 tuning plants,after,pct,186,-7.75,-7.81,0.07
+cores3517,tuning check,6 Nov alone,after,pct,101,-0.24,-7.81,7.57
+cores3517,tuning check,12 Nov alone,after,pct,94,-12.76,-7.81,-4.94
+ruleA,difference,6 Nov,before,pct,120,-7.47,-56.56,13.17
+ruleA,difference,6 Nov,before,mm2,120,-10.12,-63.87,37.25
+ruleA,difference,12 Nov,before,pct,120,-13.68,-44.26,11.08
+ruleA,difference,12 Nov,before,mm2,120,-30.97,-159.43,29.64
+ruleA,difference,both dates,before,pct,240,-10.88,-56.56,13.17
+ruleA,difference,both dates,before,mm2,240,-19.76,-159.43,37.25
+ruleA,difference,both dates without the 9 tuning plants,before,pct,231,-11.38,-56.56,13.17
+ruleA,difference,both dates without the 9 tuning plants,before,mm2,231,-19.38,-159.43,37.25
+ruleA,difference,the 9 tuning plants,before,pct,9,-8.8,-10.91,5.38
+ruleA,difference,the 9 tuning plants,before,mm2,9,-22.56,-60.86,11.12
+ruleA,difference,size group 1,before,pct,60,-16.21,-56.56,13.17
+ruleA,difference,size group 1,before,mm2,60,-14.7,-43.88,13.02
+ruleA,difference,size group 2,before,pct,60,-11.02,-45.47,9.53
+ruleA,difference,size group 2,before,mm2,60,-19.41,-63.87,11.74
+ruleA,difference,size group 3,before,pct,60,-8.7,-37.38,11.32
+ruleA,difference,size group 3,before,mm2,60,-17.81,-72.72,27.56
+ruleA,difference,size group 4,before,pct,60,-10.31,-44.26,12.3
+ruleA,difference,size group 4,before,mm2,60,-33.31,-159.43,37.25
+ruleA,median |difference|,6 Nov,before,pct,120,8.66,0.03,56.56
+ruleA,plants above +25%,6 Nov,before,plants,120,0,,
+ruleA,plants below -25%,6 Nov,before,plants,120,11,,
+ruleA,plants beyond +-25%,6 Nov,before,plants,120,11,,
+ruleA,rig lower than Helios,6 Nov,before,plants,120,100,,
+ruleA,median |difference|,12 Nov,before,pct,120,13.68,0.37,44.26
+ruleA,plants above +25%,12 Nov,before,plants,120,0,,
+ruleA,plants below -25%,12 Nov,before,plants,120,15,,
+ruleA,plants beyond +-25%,12 Nov,before,plants,120,15,,
+ruleA,rig lower than Helios,12 Nov,before,plants,120,109,,
+ruleA,median |difference|,both dates,before,pct,240,11.23,0.03,56.56
+ruleA,plants above +25%,both dates,before,plants,240,0,,
+ruleA,plants below -25%,both dates,before,plants,240,26,,
+ruleA,plants beyond +-25%,both dates,before,plants,240,26,,
+ruleA,rig lower than Helios,both dates,before,plants,240,209,,
+ruleA,tuning check,without the 9 tuning plants,before,pct,231,-11.38,-10.88,-0.51
+ruleA,tuning check,6 Nov alone,before,pct,120,-7.47,-10.88,3.4
+ruleA,tuning check,12 Nov alone,before,pct,120,-13.68,-10.88,-2.81
+ruleA,difference,6 Nov,after,pct,120,-2.93,-56.05,27.91
+ruleA,difference,6 Nov,after,mm2,120,-4.56,-49.58,70.78
+ruleA,difference,12 Nov,after,pct,120,-13.15,-47.85,20.3
+ruleA,difference,12 Nov,after,mm2,120,-34.55,-101.65,18.16
+ruleA,difference,both dates,after,pct,240,-9.99,-56.05,27.91
+ruleA,difference,both dates,after,mm2,240,-17.04,-101.65,70.78
+ruleA,difference,both dates without the 9 tuning plants,after,pct,231,-10.01,-56.05,27.91
+ruleA,difference,both dates without the 9 tuning plants,after,mm2,231,-16.52,-101.65,70.78
+ruleA,difference,the 9 tuning plants,after,pct,9,-9.18,-21.0,6.91
+ruleA,difference,the 9 tuning plants,after,mm2,9,-35.12,-95.57,8.17
+ruleA,difference,size group 1,after,pct,60,-14.53,-56.05,20.3
+ruleA,difference,size group 1,after,mm2,60,-14.53,-49.58,17.79
+ruleA,difference,size group 2,after,pct,60,-5.27,-47.85,20.88
+ruleA,difference,size group 2,after,mm2,60,-8.87,-92.16,38.76
+ruleA,difference,size group 3,after,pct,60,-5.66,-34.79,26.57
+ruleA,difference,size group 3,after,mm2,60,-12.77,-81.88,53.28
+ruleA,difference,size group 4,after,pct,60,-11.32,-27.88,27.91
+ruleA,difference,size group 4,after,mm2,60,-40.44,-101.65,70.78
+ruleA,median |difference|,6 Nov,after,pct,120,9.63,0.09,56.05
+ruleA,plants above +25%,6 Nov,after,plants,120,2,,
+ruleA,plants below -25%,6 Nov,after,plants,120,10,,
+ruleA,plants beyond +-25%,6 Nov,after,plants,120,12,,
+ruleA,rig lower than Helios,6 Nov,after,plants,120,70,,
+ruleA,median |difference|,12 Nov,after,pct,120,13.48,0.39,47.85
+ruleA,plants above +25%,12 Nov,after,plants,120,0,,
+ruleA,plants below -25%,12 Nov,after,plants,120,16,,
+ruleA,plants beyond +-25%,12 Nov,after,plants,120,16,,
+ruleA,rig lower than Helios,12 Nov,after,plants,120,115,,
+ruleA,median |difference|,both dates,after,pct,240,11.7,0.09,56.05
+ruleA,plants above +25%,both dates,after,plants,240,2,,
+ruleA,plants below -25%,both dates,after,plants,240,26,,
+ruleA,plants beyond +-25%,both dates,after,plants,240,28,,
+ruleA,rig lower than Helios,both dates,after,plants,240,185,,
+ruleA,tuning check,without the 9 tuning plants,after,pct,231,-10.01,-9.99,-0.02
+ruleA,tuning check,6 Nov alone,after,pct,120,-2.93,-9.99,7.07
+ruleA,tuning check,12 Nov alone,after,pct,120,-13.15,-9.99,-3.16
+ruleB,difference,6 Nov,before,pct,120,-23.81,-75.25,8.26
+ruleB,difference,6 Nov,before,mm2,120,-30.53,-82.28,10.46
+ruleB,difference,12 Nov,before,pct,120,-21.78,-50.63,154.18
+ruleB,difference,12 Nov,before,mm2,120,-48.6,-123.9,105.32
+ruleB,difference,both dates,before,pct,240,-23.21,-75.25,154.18
+ruleB,difference,both dates,before,mm2,240,-39.42,-123.9,105.32
+ruleB,difference,both dates without the 9 tuning plants,before,pct,231,-23.41,-75.25,154.18
+ruleB,difference,both dates without the 9 tuning plants,before,mm2,231,-37.62,-123.9,105.32
+ruleB,difference,the 9 tuning plants,before,pct,9,-16.2,-24.58,-8.74
+ruleB,difference,the 9 tuning plants,before,mm2,9,-57.68,-73.79,-17.03
+ruleB,difference,size group 1,before,pct,60,-29.62,-75.25,2.44
+ruleB,difference,size group 1,before,mm2,60,-26.45,-52.32,1.97
+ruleB,difference,size group 2,before,pct,60,-22.14,-57.73,26.61
+ruleB,difference,size group 2,before,mm2,60,-31.56,-69.84,23.84
+ruleB,difference,size group 3,before,pct,60,-22.18,-47.43,154.18
+ruleB,difference,size group 3,before,mm2,60,-46.39,-82.28,105.32
+ruleB,difference,size group 4,before,pct,60,-19.08,-39.19,42.25
+ruleB,difference,size group 4,before,mm2,60,-59.35,-123.9,57.07
+ruleB,median |difference|,6 Nov,before,pct,120,23.81,0.09,75.25
+ruleB,plants above +25%,6 Nov,before,plants,120,0,,
+ruleB,plants below -25%,6 Nov,before,plants,120,53,,
+ruleB,plants beyond +-25%,6 Nov,before,plants,120,53,,
+ruleB,rig lower than Helios,6 Nov,before,plants,120,116,,
+ruleB,median |difference|,12 Nov,before,pct,120,22.72,1.52,154.18
+ruleB,plants above +25%,12 Nov,before,plants,120,4,,
+ruleB,plants below -25%,12 Nov,before,plants,120,44,,
+ruleB,plants beyond +-25%,12 Nov,before,plants,120,48,,
+ruleB,rig lower than Helios,12 Nov,before,plants,120,114,,
+ruleB,median |difference|,both dates,before,pct,240,23.5,0.09,154.18
+ruleB,plants above +25%,both dates,before,plants,240,4,,
+ruleB,plants below -25%,both dates,before,plants,240,97,,
+ruleB,plants beyond +-25%,both dates,before,plants,240,101,,
+ruleB,rig lower than Helios,both dates,before,plants,240,230,,
+ruleB,tuning check,without the 9 tuning plants,before,pct,231,-23.41,-23.21,-0.2
+ruleB,tuning check,6 Nov alone,before,pct,120,-23.81,-23.21,-0.61
+ruleB,tuning check,12 Nov alone,before,pct,120,-21.78,-23.21,1.42
+ruleB,difference,6 Nov,after,pct,120,-21.22,-63.95,36.47
+ruleB,difference,6 Nov,after,mm2,120,-26.81,-63.17,46.19
+ruleB,difference,12 Nov,after,pct,120,-18.93,-48.64,190.4
+ruleB,difference,12 Nov,after,mm2,120,-37.55,-105.65,130.06
+ruleB,difference,both dates,after,pct,240,-19.61,-63.95,190.4
+ruleB,difference,both dates,after,mm2,240,-31.91,-105.65,130.06
+ruleB,difference,both dates without the 9 tuning plants,after,pct,231,-19.66,-63.95,190.4
+ruleB,difference,both dates without the 9 tuning plants,after,mm2,231,-31.38,-105.65,130.06
+ruleB,difference,the 9 tuning plants,after,pct,9,-16.53,-25.69,-7.13
+ruleB,difference,the 9 tuning plants,after,mm2,9,-50.15,-96.23,-11.58
+ruleB,difference,size group 1,after,pct,60,-29.8,-63.95,12.69
+ruleB,difference,size group 1,after,mm2,60,-23.16,-47.4,10.84
+ruleB,difference,size group 2,after,pct,60,-19.67,-50.24,37.36
+ruleB,difference,size group 2,after,mm2,60,-29.37,-63.17,33.47
+ruleB,difference,size group 3,after,pct,60,-16.04,-48.64,190.4
+ruleB,difference,size group 3,after,mm2,60,-33.82,-67.07,130.06
+ruleB,difference,size group 4,after,pct,60,-17.94,-29.88,51.5
+ruleB,difference,size group 4,after,mm2,60,-53.41,-105.65,69.57
+ruleB,median |difference|,6 Nov,after,pct,120,21.31,1.24,63.95
+ruleB,plants above +25%,6 Nov,after,plants,120,1,,
+ruleB,plants below -25%,6 Nov,after,plants,120,45,,
+ruleB,plants beyond +-25%,6 Nov,after,plants,120,46,,
+ruleB,rig lower than Helios,6 Nov,after,plants,120,113,,
+ruleB,median |difference|,12 Nov,after,pct,120,19.61,0.52,190.4
+ruleB,plants above +25%,12 Nov,after,plants,120,5,,
+ruleB,plants below -25%,12 Nov,after,plants,120,31,,
+ruleB,plants beyond +-25%,12 Nov,after,plants,120,36,,
+ruleB,rig lower than Helios,12 Nov,after,plants,120,110,,
+ruleB,median |difference|,both dates,after,pct,240,19.92,0.52,190.4
+ruleB,plants above +25%,both dates,after,plants,240,6,,
+ruleB,plants below -25%,both dates,after,plants,240,76,,
+ruleB,plants beyond +-25%,both dates,after,plants,240,82,,
+ruleB,rig lower than Helios,both dates,after,plants,240,223,,
+ruleB,tuning check,without the 9 tuning plants,after,pct,231,-19.66,-19.61,-0.05
+ruleB,tuning check,6 Nov alone,after,pct,120,-21.22,-19.61,-1.61
+ruleB,tuning check,12 Nov alone,after,pct,120,-18.93,-19.61,0.67
+ruleA,cells reading zero,6 Nov,rig_before,cells,120,0,,
+ruleA,cells reading zero,12 Nov,rig_before,cells,120,0,,
+ruleA,cells reading zero,both dates,rig_before,cells,240,0,,
+ruleA,median area,both dates,rig_before,mm2,240,169.4,30.54,511.64
+ruleA,area / 35.15 area - 1,both dates,rig_before,pct,240,-1.37,-77.85,0.0
+ruleA,cells reading zero,6 Nov,helios,cells,120,0,,
+ruleA,cells reading zero,12 Nov,helios,cells,120,0,,
+ruleA,cells reading zero,both dates,helios,cells,240,0,,
+ruleA,median area,both dates,helios,mm2,240,192.26,43.84,557.79
+ruleA,area / 35.15 area - 1,both dates,helios,pct,240,0.0,0.0,0.0
+ruleA,cells reading zero,6 Nov,rig_after,cells,120,0,,
+ruleA,cells reading zero,12 Nov,rig_after,cells,120,0,,
+ruleA,cells reading zero,both dates,rig_after,cells,240,0,,
+ruleA,median area,both dates,rig_after,mm2,240,176.82,28.44,484.13
+ruleA,area / 35.15 area - 1,both dates,rig_after,pct,240,-0.48,-74.31,0.0
+ruleA,Helios zero (no ratio),6 Nov,,plants,120,0,,
+ruleA,Helios zero (no ratio),12 Nov,,plants,120,0,,
+ruleA,Helios zero (no ratio),both dates,,plants,240,0,,
+ruleB,cells reading zero,6 Nov,rig_before,cells,120,0,,
+ruleB,cells reading zero,12 Nov,rig_before,cells,120,0,,
+ruleB,cells reading zero,both dates,rig_before,cells,240,0,,
+ruleB,median area,both dates,rig_before,mm2,240,130.08,14.73,445.28
+ruleB,area / 35.15 area - 1,both dates,rig_before,pct,240,-25.73,-90.79,3.32
+ruleB,cells reading zero,6 Nov,helios,cells,120,0,,
+ruleB,cells reading zero,12 Nov,helios,cells,120,0,,
+ruleB,cells reading zero,both dates,helios,cells,240,0,,
+ruleB,median area,both dates,helios,mm2,240,161.81,31.43,487.93
+ruleB,area / 35.15 area - 1,both dates,helios,pct,240,-10.26,-71.82,1.91
+ruleB,cells reading zero,6 Nov,rig_after,cells,120,0,,
+ruleB,cells reading zero,12 Nov,rig_after,cells,120,0,,
+ruleB,cells reading zero,both dates,rig_after,cells,240,0,,
+ruleB,median area,both dates,rig_after,mm2,240,142.47,22.09,453.12
+ruleB,area / 35.15 area - 1,both dates,rig_after,pct,240,-22.18,-85.21,20.23
+ruleB,Helios zero (no ratio),6 Nov,,plants,120,0,,
+ruleB,Helios zero (no ratio),12 Nov,,plants,120,0,,
+ruleB,Helios zero (no ratio),both dates,,plants,240,0,,
+ruleB,cells where the whole-photo mask differs from the tray's own,both dates,rig_before,cells,240,0,,
+ruleB,lower cutoff per tray,both dates,rig_before,greenness,14,-0.04,-0.04,-0.03
+ruleB,cells where the whole-photo mask differs from the tray's own,both dates,helios,cells,240,0,,
+ruleB,lower cutoff per tray,both dates,helios,greenness,14,0.07,0.07,0.11
+ruleB,cells where the whole-photo mask differs from the tray's own,both dates,rig_after,cells,240,0,,
+ruleB,lower cutoff per tray,both dates,rig_after,greenness,14,-0.04,-0.04,-0.04
+ruleA,size (35.12 mm2 edges on this rule's areas),group 1,before,pct,75,-16.73,-56.56,13.17
+ruleA,size (35.12 mm2 edges on this rule's areas),group 1,after,pct,75,-14.61,-56.05,20.88
+ruleA,size (35.12 mm2 edges on this rule's areas),group 2,before,pct,53,-10.6,-37.38,6.55
+ruleA,size (35.12 mm2 edges on this rule's areas),group 2,after,pct,53,-5.17,-47.85,9.78
+ruleA,size (35.12 mm2 edges on this rule's areas),group 3,before,pct,57,-8.47,-22.5,11.16
+ruleA,size (35.12 mm2 edges on this rule's areas),group 3,after,pct,57,-5.76,-34.79,26.57
+ruleA,size (35.12 mm2 edges on this rule's areas),group 4,before,pct,55,-9.94,-44.26,12.3
+ruleA,size (35.12 mm2 edges on this rule's areas),group 4,after,pct,55,-11.33,-27.88,27.91
+ruleB,size (35.12 mm2 edges on this rule's areas),group 1,before,pct,108,-28.22,-75.25,154.18
+ruleB,size (35.12 mm2 edges on this rule's areas),group 1,after,pct,108,-26.31,-63.95,190.4
+ruleB,size (35.12 mm2 edges on this rule's areas),group 2,before,pct,51,-22.96,-32.43,42.25
+ruleB,size (35.12 mm2 edges on this rule's areas),group 2,after,pct,51,-17.94,-31.92,51.5
+ruleB,size (35.12 mm2 edges on this rule's areas),group 3,before,pct,44,-21.12,-39.19,18.43
+ruleB,size (35.12 mm2 edges on this rule's areas),group 3,after,pct,44,-15.87,-29.88,17.26
+ruleB,size (35.12 mm2 edges on this rule's areas),group 4,before,pct,37,-17.66,-27.63,-1.49
+ruleB,size (35.12 mm2 edges on this rule's areas),group 4,after,pct,37,-16.61,-25.69,-6.64
+A vs B,"verdict: 9 plants, left-out median IoU (step 0.02)",rig,,IoU,9,0.0987,0.8796,0.7809; rule A better
+A vs B,"verdict: 9 plants, left-out median IoU (step 0.02)",helios,,IoU,9,0.0885,0.9396,0.8511; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",6 Nov,before,points,120,-16.34,7.47,23.81; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",6 Nov,before,points,120,-15.15,8.66,23.81; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",6 Nov,before,plants,120,-42,11,53; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",12 Nov,before,points,120,-8.1,13.68,21.78; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",12 Nov,before,points,120,-9.04,13.68,22.72; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",12 Nov,before,plants,120,-33,15,48; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",both dates,before,points,240,-12.33,10.88,23.21; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",both dates,before,points,240,-12.26,11.23,23.50; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",both dates,before,plants,240,-75,26,101; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",6 Nov,after,points,120,-18.29,2.93,21.22; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",6 Nov,after,points,120,-11.67,9.63,21.31; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",6 Nov,after,plants,120,-34,12,46; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",12 Nov,after,points,120,-5.78,13.15,18.93; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",12 Nov,after,points,120,-6.13,13.48,19.61; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",12 Nov,after,plants,120,-20,16,36; rule A better
+A vs B,"verdict: 240 plants, median (|value|, step 3 points)",both dates,after,points,240,-9.61,9.99,19.61; rule A better
+A vs B,"verdict: 240 plants, median |difference| (|value|, step 3 points)",both dates,after,points,240,-8.22,11.7,19.92; rule A better
+A vs B,"verdict: 240 plants, plants beyond +-25% (step 5 plants)",both dates,after,plants,240,-54,28,82; rule A better
