@@ -71,15 +71,16 @@ def measure(idx_crop, plant_crop, cellmask, ppm):
     core = cv2.erode(k1.astype(np.uint8), disk(3)).astype(bool)
     near = cv2.dilate(m1.astype(np.uint8), disk(15)).astype(bool)
     bgpix = cellmask & ~near
+    lv = float(np.median(idx_crop[core])) if core.sum() else None
     if core.sum() >= 30 and bgpix.sum() >= 30:
-        lv, bg = float(np.median(idx_crop[core])), float(np.median(idx_crop[bgpix]))
+        bg = float(np.median(idx_crop[bgpix]))
         mid = (lv + bg) / 2
         raw = (idx_crop > mid) & cellmask
         raw = S.discard_small(raw, S.MIN_BLOB_MM2 * ppm ** 2)
         k2 = fill_largest(raw)
         out.update(px2=int(k2.sum()), mid=mid, level=lv, bg=bg, mask2=k2)
     else:
-        out.update(px2=None, mid=None, level=lv if core.sum() else None, bg=None, mask2=None)
+        out.update(px2=None, mid=None, level=lv, bg=None, mask2=None)
     return out
 
 

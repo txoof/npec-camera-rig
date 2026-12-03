@@ -12901,7 +12901,8 @@ search for a general plant segmenter, and the method is not taken into the app.
 **The method chosen: rule A of 35.18, the hue band grown from cores.** Per picture: HSV hue from 38° to 212° on the
 rig and 60° to 194° on Helios (35.15, tuned on the 9 outlined plants of 12 November), blobs under 1 mm² removed, the
 mask restricted to the cell opening, and only the pieces kept that hold at least one pixel with
-(4G − 3B − R) / (R + G + B) above −0.10 (the core cutoff, the same on both cameras, not tuned; 35.17, 35.18). Code:
+(4G − 3B − R) / (R + G + B) above −0.10 (the core cutoff, the same on both cameras; not tuned on the outlines, but chosen after 35.17's
+240-plant results at −0.10 had been seen, 35.18 *Not blind for rule A*). Code:
 `experiments/round3-helios/cores_compare.py` (rule A), built on `cores_hue.py` and `hue_all_plants.py`.
 
 **Why this one.** The test of fairness is whether the method misses or adds the same share of the plant on both
@@ -12916,8 +12917,10 @@ same 9 plants on two dates (35.18, 35.19):
 | 240 plants beyond ±25% (before photo) | 26 | 39 | 101 |
 | Cells where the mask failed (zero or most of the cell) | 0 | 0 | 0 |
 
-Rule A has the highest IoU on both cameras and both dates, the smallest mask bias between the cameras, and the
-fewest plants far apart. 35.12's rule is steadier between dates but makes the rig read about 7% lower through the mask
+Of the three rules in the table, rule A has the highest IoU on both cameras and both dates, the smallest mask bias
+between the cameras, and the fewest plants far apart. Of every rule tried it is not the best on the rig alone:
+CIELAB a* scored 0.913 on the rig's 12 November outlines (35.13) but fails on Helios, and the hue band without cores
+ties rule A at 0.880 / 0.940 (35.15) but counts blue-mat specks. 35.12's rule is steadier between dates but makes the rig read about 7% lower through the mask
 alone; the app's rule does so by 13% to 19% (it leaves out the darker leaf parts on the rig). Ruled out: Fisher's
 linear discriminant fitted per camera (35.11, lower IoU on every plant), CIELAB a* and YCrCb Cr (35.13, fail on one or
 both cameras), the hue band without cores (35.15, counts blue-mat specks on the rig's 6 November photos), Otsu's
@@ -12958,7 +12961,8 @@ plants, 3% to 14% depending on the date and photo.**
 
 **What the gap is not, and what it may be.**
 
-- *Not the mask.* Under rule A the mask itself accounts for 2% to 4% of the gap (mask bias, above). The hand outlines
+- *Mostly not the mask.* Under rule A the mask itself accounts for 2.1% (6 Nov) and 4.3% (12 Nov) of the gap (mask
+  bias, above); the rest of the gap is not made by the mask. The hand outlines
   alone, with no rule, put the rig 6.8% (6 Nov) and 3.1% (12 Nov) below Helios on the same 9 plants (35.19, on
   35.12's rig scale), so part of the gap is in the pictures, before any segmentation.
 - *Not the cameras' scale or lens at tray height, to within a few percent.* On 12 flat green squares the rig reads
@@ -12979,7 +12983,9 @@ plants, 3% to 14% depending on the date and photo.**
    2026-12-03); if the app's scale is the right one, the rig's figures above are 2% to 4% higher than they should be,
    which would widen the gap by about that much.
 2. *Tuned on 12 November.* The hue bands were chosen on 9 plants of 12 November (three numbers per camera with the
-   core cutoff, two of them tuned). The 6 November outlines were used only to check, never to tune (35.19).
+   core cutoff, two of them tuned). The 6 November outlines were used only to check, never to tune (35.19). The core
+   cutoff of −0.10 was not tuned on the outlines, but it was chosen after 35.17 had shown its results on all 240
+   plants of both dates (35.18), so the 240-plant figures and the 6 November check are not blind to it.
 3. *Few outlines, one person.* 9 plants per date, outlined by Aaron; repeat outlines vary by about 3% on a square
    (35.8) and sd 5.7% of area on 15 plants (35.9).
 4. *Short plants on blue mats, two dates, one growth stage per date, 7 trays.* Height parallax is not covered (35.14

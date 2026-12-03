@@ -233,11 +233,14 @@ def run_main():
     import default_formula as D
     bands = {r['camera']: (int(r['low']), int(r['high'])) for r in csv.DictReader(open(H15.BANDS_CSV))}
     print('rule A bands', bands, 'core cutoff', C_A, flush=True)
-    # bit depth of the Helios pictures (read as cv2.imread does in 35.12: 8 bits per channel)
+    # bit depth per channel of the Helios pictures, from the PNG header (IHDR byte 24); PIL's mode reads 'RGB'
+    # for 16-bit PNGs too, so it cannot show this. cv2.imread, as in 35.12, assumes 8 bits per channel.
     depth = {}
     for name in D.HELIOS_FILE.values():
-        with Image.open(f'{S.HELDIR}/{name}_RGB2_FishEyeCorrected.png') as im:
-            depth[name] = (im.mode, im.info.get('bits', None))
+        with open(f'{S.HELDIR}/{name}_RGB2_FishEyeCorrected.png', 'rb') as fh:
+            head = fh.read(26)
+        assert head[:8] == b'\x89PNG\r\n\x1a\n' and head[12:16] == b'IHDR', name
+        depth[name] = ('RGB' if head[25] == 2 else f'colour type {head[25]}', head[24])
     excl = A.read_exclusions()
     rows, crops, trays_out, checks = {}, {}, [], []
     for kind, stem, jobs in A.pictures():
@@ -275,9 +278,11 @@ def run_main():
             g = t['grown']
             trays_out.append(dict(date=date, tray=tray, picture=pic, source=os.path.basename(stem),
                                   placement=hinfo['path'], recut_would_change=int(hinfo['recut_changed']),
-                                  helios_cell_offset_mm_median=round(hinfo.get('cell_offset_mm_median', 0) or 0, 2)
+                                  helios_cell_offset_mm_median=('' if hinfo.get('cell_offset_mm_median', '') == ''
+                                                                else round(hinfo['cell_offset_mm_median'], 2))
                                   if kind == 'helios' else '',
-                                  helios_cell_offset_mm_max=round(hinfo.get('cell_offset_mm_max', 0) or 0, 2)
+                                  helios_cell_offset_mm_max=('' if hinfo.get('cell_offset_mm_max', '') == ''
+                                                                else round(hinfo['cell_offset_mm_max'], 2))
                                   if kind == 'helios' else '',
                                   soil_level=g.soil_level, lower_cutoff=g.lower_cutoff,
                                   blue_coverage=round(g.blue_coverage, 4), soil_hidden=int(g.soil_hidden),
@@ -324,7 +329,8 @@ def run_main():
     checks.append(dict(check='rule A: no-core pixels = 35.15 pixels (cores_hue.csv)', picture='240 plants x 3',
                        trays='', result=f'{n15} of {n} equal', levels=''))
     for name, (mode, bits) in sorted(depth.items()):
-        checks.append(dict(check='Helios picture mode (PIL)', picture=name, trays='', result=mode, levels=''))
+        checks.append(dict(check='Helios picture bits per channel (PNG header)', picture=name, trays='',
+                           result=f'{mode}, {bits}-bit', levels=''))
     with open(CHECK_CSV, 'w', newline='') as f:
         w = csv.DictWriter(f, fieldnames=['check', 'picture', 'trays', 'result', 'levels'])
         w.writeheader()
