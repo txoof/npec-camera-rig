@@ -1,0 +1,21 @@
+blind_file,camera,tray_tag,cell,date,real_file,source_file,scale,helios_px_per_mm,rig_mm2_per_px,crop_px
+plant01.png,rig,3,C3,2026-11-06,tag3_C3_rig.png,2026-11-06_092753_629904.jpg,0.04084 mm2/px,,0.04084,482x483
+plant02.png,rig,2,C3,2026-11-06,tag2_C3_rig.png,2026-11-06_092753_629904.jpg,0.040655 mm2/px,,0.040655,484x485
+plant03.png,rig,1,C3,2026-11-06,tag1_C3_rig.png,2026-11-06_092753_629904.jpg,0.040317 mm2/px,,0.040317,486x485
+plant04.png,rig,2,B2,2026-11-06,tag2_B2_rig.png,2026-11-06_092753_629904.jpg,0.040671 mm2/px,,0.040671,484x484
+plant05.png,rig,4,C3,2026-11-06,tag4_C3_rig.png,2026-11-06_092753_629904.jpg,0.041013 mm2/px,,0.041013,482x482
+plant06.png,rig,5,C3,2026-11-06,tag5_C3_rig.png,2026-11-06_092753_629904.jpg,0.040821 mm2/px,,0.040821,483x483
+plant07.png,helios,1,B2,2026-11-06,tag1_B2_helios.png,138_1_2026-11-06_10-49-49_PS_Tray_2688_RGB2_FishEyeCorrected.png,9.5297 px/mm,9.5297,,929x928
+plant08.png,helios,7,C3,2026-11-06,tag7_C3_helios.png,138_1_2026-11-06_11-11-26_PS_Tray_2694_RGB2_FishEyeCorrected.png,9.5231 px/mm,9.5231,,928x928
+plant09.png,helios,3,C3,2026-11-06,tag3_C3_helios.png,138_1_2026-11-06_10-52-15_PS_Tray_2690_RGB2_FishEyeCorrected.png,9.5445 px/mm,9.5445,,930x929
+plant10.png,helios,6,C3,2026-11-06,tag6_C3_helios.png,138_1_2026-11-06_10-56-05_PS_Tray_2693_RGB2_FishEyeCorrected.png,9.567 px/mm,9.567,,932x932
+plant11.png,helios,1,C3,2026-11-06,tag1_C3_helios.png,138_1_2026-11-06_10-49-49_PS_Tray_2688_RGB2_FishEyeCorrected.png,9.5297 px/mm,9.5297,,929x929
+plant12.png,rig,3,B2,2026-11-06,tag3_B2_rig.png,2026-11-06_092753_629904.jpg,0.040819 mm2/px,,0.040819,482x483
+plant13.png,helios,2,B2,2026-11-06,tag2_B2_helios.png,138_1_2026-11-06_10-50-27_PS_Tray_2689_RGB2_FishEyeCorrected.png,9.5799 px/mm,9.5799,,933x934
+plant14.png,rig,1,B2,2026-11-06,tag1_B2_rig.png,2026-11-06_092753_629904.jpg,0.040303 mm2/px,,0.040303,486x486
+plant15.png,helios,3,B2,2026-11-06,tag3_B2_helios.png,138_1_2026-11-06_10-52-15_PS_Tray_2690_RGB2_FishEyeCorrected.png,9.5445 px/mm,9.5445,,930x930
+plant16.png,rig,7,C3,2026-11-06,tag7_C3_rig.png,2026-11-06_092753_629904.jpg,0.040476 mm2/px,,0.040476,485x485
+plant17.png,helios,5,C3,2026-11-06,tag5_C3_helios.png,138_1_2026-11-06_10-54-48_PS_Tray_2692_RGB2_FishEyeCorrected.png,9.5545 px/mm,9.5545,,931x931
+plant18.png,helios,4,C3,2026-11-06,tag4_C3_helios.png,138_1_2026-11-06_11-10-14_PS_Tray_2691_RGB2_FishEyeCorrected.png,9.5154 px/mm,9.5154,,927x927
+plant19.png,rig,6,C3,2026-11-06,tag6_C3_rig.png,2026-11-06_092753_629904.jpg,0.040716 mm2/px,,0.040716,484x483
+plant20.png,helios,2,C3,2026-11-06,tag2_C3_helios.png,138_1_2026-11-06_10-50-27_PS_Tray_2689_RGB2_FishEyeCorrected.png,9.5799 px/mm,9.5799,,934x933
