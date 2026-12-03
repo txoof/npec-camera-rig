@@ -14150,3 +14150,83 @@ changed: one fault in the dark does not add to or weaken a step of the case.
 *Where the raw data is.* Production: `/var/lib/npec-rig/rig.db` (`camera_events` rows 1 to 38,
 failed schedule slots 1068 to 1075, photos 1107 to 1109 around the fault),
 `/var/log/npec-thermal.csv`, `~/npec_camera_rig/.git` reflog.
+
+## 60. Production CPU temperature, 25 Nov to 3 Dec 2026: the hot and busy stretches (issue #600, ansible-npec#17, written 2026-12-03, after the evidence was read)
+
+**Label: development check.** A record of every stretch on production (`d6-daylight`, a Pi 5 with
+no fan) in which the CPU was hot, busy or throttled, and what the rig was doing at the time. It
+adds no area band and changes none. It is the evidence that txoof/ansible-npec#17 (fanless check)
+asks for.
+
+*Data.* Read only, on 2026-12-03, from `/var/log/npec-thermal.csv` on production: one sample a
+minute of the CPU temperature, `vcgencmd get_throttled`, the CPU clock and the 1 minute load.
+11,056 samples from 2026-11-25 14:28:02 to 2026-12-03 08:58:34 UTC, no malformed line after the
+NUL padding left by the unclean reboot of 2026-12-01 was stripped. The causes come from
+production's `rig.db` (`app_start`, `camera_events`, experiments, captures). All times below are
+UTC; the Pi's own clock and the CSV are in CET (+1 h). Since 2026-12-01 21:28:49 UTC the same
+reading is also in the journal (`journalctl -t npec-temp`, txoof/ansible-npec#21).
+
+*Method.* A stretch is any sample with temperature of 76 C or more, load of 0.8 or more, a
+throttle code other than 0x0, or a clock below 1500 MHz. The 76 C is a search filter chosen to
+list every unusual sample, not a limit of the rig. Neighbouring samples are joined into one
+stretch.
+
+*Every day.*
+
+| UTC date | Samples | Min / median / max, C | Max load | Throttle codes |
+|---|---|---|---|---|
+| 25 Nov (from 14:28) | 566 | 52.7 / 56.0 / 59.3 | 0.45 | 0x80000 |
+| 26 Nov | 1426 | 50.5 / 57.1 / **83.4** | 0.70 | 0x80000, 0x80008 x4 |
+| 27 Nov | 1424 | 51.0 / 59.3 / 75.2 | 0.66 | 0x80000 |
+| 28 Nov | 1425 | 53.8 / 59.3 / 74.1 | 0.56 | 0x80000 |
+| 29 Nov | 1425 | 53.8 / 58.7 / 75.2 | 0.71 | 0x80000 |
+| 30 Nov | 1422 | 52.1 / 58.7 / **84.5** | 1.09 | 0x0, 0x80000, 0x80008 x2, 0xe0008 x31, 0xe0000 x9 |
+| 1 Dec | 1422 | 52.7 / 58.7 / 75.7 | 0.66 | 0x0 |
+| 2 Dec | 1417 | 52.1 / 58.2 / 74.1 | 0.67 | 0x0 |
+| 3 Dec (to 08:58) | 529 | 53.2 / 57.1 / 72.5 | 0.45 | 0x0 |
+
+*The stretches.*
+
+| Stretch (UTC) | Longest | Max temperature, load | What the rig was doing |
+|---|---|---|---|
+| 26 Nov 13:04:33, 4 samples with 0x80008 | not read | 83.4 C, load 0.63 | Experiment 1 (named "I78 Milestone", 12:37:06 to 13:07:27): one photo a minute, 18 photos from 12:50 to 13:07, each with a capture analysis and a tray reading. No camera event. Experiment 2 began 14:05:47 |
+| 30 Nov 05:29:02 to 05:31:02 | 2 min | 77.4 C, load 1.00, clock 2400 MHz | Nothing recorded. Photos at 05:25:50 and 05:30:50 normal. Aaron was not on the device (2026-12-03) |
+| 30 Nov 06:39:32 to 06:40:33 | 1 min | 69.7 C, load 0.89 | Nothing recorded. Photos at 06:35:50 and 06:40:50 normal. Aaron was not on the device |
+| 30 Nov 07:03:46 to 07:51:13 | 47 min | **84.5 C** at 07:22:03, load 1.09, clock down to 2146 MHz | The camera fault (section 59): `capture_full_res` over its limit at 07:06:17, 34 `cannot_end` rows, the camera back at 07:43:09, a Pi reboot at about 07:51. Codes 0xe0008 x31, 0xe0000 x9 |
+| 30 Nov 09:21:41 | 1 sample | 77.4 C, load 1.01 | App start after the promotion of #598 (09:21:13) |
+| 30 Nov 10:11:17 | 1 sample | 71.4 C, load 0.81 | Nothing recorded |
+
+No sample after 30 Nov 10:12 meets any of the four conditions. No clock reading is below 1500 MHz
+in the whole record (1500 is the idle setting). The sampling gaps are the three Pi reboots:
+30 Nov 04:59:14 to 05:01:39, 30 Nov 07:51:13 to 07:53:28, 1 Dec 02:34:57 to 02:37:26.
+
+**Result.**
+- On seven of the nine days the maximum is 72.5 to 75.7 C, with a photo every 5 minutes
+  and no throttling. The median is 56 to 59 C.
+- Two days went higher: 26 Nov (83.4 C) at one photo a minute, and 30 Nov (84.5 C) during the
+  camera fault.
+- Short stretches at load near 1.0 (05:29, 09:21, 10:11 on 30 Nov) reached 71 to 77 C within one
+  or two samples, so one busy core is enough to reach the 70s on this Pi without a fan. That fits
+  the heat on 30 Nov following the busy core, not the reverse. It does not show why the core was
+  busy.
+- The sticky flag 0x80000 ("the soft temperature limit has occurred since boot", from the
+  Raspberry Pi documentation of `get_throttled`, not checked on this Pi) was set on the first
+  sample and stayed until the reboot at 05:00 on 30 Nov, so the limit was reached at least once
+  before the record began.
+- By the criteria written into ansible-npec#17 (a temperature past about 75 to 80 C, or a "now"
+  throttle bit, or a clock below the top speed under load), two days meet them and seven do not.
+  The decision on a fan is Aaron's and is not made here.
+
+**Limits of the evidence.**
+- One Pi, nine days, no fan, in a chamber whose own air temperature is not logged. The sensor is
+  the CPU's, not the chamber's.
+- A sample a minute reads a 1 minute average load, so a burst shorter than that can be missed.
+- The cause of the busy core at 05:29, 06:39 and 07:03 on 30 Nov is not known. The 26 Nov peak
+  coincides with a test, but whether the minute-by-minute pace, the tray readings or something else
+  heated the Pi was not separated.
+- The earlier peak that set the 0x80000 flag was not logged.
+- The hand-installed logger `npec-thermal-log` is temporary (ansible-npec#17). The journal copy
+  from #21 is the permanent one.
+
+*Where the raw data is.* Production: `/var/log/npec-thermal.csv`, `rig.db` (`app_start`,
+`camera_events`, experiments 1 and 2, captures), `journalctl -t npec-temp` from 2026-12-01 21:28:49.
