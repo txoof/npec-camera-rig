@@ -12983,7 +12983,8 @@ between dates and photos stay.
    240-plant figure, and the app's calibration used for the outline crops (35.19). On the 20 mm square the app's scale
    agrees with Helios within about 1% and 35.12's reads 2% to 3% high. The difference cannot be accounted for (Aaron,
    2026-12-03); if the app's scale is the right one, the rig's figures above are 2% to 4% higher than they should be,
-   which would widen the gap by about that much.
+   which would widen the gap by about that much. Scaling each tray from its own tag does not account for it (35.21, the
+   20 mm square).
 2. *Tuned on 12 November.* The hue bands were chosen on 9 plants of 12 November (three numbers per camera with the
    core cutoff, two of them tuned). The 6 November outlines were used only to check, never to tune (35.19). The core
    cutoff of −0.10 was not tuned on the outlines, but it was chosen after 35.17 had shown its results on all 240
@@ -13068,6 +13069,24 @@ own tag: 6 November alone is 3.6 (before) and 7.5 (after) points from the all-pl
 
 **Limits.** As planned above. The masks were not made again, so the 1 mm² speck cutoff is at the flat scale. The
 tray's tag scale is read from `tag_side_px` (to 0.01 px of about 197 px).
+
+**The 20 mm square under each rig scale (NOT part of the method set before the run).** Asked by Aaron after the run
+(2026-12-03): does the tray's own tag make the rig scales agree on the square (35.20, limit 1)? Aaron's hand outline of
+the square (tray 7 C3, rig before photo; 10248 px on 6 November from `outlines_6nov/returned/results.csv`, 10363 px on
+12 November from 421.6 mm² at the key's 0.040682 mm²/px) converted to mm² with each scale, against Helios's outline of
+the same square on that date (419.9 and 417.7 mm²). The photos match `tray_positions.csv` (2026-11-06 09:27:53 and
+2026-11-12 10:16:53 UTC).
+
+| Rig scale | 6 Nov, mm² (against Helios) | 12 Nov, mm² (against Helios) | Spread between dates |
+|---|---|---|---|
+| The app's calibration (the key, 35.19) | 414.8 (−1.2%) | 421.6 (+0.9%) | 2.1 points |
+| One scale per photo (35.12, 35.20) | 430.0 (+2.4%) | 431.5 (+3.3%) | 0.9 points |
+| Tray 7's own tag (35.21) | 421.1 (+0.3%) | 434.3 (+4.0%) | 3.7 points |
+
+Tray 7's own tag brings the square to within 0.3% of Helios on 6 November but moves it further away on 12 November
+(+4.0%), so it does not make the scales agree. The app's calibration stays closest on both dates. One square, one
+outline per date: repeat outlines of a square vary by about 3% (35.8), so differences of 1 to 3 points between these
+rows are within the outlining alone. The 2% to 4% difference of limit 1 stays unexplained.
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
