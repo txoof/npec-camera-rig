@@ -12997,6 +12997,39 @@ plants, 3% to 14% depending on the date and photo.**
 figures in `docs/figures/35.12/` to `docs/figures/35.19/`; hand outlines of 12 November from #411 and this issue,
 of 6 November in `experiments/round3-helios/outlines_6nov/returned/`.
 
+### 35.21 Method, written before the run: rule A with each rig tray scaled from its own tag (reference comparison)
+
+**Label: reference comparison.** As 35.12 to 35.20: the rig's plant area against Helios's on the same plants.
+
+**Why.** Every 240-plant figure in 35.12 to 35.20 uses one scale per rig photo: the mean side of all tray tags in that
+photo (7 to 12 tags; `score_own_outlines.rig_photo`). Measured against each tray's own tag, that one scale puts a
+tray's area off by −4.2% to +2.1%, and by different amounts in the before and after photos as the trays move (6
+November tray 4: −0.5% before, −3.0% after; `experiments/round3-helios/tray_positions.csv`). Found in the code review
+of #589. So part of the per-date and before/after differences in 35.20 may be scale, not plants. Aaron, 2026-12-03:
+run rule A again with each tray's own tag scale.
+
+**Method.**
+
+1. *Rig area per plant* = rule A's pixel count for that plant (`rig_before_px_A`, `rig_after_px_A` in
+   `cores_compare.csv`, 35.18's run, unchanged) ÷ (the tray's own tag scale)². The tray's tag scale is the mean side
+   of its own cell A1 tag in that photo ÷ 39.95 mm (the tag measured with callipers, `helios_grid.TAG_MM`), as
+   recorded in `tray_positions.csv` (`tag_px_per_mm`). Both files were checked photo by photo before the run: all 240
+   plants, both rig photos, same photo and the same flat scale in both.
+2. *Helios is unchanged.* Each Helios picture holds one tray, already scaled from that tray's own tag (35.12).
+3. *The masks are not made again.* The 1 mm² speck cutoff stays at the flat scale; the tray's own scale moves that
+   cutoff by at most 4.3%, about 0.04 mm².
+4. *Statistics as in 35.18 and 35.20*: rig ÷ Helios − 1 per plant; median and range, median in mm², median size of the
+   difference, plants where the rig reads lower, plants beyond ±25%; per date and both dates; before and after photo;
+   35.12's tuning check.
+5. *Check.* With the flat scale put back, the same code must give `cores_compare_results.csv`'s `ruleA` rows exactly.
+6. *Nothing is tuned and no pass mark is set.* Each figure is reported beside its 35.20 value; the change is the flat
+   scale's share of that figure.
+
+**Limits (as planned).** This changes the rig's scale only, not which pixels count as plant. It says nothing about the
+2% to 4% difference between 35.12's tag scale and the app's calibration (35.20, limit 1), which is a different
+comparison. A tray's tag sits in cell A1 at the tray's edge, so its scale is that of one place on the tray; the tray's
+tilt across its width is not measured. Code: `experiments/round3-helios/per_tray_scale.py`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
