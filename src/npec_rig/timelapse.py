@@ -489,7 +489,9 @@ def draw_frame(frame: dict, values: dict, *, mask: str | None = None, cell: str 
 def experiment_trays(experiment_id: int, *, start: datetime | None = None, end: datetime | None = None) -> list[int]:
     """The tray IDs for the page's list: every tray read in any of the experiment's photos, lowest
     first, so a tray harvested early and the trays of an experiment that ended in the dark are
-    listed (#639, #624). One query on indexes, as the Growth tab's list (#613). With `start` and
+    listed (#639, #624). The Growth tab's query (#613): it reads every tray reading of the
+    experiment, 0.07 to 0.14 s for experiment 18's 47,457 photos on media-server (x86), not
+    measured on a Pi. With `start` and
     `end`, every tray found in any photo taken from `start` up to `end`, which is what the all-trays
     zip holds (#502)."""
     if start is not None and end is not None:

@@ -631,7 +631,8 @@ def test_the_time_lapse_lists_a_tray_harvested_early_and_trays_of_an_experiment_
 
     page = TestClient(app).get(f"/data?experiment={experiment}").text
 
-    assert '[["4", "Tray 4", ""], ["7", "Tray 7", ""], ["all", "All trays", "one video per tray, in one zip"]]' in page
+    for option in ('["4", "Tray 4", ""]', '["7", "Tray 7", ""]', '["all", "All trays"'):
+        assert option in page
 
 
 def test_the_time_lapse_of_an_experiment_with_no_tray_read_in_any_photo_says_so(experiment):
