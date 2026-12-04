@@ -944,6 +944,16 @@ def capture_readings(capture: dict, *, history: bool = True, locations: dwell.Lo
             tray["names_unsure_since"] = since
             tray["warnings"] = [w for w in tray["warnings"] if w != TAG_TURNED] + (
                 [f"names may be swapped since {since[:10]} {since[11:16]} UTC"] if since else [])
+            # From the first photo whose reading was SOIL_HIDDEN (mats covering the soil, #486),
+            # for the rest of the experiment, whichever photos were read first (#424): a later area
+            # drop from the switch to the floor cutoff is not read as plant loss.
+            mats_since = None if tray["tray_id"] is None else database.first_warning_at(
+                capture.get("experiment_id"), tray["tray_id"], segmentation.SOIL_HIDDEN, capture["taken_at"])
+            tray["mats_since"] = mats_since
+            if mats_since:
+                tray["warnings"].append(
+                    f"mats laid since {mats_since[:10]} {mats_since[11:16]} UTC: "
+                    "areas before and after not comparable")
             tray["floor_mm2"] = FLOORS_MM2.get(tray["segmenter"])
             tray["method"] = METHODS.get(tray["segmenter"], tray["segmenter"])
             for cell in tray["cells"]:

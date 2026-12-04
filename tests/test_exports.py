@@ -775,6 +775,34 @@ def test_the_export_says_from_when_a_trays_cell_names_may_be_swapped() -> None:
     assert [(r["taken_at"][:10], r["names_unsure_since"]) for r in rows] == [("2026-11-03", ""), ("2026-11-04", second)]
 
 
+def test_the_export_says_from_when_a_trays_areas_are_not_comparable_because_of_mats() -> None:
+    """#424: a tray whose reading was SOIL_HIDDEN (mats covering the soil, #486) is marked
+    `mats_since` from that photo on; the cell lines carry the time of that photo, empty before
+    it, so a later area drop is not read as plant loss."""
+    from datetime import UTC, datetime
+
+    from npec_rig import segmentation
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment = captures.start_experiment(captures.create_experiment(name="Matted")["id"])
+    paths = [table_photo(experiment["id"], datetime(2026, 11, day, tzinfo=UTC), {3: "NW"}, areas={3: 100.0})
+             for day in (5, 6)]
+    for path, matted in zip(paths, (False, True), strict=True):
+        capture_id = database.captures_by_path([path])[path]["id"]
+        [tray] = database.tray_readings(capture_id)["trays"]
+        tray["warnings"] = [segmentation.SOIL_HIDDEN] if matted else []
+        tray["cells"] = [{"cell": "A1", "holds": "plant", "centre_px": [0.0, 0.0], "corners_px": [[0, 0]] * 4,
+                          "plant_px": 100, "area_mm2": 10.0, "plant_centre_px": None, "over_other_cells": False,
+                          "segmenter": "green threshold, 0.1", "cell_rule": "rule"}]
+        database.record_tray_readings(capture_id, read_at="t", status="read", trays=[tray])
+    captures.stop_experiment(experiment["id"])
+    _export, files = _unzipped(experiment["id"])
+    rows = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    second = database.captures_by_path([paths[1]])[paths[1]]["taken_at"]
+    assert [(r["taken_at"][:10], r["mats_since"]) for r in rows] == [("2026-11-05", ""), ("2026-11-06", second)]
+
+
 def _experiment_with_cells(photos: int) -> dict:
     """A stopped experiment of `photos` photos, each read with 12 trays of 20 cells (production's
     experiment 18 has about 210 cells a photo)."""
@@ -1002,7 +1030,9 @@ def test_tray_readings_csv_gives_each_trays_warnings_as_the_gallery_shows_them()
 
     _export, files = _unzipped(experiment["id"])
     rows = {r["tray"]: r for r in csv.DictReader(io.StringIO(files["tray-readings.csv"].decode()))}
-    assert rows["3"]["warnings"] == "mats covering soil; area measured with a less precise fallback"
+    assert rows["3"]["warnings"] == (
+        "mats covering soil; area measured with a less precise fallback | "
+        "mats laid since 2026-10-02 00:00 UTC: areas before and after not comparable")
     assert rows["4"]["warnings"] == ""
 
 
@@ -1061,9 +1091,12 @@ def test_cell_readings_csv_gives_each_cell_its_trays_warnings() -> None:
 
     _export, files = _unzipped(experiment["id"])
     rows = list(csv.DictReader(io.StringIO(files["cell-readings.csv"].decode())))
+    matted = (
+        "mats covering soil; area measured with a less precise fallback | "
+        "mats laid since 2026-10-02 00:00 UTC: areas before and after not comparable")
     assert [(r["tray"], r["cell"], r["tray_warnings"]) for r in rows] == [
-        ("3", "B1", "mats covering soil; area measured with a less precise fallback"),
-        ("3", "B2", "mats covering soil; area measured with a less precise fallback"),
+        ("3", "B1", matted),
+        ("3", "B2", matted),
         ("4", "B1", ""),
         ("4", "B2", "")]
 

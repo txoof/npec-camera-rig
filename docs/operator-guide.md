@@ -156,6 +156,21 @@ under **Scale error at tray top (±%)** and in the export's `tray-readings.csv` 
   wider range than the rest. This is a measured property of the camera, not a fault in your setup;
   how much wider depends on your focus position, and the validation measures it for you.
 
+## When mats are laid on a tray
+
+Laying a mat over the soil (to suppress weeds or hold moisture) changes how the area is measured,
+so a tray's area from before mats are laid is not comparable with its area after. The rig finds
+this for you: once enough of a tray reads as blue mat rather than soil, every later photo of that
+tray carries the warning "mats laid since \<date\> \<time\> UTC: areas before and after not
+comparable", in the Gallery and in the `warnings` and `tray_warnings` columns of the export. The
+export also gives the time on its own, in `mats_since` (`tray-readings.csv` has no column of its
+own for it yet; read the warning text there). The mark never clears again, even if the mats are
+later lifted (#424).
+
+The mat threshold ("blue covers most of the tray") is a placeholder, not yet measured from stored
+photos; the exact photo the mark starts from may move slightly once it is measured
+(`docs/metrology-log.md`, sections 39 and 42).
+
 ## When a tray stays too long in one table location
 
 Light, temperature and airflow differ across the table, so trays are moved around during an

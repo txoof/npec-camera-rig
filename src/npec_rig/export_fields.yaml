@@ -322,6 +322,12 @@ package:
               10 degrees from the tray's first photo): from then on, for the rest of the
               experiment, this tray's cell names may be swapped. Empty while the tag lies as
               first seen.
+          - name: mats_since
+            type: datetime
+            description: >-
+              UTC time of the first photo in which the tray's reading was "mats covering soil"
+              (blue covering most of the tray): from then on, for the rest of the experiment, this
+              tray's areas are not comparable with its areas before. Empty before mats were laid.
           - name: scale_error_pct
             type: number
             description: The validation band of the tray, as in tray-readings.csv.

@@ -1129,7 +1129,8 @@ def test_an_hour_of_photos_searches_the_experiments_warnings_once_not_once_per_t
     """#408: the Gallery hour took 13 to 17 s on development experiment 3 because each tray of each
     photo searched every earlier photo's warnings for a turned tag (531 searches, 22 ms each, and
     longer every day). Six photos of trays 7, 8 and 9, tray 8's tag turned in the third: tray 8 is
-    marked from that photo on, trays 7 and 9 never, as before, with one search for the hour."""
+    marked from that photo on, trays 7 and 9 never, as before, with one search per warning
+    checked (TAG_TURNED and, since #424, SOIL_HIDDEN) for the hour, not once per tray per photo."""
     experiment_id = _table_experiment()
     photos = [table_photo(experiment_id, _at(minute), {7: "NW", 8: "SM", 9: "SE"}) for minute in range(6)]
     capture_id = database.captures_by_path([photos[2]])[photos[2]]["id"]
@@ -1142,7 +1143,7 @@ def test_an_hour_of_photos_searches_the_experiments_warnings_once_not_once_per_t
 
     turned = _at(2).isoformat()
     assert since == [{7: None, 8: None, 9: None}] * 2 + [{7: None, 8: turned, 9: None}] * 4
-    assert len(searches) == 1
+    assert len(searches) == 2
 
 
 def test_a_turned_tag_saved_after_the_gallery_was_shown_marks_the_tray_at_the_next_showing() -> None:
@@ -1162,6 +1163,28 @@ def test_a_turned_tag_saved_after_the_gallery_was_shown_marks_the_tray_at_the_ne
         {**t, "warnings": [tray_readings.TAG_TURNED]} if t["tray_id"] == 8 else t for t in trays])
 
     assert since(photos[3]) == _at(1).isoformat()
+
+
+def test_a_tray_reading_soil_hidden_marks_the_tray_mats_since_that_photo_on() -> None:
+    """#424: mats laid on a tray switch its reading to SOIL_HIDDEN (#486); the tray's series is
+    marked `mats_since` the first such photo on, the same way a turned tag marks
+    `names_unsure_since` (#385), so Aaron does not read a later area drop as plant loss."""
+    experiment_id = _table_experiment()
+    photos = [table_photo(experiment_id, _at(minute), {7: "NW", 8: "SM"}) for minute in range(4)]
+
+    def mats_since(path: str) -> str | None:
+        return next(t for t in tray_readings.photo_readings(path)["trays"] if t["tray_id"] == 8)["mats_since"]
+
+    assert mats_since(photos[3]) is None
+    capture_id = database.captures_by_path([photos[1]])[photos[1]]["id"]
+    trays = database.tray_readings(capture_id)["trays"]
+    database.record_tray_readings(capture_id, read_at="t", status="read", trays=[
+        {**t, "warnings": [segmentation.SOIL_HIDDEN]} if t["tray_id"] == 8 else t for t in trays])
+
+    assert mats_since(photos[3]) == _at(1).isoformat()
+    tray = next(t for t in tray_readings.photo_readings(photos[3])["trays"] if t["tray_id"] == 8)
+    assert "mats laid" in " ".join(tray["warnings"])
+    assert "areas before and after not comparable" in " ".join(tray["warnings"])
 
 
 # Grow from leaf cores beside the fixed green cutoff (#363). The tray of `_cells_scene` filled with
