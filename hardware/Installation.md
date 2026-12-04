@@ -80,7 +80,7 @@ This section prepares a Raspberry Pi 5 for chamber deployment.
     - Password: the fleet `pi` password, from the team password manager
     - Remote Access: choose **Use password authentication**. Imager may pre-select public-key authentication; then the Pi accepts only that key and onboarding fails.
     - Hostname: the rig name. Imager fills in the last hostname it used: clear it and type this rig's name. Use the name stamped on the outside of the chamber the rig goes in, in lowercase, for example `s8-standard` or `s15-standard`. Check that no other rig already has this name. Write the name on the case. Onboarding reads the name from the Pi.
-    - Name rule: lowercase letters, digits and hyphens only, 1 to 63 characters, no hyphen at the start or end. Capitals are refused. Imager's default `raspberrypi` is refused. Do not use a generic name such as `pi`: onboarding accepts it, but it says nothing about where the rig is.
+    - Name rule: lowercase letters, digits and hyphens only, 1 to 63 characters, no hyphen at the start or end. Capitals are refused. `raspberrypi` (Imager's default) and `pi` are refused.
     - Wireless LAN: SSID `iotroam`, country `NL`. Choose a new password for this Pi and note it. The same password is entered in the iotroam registration in step 5.
 2. Connect the camera using the supplied ribbon cable, an extension cable and the AdaFruit DCI/CSI Thingie.
 3. Insert the SD Card into the Pi, connect it to a monitor and boot
@@ -192,13 +192,13 @@ Wait 3 to 5 minutes after the Pi first boots before starting (about 5 minutes on
 make onboard IP=<IP>
 ```
 
-Use exactly this, without `NAME=`. The name comes from the Pi. A `NAME=` replaces the rig's line in `inventory/local.yml` without asking if the list knew this Pi under another name.
+Use exactly this, without `NAME=`. The name comes from the Pi.
 
 At "Type the rig password (the one set for 'pi' in Imager):" enter the `pi` password. It is asked once. Onboarding takes under a minute.
 
 This reads the rig name from the Pi's hostname, installs this laptop's key on the Pi, turns on passwordless sudo, adds the rig to `inventory/local.yml`, and leaves a record on the Pi in `/etc/npec-rig/onboarded.yml` (name, serial, who onboarded it and when). WiFi settings are not changed.
 
-**Check:** a green block reads "ONBOARDED: <rig name>". It lists the serial number, both MAC addresses (eth0 and wlan0), the IP address, and ends with "Next: deploy the app:  make deploy HOST=<rig name>" and "Write <rig name> on the rig's case." For a re-imaged Pi it also says which name the Pi had before and that its line in the list was replaced. Then:
+**Check:** a green block reads "ONBOARDED: <rig name>". It lists the serial number, both MAC addresses (eth0 and wlan0), the IP address, and ends with "Next: deploy the app:  make deploy HOST=<rig name>" and "Write <rig name> on the rig's case." If you chose option 2 at "WHICH NAME?" (see below), it also says which name the Pi had before and that its line in the list was replaced. Then:
 
 ```shell
 make ping HOST=<rig name>
@@ -210,6 +210,18 @@ make ping HOST=<rig name>
 - The rig moved to another chamber: see [If the Rig Moves to Another Chamber](#if-the-rig-moves-to-another-chamber).
 - The rig is missing from this laptop's list, or its IP address changed: see [If the IP Address Changes](#if-the-ip-address-changes).
 - Start over: re-image the SD card, then onboard. Re-imaging erases the record, so the Pi counts as new.
+
+**If onboarding asks "WHICH NAME?":** this laptop's list already knows this Pi (by its serial number) under another name than the one on the SD card. Usually Imager pre-filled an old hostname. Nothing has been changed yet. The prompt looks like this:
+
+```
+WHICH NAME? Your list has this Pi (serial ...) as <list name>.
+The SD card calls it <hostname> (the hostname set in Imager).
+  1) keep <list name> (the Pi is renamed to it)
+  2) use <new name> (your list is changed)
+Type the number (or the name) and Enter; anything else stops
+```
+
+Choose the name this rig should have. Type `1` to keep the name in this laptop's list, or `2` to take the new name from the SD card. Typing the name itself also works. Any other answer stops with "NOT ONBOARDED: no name chosen. Nothing was changed." and prints the commands to run again. To answer in advance, run `make onboard IP=<IP> ANSWER=1` or `ANSWER=2`.
 
 **If a new Pi replaces a broken one in the same chamber:** onboarding refuses the name because this laptop's list has it for a different Pi. Known issue, not fixed. Until then:
 
