@@ -13256,6 +13256,106 @@ Tray 7's own tag brings the square to within 0.3% of Helios on 6 November but mo
 outline per date: repeat outlines of a square vary by about 3% (35.8), so differences of 1 to 3 points between these
 rows are within the outlining alone. The 2% to 4% difference of limit 1 stays unexplained.
 
+### 35.22 Leaf dry weight against area (reference comparison, written 2026-12-04, after the data was read)
+
+**Label: reference comparison.** The researcher (Wout) weighed the plants of trays 4 to 7 after
+their harvest on 23 November and sent the dry weights (`DWs.xlsx`, received 2026-12-03, copied as
+`experiments/411-dry-weight/data/`). This is all the dry-weight data there will be (Aaron,
+2026-12-04): trays 1 to 3, harvested on 16 November, were not weighed. **No dry-weight-to-area
+conversion was given by the researcher; the one below is fitted here.** The unit of dry weight is
+not stated in the file and is kept as given.
+
+*Data.* 63 rows: tray, cell, sample, soil, nutrients, bacteria, replicate, DW. Three rows have no
+dry weight; they are cell A1 of trays 5, 6 and 7, the tag cell, which holds no plant. That leaves
+60 plants: trays 4 (16), 5 (19), 6 (19) and 7 (6), in 12 treatment groups of 5 plants, among them
+the six CC groups of section 61.
+
+*Which rig area.* The app's grow from leaf cores (`cell_reading.grown_area_mm2`) on the last photo
+before anyone handled the trays: capture 47526, 2026-11-23 00:00:53 UTC (experiment 18's finished
+reprocess, read only). The lights were off from 00:40 to 08:00. From 10:11 the trays were being
+handled and taken out one at a time: tray 4's area swings between about 5,000 and 12,500 mm² from
+photo to photo after 10:31, and tray 5 reads about 130 mm² (empty) from about 12:05. So no later
+photo is usable. Each tray on 23 Nov 00:00 is within 0.3% to 1.6% of its total an hour earlier.
+
+*Method.* Spearman rank correlation of dry weight against area; a straight line fitted to ln DW
+against ln area; for each treatment group, the mean of its plants' residuals from that line (above
+0: more dry weight than its area predicts); a one-way ANOVA of the residuals across the 12 groups.
+Two other choices of photo were run as checks: the median over the 120 usable photos from 22:00
+to 00:00, and the photo of 22 Nov 12:59 UTC (full light, the time of day of the harvest).
+
+**Result.** Dry weight follows the rig's area closely: **Spearman rho 0.872** (p < 10⁻¹⁸, 60
+plants). ln DW = −3.03 + 1.09 ln area (slope 95% range 0.93 to 1.26), residual SD 0.247 in ln DW:
+a plant's dry weight is predicted from its area to within about ±25%. The slope's range includes
+1, so dry weight is close to proportional to area: DW ≈ 0.093 × area in mm² (root-mean-square
+error 15.0, mean DW 55.9).
+
+| Photo | Spearman rho | Slope (95% range) |
+|---|---|---|
+| 23 Nov 00:00 (used) | 0.872 | 1.09 (0.93 to 1.26) |
+| Median, 22 Nov 22:00 to 23 Nov 00:00 | 0.867 | 1.10 (0.93 to 1.26) |
+| 22 Nov 12:59 | 0.836 | 1.08 |
+
+*By treatment group.* The groups do not all have the same dry weight per area (ANOVA on the
+residuals F = 5.24, p = 0.00002). The six CC groups, whose residuals keep their signs with all three
+photos:
+
+| Group | Mean DW | Mean area, mm² | Mean residual (SE) |
+|---|---|---|---|
+| +C | 91.4 | 796 | +0.23 (0.11) |
+| -C | 43.2 | 451 | +0.17 (0.09) |
+| Gld12 | 69.8 | 698 | +0.13 (0.07) |
+| Ze96 | 71.6 | 725 | +0.09 (0.08) |
+| Fl43 | 37.2 | 525 | −0.15 (0.09) |
+| Fl55 | 39.2 | 566 | −0.23 (0.05) |
+
+Of the other six groups, Fl43 C D (−0.35) and Fl55 H C (−0.16) are low and Gld12 H C (+0.21) high,
+the same direction by soil as in the CC groups. The order of the groups by mean area agrees with
+their order by mean dry weight: Spearman rho 0.84 over the 12 groups (p = 0.0006), 0.83 over the
+six CC groups (p = 0.04).
+
+*Beside the comparison table.* `experiments/411-dry-weight/results/dw_table.csv` puts each plant's
+dry weight beside its areas in this section's table (35.20: rule A on the rig photo before the scan
+and on Helios, 6 and 12 Nov), with the app's grow from leaf cores on the same rig photos. Dry
+weight against each (Spearman rho, 60 plants):
+
+| Area | 6 Nov | 12 Nov | 23 Nov |
+|---|---|---|---|
+| Rig, rule A | 0.594 | 0.797 | |
+| Helios, rule A | 0.538 | 0.792 | |
+| Rig, grow from leaf cores | 0.617 | 0.786 | 0.872 |
+
+On the same day and by the same rule, the two cameras' areas predict the harvest dry weight equally
+well (0.797 and 0.792 on 12 Nov). The closer the area is to the harvest, the better it predicts.
+
+![Dry weight against the rig's area before harvest, log-log, the six CC groups in colour and shape, the other plants grey, with the fitted line](figures/35.22/dw_vs_area.png)
+
+*Figure 35.22.* Dry weight against the rig's grow from leaf cores area on 23 Nov 00:00 UTC, log
+scales, 60 plants of trays 4 to 7. The six CC groups each have a colour and a marker shape; the
+other treatments are grey. The line is the fit above. Made by
+`experiments/411-dry-weight/code/pair_dw.py`.
+
+*What it shows.*
+- The rig's area before harvest ranks the plants by dry weight well (rho 0.87) and the treatment
+  groups too (rho 0.84): area is a usable stand-in for dry weight in ranking.
+- Dry weight per area differs by soil: Fl43 and Fl55 plants weigh about 14% to 21% less than their
+  area predicts, and +C, -C and Gld12 about 14% to 26% more. That is a difference in the plants, not in
+  the camera: section 61 found grow from leaf cores reading Fl43 small and -C and +C large on 12 Nov,
+  which, if it held at harvest, would push these residuals the other way.
+- The rig and Helios do equally well against this independent measure.
+
+*What it does not cover.*
+- Trays 4 to 7 only, 5 plants per group, one harvest. Trays 1 to 3 have no dry weight.
+- The dry-weight unit is not stated, and how the plants were dried and weighed is the researcher's
+  method, not recorded here.
+- The fit is this data's own; it is not a conversion to use on another experiment without checking.
+- The areas on 6 and 12 Nov are 11 to 17 days before the harvest, so their weaker correlation
+  includes growth after the photo.
+
+*Where the raw data is.* `experiments/411-dry-weight/`: `data/DWs.xlsx` and `data/dws.csv`;
+`code/xlsx_to_csv.py`, `code/pair_dw.py` (photo choice, fit, groups, figure),
+`code/pair_dw_check.py` (the other photos), `code/join_table.py` (the table beside 35.20);
+`results/dw_area.csv`, `results/dw_stats.txt`, `results/dw_table.csv`.
+
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 
 **Label: development check.** Section 24.4 found that a blue mat under a flat green square changes
