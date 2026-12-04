@@ -1,7 +1,7 @@
 """Experiment 18, issue #411: pair each potato plant's dry weight (DW) with the rig's
 plant area just before the trays 4-7 harvest of 23 Nov 2026.
 
-A research script (development check): no error bands, no metrology.  Reads
+A research script (reference comparison, metrology log 35.22): no error bands, no metrology.  Reads
 data/dws.csv (made by xlsx_to_csv.py) and the experiment 18 rig.db (read only).
 Writes results/dw_area.csv, results/dw_stats.txt and docs/figures/35.22/dw_vs_area.png.
 Run:  python -I code/pair_dw.py

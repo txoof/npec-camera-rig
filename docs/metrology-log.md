@@ -13263,29 +13263,39 @@ their harvest on 23 November and sent the dry weights (`DWs.xlsx`, received 2026
 `experiments/411-dry-weight/data/`). This is all the dry-weight data there will be (Aaron,
 2026-12-04): trays 1 to 3, harvested on 16 November, were not weighed. **No dry-weight-to-area
 conversion was given by the researcher; the one below is fitted here.** The unit of dry weight is
-not stated in the file and is kept as given.
+not stated in the file and is kept as given. The method was not written before the data was read:
+the dry weights arrived as a finished set, and the pairing and the fit were chosen while reading
+it. The checks with other photos below show how much that choice matters.
 
 *Data.* 63 rows: tray, cell, sample, soil, nutrients, bacteria, replicate, DW. Three rows have no
 dry weight; they are cell A1 of trays 5, 6 and 7, the tag cell, which holds no plant. That leaves
 60 plants: trays 4 (16), 5 (19), 6 (19) and 7 (6), in 12 treatment groups of 5 plants, among them
 the six CC groups of section 61.
 
-*Which rig area.* The app's grow from leaf cores (`cell_reading.grown_area_mm2`) on the last photo
-before anyone handled the trays: capture 47526, 2026-11-23 00:00:53 UTC (experiment 18's finished
-reprocess, read only). The lights were off from 00:40 to 08:00. From 10:11 the trays were being
-handled and taken out one at a time: tray 4's area swings between about 5,000 and 12,500 mm² from
-photo to photo after 10:31, and tray 5 reads about 130 mm² (empty) from about 12:05. So no later
-photo is usable. Each tray on 23 Nov 00:00 is within 0.3% to 1.6% of its total an hour earlier.
+*Which rig area.* The app's grow from leaf cores (`cell_reading.grown_area_mm2`) on capture 47526,
+2026-11-23 00:00:53 UTC: the last usable photo in which all four trays were read (experiment 18's
+finished reprocess, read only). From 00:01 every photo is marked "light changing", and from about
+00:28 "lights off", until 08:01. When the lights came back, tray 4 was not read (gone, or its tag
+unreadable) until 10:11, after which its area swings between about 5,000 and 12,500 mm² from photo
+to photo. Trays 5, 6 and 7 were read undisturbed from 08:32 to 10:10; tray 5 reads about 130 mm²
+(empty) from about 12:05. One photo for all four trays keeps them at the same time of day: the
+leaves move through the day (16.9). Each tray on 23 Nov 00:00 is within 0.3% to 1.6% of its total an
+hour earlier.
 
 *Method.* Spearman rank correlation of dry weight against area; a straight line fitted to ln DW
 against ln area; for each treatment group, the mean of its plants' residuals from that line (above
 0: more dry weight than its area predicts); a one-way ANOVA of the residuals across the 12 groups.
-Two other choices of photo were run as checks: the median over the 120 usable photos from 22:00
-to 00:00, and the photo of 22 Nov 12:59 UTC (full light, the time of day of the harvest).
+Three other choices of photo were run as checks: the median over the 120 usable photos from 22:00
+to 00:00; the photo of 22 Nov 12:59 UTC (full light, the time of day of the harvest); and each tray
+from its own last usable photo (tray 4 at 00:00, trays 5 to 7 at 10:10:53, capture 48136;
+`code/pair_dw_morning.py`). A fourth, each tray's last photo before 13:30 with all its cells read
+(`code/pair_dw_check.py`, pairing B), is set aside: it takes trays 4 and 7 at 13:29, while they
+were being handled (tray 4 18.6% below its 22 Nov total, one cell at 0), and gives rho 0.557.
 
 **Result.** Dry weight follows the rig's area closely: **Spearman rho 0.872** (p < 10⁻¹⁸, 60
 plants). ln DW = −3.03 + 1.09 ln area (slope 95% range 0.93 to 1.26), residual SD 0.247 in ln DW:
-a plant's dry weight is predicted from its area to within about ±25%. The slope's range includes
+for about two plants in three, dry weight lies within +28% / −22% of what its area predicts, and
+for about 19 in 20 within a factor of 1.6 either way. The slope's range includes
 1, so dry weight is close to proportional to area: DW ≈ 0.093 × area in mm² (root-mean-square
 error 15.0, mean DW 55.9).
 
@@ -13294,10 +13304,11 @@ error 15.0, mean DW 55.9).
 | 23 Nov 00:00 (used) | 0.872 | 1.09 (0.93 to 1.26) |
 | Median, 22 Nov 22:00 to 23 Nov 00:00 | 0.867 | 1.10 (0.93 to 1.26) |
 | 22 Nov 12:59 | 0.836 | 1.08 |
+| Each tray's own last photo (tray 4 00:00, trays 5 to 7 10:10) | 0.775 | 1.02 |
 
 *By treatment group.* The groups do not all have the same dry weight per area (ANOVA on the
-residuals F = 5.24, p = 0.00002). The six CC groups, whose residuals keep their signs with all three
-photos:
+residuals F = 5.24, p = 0.00002). The six CC groups, whose residuals keep their signs with every photo
+choice above:
 
 | Group | Mean DW | Mean area, mm² | Mean residual (SE) |
 |---|---|---|---|
@@ -13337,8 +13348,9 @@ other treatments are grey. The line is the fit above. Made by
 *What it shows.*
 - The rig's area before harvest ranks the plants by dry weight well (rho 0.87) and the treatment
   groups too (rho 0.84): area is a usable stand-in for dry weight in ranking.
-- Dry weight per area differs by soil: Fl43 and Fl55 plants weigh about 14% to 21% less than their
-  area predicts, and +C, -C and Gld12 about 14% to 26% more. That is a difference in the plants, not in
+- Dry weight per area differs by soil: in the CC groups, Fl43 and Fl55 plants weigh about 14% to 21%
+  less than their area predicts, and +C, -C and Gld12 about 14% to 26% more. Among all 12 groups the
+  largest is Fl43 C D, about 30% less. That is a difference in the plants, not in
   the camera: section 61 found grow from leaf cores reading Fl43 small and -C and +C large on 12 Nov,
   which, if it held at harvest, would push these residuals the other way.
 - The rig and Helios do equally well against this independent measure.
@@ -13351,10 +13363,14 @@ other treatments are grey. The line is the fit above. Made by
 - The areas on 6 and 12 Nov are 11 to 17 days before the harvest, so their weaker correlation
   includes growth after the photo.
 
-*Where the raw data is.* `experiments/411-dry-weight/`: `data/DWs.xlsx` and `data/dws.csv`;
+*Where the raw data is.* The areas: experiment 18's finished reprocess, `rig.db` at
+`~/temp.nobackup/444-reprocess-app/rig.db` on media-server (a copy, read only), captures 47526
+(23 Nov 00:00:53), 46865 (22 Nov 12:59:53) and 48136 (23 Nov 10:10:53) and the 6 and 12 Nov photos
+named in `../round3-helios/all_plants.csv`. `experiments/411-dry-weight/`: `data/DWs.xlsx` and
+`data/dws.csv`;
 `code/xlsx_to_csv.py`, `code/pair_dw.py` (photo choice, fit, groups, figure),
-`code/pair_dw_check.py` (the other photos), `code/join_table.py` (the table beside 35.20);
-`results/dw_area.csv`, `results/dw_stats.txt`, `results/dw_table.csv`.
+`code/pair_dw_check.py` and `code/pair_dw_morning.py` (the other photos), `code/join_table.py` (the table beside 35.20);
+`results/dw_area.csv`, `results/dw_stats.txt`, `results/dw_morning_check.txt`, `results/dw_table.csv`.
 
 ## 36. Blue mats laid round real plants: the step in plant area (issue #358, method written 2026-11-13, before any area was read)
 

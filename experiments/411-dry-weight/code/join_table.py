@@ -19,8 +19,11 @@ def grown(d, tray, cell):
     if not a: return ''
     stem = a['rig_before_photo'][:10] + '/' + a['rig_before_photo'][11:]  # 2026-11-06_092753_629904 -> 2026-11-06/092753_629904
     q = db.execute('select c.grown_area_mm2 from cell_reading c join capture k on k.id = c.capture_id '
-                   "where k.path like '%/' || ? and c.tray_id = ? and c.cell = ? and c.holds = 'plant'",
-                   (stem, int(tray), cell)).fetchone()
+                   "where k.experiment_id = 18 and substr(k.path, -length(?)) = ? "
+                   "and c.tray_id = ? and c.cell = ? and c.holds = 'plant' order by k.id",
+                   ('/' + stem, '/' + stem, int(tray), cell)).fetchall()
+    assert len(q) <= 1, (stem, tray, cell, len(q))
+    q = q[0] if q else None
     return q[0] if q else ''
 out = []
 for r in dw:

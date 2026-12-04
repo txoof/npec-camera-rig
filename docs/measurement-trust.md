@@ -511,7 +511,8 @@ metrology log backs it.
   ranks the plants with Spearman rho 0.87 and the treatment groups with 0.84; dry weight is close to
   proportional to area (slope 1.09 on log scales). On 12 Nov, by the same rule, the rig's and Helios's
   areas rank the plants' later dry weight equally well (0.797 and 0.792). Dry weight per area differs
-  by soil treatment (14% to 26% either side of the fit), a difference in the plants.
+  by soil treatment (14% to 26% either side of the fit in the six CC groups, up to 30% in one other
+  group), a difference in the plants.
 - **Between treatment groups** (*added 2026-12-04*, metrology log 61, a development check). The
   shortfall is not the same for every group. On 12 Nov, 60 plants of experiment 18 in six soil
   groups (10 each) were outlined by Aaron, blind, on the rig's own photo. Grow from leaf cores found
