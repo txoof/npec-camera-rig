@@ -1,0 +1,11 @@
+tray 4: capture 47526 at 2026-11-23T00:00:53.697114+00:00, total 9441 mm2 (+0.0% against 00:00)
+tray 5: capture 48136 at 2026-11-23T10:10:53.659435+00:00, total 11612 mm2 (-0.0% against 00:00)
+tray 6: capture 48136 at 2026-11-23T10:10:53.659435+00:00, total 14096 mm2 (+5.0% against 00:00)
+tray 7: capture 48136 at 2026-11-23T10:10:53.659435+00:00, total 13786 mm2 (-2.0% against 00:00)
+n = 60, Spearman rho = 0.775 (p 3.7e-13), slope b = 1.021, residual ANOVA F = 8.06 p = 9.9e-08
+  +C CC mean residual +0.304
+  -C CC mean residual +0.081
+  Fl43 CC mean residual -0.288
+  Fl55 CC mean residual -0.362
+  Gld12 CC mean residual +0.254
+  Ze96 CC mean residual +0.212

@@ -1,0 +1,185 @@
+DW rows read: 63; blank DW (excluded): 3
+  blank DW: tray 5 A1 sample QR_5 soil - nutrients - bacteria - replicate -
+  blank DW: tray 6 A1 sample QR_6 soil - nutrients - bacteria - replicate -
+  blank DW: tray 7 A1 sample QR_7 soil - nutrients - bacteria - replicate -
+Rows with Replicate '-': 3: tray 5 A1 QR_5 (Soil -, Nutrients -, Bacteria -, DW ''); tray 6 A1 QR_6 (Soil -, Nutrients -, Bacteria -, DW ''); tray 7 A1 QR_7 (Soil -, Nutrients -, Bacteria -, DW '')
+Plants kept: 60
+
+Harvest-start photo (first 2026-11-23 photo with tray readings where a tray is missing): capture 48007 at 2026-11-23 08:01:53 UTC, exclusion lights off, trays present [5, 6, 7]
+Last usable photo before it with all 4 trays x 19 cells: capture 47526 at 2026-11-23 00:00:53 UTC
+Comparison photo about 1 h earlier: capture 47466 at 2026-11-22 23:00:53 UTC
+Cell area ratio last/1 h earlier over 74 cells: min 0.838, median 0.988, max 19.108
+Tray total area last photo / 1 h earlier: tray 4: 9441/9594 mm2 (0.984), tray 5: 11616/11777 mm2 (0.986), tray 6: 13425/13616 mm2 (0.986), tray 7: 14073/14115 mm2 (0.997)
+Cells with area ratio < 0.8 or > 1.2: (4, 'B1') 19.11
+Tray presence on the harvest day (every 30th photo with readings):
+  00:00 UTC capture 47526 excl None trays [4, 5, 6, 7]
+  08:02 UTC capture 48008 excl light changing trays [5, 6, 7]
+  08:32 UTC capture 48038 excl None trays [5, 6, 7]
+  09:02 UTC capture 48068 excl None trays [5, 6, 7]
+  09:32 UTC capture 48098 excl None trays [5, 6, 7]
+  10:02 UTC capture 48128 excl None trays [5, 6, 7]
+  10:32 UTC capture 48158 excl None trays [4, 6, 7]
+  11:02 UTC capture 48188 excl None trays [4, 6, 7]
+  11:32 UTC capture 48218 excl None trays [4, 6, 7]
+  12:02 UTC capture 48248 excl None trays [4, 6, 7]
+  12:32 UTC capture 48278 excl None trays [4, 5, 7]
+  13:02 UTC capture 48308 excl None trays [4, 5, 7]
+  13:32 UTC capture 48338 excl light changing trays [4, 5, 6, 7]
+  14:02 UTC capture 48368 excl light changing trays [4, 5, 6]
+2 h window (22:00 to 00:00 UTC, 23 Nov): 120 usable photos
+Plants paired: 60; DW rows with no rig reading on that photo: 0
+over_other_cells flagged (grown_over_other_cells=1) among paired plants: 0
+Smallest 5 areas (mm2): t7A2 199 (DW 25); t6A2 223 (DW 17); t4A5 235 (DW 14); t5C4 256 (DW 24); t5C2 322 (DW 33)
+Largest 3 areas (mm2): t6A3 1025 (DW 96); t6B3 1037 (DW 112); t6C5 1058 (DW 107)
+
+=== All plants, last usable photo (capture 47526) ===
+n = 60
+Pearson r (ln DW vs ln area) = 0.8707 (p = 1.59e-19); r^2 = 0.7581
+Spearman rho (DW vs area) = 0.8723 (p = 1.14e-19)
+ln DW = a + b ln area: a = -3.0325, b = 1.0930 +/- 0.1623 (95% CI 0.9307 to 1.2553); residual SD of ln DW = 0.2469
+Straight line through zero: DW = 0.0926239 x area; RMSE 15.01 (DW units), mean DW 55.92
+Outliers (|standardised residual| > 2): t6C2 Gld12HC9 area 880 DW 131 z=+2.02
+
+=== All plants, median of usable photos in the 2 h before (incl.) the last photo ===
+n = 60
+Pearson r (ln DW vs ln area) = 0.8689 (p = 2.33e-19); r^2 = 0.7549
+Spearman rho (DW vs area) = 0.8668 (p = 3.52e-19)
+ln DW = a + b ln area: a = -3.0551, b = 1.0945 +/- 0.1639 (95% CI 0.9306 to 1.2584); residual SD of ln DW = 0.2486
+Straight line through zero: DW = 0.0915236 x area; RMSE 15.18 (DW units), mean DW 55.92
+
+=== Treatment groups (Soil, Nutrients, Bacteria), n >= 3, last usable photo ===
+group | CC? | n | mean DW | mean area mm2 | mean ln-DW residual | SE
++C,C,C | CC | 5 | 91.4 | 796 | +0.229 | 0.114
+-C,C,C | CC | 5 | 43.2 | 451 | +0.171 | 0.086
+-C,C,D |  | 5 | 40.8 | 436 | +0.091 | 0.035
+-C,H,C |  | 5 | 51.6 | 582 | +0.011 | 0.026
+Fl43,C,C | CC | 5 | 37.2 | 525 | -0.153 | 0.094
+Fl43,C,D |  | 5 | 31.6 | 540 | -0.353 | 0.078
+Fl55,C,C | CC | 5 | 39.2 | 566 | -0.231 | 0.049
+Fl55,H,C |  | 5 | 43.2 | 584 | -0.164 | 0.054
+Gld12,C,C | CC | 5 | 69.8 | 698 | +0.129 | 0.066
+Gld12,H,C |  | 5 | 98.0 | 881 | +0.207 | 0.096
+Ze96,C,C | CC | 5 | 71.6 | 725 | +0.086 | 0.083
+Ze96,C,D |  | 5 | 53.4 | 581 | -0.022 | 0.132
+Groups with n < 3 (not tabled): 
+Spearman rank agreement, group mean DW vs group mean area over 12 groups: rho = 0.841 (p = 0.000616)
+  CC groups only (6): rho = 0.829 (p = 0.0416)
+One-way ANOVA of ln-DW residuals between 12 groups: F = 5.242, p = 2.3e-05
+
+=== Treatment groups (Soil, Nutrients, Bacteria), n >= 3, 2 h median ===
+group | CC? | n | mean DW | mean area mm2 | mean ln-DW residual | SE
++C,C,C | CC | 5 | 91.4 | 803 | +0.231 | 0.121
+-C,C,C | CC | 5 | 43.2 | 454 | +0.176 | 0.084
+-C,C,D |  | 5 | 40.8 | 442 | +0.092 | 0.033
+-C,H,C |  | 5 | 51.6 | 589 | +0.010 | 0.027
+Fl43,C,C | CC | 5 | 37.2 | 532 | -0.155 | 0.095
+Fl43,C,D |  | 5 | 31.6 | 546 | -0.355 | 0.072
+Fl55,C,C | CC | 5 | 39.2 | 575 | -0.239 | 0.046
+Fl55,H,C |  | 5 | 43.2 | 596 | -0.173 | 0.057
+Gld12,C,C | CC | 5 | 69.8 | 708 | +0.130 | 0.066
+Gld12,H,C |  | 5 | 98.0 | 882 | +0.217 | 0.097
+Ze96,C,C | CC | 5 | 71.6 | 732 | +0.089 | 0.080
+Ze96,C,D |  | 5 | 53.4 | 590 | -0.023 | 0.124
+Groups with n < 3 (not tabled): 
+Spearman rank agreement, group mean DW vs group mean area over 12 groups: rho = 0.848 (p = 0.000498)
+  CC groups only (6): rho = 0.829 (p = 0.0416)
+One-way ANOVA of ln-DW residuals between 12 groups: F = 5.595, p = 1.09e-05
+
+======================================================================
+SENSITIVITY PAIRINGS A and B (pair_dw_check.py)
+======================================================================
+A: capture 46865 at 2026-11-22 12:59:53 UTC (nearest usable 4-tray photo to 22 Nov 13:00)
+B per tray: tray 4 capture 48335 at 13:29:53 UTC; tray 5 capture 48136 at 10:10:53 UTC; tray 6 capture 48250 at 12:04:53 UTC; tray 7 capture 48335 at 13:29:53 UTC
+Tray totals, mm2 (grown area):
+  tray   primary 00:00 23 Nov    A 22 Nov         B   B vs A
+  4                      9441       10729      8731   -18.6%  FLAG >15%   (primary vs A -12.0%)
+  5                     11616       12629     11612   -8.1%   (primary vs A -8.0%)
+  6                     13425       15278     14349   -6.1%   (primary vs A -12.1%)
+  7                     14073       14144     13834   -2.2%   (primary vs A -0.5%)
+
+=== All plants, pairing A (22 Nov ~13:00) ===
+n = 60; Pearson r (ln-ln) = 0.8492; Spearman rho = 0.8365 (p 8.73e-17); b = 1.0792 +/- 0.1764 (95% CI 0.9028 to 1.2556); a = -3.0659
+group | n | mean DW | mean area | mean ln-DW residual | SE
++C,C,C (CC) | 5 | 91.4 | 886 | +0.240 | 0.121
+-C,C,C (CC) | 5 | 43.2 | 508 | +0.156 | 0.077
+-C,C,D | 5 | 40.8 | 524 | +0.019 | 0.038
+-C,H,C | 5 | 51.6 | 662 | -0.002 | 0.042
+Fl43,C,C (CC) | 5 | 37.2 | 597 | -0.207 | 0.070
+Fl43,C,D | 5 | 31.6 | 592 | -0.338 | 0.084
+Fl55,C,C (CC) | 5 | 39.2 | 654 | -0.252 | 0.041
+Fl55,H,C | 5 | 43.2 | 707 | -0.249 | 0.082
+Gld12,C,C (CC) | 5 | 69.8 | 764 | +0.165 | 0.069
+Gld12,H,C | 5 | 98.0 | 939 | +0.266 | 0.099
+Ze96,C,C (CC) | 5 | 71.6 | 760 | +0.165 | 0.075
+Ze96,C,D | 5 | 53.4 | 631 | +0.038 | 0.129
+Group rank agreement (mean DW vs mean area, 12 groups): rho = 0.795 (p 0.00199)
+One-way ANOVA of residuals: F = 6.611, p = 1.42e-06
+
+Pairing B (per tray, last before 13:30): 1 plants with area 0 are dropped from the ln fits (Spearman and groups use the rest): t4B2 (DW 78)
+
+=== All plants, pairing B (per tray, last before 13:30) ===
+n = 59; Pearson r (ln-ln) = 0.4196; Spearman rho = 0.5572 (p 4.57e-06); b = 0.1344 +/- 0.0771 (95% CI 0.0573 to 0.2115); a = 3.1001
+group | n | mean DW | mean area | mean ln-DW residual | SE
++C,C,C (CC) | 4 | 94.8 | 929 | +0.509 | 0.158
+-C,C,C (CC) | 5 | 43.2 | 582 | -0.223 | 0.132
+-C,C,D | 5 | 40.8 | 434 | -0.181 | 0.091
+-C,H,C | 5 | 51.6 | 722 | -0.056 | 0.099
+Fl43,C,C (CC) | 5 | 37.2 | 486 | -0.346 | 0.137
+Fl43,C,D | 5 | 31.6 | 553 | -0.392 | 0.206
+Fl55,C,C (CC) | 5 | 39.2 | 875 | -0.387 | 0.192
+Fl55,H,C | 5 | 43.2 | 507 | -0.033 | 0.225
+Gld12,C,C (CC) | 5 | 69.8 | 474 | +0.353 | 0.171
+Gld12,H,C | 5 | 98.0 | 988 | +0.547 | 0.096
+Ze96,C,C (CC) | 5 | 71.6 | 566 | +0.282 | 0.140
+Ze96,C,D | 5 | 53.4 | 429 | +0.027 | 0.178
+Group rank agreement (mean DW vs mean area, 12 groups): rho = 0.347 (p 0.269)
+One-way ANOVA of residuals: F = 4.517, p = 0.00012
+
+=== All plants, pairing primary (00:00, re-run for table) ===
+n = 60; Pearson r (ln-ln) = 0.8707; Spearman rho = 0.8723 (p 1.14e-19); b = 1.0930 +/- 0.1623 (95% CI 0.9307 to 1.2553); a = -3.0325
+group | n | mean DW | mean area | mean ln-DW residual | SE
++C,C,C (CC) | 5 | 91.4 | 796 | +0.229 | 0.114
+-C,C,C (CC) | 5 | 43.2 | 451 | +0.171 | 0.086
+-C,C,D | 5 | 40.8 | 436 | +0.091 | 0.035
+-C,H,C | 5 | 51.6 | 582 | +0.011 | 0.026
+Fl43,C,C (CC) | 5 | 37.2 | 525 | -0.153 | 0.094
+Fl43,C,D | 5 | 31.6 | 540 | -0.353 | 0.078
+Fl55,C,C (CC) | 5 | 39.2 | 566 | -0.231 | 0.049
+Fl55,H,C | 5 | 43.2 | 584 | -0.164 | 0.054
+Gld12,C,C (CC) | 5 | 69.8 | 698 | +0.129 | 0.066
+Gld12,H,C | 5 | 98.0 | 881 | +0.207 | 0.096
+Ze96,C,C (CC) | 5 | 71.6 | 725 | +0.086 | 0.083
+Ze96,C,D | 5 | 53.4 | 581 | -0.022 | 0.132
+Group rank agreement (mean DW vs mean area, 12 groups): rho = 0.841 (p 0.000616)
+One-way ANOVA of residuals: F = 5.242, p = 2.3e-05
+
+=== All plants, pairing 2 h median (re-run for table) ===
+n = 60; Pearson r (ln-ln) = 0.8689; Spearman rho = 0.8668 (p 3.52e-19); b = 1.0945 +/- 0.1639 (95% CI 0.9306 to 1.2584); a = -3.0551
+group | n | mean DW | mean area | mean ln-DW residual | SE
++C,C,C (CC) | 5 | 91.4 | 803 | +0.231 | 0.121
+-C,C,C (CC) | 5 | 43.2 | 454 | +0.176 | 0.084
+-C,C,D | 5 | 40.8 | 442 | +0.092 | 0.033
+-C,H,C | 5 | 51.6 | 589 | +0.010 | 0.027
+Fl43,C,C (CC) | 5 | 37.2 | 532 | -0.155 | 0.095
+Fl43,C,D | 5 | 31.6 | 546 | -0.355 | 0.072
+Fl55,C,C (CC) | 5 | 39.2 | 575 | -0.239 | 0.046
+Fl55,H,C | 5 | 43.2 | 596 | -0.173 | 0.057
+Gld12,C,C (CC) | 5 | 69.8 | 708 | +0.130 | 0.066
+Gld12,H,C | 5 | 98.0 | 882 | +0.217 | 0.097
+Ze96,C,C (CC) | 5 | 71.6 | 732 | +0.089 | 0.080
+Ze96,C,D | 5 | 53.4 | 590 | -0.023 | 0.124
+Group rank agreement (mean DW vs mean area, 12 groups): rho = 0.848 (p 0.000498)
+One-way ANOVA of residuals: F = 5.595, p = 1.09e-05
+
+=== Comparison ===
+pairing | n | Spearman | b | ANOVA p | group rho | CC residual signs (+C -C Fl43 Fl55 Gld12 Ze96)
+A (22 Nov ~13:00) | 60 | 0.836 | 1.079 | 1.4e-06 | 0.795 | + + - - + +
+B (per tray, last before 13:30) | 59 | 0.557 | 0.134 | 0.00012 | 0.347 | + - - - + +
+primary (00:00, re-run for table) | 60 | 0.872 | 1.093 | 2.3e-05 | 0.841 | + + - - + +
+2 h median (re-run for table) | 60 | 0.867 | 1.095 | 1.1e-05 | 0.848 | + + - - + +
+
+Per-tray Spearman rho (DW vs area): tray | n | primary | B
+  tray 4 | 16 | +0.89 | +0.21
+  tray 5 | 19 | +0.70 | +0.57
+  tray 6 | 19 | +0.90 | +0.70
+  tray 7 | 6 | +0.93 | +0.26
