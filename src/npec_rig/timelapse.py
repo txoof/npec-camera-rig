@@ -16,7 +16,6 @@ import resource
 import secrets
 import shutil
 import subprocess
-import statistics
 import threading
 import zipfile
 import time
@@ -140,10 +139,6 @@ def _slots_over_time(positions: list[dict]) -> dict[int, tuple[str | None, str |
     return out
 
 
-def _median(centres: list) -> tuple[float, float] | None:
-    return (statistics.median(c[0] for c in centres), statistics.median(c[1] for c in centres)) if centres else None
-
-
 _PLACE_NAME = re.compile(r"^(North|South) (\d+)$")
 
 
@@ -156,27 +151,30 @@ def _slot_places(slots: list[dict] | None) -> dict[str, tuple[int, int]] | None:
         m = _PLACE_NAME.match(slot["name"])
         if m is None:
             return None
+        if int(m[2]) < 1:  # the table's slots are numbered from 1
+            return None
         places[slot["name"]] = (int(m[2]) - 1, 0 if m[1] == "North" else 1)
     return places or None
 
 
-def _grid_place(point: tuple[float, float], slots: list[dict], places: dict[str, tuple[int, int]]) -> tuple[str | None, tuple[float, float]]:
-    """Where a tray centred at `point` (photo pixels) is on the table's grid, as (slot name or None,
-    (column, row)): snapped to a slot when the point lies inside its box, else between places, as far
-    between as it lies between the real slot centres (a position on the grid, not a measurement of
-    the table). A layout that is not a full grid has no between: the nearest slot."""
+def _grid_place(point: tuple[float, float], slots: list[dict], places: dict[str, tuple[int, int]]) -> tuple[float, float]:
+    """Where a tray centred at `point` (photo pixels) is on the table's grid, as (column, row):
+    snapped to a slot when the point lies inside its box, else between places, as far between as it
+    lies between the real slot centres (a position on the grid, not a measurement of the table). A
+    layout that is not a full grid has no between: the nearest slot."""
     for slot in slots:
         x0, y0, x1, y1 = slot["box"]
         if x0 <= point[0] <= x1 and y0 <= point[1] <= y1:
-            return slot["name"], tuple(float(v) for v in places[slot["name"]])
+            return tuple(float(v) for v in places[slot["name"]])
     centre = {places[s["name"]]: np.asarray(s["centre"], dtype=float) for s in slots}
     columns = max(c for c, _ in centre) + 1
     rows = max(r for _, r in centre) + 1
     if rows != 2 or len(centre) != rows * columns or columns < 2:
-        nearest = nearest_slot(*point, slots)[0]
-        return nearest, tuple(float(v) for v in places[nearest])
+        return tuple(float(v) for v in places[nearest_slot(*point, slots)[0]])
     north, south = [centre[(c, 0)] for c in range(columns)], [centre[(c, 1)] for c in range(columns)]
     middle = [(n + so) / 2 for n, so in zip(north, south)]
+    if any(np.allclose(a, b) for a, b in zip(middle, middle[1:])) or any(np.allclose(n, so) for n, so in zip(north, south)):
+        return tuple(float(v) for v in places[nearest_slot(*point, slots)[0]])  # slots at one centre: no line to place along
     p = np.asarray(point, dtype=float)
     best = None  # (distance, segment, position along it)
     for i in range(columns - 1):
@@ -190,7 +188,7 @@ def _grid_place(point: tuple[float, float], slots: list[dict], places: dict[str,
     _, i, t = best
     top, bottom = north[i] + t * (north[i + 1] - north[i]), south[i] + t * (south[i + 1] - south[i])
     v = float(np.dot(p - top, bottom - top) / np.dot(bottom - top, bottom - top))
-    return None, (i + t, v)
+    return i + t, v
 
 
 def _turn(tray: dict) -> int | None:
@@ -206,9 +204,10 @@ def _turn(tray: dict) -> int | None:
 
 def _smooth(frames: list[dict], tray_id: int) -> None:
     """Give each frame `map_trays`: every tray seen in its photo, in its place on the table's grid
-    (`_grid_place`): the slot of the frame's layout the tray's own centre in that photo lies in, else
-    between places (the stored `slot` is empty since #331, Aaron, 2026-12-03). A tray jumps only at
-    the frame it moves to another slot or off the slots, with no distance or time threshold. A frame whose layout
+    (`_grid_place`) found from the tray's own centre in that photo, a slot's place or between places
+    (the stored `slot` is empty since #331, Aaron, 2026-12-03). The place is not smoothed: a tray
+    between places is drawn at its own place in every frame. A tray moves, for the "was" outline, at
+    the frame its nearest slot changes, with no distance or time threshold. A frame whose layout
     is not the table's has none. Each tray also has its `turn` (`_turn`). The video's tray also gets
     the place and turn of its stay before (`previous_place`), when that stay was in the video. A tray with `not_counted` reasons (two
     trays carry its tag) is left out of the frame, as `experiment_tray_positions` does."""
@@ -223,7 +222,10 @@ def _smooth(frames: list[dict], tray_id: int) -> None:
             tid = t["tray_id"]
             if tid is None or t["placement"] != "placed" or t["not_counted"]:
                 continue
-            slot, place = _grid_place(t["centre_px"], frame["slots"], places)
+            # A stay is the run of frames in one nearest slot, the rule the frame's "Slot:" text uses
+            # (`_slots_over_time`), not whether the tray lies inside the slot's box: a tray at the edge of
+            # its box, in and out by the noise of the reading, has not moved.
+            slot, place = nearest_slot(*t["centre_px"], frame["slots"])[0], _grid_place(t["centre_px"], frame["slots"], places)
             if tid not in stays or slot != last[tid]:
                 stays.setdefault(tid, []).append([])
             stays[tid][-1].append((i, place, _turn(t)))
@@ -411,8 +413,9 @@ def cell_upright(tray: dict, cell: str) -> tuple[np.ndarray, tuple[int, int]]:
     return cv2.getPerspectiveTransform(corners[order], target), (size, size)
 
 
-# The table map under each frame's label (Aaron, 2026-11-20): about 200 px across. Colours with
-# words beside them in the label (the slot names), never colour alone.
+# The table map under each frame's label (Aaron, 2026-11-20), at most 240 px across (#642). Colours
+# with words beside them in the label (the slot names), never colour alone. The label's "Slot:" is the
+# tray's nearest slot; a tray lying between places is drawn between them, so the map says more.
 MAP_WIDTH_PX, MAP_HEIGHT_PX = 240, 120
 # The strip under the label that holds the map, the slot and the warnings: the same height on every
 # frame, as a video's frames must all be one size.

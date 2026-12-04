@@ -380,20 +380,21 @@ BLUE = lambda c: c[2] > 200 and c[0] < 90  # the video's tray
 
 
 def _slot_grid_table() -> None:
-    """Calibration TABLE_STEM at 0.35 px/mm with the table's 12 slots, N1 to N6 over S1 to S6 as
-    "North 1" to "South 6": 6 columns across the corner tags (x 100 to 800, 116.7 px each) and 2 rows
-    (y 100 to 300 north, 300 to 500 south). A slot's box is the size of a tray (107 x 128 px), so
-    the gaps between boxes lie outside every slot."""
+    """Calibration TABLE_STEM at 0.2 px/mm with the table's 12 slots, N1 to N6 over S1 to S6 as
+    "North 1" to "South 6": 6 columns across the corner tags (x 100 to 800, 116.7 px apart) and 2
+    rows (y 100 to 300 north, 300 to 500 south). As on the rigs, a slot's box is the size of a tray
+    (61 x 73 px) and the places are about twice a tray apart, so the gaps between boxes lie
+    outside every slot."""
     from npec_rig import validation_store
     from tests.helpers import TABLE_STEM, table_calibration
 
-    table_calibration(px_per_mm=0.35)
+    table_calibration(px_per_mm=0.2)
     slots = []
     for row, (name, top) in enumerate((("North", 100), ("South", 300))):
         for column in range(6):
             left = 100 + 700 * column / 6
             x, y = left + 700 / 12, top + 100
-            slots.append({"name": f"{name} {column + 1}", "centre": [x, y], "box": [x - 53.5, y - 64, x + 53.5, y + 64]})
+            slots.append({"name": f"{name} {column + 1}", "centre": [x, y], "box": [x - 30.5, y - 36.6, x + 30.5, y + 36.6]})
     validation_store.save_slot_layout(TABLE_STEM, slots, [])
 
 
@@ -536,6 +537,56 @@ def test_a_tray_inside_a_slot_snaps_to_its_place_and_one_between_slots_is_drawn_
     for found, (a, b) in ((where[3], (where[0], where[2])), (where[6], (where[4], where[5]))):
         expected = mid(a, b)
         assert abs(found[0] - expected[0]) <= 1.5 and abs(found[1] - expected[1]) <= 1.5
+
+
+def test_a_tray_at_the_edge_of_its_slots_box_does_not_leave_a_was_outline_when_it_has_not_moved(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    n3 = _place("North 3")  # its box reaches 30.5 px either side of the centre
+    for i, dx in enumerate((28, 33, 28, 33, 28, 33)):  # in and out of the box by the noise of the reading, in North 3 throughout
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=(n3[0] + dx, n3[1]))
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 6 * h, per_hour=1)["frames"]
+
+    for frame in frames:
+        image = timelapse.draw_map(frame)
+        outline = [1 for y in range(image.height) for x in range(image.width)
+                   if (c := image.getpixel((x, y)))[0] == c[1] == c[2] and 60 <= c[0] < 110]  # the dark grey, not the dots or the edges
+        assert not outline
+
+
+def test_a_layout_numbered_from_0_is_not_the_tables_grid_and_gives_no_map(experiment):
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    layout = validation_store.load_slot_layout(TABLE_STEM)
+    slots = [{**s, "name": "North 0" if s["name"] == "North 1" else s["name"]} for s in layout["slots"]]
+    validation_store.save_slot_layout(TABLE_STEM, slots, [])
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"))
+
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    assert timelapse.draw_map(frame) is None
+
+
+def test_columns_at_one_centre_do_not_stop_a_tray_beside_them_being_drawn(experiment):
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    layout = validation_store.load_slot_layout(TABLE_STEM)
+    by_name = {s["name"]: s for s in layout["slots"]}
+    for row in ("North", "South"):  # a layout whose first two columns share their centres
+        by_name[f"{row} 2"] = {**by_name[f"{row} 2"], "centre": by_name[f"{row} 1"]["centre"], "box": by_name[f"{row} 1"]["box"]}
+    validation_store.save_slot_layout(TABLE_STEM, list(by_name.values()), [])
+    n1 = _place("North 1")
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(n1[0] + 45, n1[1]))  # beside them, outside their box
+
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    assert count(timelapse.draw_map(frame), BLUE) > 0
 
 
 def test_a_tray_far_outside_the_grid_is_still_drawn_whole_on_the_map(experiment):
