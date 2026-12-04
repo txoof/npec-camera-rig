@@ -1,0 +1,103 @@
+== sanity ==
+gb ROI files: 38 keys; csv rows 38
+CC plant11 (1, 'C3') -C hand recomputed 3141 pilot hand 3141 match capture 32300
+CC plant13 (5, 'C3') +C hand recomputed 13180 pilot hand 13180 match capture 32285
+CC plant15 (4, 'C3') Gld12 hand recomputed 10282 pilot hand 10282 match capture 32300
+CC plant18 (3, 'B2') Gld12 hand recomputed 12113 pilot hand 12113 match capture 32300
+treatment map cc_plant11 1 C3 -> -C C C assigned -C
+treatment map cc_plant13 5 C3 -> +C C C assigned +C
+treatment map cc_plant15 4 C3 -> Gld12 C C assigned Gld12
+treatment map cc_plant18 3 B2 -> Gld12 C C assigned Gld12
+gb ROI vs CSV area max rel diff 0.0226%
+gb ROI offset from crop centre (px): max 62.6, mean 25.5; crop sizes ~484
+non-plant holds: []
+fixed plant_px differs from key plant_px_in_db: []
+N used 42 excluded []
+runs_off_frame flags: []
+notes.csv: none found in ~/Downloads (only results.csv, results_20261203.csv); no crop flagged unoutlinable
+r_grown outside 0.5-1.2: []
+r_fixed outside 0.5-1.2: [('gb01', 'Ze96', 0.307), ('gb02', 'Gld12', 0.228), ('gb03', 'Fl43', 0.018), ('gb04', 'Fl43', 0.173), ('gb05', 'Fl43', 0.19), ('gb06', 'Ze96', 0.203), ('gb07', 'Fl55', 0.133), ('gb08', 'Gld12', 0.082), ('gb09', 'Fl43', 0.2), ('gb10', 'Fl55', 0.321), ('gb11', 'Fl55', 0.154), ('gb12', 'Ze96', 0.208), ('gb13', 'Fl55', 0.16), ('gb14', 'Fl55', 0.069), ('gb16', 'Gld12', 0.426), ('gb17', '+C', 0.195), ('gb18', '-C', 0.206), ('gb19', 'Fl55', 0.318), ('gb21', 'Fl43', 0.106), ('gb22', 'Gld12', 0.314), ('gb23', 'Ze96', 0.151), ('gb24', 'Fl43', 0.201), ('gb25', '-C', 0.133), ('gb26', '+C', 0.215), ('gb27', 'Fl55', 0.392), ('gb28', 'Ze96', 0.412), ('gb29', '-C', 0.409), ('gb30', '+C', 0.469), ('gb31', 'Ze96', 0.103), ('gb32', 'Fl43', 0.058), ('gb34', '+C', 0.195), ('gb35', 'Gld12', 0.079), ('gb36', '-C', 0.215), ('gb38', '+C', 0.454), ('cc_plant11', '-C', 0.451), ('cc_plant13', '+C', 0.175), ('cc_plant18', 'Gld12', 0.247)]
+r_grown range 0.512..0.915
+
+===== PRIMARY: grown_plant_px / hand =====
+group n mean_r d_g%% lo%% hi%% welch_p verdict
++C     7 0.7972 +9.23 -0.86 +20.34 p=0.0148 undecided (df 20.4, t 2.92)
+-C     7 0.8214 +12.96 -0.94 +28.81 p=0.0127 undecided (df 11.5, t 3.18)
+Fl43   7 0.6565 -14.05 -28.64 +3.53 p=0.0222 undecided (df 8.1, t 3.47)
+Fl55   7 0.7214 -3.58 -18.18 +13.63 p=0.4808 undecided (df 9.6, t 3.31)
+Gld12  7 0.6960 -7.60 -21.19 +8.34 p=0.1333 undecided (df 9.7, t 3.30)
+Ze96   7 0.7811 +5.84 -12.87 +28.58 p=0.3443 undecided (df 8.3, t 3.44)
+ANOVA p=0.0032 F=4.389  KW p=0.0015 H=19.506
+
+== pairwise gap ratio grown (app ratio of group means / hand ratio of group means) ==
++C / -C: 0.961  [0.894, 1.045]  hand ratio 1.778 app ratio 1.709 
++C / Fl43: 1.224  [1.122, 1.343]  hand ratio 2.162 app ratio 2.646 range excludes 1
++C / Fl55: 1.096  [1.015, 1.200]  hand ratio 2.092 app ratio 2.294 range excludes 1
++C / Gld12: 1.136  [1.049, 1.244]  hand ratio 0.921 app ratio 1.046 range excludes 1
++C / Ze96: 1.007  [0.945, 1.101]  hand ratio 1.400 app ratio 1.409 
+-C / Fl43: 1.274  [1.145, 1.409]  hand ratio 1.216 app ratio 1.548 range excludes 1
+-C / Fl55: 1.141  [1.034, 1.261]  hand ratio 1.176 app ratio 1.342 range excludes 1
+-C / Gld12: 1.182  [1.069, 1.305]  hand ratio 0.518 app ratio 0.612 range excludes 1
+-C / Ze96: 1.048  [0.960, 1.155]  hand ratio 0.787 app ratio 0.825 
+Fl43 / Fl55: 0.896  [0.805, 1.003]  hand ratio 0.968 app ratio 0.867 
+Fl43 / Gld12: 0.928  [0.833, 1.041]  hand ratio 0.426 app ratio 0.395 
+Fl43 / Ze96: 0.823  [0.747, 0.915]  hand ratio 0.648 app ratio 0.533 range excludes 1
+Fl55 / Gld12: 1.036  [0.933, 1.150]  hand ratio 0.440 app ratio 0.456 
+Fl55 / Ze96: 0.918  [0.836, 1.011]  hand ratio 0.669 app ratio 0.614 
+Gld12 / Ze96: 0.886  [0.806, 0.981]  hand ratio 1.520 app ratio 1.348 range excludes 1
+
+===== FIXED CUTOFF plant_px / hand =====
+group n mean_r d_g%% lo%% hi%% welch_p verdict
++C     7 0.3257 +41.26 -32.07 +193.76 p=0.1639 undecided (df 12.3, t 3.14)
+-C     7 0.4072 +72.08 -31.71 +333.60 p=0.0807 undecided (df 9.3, t 3.34)
+Fl43   7 0.1352 -57.94 -88.27 +50.82 p=0.0438 undecided (df 7.2, t 3.60)
+Fl55   7 0.2210 -15.07 -64.60 +103.76 p=0.5552 undecided (df 10.1, t 3.27)
+Gld12  7 0.2685 +0.91 -64.43 +186.24 p=0.9772 undecided (df 8.7, t 3.40)
+Ze96   7 0.2843 +14.13 -51.34 +167.70 p=0.6251 undecided (df 10.4, t 3.25)
+ANOVA p=0.0463 F=2.529  KW p=0.0789 H=9.875
+
+== size model grown : y ~ group (cell means) + ln(hand_px) ==
+  +C     adj mean ln r -0.2605 (r 0.771) minus equal-weight overall: +4.22%
+  -C     adj mean ln r -0.1837 (r 0.832) minus equal-weight overall: +12.54%
+  Fl43   adj mean ln r -0.3978 (r 0.672) minus equal-weight overall: -9.15%
+  Fl55   adj mean ln r -0.3017 (r 0.740) minus equal-weight overall: +0.02%
+  Gld12  adj mean ln r -0.4100 (r 0.664) minus equal-weight overall: -10.25%
+  Ze96   adj mean ln r -0.2575 (r 0.773) minus equal-weight overall: +4.54%
+  ln(hand_px) slope 0.0851  se 0.0575  t 1.48  p 0.1479
+  group effect given size: F(5,35)=4.402 p=0.0033
+  group effect without size: F=4.389 p=0.0032
+  corr(ln hand, y) = 0.218
+
+== size model fixed : y ~ group (cell means) + ln(hand_px) ==
+  +C     adj mean ln r -1.2377 (r 0.290) minus equal-weight overall: +33.06%
+  -C     adj mean ln r -1.0698 (r 0.343) minus equal-weight overall: +57.38%
+  Fl43   adj mean ln r -2.2429 (r 0.106) minus equal-weight overall: -51.30%
+  Fl55   adj mean ln r -1.6573 (r 0.191) minus equal-weight overall: -12.54%
+  Gld12  adj mean ln r -1.5188 (r 0.219) minus equal-weight overall: +0.46%
+  Ze96   adj mean ln r -1.4134 (r 0.243) minus equal-weight overall: +11.62%
+  ln(hand_px) slope 0.0060  se 0.3618  t 0.02  p 0.9869
+  group effect given size: F(5,35)=2.184 p=0.0782
+  group effect without size: F=2.529 p=0.0463
+  corr(ln hand, y) = 0.170
+
+== per group: mean hand_px, distance from centre, over_other_cells ==
++C     hand mean 8729  dist mean 2223 (min 1082 max 3480)  grown_over_other_cells>0: 0 / 7
+-C     hand mean 4909  dist mean 1899 (min 904 max 3281)  grown_over_other_cells>0: 0 / 7
+Fl43   hand mean 4038  dist mean 2054 (min 1199 max 3358)  grown_over_other_cells>0: 0 / 7
+Fl55   hand mean 4172  dist mean 2204 (min 1307 max 3214)  grown_over_other_cells>0: 0 / 7
+Gld12  hand mean 9481  dist mean 2053 (min 1362 max 3082)  grown_over_other_cells>0: 0 / 7
+Ze96   hand mean 6237  dist mean 1442 (min 750 max 2735)  grown_over_other_cells>0: 0 / 7
+total over_other_cells>0: 0 []
+dist ANOVA p=0.4316
+corr(dist, ln r_grown)=-0.282
+
+== fixed cutoff per-group means ==
++C     mean r_fixed 0.326  mean r_grown 0.797
+-C     mean r_fixed 0.407  mean r_grown 0.821
+Fl43   mean r_fixed 0.135  mean r_grown 0.656
+Fl55   mean r_fixed 0.221  mean r_grown 0.721
+Gld12  mean r_fixed 0.268  mean r_grown 0.696
+Ze96   mean r_fixed 0.284  mean r_grown 0.781
+overlay gb09 Fl43 (481, 481)
+overlay gb37 -C (482, 482)
+overlay gb05 Fl43 (482, 483)
