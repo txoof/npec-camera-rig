@@ -3,8 +3,9 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from npec_rig import captures, database, photo_tags
+from npec_rig import captures, database, photo_tags, tray_readings
 from npec_rig.app import app
+from npec_rig.routes.gallery import gallery_overlay_warnings
 from tests.helpers import draw_tray, one_tray_plant_scene, square_detection
 
 pytestmark = pytest.mark.unit
@@ -215,6 +216,18 @@ def test_tags_image_is_a_marked_screen_copy_made_once(monkeypatch) -> None:
     assert client.get(f"/gallery/image/tags/{path}").content == marked.content
     assert len(searches) == 1
     assert client.get("/gallery/image/tags/rig/2020-01-01/000000_000000").status_code == 404
+
+
+def test_the_mats_laid_mark_is_left_out_of_the_tagged_image_but_not_other_warnings() -> None:
+    """#424: Aaron, 2026-12-04, review of the mark in the Gallery: it belongs in Info and the
+    export, not drawn over the tray on every later photo, where it has nothing to add to
+    SOIL_HIDDEN's own per-photo warning. Every other warning is kept."""
+    assert gallery_overlay_warnings(["partly outside the photo", "tag turned on tray"]) == [
+        "partly outside the photo", "tag turned on tray"]
+    assert gallery_overlay_warnings([
+        "mats covering soil; area measured with a less precise fallback",
+        f"{tray_readings.MATS_SINCE_PREFIX}2026-11-06 08:10 UTC: areas before and after not comparable",
+    ]) == ["mats covering soil; area measured with a less precise fallback"]
 
 
 def test_tags_image_is_drawn_again_when_the_photos_stored_tags_change(monkeypatch) -> None:

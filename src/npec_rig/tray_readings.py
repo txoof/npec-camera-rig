@@ -125,6 +125,12 @@ TAG_OTHER_CORNER = "tag on other side of tray"
 GROWN_NOT_WORKED_OUT = "grown area not worked out"
 CELLS_NOT_WORKED_OUT = "cells not worked out"
 
+# The mats-laid mark (#424): in the Info text and the export, never drawn on the Gallery photo
+# itself (Aaron, 2026-12-04, review of #424) - it would sit over the tray on every later photo,
+# where SOIL_HIDDEN's own per-photo warning already says the method changed. routes/gallery.py
+# leaves out any warning starting with this prefix when labelling the tagged image.
+MATS_SINCE_PREFIX = "mats laid since "
+
 
 def _calibration(record: dict) -> tuple[str, object, list[dict] | None]:
     """The photo's status so far ("read", or "no calibration", "no slot layout"), its
@@ -952,7 +958,7 @@ def capture_readings(capture: dict, *, history: bool = True, locations: dwell.Lo
             tray["mats_since"] = mats_since
             if mats_since:
                 tray["warnings"].append(
-                    f"mats laid since {mats_since[:10]} {mats_since[11:16]} UTC: "
+                    f"{MATS_SINCE_PREFIX}{mats_since[:10]} {mats_since[11:16]} UTC: "
                     "areas before and after not comparable")
             tray["floor_mm2"] = FLOORS_MM2.get(tray["segmenter"])
             tray["method"] = METHODS.get(tray["segmenter"], tray["segmenter"])
