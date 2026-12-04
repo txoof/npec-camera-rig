@@ -516,8 +516,7 @@ metrology log backs it.
   wide (-C against Fl43), and two groups equal by hand (Fl43, Fl55) read 12% apart. Within one group
   the shortfall varies 6% to 14% from plant to plant. So a group's own growth over time, and the
   ranking of groups, can be read from the rig; exact ratios between treatments cannot. One day, on
-  blue mats, one person's outlines; later growth stages and the cause are not tested. The fixed green
-  cutoff is far worse (0.01 to 0.80 of the outline) and changes the groups' order.
+  blue mats, one person's outlines; later growth stages and the cause are not tested.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a

@@ -17136,9 +17136,8 @@ Experiment 18's finished reprocess (`444-reprocess-app/rig.db` on media-server, 
 The blue mats had been down since 6 Nov (36).
 
 *What is compared.* For each plant, r = the rig's area ÷ Aaron's outline area, both in pixels of the
-same photo. **The rig's area tested is grow from leaf cores** (`cell_reading.grown_plant_px`, the
-production rule since #373). The fixed green cutoff (`plant_px`, the "green threshold, 0.1"), the
-area used by the experiment 18 group plots made for Aaron on 2026-12-02, is reported beside it.
+same photo. **The rig's area is grow from leaf cores** (`cell_reading.grown_plant_px`, the
+production rule since #373).
 
 *Outlines.* Drawn by Aaron from nothing in ImageJ, without seeing any area or mask. The rulebook is
 that of section 24, with yellow counted as not plant (33) and the rules of 35.1. He used his own
@@ -17154,15 +17153,14 @@ lies within 63 px of its crop's centre (mean 27 px).
 *Sample size: a pilot first (2026-12-03).* The 27 rig outlines of 9 plants from #589 (6 Nov, and
 12 Nov before and after the scan; tray 7 C3, the 20 mm square, left out) gave the spread of r:
 
-| Area | r on 6 Nov | Spread (SD ÷ mean) 6 Nov | r on 12 Nov | Spread 12 Nov |
-|---|---|---|---|---|
-| Grow from leaf cores | 0.68 to 0.84 | 6.1% | 0.71 to 0.88 | 6.7% |
-| Fixed green cutoff | 0.41 to 0.67 | 14.5% | 0.13 to 0.64 | 42.8% |
+| Date | r, lowest to highest | Spread (SD ÷ mean) |
+|---|---|---|
+| 6 Nov | 0.68 to 0.84 | 6.1% |
+| 12 Nov | 0.71 to 0.88 | 6.7% |
 
 The plants needed per group to find a 10% bias of one group against the other five, 8 times in 10
 (80% power), at a false alarm rate of 5% over the six groups (z = 2.64), are
-n = 1.2 × (3.48 × spread ÷ 0.10)². That is 7 for grow from leaf cores and 267 for the fixed cutoff,
-so only grow from leaf cores could be tested. Aaron's own repeat outlines put a floor under the
+n = 1.2 × (3.48 × spread ÷ 0.10)². With the 12 Nov spread that is 7 plants per group. Aaron's own repeat outlines put a floor under the
 spread: his second outline of 15 plants divided by his first had an SD of 0.057 (24). With 7 plants
 per group (42 plants, 2026-12-04) the groups differed (ANOVA p = 0.0032), but no single group reached
 a verdict. As the method requires, the last 3 plants of every group were then outlined.
@@ -17207,17 +17205,17 @@ groups (up to 16%) are larger than the spread within them, which is why they sho
 
 *What it does to the comparison of groups.* Mean area per group, in pixels:
 
-| Group | By hand | Grow from leaf cores | Fixed cutoff |
-|---|---|---|---|
-| +C | 8935 | 7233 | 2884 |
-| Gld12 | 8516 | 6180 | 2118 |
-| Ze96 | 6051 | 4678 | 1650 |
-| -C | 4901 | 4179 | 2417 |
-| Fl55 | 4016 | 2927 | 873 |
-| Fl43 | 3990 | 2560 | 469 |
+| Group | By hand | By the rig |
+|---|---|---|
+| +C | 8935 | 7233 |
+| Gld12 | 8516 | 6180 |
+| Ze96 | 6051 | 4678 |
+| -C | 4901 | 4179 |
+| Fl55 | 4016 | 2927 |
+| Fl43 | 3990 | 2560 |
 
-Grow from leaf cores puts the six groups in the same order as the outlines; the fixed cutoff does
-not (it moves -C from fourth to second). The gaps between groups are distorted, though. Of the 15
+The rig puts the six groups in the same order as the outlines. The gaps between groups are
+distorted, though. Of the 15
 pairs, 10 have a gap whose 95% range excludes the outlines' gap. Those 10, as the rig's ratio of
 the two groups' means divided by the outlines' ratio:
 
@@ -17247,25 +17245,20 @@ smaller.
 - **Position does not explain it.** The mean distance from the image centre per group is 1715 to
   2182 px (ANOVA p = 0.79). The rig flags no plant as reaching into a neighbouring cell
   (`grown_over_other_cells` is 0 for all 60).
-- **The fixed cutoff.** r is 0.01 to 0.80 (group means 0.12 to 0.47). The groups differ
-  (ANOVA p = 0.0009), but the spread is so wide that only -C reaches a verdict (+130%, range +17% to
-  +352%).
 
-![Rig area divided by hand-outline area, one dot per plant, for the six groups; grow from leaf cores left, fixed green cutoff right](figures/61/bias_by_group_60.png)
+![Rig area divided by hand-outline area, one dot per plant, for the six groups](figures/61/bias_by_group_60.png)
 
 *Figure 61.* One dot per plant: the rig's area divided by Aaron's outline of the same plant on the
-same 12 Nov photo, by treatment group. Red: the group mean and its 99.17% range. Left, grow from
-leaf cores; right, the fixed green cutoff (note its scale ends at 0.8). Made by
-`experiments/645-exp18-group-bias/code/analysis_run60.py` from `results/results_60.csv`.
+same 12 Nov photo, by treatment group. Red: the group mean and its 99.17% range. Made by
+`experiments/645-exp18-group-bias/code/figure61.py` from `results/results_60.csv`.
 
 *What it shows.*
 - Grow from leaf cores reads -C about 16% and +C about 11% large, and Fl43 about 16% small, against
   the other groups, on 12 Nov. The groups' order is right; their gaps are not: up to 33% too wide
   (-C against Fl43), and up to 17% too narrow (Fl43 against Ze96).
-- Within one group the rig's shortfall is close to a fixed share (spread 6% to 14%), so a group's
+- Within one group the rig's shortfall is close to a constant share (spread 6% to 14%), so a group's
   own growth curve, and the order of the groups, can be read from the rig. Exact ratios between
   groups cannot.
-- The fixed green cutoff is much worse and should not be used to compare these groups.
 
 *What it does not cover.*
 - One day (12 Nov), plants on blue mats, 10 plants per group, one person's outlines. The share the

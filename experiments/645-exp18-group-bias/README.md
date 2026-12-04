@@ -9,6 +9,7 @@ Write-up: `docs/metrology-log.md` section 61. Method, written before the analysi
 | `code/run.py`, `code/stats.py` | Pilot: the #589 rig outlines against rig.db, and the sample size |
 | `code/make_pkg.py`, `code/make_pkg2.py` | Cut the blind crops gb01-gb38 and gb39-gb56 from the 12 Nov rig photos |
 | `code/analysis_run.py`, `code/analysis_run60.py` | The analysis on 42 plants, then on all 60 |
+| `code/figure61.py` | Figure 61 of the log, from `results/results_60.csv` |
 | `data/key.csv`, `data/key2.csv` | Blind name to group, tray, cell, capture and crop origin (seeds 18589, 185892) |
 | `data/treatment.csv` | The researcher's layout file (`Exp_treatment_and_position.xlsx`) as CSV |
 | `outlines/` | Aaron's returned outlines: ROI zips and ImageJ CSVs, batch 1 (38) and batch 2 (18) |
