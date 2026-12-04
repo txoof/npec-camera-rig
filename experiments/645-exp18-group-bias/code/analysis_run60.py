@@ -1,5 +1,5 @@
 import sys,csv,sqlite3,math,random,io
-sys.path.insert(0,'/home/txoof/temp.nobackup/exp18-group-bias-work/pilot')
+import os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import roi,numpy as np
 from scipy import stats
 from PIL import Image,ImageDraw
@@ -47,10 +47,10 @@ tm={(int(r['Tray_number']),r['Position']):r for r in treat}
 for p in plants:
     t=tm.get((p['tray'],p['cell']))
     soil=t['Soil'] if t else None
-    if p['src']=='cc': P('treatment map',p['label'],p['tray'],p['cell'],'->',soil,t['Nutrients'],t['Bacteria'],'assigned',p['group'])
-    else:
-        # mismatch report
-        if soil is None or soil!=p['group'] and not (p['group'] in('+C','-C') and soil==p['group']): P('treatment-map differs',p['label'],p['group'],soil)
+    ok=t is not None and t['Nutrients']=='C' and t['Bacteria']=='C' and soil==p['group']
+    if p['src']=='cc': P('treatment map',p['label'],p['tray'],p['cell'],'->',soil,t and t['Nutrients'],t and t['Bacteria'],'assigned',p['group'])
+    if not ok: P('treatment-map differs',p['label'],p['group'],soil,t and t['Nutrients'],t and t['Bacteria'])
+    if p['cid']!=cap[p['tray']]: P('capture differs from the 12 Nov before-photo map',p['label'],p['tray'],p['cid'],cap[p['tray']])
 P('gb ROI vs CSV area max rel diff %.4f%%'%(100*max(p['csvd'] for p in plants)))
 P('gb ROI offset from crop centre (px): max %.1f, mean %.1f; crop sizes ~%d'%(max(p['off'] for p in plants if p['src']=='gb'),np.mean([p['off'] for p in plants if p['src']=='gb']),484))
 for p in plants:
@@ -162,7 +162,7 @@ for ax,(r,ttl) in zip(axs,[(rg,'App grown area / hand outline'),(rf,'Fixed green
     ax.set_xlabel('Treatment group');ax.set_ylabel('Ratio: app area / hand outline area (1 = same)');ax.set_title(ttl)
 fig.suptitle('Exp 18, 12 Nov photos, 60 plants (10 per group). Blue dots: one plant each. Red: group mean with 99.17% range',fontsize=10)
 import os;os.makedirs('/home/txoof/temp.nobackup/scratch/exp18-group-bias',exist_ok=True)
-fig.tight_layout();fig.savefig('/home/txoof/temp.nobackup/scratch/exp18-group-bias/bias_by_group_60.png',dpi=110)
+fig.tight_layout();fig.savefig(A+'bias_by_group_60_two_panel.png',dpi=110)  # working figure; figure 61 is figure61.py
 # overlays
 random.seed(1)
 gbs=[p for p in plants if p['src']=='gb'];ch=random.sample(gbs,3)

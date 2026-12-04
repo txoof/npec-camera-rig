@@ -2,6 +2,7 @@ import csv, json, os, random, sqlite3, zipfile, shutil
 import cv2, numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__))
+DATA = os.path.join(HERE, '..', 'data')
 DB = '/home/txoof/temp.nobackup/444-reprocess-app/rig.db'
 RIG = '/home/txoof/temp.nobackup/helios-411/rigphotos'
 OUT = '/home/txoof/temp.nobackup/scratch/exp18-group-bias'
@@ -14,7 +15,7 @@ CAP = {2: (32285, '2026-11-12_100153_637089'), 5: (32285, '2026-11-12_100153_637
        7: (32300, '2026-11-12_101653_622476')}
 DONE = {('5', 'C3'), ('1', 'C3'), ('3', 'B2'), ('4', 'C3')}
 WANT = {'+C': 6, '-C': 6, 'Gld12': 5, 'Fl43': 7, 'Fl55': 7, 'Ze96': 7}
-rows = [r for r in csv.DictReader(open(f'{HERE}/treatment.csv')) if r['Nutrients'] == 'C' and r['Bacteria'] == 'C']
+rows = [r for r in csv.DictReader(open(f'{DATA}/treatment.csv')) if r['Nutrients'] == 'C' and r['Bacteria'] == 'C']
 db = sqlite3.connect(f'file:{DB}?mode=ro', uri=True)
 rng = random.Random(SEED)
 chosen = []
@@ -48,7 +49,7 @@ for i, (soil, t, cell) in enumerate(chosen, 1):
                     'crop_size': f'{crop.shape[1]}x{crop.shape[0]}', 'rotation': 0,
                     'holds': row[1], 'plant_px_in_db': row[2], 'runs_off_frame': int(short), 'seed': SEED})
     thumbs.append((name, crop))
-with open(f'{HERE}/key.csv', 'w', newline='') as f:
+with open(f'{DATA}/key.csv', 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=list(keyrows[0])); w.writeheader(); w.writerows(keyrows)
 # contact sheet
 T = 200; cols = 8; rws = 5

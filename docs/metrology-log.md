@@ -17160,13 +17160,18 @@ lies within 63 px of its crop's centre (mean 27 px).
 
 The plants needed per group to find a 10% bias of one group against the other five, 8 times in 10
 (80% power), at a false alarm rate of 5% over the six groups (z = 2.64), are
-n = 1.2 × (3.48 × spread ÷ 0.10)². With the 12 Nov spread that is 7 plants per group. Aaron's own repeat outlines put a floor under the
-spread: his second outline of 15 plants divided by his first had an SD of 0.057 (24). With 7 plants
+n = 1.2 × (3.48 × spread ÷ 0.10)². With the 12 Nov spread that is 7 plants per group (pilot: `code/pilot_grown.py`,
+`results/pilot_grown_results.csv`). Aaron's own repeat outlines put a floor under the spread: his
+second outline of 15 plants divided by his first had an SD of 0.057 (24). That holds two outlines'
+errors, so one outline's own error is about 0.057 ÷ √2 = 4.0%. With 7 plants
 per group (42 plants, 2026-12-04) the groups differed (ANOVA p = 0.0032), but no single group reached
-a verdict. As the method requires, the last 3 plants of every group were then outlined.
+a verdict. The method says an undecided group needs more plants but sets no stopping rule. Outlining
+the last 3 plants of every group was decided after this first look (Aaron, 2026-12-04).
 
-*Method.* Written before the analysis ran (`experiments/645-exp18-group-bias/method.md`) and followed
-without change:
+*Method.* Written in `experiments/645-exp18-group-bias/method.md` on 2026-12-04, before the analysis
+ran, and copied into this log with the result. The log's rule is to write the method here first; it
+was not, because the issue and branch did not exist yet. The method was followed, with one departure
+noted after the list:
 - For each group, d = the mean of ln r in the group minus the mean of ln r in the other five.
 - A Welch t-test, and a 99.17% range (95% with a Bonferroni correction for six groups), reported as
   e^d − 1.
@@ -17175,6 +17180,10 @@ without change:
 - Across groups, a one-way ANOVA on ln r, with Kruskal-Wallis as a check.
 - For the researcher: for each pair of groups, the ratio of their mean areas by the rig divided by
   the same ratio by hand, with a bootstrap 95% range (10 000 resamples within groups).
+
+The departure: method.md also lists a secondary comparison with the fixed green cutoff. It is left out
+here (Aaron, 2026-12-04), because the app uses grow from leaf cores. Its numbers are in
+`results/stats_60.txt`.
 
 **Result, 60 plants (10 per group).** Grow from leaf cores reads the groups differently (ANOVA
 F = 7.50, p < 0.0001; Kruskal-Wallis H = 28.0, p < 0.0001):
@@ -17188,6 +17197,11 @@ F = 7.50, p < 0.0001; Kruskal-Wallis H = 28.0, p < 0.0001):
 | Fl55 | 0.712 | −6.0% | −19.9% to +10.2% | 0.24 | undecided |
 | Fl43 | 0.643 | −16.4% | −26.0% to −5.5% | 0.0005 | bias detected |
 
+*Two looks at the data.* The analysis was run at 42 plants and again at 60, and the 99.17% ranges
+are not corrected for that. With a Bonferroni correction for both looks as well as the six groups
+(0.05 ÷ 12 = 0.0042 per group), the same three groups read as biased: their Welch p is 0.0005 to
+0.0009.
+
 *Spread within each group.* How much r varies from plant to plant inside one group:
 
 | Group | r, lowest to highest | Spread (SD ÷ mean) |
@@ -17199,8 +17213,8 @@ F = 7.50, p < 0.0001; Kruskal-Wallis H = 28.0, p < 0.0001):
 | Ze96 | 0.57 to 0.84 | 11.8% |
 | Fl55 | 0.52 to 0.80 | 13.7% |
 
-+C's spread is the same as Aaron's repeat-outline spread (5.7%, 24): the rig reads +C plants as
-consistently as his hand does. The other five vary about twice as much. The differences between
++C's spread (5.7%) is not much above what one outline's own error gives (about 4.0%, see the pilot),
+so little of it is the rig's. The other five vary 9% to 14%, two to three times that. The differences between
 groups (up to 16%) are larger than the spread within them, which is why they show.
 
 *What it does to the comparison of groups.* Mean area per group, in pixels:
@@ -17249,7 +17263,9 @@ smaller.
 ![Rig area divided by hand-outline area, one dot per plant, for the six groups](figures/61/bias_by_group_60.png)
 
 *Figure 61.* One dot per plant: the rig's area divided by Aaron's outline of the same plant on the
-same 12 Nov photo, by treatment group. Red: the group mean and its 99.17% range. Made by
+same 12 Nov photo, by treatment group. Red: the group mean and its 99.17% range. These ranges are of each group's mean r, for reading
+the figure. The verdicts compare each group with the other five (the table above), so a bar clear of
+1 does not by itself mean bias: Ze96's bar is clear of 1 and its verdict is undecided. Made by
 `experiments/645-exp18-group-bias/code/figure61.py` from `results/results_60.csv`.
 
 *What it shows.*

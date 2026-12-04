@@ -510,7 +510,7 @@ metrology log backs it.
   shortfall is not the same for every group. On 12 Nov, 60 plants of experiment 18 in six soil
   groups (10 each) were outlined by Aaron, blind, on the rig's own photo. Grow from leaf cores found
   0.64 (Fl43) to 0.85 (-C) of the outlined area, group by group. Against the other groups it read
-  -C 16% and +C 11% large and Fl43 16% small, each with a 99.17% range that excludes no bias. The
+  -C 16% and +C 11% large and Fl43 16% small, each with a 99.17% range that excludes zero (no bias). The
   groups differ overall with p < 0.0001, and neither plant size nor position explains it. **The
   groups' order from largest to smallest is right; the gaps between them are not**: up to 33% too
   wide (-C against Fl43), and two groups equal by hand (Fl43, Fl55) read 12% apart. Within one group
