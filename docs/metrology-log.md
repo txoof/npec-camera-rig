@@ -17105,3 +17105,193 @@ in the whole record (1500 is the idle setting). The sampling gaps are the three 
 
 *Where the raw data is.* Production: `/var/log/npec-thermal.csv`, `rig.db` (`app_start`,
 `camera_events`, experiments 1 and 2, captures), `journalctl -t npec-temp` from 2026-12-01 21:28:49.
+
+## 61. Experiment 18: does the rig read any treatment group larger or smaller? (issue #645, sample size set 2026-12-03, method written 2026-12-04 before the analysis ran)
+
+**Label: development check.** It asks whether the rig's plant area is wrong by the same share for every
+treatment group, or whether some groups read larger or smaller than they are against the others. It
+adds no area band and changes none. It does not say whether the rig or Helios is right in absolute
+terms (35.20, 35.21).
+
+*Question.* Asked by the researcher who runs Helios, through Aaron (2026-12-03). The area plots of
+experiment 18 show clear differences between its six soil groups. Do they come from the treatments,
+or partly from the measurement? **Bias** here means a camera reading one group larger or smaller,
+relative to the other groups, than it is. A shortfall common to every group is not bias in this
+sense: it cancels when groups are compared.
+
+*Why hand outlines on the rig's own photo.* Comparing the rig with Helios mixes in plant movement:
+the plants move in the minutes between the rig's photo and the Helios scan (35.21, a 5.1-point gap
+between the photos before and after the scan on 6 Nov). An outline drawn on the photo the rig
+measured has no movement in it. Only the Helios dates were considered (Aaron: "like with like"),
+and of those, 12 Nov.
+
+*Plants.* The six groups with Nutrients C and Bacteria C in the researcher's layout file
+(`Exp_treatment_and_position.xlsx`, copied as `experiments/645-exp18-group-bias/data/treatment.csv`),
+split by its Soil column: +C, -C, Fl43, Fl55, Gld12 and Ze96. There are 10 plants per group, spread
+over 6 or 7 of the 7 trays in a rotating layout. All 60 plants were outlined.
+
+*Photos.* 12 Nov 2026, the photos before the Helios scan that #589 used: capture 32285
+(2026-11-12 10:01:53 UTC, trays 2, 5 and 6) and capture 32300 (10:16:53 UTC, trays 1, 3, 4 and 7).
+Experiment 18's finished reprocess (`444-reprocess-app/rig.db` on media-server, a copy, read only).
+The blue mats had been down since 6 Nov (36).
+
+*What is compared.* For each plant, r = the rig's area ÷ Aaron's outline area, both in pixels of the
+same photo. **The rig's area is grow from leaf cores** (`cell_reading.grown_plant_px`, the
+production rule since #373).
+
+*Outlines.* Drawn by Aaron from nothing in ImageJ, without seeing any area or mask. The rulebook is
+that of section 24, with yellow counted as not plant (33) and the rules of 35.1. He used his own
+macro on his Mac. The 56 new crops (gb01 to gb56) were cut by `code/make_pkg.py` and
+`code/make_pkg2.py`, the same way `experiments/round3-helios/make_crops.py` cut #589's: centred on
+the cell's corners, 481 to 485 px square, unscaled, nothing drawn on them. They were shuffled and
+given blind names (seeds 18589 and 185892; key in `data/key.csv`, `data/key2.csv`, not sent with
+the crops). They were returned in two batches on 2026-12-04: 38, then 18. The other 4 plants were
+outlined for #589 on the same photos (35.2: +C tray 5 C3, -C tray 1 C3, Gld12 tray 3 B2 and tray 4
+C3). Each ROI's area, filled at pixel centres, agrees with ImageJ's to within 0.023%. Every outline
+lies within 63 px of its crop's centre (mean 27 px).
+
+*Sample size: a pilot first (2026-12-03).* The 27 rig outlines of 9 plants from #589 (6 Nov, and
+12 Nov before and after the scan; tray 7 C3, the 20 mm square, left out) gave the spread of r:
+
+| Date | r, lowest to highest | Spread (SD ÷ mean) |
+|---|---|---|
+| 6 Nov | 0.68 to 0.84 | 6.1% |
+| 12 Nov | 0.71 to 0.88 | 6.7% |
+
+The plants needed per group to find a 10% bias of one group against the other five, 8 times in 10
+(80% power), at a false alarm rate of 5% over the six groups (z = 2.64), are
+n = 1.2 × (3.48 × spread ÷ 0.10)². With the 12 Nov spread that is 7 plants per group (pilot: `code/pilot_grown.py`,
+`results/pilot_grown_results.csv`). Aaron's own repeat outlines put a floor under the spread: his
+second outline of 15 plants divided by his first had an SD of 0.057 (24). That holds two outlines'
+errors, so one outline's own error is about 0.057 ÷ √2 = 4.0%. With 7 plants
+per group (42 plants, 2026-12-04) the groups differed (ANOVA p = 0.0032), but no single group reached
+a verdict. The method says an undecided group needs more plants but sets no stopping rule. Outlining
+the last 3 plants of every group was decided after this first look (Aaron, 2026-12-04).
+
+*Method.* Written in `experiments/645-exp18-group-bias/method.md` on 2026-12-04, before the analysis
+ran, and copied into this log with the result. The log's rule is to write the method here first; it
+was not, because the issue and branch did not exist yet. The method was followed, with one departure
+noted after the list:
+- For each group, d = the mean of ln r in the group minus the mean of ln r in the other five.
+- A Welch t-test, and a 99.17% range (95% with a Bonferroni correction for six groups), reported as
+  e^d − 1.
+- **Bias detected** when the range excludes 0. **Ruled out above 10%** when it lies within −10% to
+  +10%. Otherwise **undecided**.
+- Across groups, a one-way ANOVA on ln r, with Kruskal-Wallis as a check.
+- For the researcher: for each pair of groups, the ratio of their mean areas by the rig divided by
+  the same ratio by hand, with a bootstrap 95% range (10 000 resamples within groups).
+
+The departure: method.md also lists a secondary comparison with the fixed green cutoff. It is left out
+here (Aaron, 2026-12-04), because the app uses grow from leaf cores. Its numbers are in
+`results/stats_60.txt`.
+
+**Result, 60 plants (10 per group).** Grow from leaf cores reads the groups differently (ANOVA
+F = 7.50, p < 0.0001; Kruskal-Wallis H = 28.0, p < 0.0001):
+
+| Group | Mean r | Against the other five | 99.17% range | Welch p | Verdict |
+|---|---|---|---|---|---|
+| -C | 0.845 | +16.3% | +4.7% to +29.1% | 0.0005 | bias detected |
+| +C | 0.808 | +10.5% | +2.3% to +19.5% | 0.0009 | bias detected |
+| Ze96 | 0.758 | +1.7% | −11.5% to +16.8% | 0.72 | undecided |
+| Gld12 | 0.731 | −2.6% | −14.7% to +11.1% | 0.55 | undecided |
+| Fl55 | 0.712 | −6.0% | −19.9% to +10.2% | 0.24 | undecided |
+| Fl43 | 0.643 | −16.4% | −26.0% to −5.5% | 0.0005 | bias detected |
+
+*Two looks at the data.* The analysis was run at 42 plants and again at 60, and the 99.17% ranges
+are not corrected for that. With a Bonferroni correction for both looks as well as the six groups
+(0.05 ÷ 12 = 0.0042 per group), the same three groups read as biased: their Welch p is 0.0005 to
+0.0009.
+
+*Spread within each group.* How much r varies from plant to plant inside one group:
+
+| Group | r, lowest to highest | Spread (SD ÷ mean) |
+|---|---|---|
+| +C | 0.72 to 0.86 | 5.7% |
+| -C | 0.69 to 0.95 | 9.1% |
+| Fl43 | 0.51 to 0.74 | 11.1% |
+| Gld12 | 0.59 to 0.83 | 11.6% |
+| Ze96 | 0.57 to 0.84 | 11.8% |
+| Fl55 | 0.52 to 0.80 | 13.7% |
+
++C's spread (5.7%) is not much above what one outline's own error gives (about 4.0%, see the pilot),
+so little of it is the rig's. The other five vary 9% to 14%, two to three times that. The differences between
+groups (up to 16%) are larger than the spread within them, which is why they show.
+
+*What it does to the comparison of groups.* Mean area per group, in pixels:
+
+| Group | By hand | By the rig |
+|---|---|---|
+| +C | 8935 | 7233 |
+| Gld12 | 8516 | 6180 |
+| Ze96 | 6051 | 4678 |
+| -C | 4901 | 4179 |
+| Fl55 | 4016 | 2927 |
+| Fl43 | 3990 | 2560 |
+
+The rig puts the six groups in the same order as the outlines. The gaps between groups are
+distorted, though. Of the 15
+pairs, 10 have a gap whose 95% range excludes the outlines' gap. Those 10, as the rig's ratio of
+the two groups' means divided by the outlines' ratio:
+
+| Pair | By hand | By the rig | Rig ÷ hand (95% range) |
+|---|---|---|---|
+| -C / Fl43 | 1.23 | 1.63 | 1.33 (1.22 to 1.44) |
+| +C / Fl43 | 2.24 | 2.83 | 1.26 (1.18 to 1.35) |
+| -C / Gld12 | 0.58 | 0.68 | 1.18 (1.08 to 1.28) |
+| -C / Fl55 | 1.22 | 1.43 | 1.17 (1.08 to 1.28) |
+| +C / Gld12 | 1.05 | 1.17 | 1.12 (1.04 to 1.20) |
+| +C / Fl55 | 2.23 | 2.47 | 1.11 (1.04 to 1.20) |
+| -C / Ze96 | 0.81 | 0.89 | 1.10 (1.02 to 1.20) |
+| Fl43 / Gld12 | 0.47 | 0.41 | 0.88 (0.81 to 0.97) |
+| Fl43 / Fl55 | 0.99 | 0.88 | 0.88 (0.81 to 0.97) |
+| Fl43 / Ze96 | 0.66 | 0.55 | 0.83 (0.77 to 0.90) |
+
+The other 5 pairs (+C / -C, +C / Ze96, Fl55 / Gld12, Fl55 / Ze96 and Gld12 / Ze96) read 0.94 to 1.05,
+with ranges that include 1. Fl43 and Fl55 are the same size by hand (ratio 0.99), and the rig reads Fl43 12%
+smaller.
+
+*Secondary checks (they do not change the verdict).*
+- **Plant size does not explain it.** With ln(outline area) added to the model, the group effect
+  stays (F(5,53) = 6.28, p = 0.0001). The size slope is +0.085 per unit of ln area (SE 0.044,
+  p = 0.060): larger plants read a little better, as Aaron expected, but -C, with small plants
+  (4901 px), reads best, and Gld12, with large ones (8516 px), reads below the mean. Allowing for
+  size, -C is +14.8%, +C +4.6% and Fl43 −11.3% against the mean of the groups.
+- **Position does not explain it.** The mean distance from the image centre per group is 1715 to
+  2182 px (ANOVA p = 0.79). The rig flags no plant as reaching into a neighbouring cell
+  (`grown_over_other_cells` is 0 for all 60).
+
+![Rig area divided by hand-outline area, one dot per plant, for the six groups](figures/61/bias_by_group_60.png)
+
+*Figure 61.* One dot per plant: the rig's area divided by Aaron's outline of the same plant on the
+same 12 Nov photo, by treatment group. Red: the group mean and its 99.17% range. These ranges are of each group's mean r, for reading
+the figure. The verdicts compare each group with the other five (the table above), so a bar clear of
+1 does not by itself mean bias: Ze96's bar is clear of 1 and its verdict is undecided. Made by
+`experiments/645-exp18-group-bias/code/figure61.py` from `results/results_60.csv`.
+
+*What it shows.*
+- Grow from leaf cores reads -C about 16% and +C about 11% large, and Fl43 about 16% small, against
+  the other groups, on 12 Nov. The groups' order is right; their gaps are not: up to 33% too wide
+  (-C against Fl43), and up to 17% too narrow (Fl43 against Ze96).
+- Within one group the rig's shortfall is close to a constant share (spread 6% to 14%), so a group's
+  own growth curve, and the order of the groups, can be read from the rig. Exact ratios between
+  groups cannot.
+
+*What it does not cover.*
+- One day (12 Nov), plants on blue mats, 10 plants per group, one person's outlines. The share the
+  rig misses may change as plants grow; the later dates, where the plotted gaps are largest, are not
+  tested. A per-group correction factor is not justified by one day.
+- The cause is not tested. It may lie in leaf colour, leaf shape or how the leaf edge looks against
+  the mat (on a mat the edge pixels turn slightly blue, 36.2), any of which a treatment can change.
+- The outline is the reference, not the truth: it is Aaron's reading of each leaf edge, by one
+  rulebook.
+- Helios is not involved. The researcher's new Helios export (`ME_2026_000_Wout.7z`, received
+  2026-12-03) has not been read. A rig ÷ Helios check by group, and a check of Helios against
+  outlines, are still open.
+- Ze96, Gld12 and Fl55 are undecided, not "no bias": their ranges run from about −20% to +17%.
+
+*Where the raw data is.* `experiments/645-exp18-group-bias/`: the method (`method.md`), the scripts
+(`code/`; their paths point at the working folder `~/temp.nobackup/exp18-group-bias-work/` on
+media-server), the keys and layout (`data/`), the returned outlines (`outlines/`, ROI zips and
+ImageJ CSVs) and the results (`results/`: pilot, 42 plants and 60 plants). The crops are not kept;
+`code/make_pkg.py` and `make_pkg2.py` cut them again from the rig photos in
+`~/temp.nobackup/helios-411/rigphotos/` on media-server.
