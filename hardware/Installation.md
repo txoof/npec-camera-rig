@@ -79,9 +79,9 @@ This section prepares a Raspberry Pi 5 for chamber deployment.
     - Username: `pi`
     - Password: the fleet `pi` password, from the team password manager
     - Remote Access: choose **Use password authentication**. Imager may pre-select public-key authentication; then the Pi accepts only that key and onboarding fails.
-    - Hostname: the rig name. Imager fills in the last hostname it used: clear it and type this rig's name. Use the name stamped on the outside of the chamber the rig goes in, in lowercase, for example `s8-standard` or `s15-standard`. Check that no other rig already has this name. Write the name on the case. Onboarding reads the name from the Pi.
-    - Name rule: lowercase letters, digits and hyphens only, 1 to 63 characters, no hyphen at the start or end. Capitals are refused. Imager's default `raspberrypi` is refused. Do not use a generic name such as `pi`: onboarding accepts it, but it says nothing about where the rig is.
-    - Wireless LAN: SSID `iotroam`, country `NL`. Choose a new password for this Pi and note it. The same password is entered in the iotroam registration in step 5.
+    - Hostname: anything. The rig's name is chosen later, when you run `make add`. Imager fills in the last hostname it used; leave it or type any name. Use the name stamped on the outside of the chamber the rig goes in, in lowercase, for example `s8-standard` or `s15-standard`, when `make add` asks. Check that no other rig already has this name. Write the name on the case.
+    - Name rule (applies to the name given at `make add`): lowercase letters, digits and hyphens only, 1 to 63 characters, no hyphen at the start or end. Capitals are refused. `raspberrypi` (Imager's default) and `pi` are refused.
+    - Wireless LAN: SSID `iotroam`, country `NL`. Choose a new password for this Pi and note it. The same password is entered in the iotroam registration in step 5. Imager may pre-fill the WiFi password of the previous Pi: type this Pi's own.
 2. Connect the camera using the supplied ribbon cable, an extension cable and the AdaFruit DCI/CSI Thingie.
 3. Insert the SD Card into the Pi, connect it to a monitor and boot
 4. Login and run the following command to obtain the MAC address: `cat /sys/class/net/wlan0/address`. Note the MAC address value.
@@ -149,7 +149,7 @@ $ ip addr show wlan0
 
 #### Software Installation
 
-Ansible sets up the Pi and installs the app. This part is done by a developer with GitHub access to the private `ansible-npec` repository, not by the scientists who use the rig. Run every command below on the operator machine (your laptop), from inside the `ansible-npec` directory. More detail is in `docs/` in the `ansible-npec` repository. These steps match `ansible-npec` at commit `2c86a23`.
+Ansible sets up the Pi and installs the app. This part is done by a developer with GitHub access to the private `ansible-npec` repository, not by the scientists who use the rig. Run every command below on the operator machine (your laptop), from inside the `ansible-npec` directory. More detail is in `docs/` in the `ansible-npec` repository. These steps need the `make add` command in `ansible-npec` (issue 24 there).
 
 ##### Operator Machine Setup (once per laptop)
 
@@ -162,9 +162,9 @@ git clone git@github.com:txoof/ansible-npec.git
 cd ansible-npec
 ```
 
-4. Run `make setup`. It installs the Ansible collections and creates this laptop's own SSH key, `~/.ssh/npec_ed25519`.
+4. Run `make setup`. It installs the Ansible collections and makes sure this laptop has an SSH key: it uses the one you already have, and creates a standard `~/.ssh/id_ed25519` only if there is none.
 
-Each laptop has its own key. To use a new laptop, or after losing the key, run `make setup` there and then `make add-key IP=<IP>` for each rig. It asks for the rig password once.
+To use a new laptop, or after losing the key, run `make setup` there and then `make add IP=<IP>` for each rig. It asks for the rig password once. If your key has a passphrase, run `ssh-add` first; `make add` stops and says so if the key is not loaded. Once the key is on the Pi, a plain `ssh pi@<IP>` works without a password.
 
 Before each new rig, update the repository to the latest `main`, from inside `ansible-npec`:
 
@@ -173,7 +173,7 @@ git switch main
 git pull
 ```
 
-The list of rigs is kept on the laptop, in `inventory/local.yml`, and is not in git. Settings for one rig go in `inventory/host_vars/<rig>.yml`, also on the laptop only. Nothing in these steps is committed.
+Each laptop keeps its own list of rigs in `inventory/local.yml`. It is only that laptop's memory: not in git, not backed up, and safe to delete. The Pi's own record is the truth about its name, and `make add IP=<IP>` writes the rig into the list again. Keep your own list of devices in-house. Settings for one rig go in `inventory/host_vars/<rig>.yml`, also on the laptop only. Nothing in these steps is committed.
 
 ##### Onboard the Pi
 
@@ -181,41 +181,35 @@ Wait 3 to 5 minutes after the Pi first boots before starting (about 5 minutes on
 
 1. **Re-imaged Pi only.** To re-image a rig: `make poweroff HOST=<name>`, unplug the power, swap the SD card, plug the power back in. Swapping the card with the power still connected leaves the Pi halted (solid red LED, no green) until it is unplugged or its power button is pressed.
 
-   If this Pi was onboarded before, remove its old SSH host key from the laptop: `make forget-host IP=<IP>` (add `HOST=<name>` if you also used its name). Otherwise onboarding fails with "REMOTE HOST IDENTIFICATION HAS CHANGED". Known issue: ignore the last line `make forget-host` prints ("If the rig is listed by IP ...").
-
-   **Check:** it prints `# Host <IP> found` once for each old key (3 on the testing rig) and `known_hosts updated`.
-
-   If "REMOTE HOST IDENTIFICATION HAS CHANGED" appears and you did not re-image this Pi, do not run `make forget-host`. Stop and find out why: another device may now have this IP address.
-2. **Onboard.** Run this in a terminal. It cannot be run from a script or tool that has no terminal, because it asks for a password:
+   `make add` removes the old SSH host key for the address by itself. If "REMOTE HOST IDENTIFICATION HAS CHANGED" appears when you use `ssh` by hand and you did not re-image this Pi, stop and find out why: another device may now have this IP address.
+2. **Add the Pi.** Run this in a terminal. The first time, it asks once for the `pi` password (the one set in Imager):
 
 ```shell
-make onboard IP=<IP>
+make add IP=<IP>
 ```
 
-Use exactly this, without `NAME=`. The name comes from the Pi. A `NAME=` replaces the rig's line in `inventory/local.yml` without asking if the list knew this Pi under another name.
+If this Pi has no record of its own (a new Pi, or a freshly imaged card), it asks one question:
 
-At "Type the rig password (the one set for 'pi' in Imager):" enter the `pi` password. It is asked once. Onboarding takes under a minute.
+```
+Name for this rig? [s8-standard]:
+```
 
-This reads the rig name from the Pi's hostname, installs this laptop's key on the Pi, turns on passwordless sudo, adds the rig to `inventory/local.yml`, and leaves a record on the Pi in `/etc/npec-rig/onboarded.yml` (name, serial, who onboarded it and when). WiFi settings are not changed.
+Press Enter to accept the name in brackets, or type the rig's name: the name stamped on the outside of the chamber, in lowercase, for example `s8-standard`. The name in brackets is the name this laptop already has for this Pi, or else the name on the SD card if that is a valid name. A name that breaks the rule above is refused, and nothing is changed.
 
-**Check:** a green block reads "ONBOARDED: <rig name>". It lists the serial number, both MAC addresses (eth0 and wlan0), the IP address, and ends with "Next: deploy the app:  make deploy HOST=<rig name>" and "Write <rig name> on the rig's case." For a re-imaged Pi it also says which name the Pi had before and that its line in the list was replaced. Then:
+It then installs this laptop's SSH key on the Pi, turns on passwordless sudo, sets the Pi's name, leaves the Pi's own record in `/etc/npec-rig/onboarded.yml` (name, serial, who added it and when), and remembers the rig in `inventory/local.yml`. WiFi settings are not changed. It takes under a minute.
+
+**Check:** the last lines read `READY: <rig name> at <IP>`, "Write the rig's name on its case." and "Next: make deploy HOST=<rig name>". Then:
 
 ```shell
 make ping HOST=<rig name>
 # expect: SUCCESS and "ping": "pong"
 ```
 
-**If onboarding stops with "ALREADY ONBOARDED":** the Pi already has the record from an earlier onboarding, from any laptop. Nothing was changed. The red block shows the Pi's history and the way forward:
+**If the Pi already has a record** (it was set up before, or from another laptop): `make add` asks nothing. It takes the name from the Pi's record, changes nothing on the Pi except adding this laptop's key, and remembers the rig in this laptop's list. Use the same command to introduce an already running rig to a new laptop.
 
-- The rig moved to another chamber: see [If the Rig Moves to Another Chamber](#if-the-rig-moves-to-another-chamber).
-- The rig is missing from this laptop's list, or its IP address changed: see [If the IP Address Changes](#if-the-ip-address-changes).
-- Start over: re-image the SD card, then onboard. Re-imaging erases the record, so the Pi counts as new.
+**If a different Pi replaces a broken one in the same chamber:** run `make add IP=<IP>` for the new Pi and type the chamber's name. The list has that name for another Pi, so it asks `<name> was Pi <serial>. This Pi takes over the name. Type yes:`. Type `yes`. If the old Pi still answers on its address, it stops and tells you to power it off first, and nothing is changed. A take-over always needs a terminal.
 
-**If a new Pi replaces a broken one in the same chamber:** onboarding refuses the name because this laptop's list has it for a different Pi. Known issue, not fixed. Until then:
-
-1. Open `inventory/local.yml`.
-2. Delete the line that starts with the old rig's name.
-3. Run `make onboard IP=<IP>` again.
+**If you run it without a terminal** (from a script or tool), it cannot ask. It stops with "NOT ADDED: no name was given and there is no terminal to ask on. Nothing was changed." and prints the exact command to run, with `NAME=<name>` added. Run that command, or run `make add` in a terminal.
 
 ##### Install the Software
 
@@ -271,28 +265,29 @@ The development rig `npec-rig-01` follows `main` instead: `npec_rig_version: mai
 
 IP addresses come from a DHCP server that serves only registered MAC addresses (see [WiFi Setup](#wifi-setup)). Addresses can be reused when a Pi is moved or repurposed. If a rig's IP address changes, `make` reports UNREACHABLE, or `make health` shows "FAIL  WRONG PI" (another Pi now has the old address).
 
-1. If the new address was used before by a different Pi, run `make forget-host IP=<new IP>` first. Otherwise SSH refuses because the host key changed.
-2. Run:
+Run:
 
 ```shell
-make onboard IP=<new IP> UPDATE=yes
+make add IP=<new IP>
 ```
 
-This updates the IP address in `inventory/local.yml` and in the record on the Pi. It keeps the name and asks for no password. Without `UPDATE=yes`, onboarding stops with "ALREADY ONBOARDED".
+The Pi already has its record, so this asks nothing. It finds the rig by its serial number and updates the IP address in `inventory/local.yml`. If the new address was used before by a different Pi, `make add` removes the old SSH host key by itself.
 
-The same command adds an already onboarded rig to the list on another laptop.
+The same command adds an already set up rig to the list on another laptop.
 
-TODO: not yet tested on a rig whose address changed. See `docs/09-day-2-operations.md` in `ansible-npec`.
+TODO: not yet tested on a rig whose address changed. See `docs/09-adding-replacing-a-pi.md` in `ansible-npec`.
 
 ##### If the Rig Moves to Another Chamber
 
-The rig takes the name of its new chamber. Rename only a rig that has been deployed. Known issue: on a rig that was onboarded but never deployed, rename fails at "Restart the app".
+The rig takes the name of its new chamber. Give the new name on the command line:
 
 ```shell
-make rename HOST=<current name> NAME=<new name>
+make add IP=<IP> NAME=<new name>
 ```
 
-It checks the new name and that no other rig has it, checks the Pi's serial number, shows the change and asks `y` to go on. It then sets the new hostname, restarts the app (about one minute without photos), updates `inventory/local.yml` and `inventory/host_vars/<name>.yml`, and runs the health check under the new name. Photos already on the rig are kept. No password is asked.
+A `NAME=` on the command line is the decision, so it asks nothing and needs no terminal. It sets the Pi's new hostname, writes the new name in the Pi's own record (keeping the time it was first added), and updates `inventory/local.yml`. Photos already on the rig are kept. No password is asked. If another rig in the list already has the new name, it asks you to type `yes`, which needs a terminal, and it stops if that other rig still answers.
+
+It does not restart the app and does not move the rig's settings. If the rig has a file `inventory/host_vars/<old name>.yml`, rename that file to the new name yourself. Then run `make health HOST=<new name>`.
 
 Afterwards:
 
@@ -300,11 +295,11 @@ Afterwards:
 2. Tell IT if needed.
 3. Run `make nfs` again.
 
-Tested on the testing rig.
+Tested on two development rigs (2026-12-04): a rig with no record of its own, and a rig renamed a second time.
 
 ##### Do Not
 
-- Run onboard, deploy, update or reboot targets against `d6-daylight` (production; replaced `ac-testing`, retired 2026-11-25). It was set up by hand and is also a control machine. Only `make health` is allowed there.
+- Run add, deploy, update or reboot targets against `d6-daylight` (production; replaced `ac-testing`, retired 2026-11-25). It was set up by hand and is also a control machine. Only `make health` is allowed there.
 
 ## Camera Mount Installation
 
