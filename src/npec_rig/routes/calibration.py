@@ -215,7 +215,14 @@ def promote_calibration(stem: str, override_experiment_gate: bool = False) -> di
     running = database.running_experiment()
     if running is not None and not override_experiment_gate:
         # The same confirmation as a new run (#647): the page retries with the override.
-        raise HTTPException(409, calibration_run.experiment_running_message(running))
+        raise HTTPException(
+            409,
+            detail={
+                "error": calibration_run.experiment_running_message(running),
+                "gate_failed": "experiment_running",
+                "experiment_name": running["name"],
+            },
+        )
     save_calibration(artifact, stem=stem, promote=True)
     return {"promoted": stem, "created_at": artifact.created_at}
 

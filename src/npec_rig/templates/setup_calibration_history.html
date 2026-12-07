@@ -131,18 +131,23 @@
             if (resp.status === 409 && !override) {
               // A running experiment (#647): say what it does to the experiment, then retry with
               // the override. The corner-tag 409 has its own message and no way through.
-              const detail = (await resp.json()).detail || "";
-              if (!detail.startsWith("Experiment ")) throw new Error(detail);
+              const detail = (await resp.json()).detail;
+              if (!detail || detail.gate_failed !== "experiment_running") {
+                throw new Error((detail && detail.error) || detail || resp.statusText);
+              }
               ui.confirmPanel({
                 title: "Replace the current calibration?",
-                body: `<p>${ui.esc(detail)}</p>`,
+                body: `<p>${ui.esc(detail.error)}</p>`,
                 ok: "Replace anyway",
                 danger: true,
                 onOk: () => promote(true),
               });
               return;
             }
-            if (!resp.ok) throw new Error(await resp.text());
+            if (!resp.ok) {
+              const detail = (await resp.json().catch(() => ({}))).detail;
+              throw new Error((detail && detail.error) || detail || resp.statusText);
+            }
             await refreshCalibrationList();
           } catch (err) {
             alert(`Could not make this calibration active: ${err.message}`);

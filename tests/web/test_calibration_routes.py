@@ -1056,8 +1056,12 @@ def _running_experiment(client: TestClient, name: str = "Basil week 3") -> int:
     from tests.helpers import table_calibration
 
     table_calibration()
-    experiment = client.post("/api/experiments", json={"name": name}).json()
-    client.post(f"/api/experiments/{experiment['id']}/start")
+    created = client.post("/api/experiments", json={"name": name})
+    assert created.status_code == 200
+    experiment = created.json()
+    started = client.post(f"/api/experiments/{experiment['id']}/start")
+    assert started.status_code == 200
+    assert started.json()["state"] == "running"
     return experiment["id"]
 
 
@@ -1145,8 +1149,11 @@ def test_promote_while_an_experiment_runs_needs_confirming(
     refused = client.post(f"/calibration/{old_stem}/promote")
 
     assert refused.status_code == 409
-    assert "Basil week 3" in refused.json()["detail"]
-    assert "photos already taken keep the old one" in refused.json()["detail"]
+    detail = refused.json()["detail"]
+    assert detail["gate_failed"] == "experiment_running"
+    assert detail["experiment_name"] == "Basil week 3"
+    assert "Basil week 3" in detail["error"]
+    assert "photos already taken keep the old one" in detail["error"]
     assert client.get("/calibration/current").json() == current_before
 
     confirmed = client.post(

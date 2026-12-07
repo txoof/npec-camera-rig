@@ -88,9 +88,11 @@ def gate_refusal(ready: dict, override_focus_gate: bool = False) -> dict | None:
 
 def experiment_running_message(experiment: dict) -> str:
     """What replacing the current calibration does to the experiment that is running (#647)."""
-    label = f'"{experiment["name"]}"' if experiment.get("name") else (
-        f"started {experiment['periods'][-1]['started_at']}"
-    )
+    if experiment.get("name"):
+        label = f'"{experiment["name"]}"'
+    else:
+        started = datetime.fromisoformat(experiment["periods"][-1]["started_at"])
+        label = f"started {started.astimezone(timezone.utc):%Y-%m-%d %H:%M} UTC"
     return (
         f"Experiment {label} is running. Photos from now on are measured against the new "
         "calibration; photos already taken keep the old one. If the two differ, its area series "
@@ -174,8 +176,9 @@ def run(
 
     `override_focus_gate=True` skips the focus part of the readiness gate only (Aaron, 2026-09-28,
     see TODO.md's Lock-focus entry). All 4 corner tags must be in view, with or without it, and
-    again in the full-size photo (#572). A refused run returns early with `gate_failed: true` and
-    no capture, so a predictably-bad run doesn't cost the ~8.5s full-res round trip.
+    again in the full-size photo (#572). A refused run returns early with `gate_failed` (`true` for the focus and
+    corner-tag gate, `"experiment_running"` for the experiment gate, #647) and no capture, so a
+    predictably-bad run doesn't cost the ~8.5s full-res round trip.
 
     Saving the frame, not just the numbers derived from it, matters here: every M2 acceptance
     test (PLAN.md "You verify") is a diff between two calibrations, so a disputed field must be
