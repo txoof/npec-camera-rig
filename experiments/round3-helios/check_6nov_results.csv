@@ -1,0 +1,82 @@
+group,what,date,camera,rule,median,low,high,note
+step 2: 9 plants,median iou,2026-11-06,rig,A,0.886659,0.857643,0.90842,
+step 2: 9 plants,median ratio,2026-11-06,rig,A,0.984997,0.918791,1.103965,
+step 2: 20 mm square,ratio / IoU,2026-11-06,rig,A,1.089774,,,IoU 0.917622
+step 2: 9 plants,median iou,2026-11-06,rig,B,0.785329,0.677998,0.836205,
+step 2: 9 plants,median ratio,2026-11-06,rig,B,0.790205,0.677998,0.839498,
+step 2: 20 mm square,ratio / IoU,2026-11-06,rig,B,0.954528,,,IoU 0.950151
+step 2: 9 plants,median iou,2026-11-06,rig,3512,0.834505,0.753801,0.917942,
+step 2: 9 plants,median ratio,2026-11-06,rig,3512,0.960812,0.934942,1.059471,
+step 2: 20 mm square,ratio / IoU,2026-11-06,rig,3512,1.017955,,,IoU 0.970838
+"outline area, mm2 (key scale)",9 plants,2026-11-06,rig,,212.24,85.39,364.2,
+"outline area, mm2 (key scale)",20 mm square,2026-11-06,rig,,414.8,,,
+"outline area, mm2 (35.12's scale)",9 plants,2026-11-06,rig,,217.12,88.86,374.34,
+"outline area, mm2 (35.12's scale)",20 mm square,2026-11-06,rig,,429.97,,,
+step 2: 9 plants,median iou,2026-11-06,helios,A,0.936264,0.91267,0.950123,
+step 2: 9 plants,median ratio,2026-11-06,helios,A,1.006172,0.983596,1.030224,
+step 2: 20 mm square,ratio / IoU,2026-11-06,helios,A,1.064366,,,IoU 0.936373
+step 2: 9 plants,median iou,2026-11-06,helios,B,0.896752,0.829397,0.916465,
+step 2: 9 plants,median ratio,2026-11-06,helios,B,0.955173,0.935626,1.050036,
+step 2: 20 mm square,ratio / IoU,2026-11-06,helios,B,1.001366,,,IoU 0.987327
+step 2: 9 plants,median iou,2026-11-06,helios,3512,0.903023,0.854601,0.927718,
+step 2: 9 plants,median ratio,2026-11-06,helios,3512,1.033133,1.003559,1.113998,
+step 2: 20 mm square,ratio / IoU,2026-11-06,helios,3512,1.02332,,,IoU 0.973059
+"outline area, mm2 (key scale)",9 plants,2026-11-06,helios,,214.69,76.14,338.58,
+"outline area, mm2 (key scale)",20 mm square,2026-11-06,helios,,419.88,,,
+"outline area, mm2 (35.12's scale)",9 plants,2026-11-06,helios,,214.690002,76.139999,338.579987,
+"outline area, mm2 (35.12's scale)",20 mm square,2026-11-06,helios,,419.88,,,
+step 2: 9 plants,median iou,2026-11-12,rig,A,0.890537,0.867557,0.915224,
+step 2: 9 plants,median ratio,2026-11-12,rig,A,0.941607,0.903718,0.992664,
+step 2: 20 mm square,ratio / IoU,2026-11-12,rig,A,1.145986,,,IoU 0.872611
+step 2: 9 plants,median iou,2026-11-12,rig,B,0.780927,0.704268,0.822286,
+step 2: 9 plants,median ratio,2026-11-12,rig,B,0.789696,0.707363,0.881719,
+step 2: 20 mm square,ratio / IoU,2026-11-12,rig,B,0.957835,,,IoU 0.955194
+step 2: 9 plants,median iou,2026-11-12,rig,3512,0.867476,0.812199,0.895642,
+step 2: 9 plants,median ratio,2026-11-12,rig,3512,0.93623,0.879808,1.041623,
+step 2: 20 mm square,ratio / IoU,2026-11-12,rig,3512,1.031745,,,IoU 0.965006
+"outline area, mm2 (key scale)",9 plants,2026-11-12,rig,,402.54,128.61,535.27,
+"outline area, mm2 (key scale)",20 mm square,2026-11-12,rig,,421.63,,,
+"outline area, mm2 (35.12's scale)",9 plants,2026-11-12,rig,,410.0,131.03,549.87,
+"outline area, mm2 (35.12's scale)",20 mm square,2026-11-12,rig,,431.53,,,
+step 2: 9 plants,median iou,2026-11-12,helios,A,0.941598,0.87641,0.961891,
+step 2: 9 plants,median ratio,2026-11-12,helios,A,0.983786,0.919076,1.036726,
+step 2: 20 mm square,ratio / IoU,2026-11-12,helios,A,1.065768,,,IoU 0.93623
+step 2: 9 plants,median iou,2026-11-12,helios,B,0.851119,0.818046,0.913509,
+step 2: 9 plants,median ratio,2026-11-12,helios,B,0.907805,0.83964,0.982421,
+step 2: 20 mm square,ratio / IoU,2026-11-12,helios,B,1.004511,,,IoU 0.987211
+step 2: 9 plants,median iou,2026-11-12,helios,3512,0.915687,0.866119,0.930608,
+step 2: 9 plants,median ratio,2026-11-12,helios,3512,1.021409,0.962898,1.074791,
+step 2: 20 mm square,ratio / IoU,2026-11-12,helios,3512,1.020709,,,IoU 0.977258
+"outline area, mm2 (key scale)",9 plants,2026-11-12,helios,,430.28,120.19,581.12,
+"outline area, mm2 (key scale)",20 mm square,2026-11-12,helios,,417.69,,,
+"outline area, mm2 (35.12's scale)",9 plants,2026-11-12,helios,,430.279999,120.190002,581.119995,
+"outline area, mm2 (35.12's scale)",20 mm square,2026-11-12,helios,,417.68,,,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-06,,A,-0.021045,-0.108164,0.109919,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-06,,A,-0.093102,-0.174342,0.081749,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-06,,A,-0.067825,-0.149194,0.111832,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-06,,B,-0.185801,-0.35431,-0.108956,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-06,,B,-0.27589,-0.298097,-0.041505,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-06,,B,-0.24645,-0.276208,-0.014849,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-06,,3512,-0.070286,-0.122903,0.025493,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-06,,3512,-0.121543,-0.216145,0.006048,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-06,,3512,-0.097058,-0.19227,0.034026,
+step 3: outline rig / Helios - 1 (key scales),9 plants,2026-11-06,,,-0.092882,-0.15687,0.121487,pre-set
+step 3: outline rig / Helios - 1 (key scales),20 mm square,2026-11-06,,,-0.012099,,,
+step 3: outline rig / Helios - 1 (35.12 scales),9 plants,2026-11-06,,,-0.068113,-0.131187,0.167061,not pre-set
+step 3: outline rig / Helios - 1 (35.12 scales),20 mm square,2026-11-06,,,0.024031,,,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-12,,A,-0.042874,-0.105949,0.080067,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-12,,A,-0.104581,-0.132768,0.034243,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-12,,A,-0.087974,-0.10911,0.053759,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-12,,B,-0.135292,-0.245256,-0.028735,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-12,,B,-0.18045,-0.262283,-0.111656,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-12,,B,-0.161975,-0.245773,-0.087422,
+step 3: (rig ratio / Helios ratio) - 1,9 plants,2026-11-12,,3512,-0.076503,-0.128919,0.019702,
+"mask area rig / Helios - 1 (key scales), not pre-set",9 plants,2026-11-12,,3512,-0.132331,-0.175325,0.015866,
+"mask area rig / Helios - 1 (35.12's scales), not pre-set",9 plants,2026-11-12,,3512,-0.114984,-0.149732,0.035035,
+step 3: outline rig / Helios - 1 (key scales),9 plants,2026-11-12,,,-0.046018,-0.19125,0.076355,pre-set
+step 3: outline rig / Helios - 1 (key scales),20 mm square,2026-11-12,,,0.009433,,,
+step 3: outline rig / Helios - 1 (35.12 scales),9 plants,2026-11-12,,,-0.030852,-0.166143,0.090191,not pre-set
+step 3: outline rig / Helios - 1 (35.12 scales),20 mm square,2026-11-12,,,0.033159,,,
+"step 4 verdict, rule A: mask error per camera",6 Nov median ratio / 12 Nov - 1 (within 3%); IoU 6 Nov - 12 Nov (within 0.02),,rig,A,0.046081,-0.003878,,different: ratio higher on 6 Nov by +4.6%
+"step 4 verdict, rule A: mask error per camera",6 Nov median ratio / 12 Nov - 1 (within 3%); IoU 6 Nov - 12 Nov (within 0.02),,helios,A,0.022755,-0.005334,,the same on both dates
+"step 4 verdict, rule A: date difference","median (rig ratio / Helios ratio - 1), 6 Nov minus 12 Nov",,,A,0.021829,-0.021045,-0.042874,not mask error (less than 3 points)

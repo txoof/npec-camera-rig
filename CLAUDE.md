@@ -199,9 +199,12 @@ development (health OK and a live snapshot) **and** Aaron has approved that upda
 **A migration goes one way (#521, #524).** The app brings `rig.db` up to the schema version its
 own code knows the first time it starts, and nothing migrates downwards. An older app meeting the
 migrated file refuses to start (`RuntimeError: rig.db is at schema version N, this app knows up to
-N-1`), systemd starts it again 5 s later, and the rig sits in that loop: no pages, no scheduled
-photos. Checking out the earlier commit does not undo it; the database is already migrated. So,
-before a branch goes on development or production:
+N-1`) and the rig serves no pages and takes no scheduled photos. The service runs
+`deploy/schema_guard.py` first (installed to `/usr/local/lib/npec-rig/` by `deploy/install.sh` and
+by ansible-npec), so it stops after one try with
+exit 78 and a message naming both versions, instead of restarting every 5 s without end
+(`deploy/README.md`). Checking out the earlier commit does not undo it; the database is already
+migrated. So, before a branch goes on development or production:
 
 1. **Check for a new migration.** `git diff <commit>..<branch> -- src/npec_rig/database.py`, with
    `<commit>` the version the rig runs

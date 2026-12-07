@@ -1,0 +1,27 @@
+date,tray,cell,decision,reason
+2026-11-06,7,D2,excluded,benchmark: small green square target
+2026-11-06,7,A3,excluded,benchmark: large green square target
+2026-11-06,7,B3,excluded,benchmark: small green square target
+2026-11-06,7,C3,excluded,benchmark: 20 mm square target
+2026-11-06,7,D3,excluded,benchmark: small green square target
+2026-11-06,7,A4,excluded,benchmark: small green square target
+2026-11-06,7,B4,excluded,benchmark: large green square target
+2026-11-06,7,C4,excluded,benchmark: large green square target
+2026-11-06,7,D4,excluded,benchmark: small green square target
+2026-11-06,7,A5,excluded,benchmark: small green square target
+2026-11-06,7,B5,excluded,benchmark: large green square target
+2026-11-06,7,C5,excluded,benchmark: small green square target
+2026-11-06,7,D5,excluded,"empty cell, no plant"
+2026-11-12,7,D2,excluded,benchmark: small green square target
+2026-11-12,7,A3,excluded,benchmark: large green square target
+2026-11-12,7,B3,excluded,benchmark: small green square target
+2026-11-12,7,C3,excluded,benchmark: 20 mm square target
+2026-11-12,7,D3,excluded,benchmark: small green square target
+2026-11-12,7,A4,excluded,benchmark: small green square target
+2026-11-12,7,B4,excluded,benchmark: large green square target
+2026-11-12,7,C4,excluded,benchmark: large green square target
+2026-11-12,7,D4,excluded,benchmark: small green square target
+2026-11-12,7,A5,excluded,benchmark: small green square target
+2026-11-12,7,B5,excluded,benchmark: large green square target
+2026-11-12,7,C5,excluded,benchmark: small green square target
+2026-11-12,7,D5,excluded,"empty cell, no plant"

@@ -620,8 +620,8 @@ it can redo and keeps no copy of the old ones: export the experiment first
 The app migrates `rig.db` the first time it touches the file: every migration in `database.py`
 above the file's own `PRAGMA user_version`, all the missing ones in one transaction, each setting
 its own number, so the file is never left half changed (`database.migrate`). This version migrates
-`rig.db` to version 27. The current number is `database.SCHEMA_VERSION` in
-`src/npec_rig/database.py`; read it there, it moves with every migration.
+`rig.db` to `database.SCHEMA_VERSION` in `src/npec_rig/database.py`; read the number there, it
+moves with every migration.
 
 **There is no migration downwards.** An older app meeting a file a newer app has migrated refuses
 to start, on purpose: it would otherwise write to tables it has an older idea of. It raises
@@ -631,14 +631,18 @@ RuntimeError: rig.db is at schema version N, this app knows up to N-1
 ```
 
 with the two real numbers in place of N, while starting, so the server exits. Under systemd
-(`deploy/npec-rig.service`: `Restart=always`, `RestartSec=5`, `StartLimitIntervalSec=0`, "never
-give up restarting") it starts again 5 s later and fails the same way, with no cut-off, so the rig
-serves no pages and takes no scheduled photos until it is put right.
+(`deploy/npec-rig.service`: `Restart=always`, `RestartSec=5`, `StartLimitIntervalSec=0`) it used
+to start again 5 s later and fail the same way without end. Since #347 the service runs
+`deploy/schema_guard.py` first (installed at `/usr/local/lib/npec-rig/` by `deploy/install.sh` or
+Ansible): it stops after one try with exit 78 and a message naming both
+versions (`deploy/README.md`, *The app stops: rig.db is newer than the code*). The rig serves no
+pages and takes no scheduled photos until it is put right.
 
 **Putting it right means going forward.** Put the newer code back on the rig and restart it: the
 migrated file is the one that code expects, and the rig comes back with everything it had.
-`journalctl -u npec-rig -n 20` shows the error while it is failing. Upgrading needs no copy of the
-database and no other preparation, so none is part of a normal deploy (Aaron, 2026-11-26).
+`journalctl -u npec-rig -n 20` shows the message; the steps are in `deploy/README.md`. Upgrading
+needs no copy of the database and no other preparation, so none is part of a normal deploy (Aaron,
+2026-11-26).
 
 ## Emergency recovery
 

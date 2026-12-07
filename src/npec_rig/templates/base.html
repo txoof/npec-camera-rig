@@ -29,6 +29,8 @@
       </a>
       {%- endfor %}
       <div class="rail-spacer"></div>
+      {#- The rig's name on every page, so a screen says which rig it shows (#82). One place, here. -#}
+      <div class="rail-name">{{ rig_name() }}</div>
       {#- Pages outside the sections, at the foot of the rail. About will also hold manuals and links (#390). -#}
       <a class="rail-btn hit" href="/about"{% if nav_active == "about" %} aria-current="page"{% endif %}>
         {{ ui.icon("about") }}About

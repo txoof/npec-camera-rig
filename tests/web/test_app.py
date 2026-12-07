@@ -202,3 +202,30 @@ def test_the_app_starts_and_logs_the_error_when_old_videos_cannot_be_cleared(cap
 
     errors = [r for r in caplog.records if r.levelname == "ERROR" and r.exc_info]
     assert any(r.exc_info[0] is NotADirectoryError for r in errors)
+
+
+def test_a_page_shows_the_rig_name_on_the_page_not_only_in_the_tab_title(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The name a person reads on the chamber screen (#82). The tab title is the other place (#617)."""
+    import socket
+
+    monkeypatch.setattr(socket, "gethostname", lambda: "seam-rig-07")
+
+    html = TestClient(app).get("/gallery").text
+
+    body = html.split("</head>", 1)[1]
+    assert "seam-rig-07" in body
+
+
+@pytest.mark.parametrize("path", PAGE_ROUTES + ["/about", "/data"])
+def test_every_page_shows_the_rig_name_once_in_its_body(path: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Once: a page that adds its own copy would show the name twice (#82)."""
+    import socket
+
+    monkeypatch.setattr(socket, "gethostname", lambda: "seam-rig-07")
+
+    response = TestClient(app).get(path)
+
+    assert response.status_code == 200
+    body = response.text.split("</head>", 1)[1]
+    # Setup (#617) and About (#390) also list the rig name among their facts: two copies there.
+    assert body.count("seam-rig-07") == (2 if path in ("/setup", "/about") else 1)

@@ -27,20 +27,24 @@ def _photo(experiment_id: int, taken: datetime, *, exclusion: str | None = None,
            warnings: list[str] | None = None, placement: str = "placed", area: float = 1000.0,
            grown_area: float | None = None, validation: str | None = None, calibration: str | None = None,
            centre: tuple[float, float] = (250, 280), slot: str | None = None,
-           others: tuple[tuple[int, tuple[float, float], str | None], ...] = (), tilt_deg: float = 0.0) -> int:
+           others: tuple[tuple[int, tuple[float, float], str | None], ...] = (), tilt_deg: float = 0.0,
+           tag_corner: str = "SW") -> int:
     """A photo of the experiment at `taken` with tray `tray_id` read in it, in stored slot `slot`,
-    with `others` (tray ID, centre, slot) beside it, and the photo's saved exclusion."""
+    with `others` (tray ID, centre, slot and, if not SW, tag corner) beside it, and the photo's saved
+    exclusion. `tag_corner`: the corner of the tray, as seen in the photo, that holds its tag: SW
+    (upright), NW, NE (turned 180 degrees) or SE."""
     capture_id = database.record_capture(
         taken_at=taken.isoformat(), path=f"rig/{taken:%Y-%m-%d}/{taken:%H%M%S}_{taken:%f}", purpose="capture",
         experiment_id=experiment_id, calibration=calibration, validation=validation, lens_position=None,
         focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
     )
-    def tray(tid: int, at: tuple[float, float], in_slot: str | None, main: bool) -> dict:
+    def tray(tid: int, at: tuple[float, float], in_slot: str | None, main: bool, corner: str = "SW") -> dict:
         # The outline and cells lie around `at`: shifted from the tray at (250, 280).
         dx, dy = at[0] - 250, at[1] - 280
         shift = lambda points: [[x + dx, y + dy] for x, y in points]
+        tag_x, tag_y = {"SW": (130, 430), "NW": (130, 130), "NE": (370, 130), "SE": (370, 430)}[corner]
         cells = [{**c, "centre_px": shift([c["centre_px"]])[0], "corners_px": shift(c["corners_px"])} for c in [
-            _cell("A1", "tag", 130, 430, None), _cell("B1", "plant", 370, 430, 250.0),
+            _cell("A1", "tag", tag_x, tag_y, None), _cell("B1", "plant", 370, 430, 250.0),
             _cell("A2", "plant", 130, 130, 250.0), _cell("B2", "plant", 370, 130, 250.0)]]
         return {
             "tray_id": tid, "slot": in_slot, "a1_corner": "SW", "placement": placement if main else "placed",
@@ -52,10 +56,22 @@ def _photo(experiment_id: int, taken: datetime, *, exclusion: str | None = None,
         }
 
     database.record_tray_readings(capture_id, read_at=taken.isoformat(), status="read", trays=[
-        tray(tray_id, centre, slot, True), *(tray(t, c, s, False) for t, c, s in others)])
+        tray(tray_id, centre, slot, True, tag_corner), *(tray(t, c, s, False, *corner) for t, c, s, *corner in others)])
     database.record_exclusions([{"capture_id": capture_id, "name": exclusion, "norm_e": None, "limit_fraction": None}],
                                worked_out_at=taken.isoformat())
     return capture_id
+
+
+@pytest.fixture(autouse=True)
+def no_slot_layout():
+    """The test calibration's slot layout is saved in a folder shared by the whole test session, and
+    the map now draws trays in the slots of the layout it finds: none to start with, none left behind."""
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    validation_store.delete_slot_layout(TABLE_STEM)
+    yield
+    validation_store.delete_slot_layout(TABLE_STEM)
 
 
 @pytest.fixture
@@ -380,63 +396,57 @@ def test_a_frame_after_photos_that_could_not_be_used_says_how_long_the_lit_gap_w
 
 
 
-def _map_at(image, x: float, y: float) -> tuple[int, int, int]:
-    """The map pixel of photo point (x, y) on TABLE_STEM's table: corner tags at x 100 to 800 and
-    y 100 to 500 (700 x 400 px), drawn 200 px wide, so 200 / 700 map px per photo px."""
-    k = 200 / 700
-    return image.getpixel((int((x - 100) * k), int((y - 100) * k)))
-
-
 BLUE = lambda c: c[2] > 200 and c[0] < 90  # the video's tray
-PALE = lambda c: c[2] > c[0] + 15 and c[0] > 110  # its last different slot
-GREY = lambda c: abs(c[0] - c[1]) < 12 and abs(c[1] - c[2]) < 12 and 130 < c[0] < 215  # another tray
-EMPTY = lambda c: min(c) > 225  # the table, nothing on it
 
 
-def test_the_map_draws_each_tray_at_the_median_of_its_stay_all_trays_one_size(experiment):
+def _slot_grid_table() -> None:
+    """Calibration TABLE_STEM at 0.2 px/mm with the table's 12 slots, N1 to N6 over S1 to S6 as
+    "North 1" to "South 6": 6 columns across the corner tags (x 100 to 800, 116.7 px apart) and 2
+    rows (y 100 to 300 north, 300 to 500 south). As on the rigs, a slot's box is the size of a tray
+    (61 x 73 px) and the places are about twice a tray apart, so the gaps between boxes lie
+    outside every slot."""
+    from npec_rig import validation_store
     from tests.helpers import TABLE_STEM, table_calibration
 
-    # 0.4 px/mm: a tray (305 x 366 mm) is 122 x 146 px, on the map about 35 x 42 px.
-    table_calibration(px_per_mm=0.4)
+    table_calibration(px_per_mm=0.2)
+    slots = []
+    for row, (name, top) in enumerate((("North", 100), ("South", 300))):
+        for column in range(6):
+            left = 100 + 700 * column / 6
+            x, y = left + 700 / 12, top + 100
+            slots.append({"name": f"{name} {column + 1}", "centre": [x, y], "box": [x - 30.5, y - 36.6, x + 30.5, y + 36.6]})
+    validation_store.save_slot_layout(TABLE_STEM, slots, [])
+
+
+def _centre_of(image, colour) -> tuple[float, float]:
+    """The middle, in map pixels, of the pixels `colour` (a predicate) picks out."""
+    points = [(x, y) for y in range(image.height) for x in range(image.width) if colour(image.getpixel((x, y)))]
+    assert points, "nothing of that colour on the map"
+    return sum(x for x, _ in points) / len(points), sum(y for _, y in points) / len(points)
+
+
+def _place(name: str) -> tuple[float, float]:
+    """The centre in photo pixels of a slot of `_slot_grid_table`, e.g. "South 5"."""
+    row, column = name.split()
+    return 100 + 700 * (int(column) - 0.5) / 6, 200 if row == "North" else 400
+
+
+def test_the_map_is_a_tight_grid_of_6_columns_and_2_rows_and_draws_the_tray_in_its_place(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
     h = timedelta(hours=1)
-    for i, x in enumerate((500, 460, 540)):  # one stay of tray 4 in North 1; its median x is 500
-        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=(x, 300), slot="North 1",
-               others=((7, (250, 300), "North 0"),))
-    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 3 * h, per_hour=1)["frames"]
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"))
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=_place("South 5"))
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 2 * h, per_hour=1)["frames"]
 
-    image = timelapse.draw_map(frames[1])  # the photo with tray 4 at x 460
+    (x1, y1), (x2, y2) = (_centre_of(timelapse.draw_map(f), BLUE) for f in frames)
+    image = timelapse.draw_map(frames[0])
 
-    # Drawn at the median, x 439 to 561, not at 460 (x 399 to 521).
-    assert EMPTY(_map_at(image, 418, 300))
-    assert BLUE(_map_at(image, 450, 300))
-    assert GREY(_map_at(image, 250, 300))  # tray 7, also seen in this photo
-    row = [image.getpixel((x, int(200 * 200 / 700))) for x in range(image.width)]
-    blue, grey = sum(map(BLUE, row)), sum(map(GREY, row))
-    assert abs(blue - grey) <= 2 and 30 <= blue <= 40  # one size: 305 mm is about 35 map px
-    # The tag's corner: the cell holding the tag lies to the lower left, so the square is there.
-    assert max(_map_at(image, 439 + 8, 373 - 8)) < 90
-
-
-def test_the_map_jumps_only_when_the_slot_changes_and_shows_the_last_slot_and_only_trays_seen(experiment):
-    from tests.helpers import TABLE_STEM, table_calibration
-
-    table_calibration(px_per_mm=0.4)
-    h = timedelta(hours=1)
-    _photo(experiment, START, calibration=TABLE_STEM, centre=(250, 250), slot="North 1",
-           others=((9, (400, 420), "South 2"),))  # tray 9 is seen in this photo only
-    _photo(experiment, START + h, calibration=TABLE_STEM, centre=(270, 250), slot="North 1")
-    _photo(experiment, START + 2 * h, calibration=TABLE_STEM, centre=(550, 250), slot="North 2")
-    _photo(experiment, START + 3 * h, calibration=TABLE_STEM, centre=(570, 250), slot="North 2")
-    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 4 * h, per_hour=1)["frames"]
-
-    before, after = timelapse.draw_map(frames[1]), timelapse.draw_map(frames[3])
-
-    # In North 1 the tray is at the median of 250 and 270; after the move, of 550 and 570.
-    assert BLUE(_map_at(before, 260, 250)) and not BLUE(_map_at(before, 560, 250))
-    assert BLUE(_map_at(after, 560, 250))
-    assert PALE(_map_at(after, 260, 250))  # where it was before the move
-    assert GREY(_map_at(timelapse.draw_map(frames[0]), 400, 420))  # tray 9, seen in the first photo
-    assert EMPTY(_map_at(after, 400, 420))  # and not drawn where it was not seen
+    # North 2 to South 5: 3 columns across and 1 row down. The map is about 7.1 tray widths across
+    # (6 trays, small gaps, half a tray of table round them) and 3.3 tray heights down.
+    assert 0.38 < (x2 - x1) / image.width < 0.50
+    assert 0.33 < (y2 - y1) / image.height < 0.45
 
 
 def test_the_size_estimate_of_all_trays_covers_every_tray_in_the_zip(experiment):
@@ -448,41 +458,6 @@ def test_the_size_estimate_of_all_trays_covers_every_tray_in_the_zip(experiment)
     # 2 trays, 3 frames each, at the trial's 42,984 bytes a frame.
     assert timelapse.estimate_bytes(request) == 2 * 3 * 42_984
 
-
-
-def test_the_map_draws_trays_square_to_the_table_with_the_tag_at_the_nearest_corner(experiment):
-    from tests.helpers import TABLE_STEM, table_calibration
-
-    table_calibration(px_per_mm=0.4)
-    # Stored 30 degrees turned: drawn square to the table, 122 x 146 px about (500, 300).
-    _photo(experiment, START, calibration=TABLE_STEM, centre=(500, 300), slot="North 1", tilt_deg=30.0)
-    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
-
-    image = timelapse.draw_map(frame)
-
-    # Both upper corners of the square rectangle are filled; a 30 degree turn would leave one empty.
-    assert BLUE(_map_at(image, 439 + 4, 227 + 4)) and BLUE(_map_at(image, 561 - 4, 227 + 4))
-    assert EMPTY(_map_at(image, 439 - 6, 300))  # nothing past its left side
-    # The tag cell lies to the lower left: the square snaps to the lower left corner.
-    assert max(_map_at(image, 439 + 8, 373 - 8)) < 90
-
-
-def test_the_old_slot_fades_over_24_frames_after_a_move_and_is_then_not_drawn(experiment):
-    from tests.helpers import TABLE_STEM, table_calibration
-
-    table_calibration(px_per_mm=0.4)
-    step = timedelta(minutes=12)  # 5 frames an hour
-    for i in range(2):
-        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(250, 250), slot="North 1")
-    for i in range(2, 2 + 25):
-        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=(560, 250), slot="North 2")
-    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 27 * step, per_hour=5)["frames"]
-    old = lambda n: _map_at(timelapse.draw_map(frames[2 + n]), 250, 250)  # n frames after the move
-
-    # Pale blue (150, 175, 215) fading into the table (245, 245, 245): full, halfway, gone.
-    assert all(abs(a - b) <= 2 for a, b in zip(old(0), (150, 175, 215)))
-    assert all(abs(a - b) <= 2 for a, b in zip(old(12), (197.5, 210, 230)))
-    assert old(24) == (245, 245, 245)
 
 
 def test_a_tray_cut_off_by_the_photo_edge_keeps_its_frame_and_says_partly_outside_the_photo(experiment):
@@ -506,6 +481,218 @@ def test_a_frame_says_grown_area_not_worked_out_for_grow_from_leaf_cores_only(ex
 
     assert fixed == []
     assert grown == ["grown area not worked out"]
+
+
+def _blue_box(image) -> tuple[int, int, int, int]:
+    """The left, top, right and bottom map pixels of the video's tray (the blue pixels)."""
+    points = [(x, y) for y in range(image.height) for x in range(image.width) if BLUE(image.getpixel((x, y)))]
+    return min(x for x, _ in points), min(y for _, y in points), max(x for x, _ in points), max(y for _, y in points)
+
+
+def test_the_old_place_shows_dark_grey_fades_to_light_grey_over_24_frames_and_is_then_not_drawn(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    step = timedelta(minutes=12)  # 5 frames an hour
+    for i in range(2):
+        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=_place("North 2"))
+    for i in range(2, 2 + 25):
+        _photo(experiment, START + i * step, calibration=TABLE_STEM, centre=_place("South 5"))
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 27 * step, per_hour=5)["frames"]
+    left, top, _, bottom = _blue_box(timelapse.draw_map(frames[0]))  # North 2, drawn blue before the move
+    old = lambda n: timelapse.draw_map(frames[2 + n]).getpixel((left, (top + bottom) // 2))  # n frames after the move
+
+    # Dark grey (80, 80, 80) fading to the other trays' light grey (205, 205, 205): full, halfway, gone
+    # (Aaron, 2026-12-03). Gone: the table's own colour is there, nothing is drawn.
+    assert all(abs(a - b) <= 2 for a, b in zip(old(0), (80, 80, 80)))
+    assert all(abs(a - b) <= 2 for a, b in zip(old(12), (142.5, 142.5, 142.5)))
+    assert old(24) == (245, 245, 245)
+
+
+def test_the_corner_dot_sits_where_the_tray_s_tag_lies_and_a_tray_turned_a_quarter_lies_across(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    corners = ("SW", "NW", "NE", "SE")  # upright, then turned 90, 180 and 270 degrees clockwise
+    for i, corner in enumerate(corners):
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=_place("North 2"), tag_corner=corner)
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 4 * h, per_hour=1)["frames"]
+
+    for corner, frame in zip(corners, frames):
+        image = timelapse.draw_map(frame)
+        left, top, right, bottom = _blue_box(image)
+        dots = [(x, y) for y in range(image.height) for x in range(image.width) if image.getpixel((x, y)) == (0, 0, 0)]
+        assert dots, f"no dot for a tag at {corner}"
+        dot_x, dot_y = sum(x for x, _ in dots) / len(dots), sum(y for _, y in dots) / len(dots)
+        # The dot lies in the corner of the tray where the tag lies, north up the photo.
+        assert (dot_x < (left + right) / 2) == ("W" in corner), corner
+        assert (dot_y < (top + bottom) / 2) == ("N" in corner), corner
+        # A tray turned 90 or 270 degrees lies with its long side across (305 x 366 mm).
+        assert ((right - left) > (bottom - top)) == (corner in ("NW", "SE")), corner
+
+
+def test_a_tray_inside_a_slot_snaps_to_its_place_and_one_between_slots_is_drawn_between_places(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    n3, n4, n1, s1 = _place("North 3"), _place("North 4"), _place("North 1"), _place("South 1")
+    centres = [
+        n3, (n3[0] + 25, n3[1] - 30),                          # in North 3, and a little off its centre, still inside its box
+        n4,
+        ((n3[0] + n4[0]) / 2, n3[1]),                          # half way between North 3 and North 4: outside both boxes
+        n1, s1,
+        (n1[0], (n1[1] + s1[1]) / 2),                          # half way between North 1 and South 1
+    ]
+    for i, centre in enumerate(centres):
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=centre)
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 7 * h, per_hour=1)["frames"]
+
+    where = [_centre_of(timelapse.draw_map(f), BLUE) for f in frames]
+    images = [timelapse.draw_map(f) for f in frames]
+
+    assert images[1].tobytes() == images[0].tobytes()  # snapped: drawn exactly as in North 3
+    mid = lambda a, b: ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
+    for found, (a, b) in ((where[3], (where[0], where[2])), (where[6], (where[4], where[5]))):
+        expected = mid(a, b)
+        assert abs(found[0] - expected[0]) <= 1.5 and abs(found[1] - expected[1]) <= 1.5
+
+
+def test_a_tray_at_the_edge_of_its_slots_box_does_not_leave_a_was_outline_when_it_has_not_moved(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    n3 = _place("North 3")  # its box reaches 30.5 px either side of the centre
+    for i, dx in enumerate((28, 33, 28, 33, 28, 33)):  # in and out of the box by the noise of the reading, in North 3 throughout
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=(n3[0] + dx, n3[1]))
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 6 * h, per_hour=1)["frames"]
+
+    for frame in frames:
+        image = timelapse.draw_map(frame)
+        outline = [1 for y in range(image.height) for x in range(image.width)
+                   if (c := image.getpixel((x, y)))[0] == c[1] == c[2] and 60 <= c[0] < 110]  # the dark grey, not the dots or the edges
+        assert not outline
+
+
+def test_a_layout_numbered_from_0_is_not_the_tables_grid_and_gives_no_map(experiment):
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    layout = validation_store.load_slot_layout(TABLE_STEM)
+    slots = [{**s, "name": "North 0" if s["name"] == "North 1" else s["name"]} for s in layout["slots"]]
+    validation_store.save_slot_layout(TABLE_STEM, slots, [])
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"))
+
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    assert timelapse.draw_map(frame) is None
+
+
+def test_columns_at_one_centre_do_not_stop_a_tray_beside_them_being_drawn(experiment):
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    layout = validation_store.load_slot_layout(TABLE_STEM)
+    by_name = {s["name"]: s for s in layout["slots"]}
+    for row in ("North", "South"):  # a layout whose first two columns share their centres
+        by_name[f"{row} 2"] = {**by_name[f"{row} 2"], "centre": by_name[f"{row} 1"]["centre"], "box": by_name[f"{row} 1"]["box"]}
+    validation_store.save_slot_layout(TABLE_STEM, list(by_name.values()), [])
+    n1 = _place("North 1")
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(n1[0] + 45, n1[1]))  # beside them, outside their box
+
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    assert count(timelapse.draw_map(frame), BLUE) > 0
+
+
+def test_a_tray_far_outside_the_grid_is_still_drawn_whole_on_the_map(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    upright = _place("North 2")
+    for i, centre in enumerate((upright, (20, 40), (900, 600), _place("South 6"))):  # beyond the north west and the south east
+        _photo(experiment, START + i * h, calibration=TABLE_STEM, centre=centre)
+    frames = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 4 * h, per_hour=1)["frames"]
+
+    sizes = []
+    for frame in frames:
+        image = timelapse.draw_map(frame)
+        left, top, right, bottom = _blue_box(image)
+        sizes.append((right - left, bottom - top))
+        assert left >= 1 and top >= 1 and right <= image.width - 2 and bottom <= image.height - 2  # inside the table's edge line
+
+    # Not cut short at the edge: every tray one size, give or take the rounding of one map pixel.
+    assert all(abs(w - sizes[0][0]) <= 1 and abs(h - sizes[0][1]) <= 1 for w, h in sizes)
+
+
+LIGHT = lambda c: c == (205, 205, 205)  # another tray
+count = lambda image, colour: sum(1 for y in range(image.height) for x in range(image.width) if colour(image.getpixel((x, y))))
+
+
+def test_the_other_trays_are_light_grey_one_size_and_only_the_trays_seen_are_drawn(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"),
+           others=((7, _place("North 5"), None), (9, _place("South 4"), None)))  # tray 9 is seen in this photo only
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=_place("North 2"), others=((7, _place("North 5"), None),))
+    first, second = (timelapse.draw_map(f) for f in timelapse.choose_frames(
+        experiment, tray_id=4, start=START, end=START + 2 * h, per_hour=1)["frames"])
+
+    # Every tray has the same size and the same corner dot, so each is the same number of pixels.
+    one = count(first, BLUE)
+    assert abs(count(first, LIGHT) - 2 * one) <= 0.05 * one
+    assert abs(count(second, LIGHT) - one) <= 0.05 * one
+
+
+def test_the_map_leaves_out_a_tray_whose_tag_two_trays_carry(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    # Tray 7 is read twice in the photo, in North 5 and in South 4: which is tray 7 is not known.
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"),
+           others=((7, _place("North 5"), None), (7, _place("South 4"), None)))
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+
+    image = timelapse.draw_map(frame)
+
+    assert count(image, BLUE) > 0 and count(image, LIGHT) == 0  # tray 4 only, tray 7 in neither place
+
+
+def test_a_dark_photo_between_two_frames_is_no_frame_and_leaves_both_maps_as_they_were(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    h = timedelta(hours=1)
+    _photo(experiment, START, calibration=TABLE_STEM, centre=_place("North 2"))
+    _photo(experiment, START + h, calibration=TABLE_STEM, centre=_place("South 5"), exclusion="lights off")
+    _photo(experiment, START + 2 * h, calibration=TABLE_STEM, centre=_place("North 2"))
+    found = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + 3 * h, per_hour=1)
+
+    assert len(found["frames"]) == 2 and found["skipped"] == 0
+    first, second = (timelapse.draw_map(f) for f in found["frames"])
+    assert first.tobytes() == second.tobytes()  # in North 2 both times, and no move from the dark photo's reading
+    assert found["frames"][1]["previous_place"] is None
+
+
+def test_there_is_no_map_without_the_tables_slots(experiment):
+    from npec_rig import validation_store
+    from tests.helpers import TABLE_STEM, table_calibration
+
+    table_calibration(px_per_mm=0.35)
+    _photo(experiment, START, calibration=TABLE_STEM, centre=(300, 300))
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+    assert timelapse.draw_map(frame) is None  # no slot layout saved
+
+    validation_store.save_slot_layout(TABLE_STEM, [{"name": "Left", "centre": [300, 300], "box": [200, 200, 400, 400]}], [])
+    frame = timelapse.choose_frames(experiment, tray_id=4, start=START, end=START + timedelta(hours=1), per_hour=1)["frames"][0]
+    assert timelapse.draw_map(frame) is None  # a layout that is not the table's grid
 
 
 def test_a_frame_names_the_validation_slot_that_sets_its_band_not_another_slot(experiment):

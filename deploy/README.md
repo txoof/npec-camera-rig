@@ -26,15 +26,18 @@ Then:
 sudo deploy/install.sh
 ```
 
-It installs `npec-rig.service` and `time-wait-limit.conf`, enables them, and starts the service
-if it is not running. Run it again after either file changes. A running service is not
+It installs `schema_guard.py` (to `/usr/local/lib/npec-rig/`, outside the checkout, #347),
+`npec-rig.service` and `time-wait-limit.conf`, enables them, and starts the service
+if it is not running. Run it again after any of these files changes. A running service is not
 restarted, so an experiment is not interrupted; the script says when a restart is needed.
 It warns when `ffmpeg` is missing (time lapse videos need it, #64); it does not install packages.
+On a rig set up with Ansible, run `make packages HOST=<rig>` in `~/ansible-npec` to install it.
 Rigs set up with Ansible (`txoof/ansible-npec`) do not run this script. Ansible installs its own
-copy of `npec-rig.service`, kept in step with the one here (its header names the commit it was
-last synced with), and the same `time-wait-limit.conf`, and enables both. It writes per-rig
-environment variables into that copy rather than a drop-in. When either file here changes, the
-copy in ansible-npec must be updated by hand (ansible-npec#3 would switch Ansible to this script).
+copy of `npec-rig.service`, kept in step with the one here (its header names the commit it was last
+synced with), and the same `time-wait-limit.conf`, and enables both. It writes per-rig environment
+variables into that copy rather than a drop-in. It also installs the same `schema_guard.py`, kept in
+`roles/npec_rig/files/`. When any of these files changes here, the copy in ansible-npec must be
+updated by hand (ansible-npec#3 would switch Ansible to this script).
 
 Settings that differ per rig, such as environment variables, go in a drop-in in
 `/etc/systemd/system/npec-rig.service.d/`, which the script never changes.
@@ -51,6 +54,35 @@ starts after the 120 s on the clock it has, and `systemctl --failed` lists
 systemctl status npec-rig            # active (running)
 journalctl -u npec-rig -n 50         # the app's output
 ```
+
+## The app stops: rig.db is newer than the code
+
+**What you see.** `systemctl status npec-rig` says failed with `status=78/CONFIG`, and
+`journalctl -u npec-rig -n 20 --no-pager` shows "npec-rig not started: rig.db ... is at schema
+version N, and this code ... knows up to M" with N larger than M.
+
+**Why.** The checked-out code is older than the database: a newer version migrated `rig.db` and
+nothing migrates downwards (`docs/database.md`, *Upgrading*). The service runs `schema_guard.py`
+first, which stops after one try instead of restarting every 5 s. The guard only reads
+`rig.db`, so nothing is lost.
+
+**Putting it right.** Put code at least as new as the database back. That is the branch or commit
+the rig ran before the older one went on (`git -C ~/npec_camera_rig reflog -5` lists them), or
+`main`.
+
+```bash
+# from the controller, with Ansible
+make update-app HOST=<rig> ARGS="-e npec_rig_version=<branch or commit>"
+# or on the rig
+git -C ~/npec_camera_rig checkout <branch or commit>
+sudo systemctl restart npec-rig      # works on a failed service
+```
+
+**Check.** `systemctl is-active npec-rig` says `active`, `curl -s localhost:8000/camera/health`
+answers, and the live view shows a snapshot.
+
+Never delete, move or empty `rig.db` to get past this: it is the rig's whole record
+(`docs/database.md`, *Emergency recovery*).
 
 ## Stop or restart
 

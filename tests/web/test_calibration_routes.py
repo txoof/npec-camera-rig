@@ -1046,3 +1046,119 @@ def test_certainty_map_caps_the_number_of_captures(
     refs = [f"2026-09-29/1436{i:02d}_000000" for i in range(13)]
     response = client.get("/calibration/current/certainty-map", params={"captures": refs})
     assert response.status_code == 422
+
+
+# --- A running experiment: replacing the current calibration needs confirming (#647) ---
+
+
+def _running_experiment(client: TestClient, name: str = "Basil week 3") -> int:
+    """Calibration baseline in place and an experiment of that name started; returns its id."""
+    from tests.helpers import table_calibration
+
+    table_calibration()
+    created = client.post("/api/experiments", json={"name": name})
+    assert created.status_code == 200
+    experiment = created.json()
+    started = client.post(f"/api/experiments/{experiment['id']}/start")
+    assert started.status_code == 200
+    assert started.json()["state"] == "running"
+    return experiment["id"]
+
+
+def _capture_count(client: TestClient) -> int:
+    return len(client.get("/api/captures", params={"limit": 200}).json())
+
+
+def test_run_calibration_while_an_experiment_runs_is_refused_before_any_photo(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    client = TestClient(app)
+    _running_experiment(client, "Basil week 3")
+    current_before = client.get("/calibration/current").json()
+    photos_before = _capture_count(client)
+
+    response = client.post("/calibration/run")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["gate_failed"] == "experiment_running"
+    assert body["overridable"] is True
+    assert "Basil week 3" in body["error"]
+    assert "photos already taken keep the old one" in body["error"]
+    assert client.get("/calibration/current").json() == current_before
+    assert _capture_count(client) == photos_before
+
+
+def test_run_calibration_while_an_experiment_runs_goes_ahead_when_confirmed(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    client = TestClient(app)
+    _running_experiment(client)
+    created_before = client.get("/calibration/current").json()["created_at"]
+
+    body = client.post("/calibration/run", params={"override_experiment_gate": "true"}).json()
+
+    assert "error" not in body
+    assert body["promoted_to_current"] is True
+    assert client.get("/calibration/current").json()["created_at"] != created_before
+
+
+def test_run_calibration_not_made_current_is_never_held_back_by_a_running_experiment(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    client = TestClient(app)
+    _running_experiment(client)
+    current_before = client.get("/calibration/current").json()
+
+    body = client.post("/calibration/run", params={"promote": "false"}).json()
+
+    assert "error" not in body
+    assert body["promoted_to_current"] is False
+    assert Path(body["artifact_path"]).exists()
+    assert client.get("/calibration/current").json() == current_before
+
+
+def test_run_calibration_replaces_current_when_the_only_experiment_is_stopped(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    client = TestClient(app)
+    experiment_id = _running_experiment(client)
+    assert client.post(f"/api/experiments/{experiment_id}/stop").status_code == 200
+
+    body = client.post("/calibration/run").json()
+
+    assert "error" not in body
+    assert body["promoted_to_current"] is True
+
+
+def test_promote_while_an_experiment_runs_needs_confirming(
+    monkeypatch: pytest.MonkeyPatch, isolated_calibration_dir: None
+) -> None:
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: CALIBRATION_TAGS + CORNER_TAGS)
+    client = TestClient(app)
+    old = client.post("/calibration/run").json()
+    client.post("/calibration/run")  # a newer run is current
+    old_stem = Path(old["artifact_path"]).stem
+    _running_experiment(client, "Basil week 3")
+    current_before = client.get("/calibration/current").json()
+
+    refused = client.post(f"/calibration/{old_stem}/promote")
+
+    assert refused.status_code == 409
+    detail = refused.json()["detail"]
+    assert detail["gate_failed"] == "experiment_running"
+    assert detail["experiment_name"] == "Basil week 3"
+    assert "Basil week 3" in detail["error"]
+    assert "photos already taken keep the old one" in detail["error"]
+    assert client.get("/calibration/current").json() == current_before
+
+    confirmed = client.post(
+        f"/calibration/{old_stem}/promote", params={"override_experiment_gate": "true"}
+    )
+
+    assert confirmed.status_code == 200
+    assert client.get("/calibration/current").json() != current_before

@@ -498,7 +498,32 @@ metrology log backs it.
   agreed to 1.2% on that flat square and differed by 5.0% on the real plants, the extra being what
   the plants standing above the mat add. **A consistent 21% shortfall is a correction that could
   be applied; it is not, because this is nine small plants of one species on one day, outlined
-  once by one person.**
+  once by one person.** *Added 2026-11-30, metrology log 35.3-35.5:* the rig's own segmenter fails
+  outright on a Helios picture (mat greener than leaf in Helios's colour response, no cutoff
+  separates them). Helios's own default rule ((4G − 3B − R) / (R + G + B), a reimplementation, not his software),
+  scored against each camera's own outline, is markedly less consistent on Helios than the rig (SD
+  3 to 4 times larger, one plant reading 0.17 of its outline, another 1.15). A single-point SAM2
+  prompt gave a clean plant mask on Helios but not on the rig, on one plant only, not yet a
+  measured result. **No automated method yet gets both cameras close to their own outlines at
+  once.**
+  *Added 2026-12-04, metrology log 35.22:* against the researcher's dry weights of 60 plants (trays
+  4 to 7, harvest of 23 Nov), the rig's grow from leaf cores area on the last photo before the harvest
+  ranks the plants with Spearman rho 0.87 and the treatment groups with 0.84; dry weight is close to
+  proportional to area (slope 1.09 on log scales). On 12 Nov, by the same rule, the rig's and Helios's
+  areas rank the plants' later dry weight equally well (0.797 and 0.792). Dry weight per area differs
+  by soil treatment (14% to 26% either side of the fit in the six CC groups, up to 30% in one other
+  group), a difference in the plants.
+- **Between treatment groups** (*added 2026-12-04*, metrology log 61, a development check). The
+  shortfall is not the same for every group. On 12 Nov, 60 plants of experiment 18 in six soil
+  groups (10 each) were outlined by Aaron, blind, on the rig's own photo. Grow from leaf cores found
+  0.64 (Fl43) to 0.85 (-C) of the outlined area, group by group. Against the other groups it read
+  -C 16% and +C 11% large and Fl43 16% small, each with a 99.17% range that excludes zero (no bias). The
+  groups differ overall with p < 0.0001, and neither plant size nor position explains it. **The
+  groups' order from largest to smallest is right; the gaps between them are not**: up to 33% too
+  wide (-C against Fl43), and two groups equal by hand (Fl43, Fl55) read 12% apart. Within one group
+  the shortfall varies 6% to 14% from plant to plant. So a group's own growth over time, and the
+  ranking of groups, can be read from the rig; exact ratios between treatments cannot. One day, on
+  blue mats, one person's outlines; later growth stages and the cause are not tested.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a
@@ -586,6 +611,23 @@ metrology log backs it.
   production photos only. The flag is now coded (#484), worked out from the two areas already stored
   per cell reading, so no past reading needs Reprocess; metrology log 48 confirms the same counts
   against the rule as coded.
+
+- **Plant area against Helios (round 3, 2026-12-02, reference comparison).** On 9 plants photographed
+  on 12 November 2026, with each camera's own cutoff and speck removal, the rig's mask found a median 0.97
+  of the area Helios found, each scored against its own picture's hand outline; the rig matched the outline's
+  shape slightly less well (IoU 0.85 against 0.87). With closing instead of speck removal the rig's area is 0.85 of Helios's (rig ÷ Helios; the rig against its own outline is 0.89), so the result depends on the clean-up step (metrology log 35.9). The 9 plants were short, on one date,
+  at one growth stage, and there is very little data on taller plants or plants seen at a side angle. The
+  cutoffs were chosen on these same 9 plants. Held out (35.10), with similar segmentation methods tuned the same way on both cameras, the
+  ArduCam's IoU is 0.846 against Helios's 0.915 (all 9: 0.867 against 0.916), and its area reads lower than
+  Helios's: median -5.5% with each plant left out (range -12.4% to +9.7%), -7.7% at the chosen cutoffs (range
+  -12.9% to +2.0%). These hold for small, low plants on blue mats only. A better segmentation method may narrow
+  the gap, and how much is not measured. One fitted colour rule per camera (Fisher's linear discriminant on the
+  outline pixels, 35.11) did not: it scored lower IoU than the fixed rule on every plant, on both cameras. Three other colour spaces (35.13, tuned the same way on both cameras) raised IoU over the fixed rule on both cameras with the HSV hue band (rig 0.887, Helios 0.940, left out) and on the rig with CIELAB a* (0.913), but did not remove the area gap: the hue band leaves it at -7.5%, a* fails on Helios and Cr on both. Hand outlines vary by about 3% on one square
+  (35.8); repeat outlines of 15 plants vary by sd 5.7% of area (35.9, section 24). On all 240 plants of 6 and 12 November
+  (7 trays, benchmarks and the empty cell left out, no outlines, each camera's own scale; metrology log 35.12), the
+  rig's area is a median 14.6% below Helios's with the photo taken before the scan (range -63% to +29%) and 11.8%
+  below with the photo taken after (-47% to +43%); it reads lower on 229 of 240 plants. This is agreement between two
+  cameras, not accuracy: Helios is not truth. On 12 flat green squares in tray 7, on the same two dates, the rig's area is a median +3.5% above Helios's (before photo, range -9% to +14%) and +0.7% (after photo) with the same cutoffs (metrology log 35.14), so the plant gap is not made by the cameras' scale or geometry at tray height; height and plant shape are not covered by that test. With an HSV hue band on both cameras instead (35.15, bands rig 38° to 212°, Helios 60° to 194°) the 240-plant median gap is -6.7% (before photo) and -7.4% (after photo), but the result is mixed: on 12 November it stays at -12.2% and -12.5%, on 6 November it is about 0 because the band also marks blue-mat specks on the rig photos, and the tuning check fails, so the 35.12 mask explains part of the gap on one date and the rest remains. With Otsu's cutoff chosen per cell, nothing tuned on the outlines (35.16, reference comparison), the median gap on the formula number is −1.5% (before photo) and +4.1% (after photo), but the spread is wider (−91% to +1211%), the mask covers over half the cell on 10 of 240 rig cells (mat and plant together), and on the 9 outlined plants it is no more accurate than the tuned rules (IoU rig 0.839, Helios 0.900); Otsu on hue gives −25.5%, so a median near zero here is not evidence that the two cameras agree plant by plant. **Conclusion (35.17 to 35.20).** Keeping only the hue-band pieces that touch a core of pixels with (4G − 3B − R) / (R + G + B) above −0.10 (a cutoff chosen after 35.17's 240-plant results had been seen) removes the mat specks with no plant lost (35.18, rule A), and this is the method used for the comparison: of the rules compared in 35.18 it matches the hand outlines best on both cameras and both dates (IoU rig 0.880 / 0.887, Helios 0.940 / 0.936 on 12 and 6 November; the 6 November outlines were used only to check); of every rule tried, CIELAB a* matched the rig's outlines more closely (0.913, 35.13) but fails on Helios, and the hue band alone ties rule A but counts blue-mat specks (35.15) and its mask makes the rig read only 2% to 4% lower than Helios relative to the outlines, against about 7% for 35.12's rule and 13% to 19% for the app's own grow-from-cores rule. With it, the rig's area is a median 10.9% below Helios's on 240 plants (before photo; 7.5% on 6 November, 13.7% on 12 November) and 10.0% below with the after photo. With each rig tray scaled from its own tag instead of one scale per photo (metrology log 35.21), the gap is 10.2% (before photo) and 9.0% (after photo); the scale per photo moved the medians by at most 1.4 points and does not explain the differences between dates or photos. The hand outlines alone put the rig 3% to 7% below Helios on the same plants, so part of the gap is in the pictures before any segmentation. The date difference is not explained by the masks (35.19); the plants change visibly between the chamber and Helios over the 4 to 44 minutes between the photos, and this is not measured. Two rig scales (35.12's tag scale and the app's calibration) differ by 2% to 4% and the difference is not explained; with the app's scale the gap would be about that much wider (metrology log 35.20).
 
 ### Trays and tags (round 1, 2026-10-19)
 

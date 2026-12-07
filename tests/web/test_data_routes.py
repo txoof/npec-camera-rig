@@ -628,15 +628,36 @@ def test_the_overview_gives_each_trays_latest_reading_even_when_no_plant_was_see
 
 
 def test_the_overview_lists_every_tray_read_in_the_experiment_not_only_those_in_the_latest_photos(experiment):
-    from npec_rig import timelapse
-
     _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {})])
-    for i in range(1, timelapse.RECENT_PHOTOS + 2):  # the latest photos have no trays in them
+    for i in range(1, 202):  # the latest 201 photos have no trays in them
         _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
 
     overview = TestClient(app).get(f"/api/data/growth/overview?experiment={experiment}").json()
 
     assert list(overview["trays"]) == ["4", "7"]
+
+
+def test_the_time_lapse_lists_a_tray_harvested_early_and_trays_of_an_experiment_that_ended_in_the_dark(experiment):
+    # #639, #624: tray 7 is read only in the first photo (harvested), tray 4 in the first two, and the
+    # experiment ends with 201 dark photos with no trays read, as experiment 18 did.
+    _photo(experiment, MORNING, [_tray(4, {}), _tray(7, {})])
+    _photo(experiment, MORNING + timedelta(minutes=1), [_tray(4, {})])
+    for i in range(2, 203):
+        _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
+
+    page = TestClient(app).get(f"/data?experiment={experiment}").text
+
+    for option in ('["4", "Tray 4", ""]', '["7", "Tray 7", ""]', '["all", "All trays"'):
+        assert option in page
+
+
+def test_the_time_lapse_of_an_experiment_with_no_tray_read_in_any_photo_says_so(experiment):
+    for i in range(3):
+        _photo(experiment, MORNING + timedelta(minutes=i), status="no trays found")
+
+    page = TestClient(app).get(f"/data?experiment={experiment}").text
+
+    assert "No tray has been found in this experiment.</p>" in page
 
 
 # --- The build reads one tray at a time, a window of photos at a time (#613) ----------------------

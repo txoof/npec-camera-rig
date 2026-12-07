@@ -1,0 +1,55 @@
+step,camera,what,value,note
+1,rig,"chosen cutoff (highest median IoU, 9 plants)",-0.1,
+1,rig,all-9 median IoU at chosen,0.867,range 0.812-0.896
+1,rig,all-9 median ratio at chosen,0.936,range 0.880-1.042
+1,rig,all-9 median IoU at the old cutoff -0.05,0.848,
+1,rig,all-9 median ratio at the old cutoff -0.05,0.878,
+1,rig,cutoffs within 0.005 of the best median IoU,-0.11 to -0.1,
+1,rig,square at chosen: ratio / IoU,1.032 / 0.965,
+2 per plant,rig,tray 1 B2,-0.11,left-out IoU 0.8877 ratio 0.9233; all-9 IoU 0.8832 ratio 0.9166
+2 per plant,rig,tray 1 C3,-0.11,left-out IoU 0.8305 ratio 0.9828; all-9 IoU 0.8270 ratio 0.9727
+2 per plant,rig,tray 2 B2,-0.11,left-out IoU 0.8124 ratio 0.9610; all-9 IoU 0.8122 ratio 0.9362
+2 per plant,rig,tray 2 C3,-0.15,left-out IoU 0.8161 ratio 1.1096; all-9 IoU 0.8744 ratio 0.9838
+2 per plant,rig,tray 3 B2,-0.08,left-out IoU 0.8494 ratio 0.8602; all-9 IoU 0.8675 ratio 0.8798
+2 per plant,rig,tray 3 C3,-0.11,left-out IoU 0.8323 ratio 0.9561; all-9 IoU 0.8388 ratio 0.9311
+2 per plant,rig,tray 4 C3,-0.11,left-out IoU 0.8979 ratio 0.9372; all-9 IoU 0.8956 ratio 0.9290
+2 per plant,rig,tray 5 C3,-0.11,left-out IoU 0.8970 ratio 0.9452; all-9 IoU 0.8932 ratio 0.9385
+2 per plant,rig,tray 6 C3,-0.11,left-out IoU 0.8459 ratio 1.0532; all-9 IoU 0.8445 ratio 1.0416
+2,rig,leave-one-out cutoffs chosen (range),-0.15 to -0.08,"[-0.15, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.11, -0.08]"
+2,rig,left-out median IoU,0.846,change from all-9 -0.0216
+2,rig,left-out median ratio,0.956,change from all-9 +2.12%
+extra,rig,"original criterion (median ratio closest to 1.0), 0.01 grid",-0.13,"median ratio 1.003, median IoU 0.845"
+extra,rig,original criterion on the original 0.05 grid (-0.10 to 0.30),-0.1,median ratio 0.936
+1,helios,"chosen cutoff (highest median IoU, 9 plants)",0.03,
+1,helios,all-9 median IoU at chosen,0.916,range 0.866-0.931
+1,helios,all-9 median ratio at chosen,1.021,range 0.963-1.075
+1,helios,all-9 median IoU at the old cutoff 0.1,0.874,
+1,helios,all-9 median ratio at the old cutoff 0.1,0.908,
+1,helios,cutoffs within 0.005 of the best median IoU,0.02 to 0.06,
+1,helios,square at chosen: ratio / IoU,1.021 / 0.977,
+2 per plant,helios,tray 1 B2,0.04,left-out IoU 0.9152 ratio 0.9769; all-9 IoU 0.9157 ratio 0.9926
+2 per plant,helios,tray 1 C3,0.03,left-out IoU 0.8982 ratio 1.0245; all-9 IoU 0.8982 ratio 1.0245
+2 per plant,helios,tray 2 B2,0.03,left-out IoU 0.8661 ratio 1.0748; all-9 IoU 0.8661 ratio 1.0748
+2 per plant,helios,tray 2 C3,0.03,left-out IoU 0.8982 ratio 1.0116; all-9 IoU 0.8982 ratio 1.0116
+2 per plant,helios,tray 3 B2,0.04,left-out IoU 0.9259 ratio 0.9818; all-9 IoU 0.9280 ratio 0.9964
+2 per plant,helios,tray 3 C3,0.04,left-out IoU 0.9261 ratio 1.0283; all-9 IoU 0.9240 ratio 1.0354
+2 per plant,helios,tray 4 C3,0.03,left-out IoU 0.9056 ratio 1.0214; all-9 IoU 0.9056 ratio 1.0214
+2 per plant,helios,tray 5 C3,0.04,left-out IoU 0.9206 ratio 0.9541; all-9 IoU 0.9236 ratio 0.9629
+2 per plant,helios,tray 6 C3,0.04,left-out IoU 0.9348 ratio 1.0108; all-9 IoU 0.9306 ratio 1.0215
+2,helios,leave-one-out cutoffs chosen (range),0.03 to 0.04,"[0.03, 0.03, 0.03, 0.03, 0.04, 0.04, 0.04, 0.04, 0.04]"
+2,helios,left-out median IoU,0.915,change from all-9 -0.0005
+2,helios,left-out median ratio,1.012,change from all-9 -0.96%
+extra,helios,"original criterion (median ratio closest to 1.0), 0.01 grid",0.04,"median ratio 1.004, median IoU 0.915"
+extra,helios,original criterion on the original 0.05 grid (-0.10 to 0.30),0.05,median ratio 0.986
+3,rig,after photos at the step 1 cutoff -0.1: median IoU,0.861,change from all-9 before -0.0062
+3,rig,after photos at the step 1 cutoff -0.1: median ratio,0.946,change from all-9 before +1.09%
+3,rig,for information: the after photos' own best cutoff,-0.12,median IoU 0.869
+3,rig,after photos at -0.05: median IoU / ratio,0.836 / 0.891,
+4,rig,"sec. 24 pass 1, bare soil at -0.1: n plants (IoU n) / median IoU / median ratio",13 (13) / 0.093 / 10.776,"IoU change -0.7747, ratio change +1051.01% from all-9 at -0.1; left out as one of the 9: ['3 C3', '6 C3']"
+4,rig,"sec. 24 pass 1, bare soil at -0.05: n plants (IoU n) / median IoU / median ratio",13 (13) / 0.334 / 2.942,"; left out as one of the 9: ['3 C3', '6 C3']"
+4,rig,"sec. 24 pass 2, bare soil at -0.1: n plants (IoU n) / median IoU / median ratio",13 (12) / 0.087 / 10.580,"IoU change -0.7808, ratio change +1030.03% from all-9 at -0.1; left out as one of the 9: ['3 C3', '6 C3']"
+4,rig,"sec. 24 pass 2, bare soil at -0.05: n plants (IoU n) / median IoU / median ratio",13 (12) / 0.304 / 3.153,"; left out as one of the 9: ['3 C3', '6 C3']"
+4,rig,"sec. 33 corrected, bare soil at -0.1: n plants (IoU n) / median IoU / median ratio",8 (8) / 0.037 / 28.203,"IoU change -0.8303, ratio change +2912.43% from all-9 at -0.1; left out as one of the 9: ['2 B2']"
+4,rig,"sec. 33 corrected, bare soil at -0.05: n plants (IoU n) / median IoU / median ratio",8 (8) / 0.159 / 6.286,; left out as one of the 9: ['2 B2']
+4,rig,"sec. 33 corrected, blue mat at -0.1: n plants (IoU n) / median IoU / median ratio",3 (3) / 0.816 / 1.161,"IoU change -0.0513, ratio change +24.05% from all-9 at -0.1; left out as one of the 9: ['3 C3', '2 C3']"
+4,rig,"sec. 33 corrected, blue mat at -0.05: n plants (IoU n) / median IoU / median ratio",3 (3) / 0.843 / 1.079,"; left out as one of the 9: ['3 C3', '2 C3']"
