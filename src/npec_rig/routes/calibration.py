@@ -9,7 +9,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 from PIL import Image
 
-from npec_rig import calibration_run, images, photo_tags, validation_store
+from npec_rig import calibration_run, database, images, photo_tags, validation_store
 from npec_rig.calibration import (
     CalibrationArtifact,
     ScaleResidualSample,
@@ -123,12 +123,14 @@ def run_calibration(
     promote: bool = True,
     calibration_tag_size_mm: float | None = None,
     override_focus_gate: bool = False,
+    override_experiment_gate: bool = False,
 ) -> dict:
     """Capture a full-res still and save the calibration built from it (calibration_run.run)."""
     return calibration_run.run(
         promote=promote,
         calibration_tag_size_mm=calibration_tag_size_mm,
         override_focus_gate=override_focus_gate,
+        override_experiment_gate=override_experiment_gate,
     )
 
 
@@ -194,7 +196,7 @@ def list_calibration_artifacts() -> list[dict]:
 
 
 @router.post("/calibration/{stem}/promote")
-def promote_calibration(stem: str) -> dict:
+def promote_calibration(stem: str, override_experiment_gate: bool = False) -> dict:
     """Make a previously saved calibration the active one, no fresh capture -- the
     calibration-history browser's "reactivate an old, still-valid measurement" action
     (reference/plans/calibration-history-browser.md). Reuses `save_calibration`'s own
@@ -210,6 +212,10 @@ def promote_calibration(stem: str) -> dict:
             f"This calibration has {corner_count} of {calibration_run.CORNER_TAGS_REQUIRED} corner "
             "tags, so it cannot be made active. Run a new calibration on a clear table.",
         )
+    running = database.running_experiment()
+    if running is not None and not override_experiment_gate:
+        # The same confirmation as a new run (#647): the page retries with the override.
+        raise HTTPException(409, calibration_run.experiment_running_message(running))
     save_calibration(artifact, stem=stem, promote=True)
     return {"promoted": stem, "created_at": artifact.created_at}
 

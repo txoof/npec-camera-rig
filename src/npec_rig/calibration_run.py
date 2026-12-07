@@ -13,7 +13,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
-from npec_rig import images, photo_tags, validation_store
+from npec_rig import database, images, photo_tags, validation_store
 from npec_rig.calibration import (
     CalibrationArtifact,
     build_calibration_report,
@@ -86,6 +86,18 @@ def gate_refusal(ready: dict, override_focus_gate: bool = False) -> dict | None:
     return {"error": message, "gate_failed": True, "overridable": corners_ok, **ready}
 
 
+def experiment_running_message(experiment: dict) -> str:
+    """What replacing the current calibration does to the experiment that is running (#647)."""
+    label = f'"{experiment["name"]}"' if experiment.get("name") else (
+        f"started {experiment['periods'][-1]['started_at']}"
+    )
+    return (
+        f"Experiment {label} is running. Photos from now on are measured against the new "
+        "calibration; photos already taken keep the old one. If the two differ, its area series "
+        "steps at this point."
+    )
+
+
 def hidden_corner_tags(expected: dict, found: list) -> list[str]:
     """One sentence for each corner tag in `expected` (tag ID to its centre, from another photo of
     the same table) that is not among `found`, naming the table corner it lies in: north is the
@@ -155,6 +167,7 @@ def run(
     promote: bool = True,
     calibration_tag_size_mm: float | None = None,
     override_focus_gate: bool = False,
+    override_experiment_gate: bool = False,
 ) -> dict:
     """Setup calibration (PLAN.md M2 section A): capture a full-res still, detect tags, build the
     scale field and install report, and save the frame plus the resulting artifact.
@@ -183,6 +196,16 @@ def run(
     refusal = gate_refusal(ready, override_focus_gate)
     if refusal is not None:
         return refusal
+    # Replacing the current calibration mid-experiment steps its area series (#647): confirmed
+    # first, with the consequence stated. A run that is not promoted changes nothing, so it is free.
+    running = database.running_experiment() if promote else None
+    if running is not None and not override_experiment_gate:
+        return {
+            "error": experiment_running_message(running),
+            "gate_failed": "experiment_running",
+            "overridable": True,
+            "experiment_name": running["name"],
+        }
     expected_corner_tags = ready.get("corner_tag_centres", {})
 
     tag_size_mm = calibration_tag_size_mm if calibration_tag_size_mm is not None else (
