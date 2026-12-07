@@ -26,7 +26,9 @@ import hashlib
 import json
 import os
 import sqlite3
+import logging
 import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -37,6 +39,7 @@ import numpy as np
 from PIL import Image
 
 from npec_rig.captures import photos_root
+from npec_rig import settings
 from npec_rig.settings import db_path
 from npec_rig.tags import TagDetection, detect_tags, grayscale_uint8
 
@@ -121,6 +124,14 @@ def derived_root() -> Path:
     return Path(os.environ.get("NPEC_RIG_DERIVED_DIR", "/var/lib/npec-rig/derived"))
 
 
+_log = logging.getLogger(__name__)
+
+# How often and how long apart a tag store is tried again while rig.db is locked, after the
+# search that found the tags (#465). Decisions, not measurements: 5 tries 2 s apart wait about
+# 10 s beyond settings.LOCK_WAIT_S on each try, against a search of about 6 s worth keeping.
+STORE_LOCK_TRIES = 5
+STORE_LOCK_PAUSE_S = 2.0
+
 _prepared_dbs: set[Path] = set()
 _prepare_guard = threading.Lock()
 
@@ -133,14 +144,14 @@ def _connect() -> Iterator[sqlite3.Connection]:
     with _prepare_guard:
         if path not in _prepared_dbs:
             path.parent.mkdir(parents=True, exist_ok=True)
-            with closing(sqlite3.connect(path, timeout=10)) as conn:
+            with closing(sqlite3.connect(path, timeout=settings.LOCK_WAIT_S)) as conn:
                 # Switching to WAL needs the file to itself, so it is done once, not per request:
                 # readers and the one writer then no longer block each other.
                 conn.execute("PRAGMA journal_mode=WAL")
                 _create_tables(conn)
                 conn.commit()
             _prepared_dbs.add(path)
-    conn = sqlite3.connect(path, timeout=10)
+    conn = sqlite3.connect(path, timeout=settings.LOCK_WAIT_S)
     try:
         yield conn
         conn.commit()
@@ -216,7 +227,13 @@ def tag_detections(
             del frame
             detections = detect(gray)
             del gray
-        _store_tags(source, detections)
+        try:
+            _store_tags_retrying(source, detections)
+        except sqlite3.OperationalError as exc:
+            if not _rig_db_locked(exc):
+                raise
+            # Found, only not kept: the next request searches again, but this one is answered.
+            _log.warning("tags of %s found but not stored, rig.db stayed locked: %s", source, exc)
     with _key_locks_guard:
         _key_locks.pop(f"tags:{source}", None)
     return detections
@@ -224,8 +241,34 @@ def tag_detections(
 
 def store_tag_detections(source: str, detections: list[TagDetection]) -> None:
     """Store `detections` as `source`'s tags, for a caller that has just run the current detector
-    on the photograph's own full-size pixels (a calibration run), so nothing searches it again."""
-    _store_tags(source, detections)
+    on the photograph's own full-size pixels (a calibration run), so nothing searches it again.
+    A lock that outlasts the retries raises: a calibration must not go on as if this was kept."""
+    _store_tags_retrying(source, detections)
+
+
+def _rig_db_locked(exc: BaseException | None) -> bool:
+    """Whether `exc`, or an error it was raised from, is SQLite's "database is locked" (the same
+    check as tray_readings.rig_db_locked, which this module cannot import)."""
+    seen: set[int] = set()
+    while exc is not None and id(exc) not in seen:
+        seen.add(id(exc))
+        if isinstance(exc, sqlite3.OperationalError) and "locked" in str(exc):
+            return True
+        exc = exc.__cause__
+    return False
+
+
+def _store_tags_retrying(source: str, detections: list[TagDetection]) -> None:
+    """`_store_tags`, tried again while rig.db is locked: it runs after a search of about 6 s that
+    a lock must not throw away (#465). The last lock error is raised."""
+    for attempt in range(1, STORE_LOCK_TRIES + 1):
+        try:
+            _store_tags(source, detections)
+            return
+        except sqlite3.OperationalError as exc:
+            if not _rig_db_locked(exc) or attempt == STORE_LOCK_TRIES:
+                raise
+            time.sleep(STORE_LOCK_PAUSE_S)
 
 
 def _store_tags(source: str, detections: list[TagDetection]) -> None:
@@ -357,18 +400,33 @@ def _key_lock(key: str) -> threading.Lock:
 
 def _read(key: str) -> bytes | None:
     """The stored image for `key`, or None if never made or its file is gone (pruned, deleted by
-    hand): it is then simply made again."""
+    hand): it is then simply made again.
+
+    The row is read and its connection closed before anything is written: a write made on a
+    connection still holding its read (rig.db is WAL) fails at once with "database is locked" when
+    another writer has committed in between, with no wait at all (#465). The "last used" touch is
+    only for the order of pruning, so a lock that outlasts the wait costs a warning, not the image."""
     with _connect() as conn:
         row = conn.execute("SELECT path FROM derived_image WHERE key = ?", (key,)).fetchone()
-        if row is None:
-            return None
-        try:
-            content = Path(row[0]).read_bytes()
-        except FileNotFoundError:
-            conn.execute("DELETE FROM derived_image WHERE key = ?", (key,))
-            return None
-        conn.execute("UPDATE derived_image SET last_used = ? WHERE key = ?", (_now(), key))
+    if row is None:
+        return None
+    try:
+        content = Path(row[0]).read_bytes()
+    except FileNotFoundError:
+        _write_quietly("DELETE FROM derived_image WHERE key = ?", (key,))
+        return None
+    _write_quietly("UPDATE derived_image SET last_used = ? WHERE key = ?", (_now(), key))
     return content
+
+
+def _write_quietly(sql: str, params: tuple) -> None:
+    try:
+        with _connect() as conn:
+            conn.execute(sql, params)
+    except sqlite3.OperationalError as exc:
+        if not _rig_db_locked(exc):
+            raise
+        _log.warning("derived_image bookkeeping skipped, rig.db stayed locked: %s", exc)
 
 
 def forget_source(source: str) -> None:
