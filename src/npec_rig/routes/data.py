@@ -451,9 +451,10 @@ def _notes(experiment_id: int, tray_id: int, data: dict) -> dict:
     # From its first photo with the tag turned, for the rest of the experiment (#385).
     since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
     since = None if since is None else _epoch(since)
-    # From its first photo whose soil read hidden under mats, for the rest of the experiment
-    # (#424): a later area drop from the switch to the floor cutoff is not read as plant loss.
-    mats = database.first_warnings(experiment_id, segmentation.SOIL_HIDDEN).get(tray_id)
+    # From its first photo whose blue coverage marked it mats_since (#424, #653): see
+    # tray_readings.capture_readings for why this is keyed on the stored measurement, not on the
+    # SOIL_HIDDEN warning's wording.
+    mats = database.first_blue_covered(experiment_id, segmentation.GROWN_BLUE_COVERAGE_MIN).get(tray_id)
     mats = None if mats is None else _epoch(mats)
     return {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
             "mats_since": None if mats is None else {"time": mats, "label": _local(mats)},

@@ -896,17 +896,13 @@ def grown_far_above_fixed(grown: float | None, fixed: float | None) -> bool:
     return grown > FLAG_TIMES * fixed and grown - fixed >= FLAG_MIN_DIFFERENCE_MM2
 
 
-def _mark_since(capture: dict, tray: dict, warning: str, words: str, *, replace: bool) -> str | None:
-    """A tray's "since" mark for `warning` (`database.first_warning_at`): `words`, with `{at}` the
-    `taken_at` of the first photo of this experiment carrying `warning`, appended to
-    `tray["warnings"]`, which also loses its own entries of `warning` when `replace` (the turned-tag
-    mark replaces the raw warning it is read from; the mats-laid mark keeps it, #424, #385).
-    Returns that first `taken_at`, or None when the tray carries no such mark yet."""
-    since = None if tray["tray_id"] is None else database.first_warning_at(
-        capture.get("experiment_id"), tray["tray_id"], warning, capture["taken_at"])
-    tray["warnings"] = [w for w in tray["warnings"] if not (replace and w == warning)] + (
+def _mark_since(tray: dict, since: str | None, words: str, *, replace_warning: str | None = None) -> None:
+    """Appends `words` (`{at}` the "since" timestamp `since`, already found by the caller) to
+    `tray["warnings"]` when `since` is not None, first dropping `replace_warning`'s own raw entries
+    when given (the turned-tag mark replaces the raw warning it is read from; the mats-laid mark
+    keeps it, #424, #385)."""
+    tray["warnings"] = [w for w in tray["warnings"] if w != replace_warning] + (
         [words.format(at=f"{since[:10]} {since[11:16]} UTC")] if since else [])
-    return since
 
 
 def capture_readings(capture: dict, *, history: bool = True, locations: dwell.LocationFinder | None = None) -> dict | None:
@@ -958,14 +954,20 @@ def capture_readings(capture: dict, *, history: bool = True, locations: dwell.Lo
             ]
             # From the first photo whose tag lay turned on the tray, for the rest of the experiment,
             # whichever photos were read first (Aaron, 2026-11-07, #385).
-            tray["names_unsure_since"] = _mark_since(
-                capture, tray, TAG_TURNED, "names may be swapped since {at}", replace=True)
-            # From the first photo whose reading was SOIL_HIDDEN (mats covering the soil, #486),
-            # for the rest of the experiment, whichever photos were read first (#424): a later area
-            # drop from the switch to the floor cutoff is not read as plant loss.
-            tray["mats_since"] = _mark_since(
-                capture, tray, segmentation.SOIL_HIDDEN,
-                MATS_SINCE_PREFIX + "{at}: areas before and after not comparable", replace=False)
+            names_unsure_since = None if tray["tray_id"] is None else database.first_warning_at(
+                capture.get("experiment_id"), tray["tray_id"], TAG_TURNED, capture["taken_at"])
+            tray["names_unsure_since"] = names_unsure_since
+            _mark_since(tray, names_unsure_since, "names may be swapped since {at}", replace_warning=TAG_TURNED)
+            # From the first photo whose grow-from-leaf-cores reading measured blue covering most
+            # of the tray (mats laid, #486), for the rest of the experiment, whichever photos were
+            # read first (#424, #653): a later area drop from the leaf edge lost to the mat (36.2)
+            # is not read as plant loss. Keyed on the stored blue-coverage measurement, not on the
+            # SOIL_HIDDEN warning's wording, because that wording has already changed once (#520)
+            # and a text match would then miss every reading saved under the old text.
+            mats_since = None if tray["tray_id"] is None else database.first_blue_covered_at(
+                capture.get("experiment_id"), tray["tray_id"], segmentation.GROWN_BLUE_COVERAGE_MIN, capture["taken_at"])
+            tray["mats_since"] = mats_since
+            _mark_since(tray, mats_since, MATS_SINCE_PREFIX + "{at}: areas before and after not comparable")
             tray["floor_mm2"] = FLOORS_MM2.get(tray["segmenter"])
             tray["method"] = METHODS.get(tray["segmenter"], tray["segmenter"])
             for cell in tray["cells"]:

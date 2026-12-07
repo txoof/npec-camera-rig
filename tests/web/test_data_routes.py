@@ -482,7 +482,8 @@ def test_a_tray_whose_soil_reads_hidden_under_mats_is_marked_from_that_photo_for
 
     minute = timedelta(minutes=2)
     _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {"A2": (10, 1.0)})])
-    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (8, 0.8)}, warnings=[segmentation.SOIL_HIDDEN]),
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (8, 0.8)}, warnings=[segmentation.SOIL_HIDDEN],
+                                                 grown_blue_coverage=0.9),
                                            _tray(7, {"A2": (10, 1.0)})])
     _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (8, 0.8)}), _tray(7, {"A2": (10, 1.0)})])
 

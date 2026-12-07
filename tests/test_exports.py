@@ -792,6 +792,8 @@ def test_the_export_says_from_when_a_trays_areas_are_not_comparable_because_of_m
         capture_id = database.captures_by_path([path])[path]["id"]
         [tray] = database.tray_readings(capture_id)["trays"]
         tray["warnings"] = [segmentation.SOIL_HIDDEN] if matted else []
+        if matted:
+            tray["grown_blue_coverage"] = 0.9
         tray["cells"] = [{"cell": "A1", "holds": "plant", "centre_px": [0.0, 0.0], "corners_px": [[0, 0]] * 4,
                           "plant_px": 100, "area_mm2": 10.0, "plant_centre_px": None, "over_other_cells": False,
                           "segmenter": "green threshold, 0.1", "cell_rule": "rule"}]
@@ -1086,6 +1088,7 @@ def test_cell_readings_csv_gives_each_cell_its_trays_warnings() -> None:
         # The reading saved the warning when the photo was read; loading keeps what was saved.
         if tray["tray_id"] == 3:
             tray["warnings"] = ["mats covering soil; area measured with a less precise fallback"]
+            tray["grown_blue_coverage"] = 0.9
     database.record_tray_readings(capture_id, read_at="t", status="read", trays=stored)
     captures.stop_experiment(experiment["id"])
 

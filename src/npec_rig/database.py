@@ -814,12 +814,14 @@ _first_warnings_lock = threading.Lock()
 
 
 def _readings_changed() -> None:
-    """Tray readings were saved or deleted: every answer of `first_warnings` is searched again.
-    Called after the change is committed, so a search started before it is not kept."""
+    """Tray readings were saved or deleted: every answer of `first_warnings` and
+    `first_blue_covered` is searched again. Called after the change is committed, so a search
+    started before it is not kept."""
     global _readings_saved
     with _first_warnings_lock:
         _readings_saved += 1
         _first_warnings.clear()
+        _first_blue_covered.clear()
 
 
 def first_warnings(experiment_id: int, warning: str) -> dict[int, str]:
@@ -845,6 +847,51 @@ def first_warnings(experiment_id: int, warning: str) -> dict[int, str]:
     with _first_warnings_lock:
         if _readings_saved == saved:
             _first_warnings[key] = found
+    return dict(found)
+
+
+def first_blue_covered_at(experiment_id: int | None, tray_id: int, min_coverage: float, until: str) -> str | None:
+    """When tray `tray_id`'s grow-from-leaf-cores reading first measured blue covering at least
+    `min_coverage` of it (mats laid, #486) in experiment `experiment_id`: the `taken_at` of its
+    earliest such photo taken up to `until`, whichever photos were read first. None when none has,
+    the photo is in no experiment, or every reading is in no experiment (`first_blue_covered`).
+    Unlike `first_warning_at`, not tied to the wording of a stored warning, so a later rewording of
+    it (#653) does not stop this from finding an experiment's existing readings."""
+    if experiment_id is None:
+        return None
+    first = first_blue_covered(experiment_id, min_coverage).get(tray_id)
+    return first if first is not None and first <= until else None
+
+
+# The answers of `first_blue_covered`, cached the same way as `first_warnings` (#408), cleared by
+# the same `_readings_changed`.
+_first_blue_covered: dict[tuple[Path, int, float], dict[int, str]] = {}
+
+
+def first_blue_covered(experiment_id: int, min_coverage: float) -> dict[int, str]:
+    """Each tray of experiment `experiment_id` whose grow-from-leaf-cores reading in some photo
+    measured blue covering at least `min_coverage` of it, with the `taken_at` of the earliest such
+    photo. A reading saved before blue coverage was measured (#486) or recounted from its saved
+    mask without regrowing (`grown_blue_coverage` then None) never matches. Searched once, then
+    kept until tray readings are next saved or deleted by this process."""
+    key = (db_path(), experiment_id, min_coverage)
+    with _first_warnings_lock:
+        saved, kept = _readings_saved, _first_blue_covered.get(key)
+    if kept is not None:
+        return dict(kept)
+    with _connect() as conn:
+        rows = conn.execute(
+            "SELECT tray_reading.tray_id, MIN(capture.taken_at) FROM tray_reading"
+            " JOIN capture ON capture.id = tray_reading.capture_id"
+            " WHERE capture.experiment_id = ? AND tray_reading.tray_id IS NOT NULL"
+            " AND tray_reading.grown_blue_coverage >= ?"
+            " GROUP BY tray_reading.tray_id",
+            (experiment_id, min_coverage),
+        ).fetchall()
+    found = {tray_id: taken_at for tray_id, taken_at in rows}
+    with _first_warnings_lock:
+        if _readings_saved == saved:
+            _first_blue_covered[key] = found
     return dict(found)
 
 
