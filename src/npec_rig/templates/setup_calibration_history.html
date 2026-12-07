@@ -101,6 +101,18 @@
       renderCalibrationHistoryList();
     }
 
+    // A failed refresh after a done promote or delete has its own message (#647).
+    async function refreshOrWarn() {
+      try {
+        await refreshCalibrationList();
+      } catch (err) {
+        ui.infoPanel({
+          title: "Could not refresh the list",
+          body: "<p>The change was made. Reload the page to see the current list.</p>",
+        });
+      }
+    }
+
     calibrationList.addEventListener("click", async (e) => {
       if (e.target.id === "calibration-history-load-more") {
         calibrationHistoryVisibleCount += CALIBRATION_HISTORY_PAGE_SIZE;
@@ -113,6 +125,7 @@
         const stem = promoteBtn.dataset.stem;
         const promote = async (override) => {
           promoteBtn.disabled = true;
+          let done = false;
           try {
             const resp = await fetch(
               `/calibration/${stem}/promote${override ? "?override_experiment_gate=true" : ""}`,
@@ -121,9 +134,9 @@
             if (resp.status === 409 && !override) {
               // A running experiment (#647): say what it does to the experiment, then retry with
               // the override. The corner-tag 409 has its own message and no way through.
-              const detail = (await resp.json()).detail;
+              const detail = (await resp.json().catch(() => ({}))).detail;
               if (!detail || detail.gate_failed !== "experiment_running") {
-                throw new Error((detail && detail.error) || detail || resp.statusText);
+                throw new Error((detail && detail.error) || detail || resp.statusText || `HTTP ${resp.status}`);
               }
               ui.confirmPanel({
                 title: "Replace the current calibration?",
@@ -136,9 +149,9 @@
             }
             if (!resp.ok) {
               const detail = (await resp.json().catch(() => ({}))).detail;
-              throw new Error((detail && detail.error) || detail || resp.statusText);
+              throw new Error((detail && detail.error) || detail || resp.statusText || `HTTP ${resp.status}`);
             }
-            await refreshCalibrationList();
+            done = true;
           } catch (err) {
             ui.infoPanel({
               title: "Could not make this calibration active",
@@ -147,6 +160,7 @@
           } finally {
             promoteBtn.disabled = false;
           }
+          if (done) await refreshOrWarn();
         };
         ui.confirmPanel({
           title: "Make this the active calibration?",
@@ -160,13 +174,14 @@
         const stem = deleteBtn.dataset.stem;
         const remove = async () => {
           deleteBtn.disabled = true;
+          let done = false;
           try {
             const resp = await fetch(`/calibration/${stem}`, { method: "DELETE" });
             if (!resp.ok) {
               const detail = (await resp.json().catch(() => ({}))).detail;
-              throw new Error((detail && detail.error) || detail || resp.statusText);
+              throw new Error((detail && detail.error) || detail || resp.statusText || `HTTP ${resp.status}`);
             }
-            await refreshCalibrationList();
+            done = true;
           } catch (err) {
             ui.infoPanel({
               title: "Could not delete this calibration",
@@ -175,6 +190,7 @@
           } finally {
             deleteBtn.disabled = false;
           }
+          if (done) await refreshOrWarn();
         };
         ui.confirmPanel({
           title: "Delete this saved calibration?",
