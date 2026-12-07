@@ -176,7 +176,10 @@ def _placement_json(tray: dict | None) -> dict | None:
     if tray is None:
         return None
     # No slot: trays can lie anywhere on the table (#331); Info names each tray's table location (#332).
-    return {"found": tray["found"], "warnings": tray["warnings"]}
+    # The mats-laid mark left out (#424, #653): the same repeat-on-every-later-photo clutter
+    # `gallery_overlay_warnings` was written to keep off the drawn overlay applies to this
+    # one-line tag summary (gallery.html's tagSummaryText).
+    return {"found": tray["found"], "warnings": gallery_overlay_warnings(tray["warnings"])}
 
 
 @router.get("/api/captures/tags/{path:path}")

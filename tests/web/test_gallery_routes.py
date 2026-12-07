@@ -230,6 +230,32 @@ def test_the_mats_laid_mark_is_left_out_of_the_tagged_image_but_not_other_warnin
     ]) == ["mats covering soil; area measured with a less precise fallback"]
 
 
+def test_the_mats_laid_mark_is_also_left_out_of_the_tag_summary(monkeypatch, isolated_calibration_dir) -> None:
+    """#653: the drawn overlay leaves the persistent mats-laid mark out of later photos (#424,
+    Aaron, 2026-12-04), but the one-line tag summary (api_photo_tags, gallery.html's
+    tagSummaryText) read `tray["warnings"]` unfiltered, repeating the mark on every later photo --
+    the same clutter the overlay fix was written to avoid."""
+    from npec_rig import segmentation
+
+    one_tray_plant_scene(monkeypatch)
+    client = TestClient(app)
+    experiment = client.post("/api/experiments", json={}).json()
+    client.post(f"/api/experiments/{experiment['id']}/start", params={"stop_running": True})
+
+    first = client.post("/capture").json()["path"]
+    client.get(f"/api/captures/tags/{first}")  # reads and saves tray 5's reading
+    capture_id = database.captures_by_path([first])[first]["id"]
+    trays = database.tray_readings(capture_id)["trays"]
+    database.record_tray_readings(capture_id, read_at="t", status="read",
+                                   trays=[{**t, "warnings": [segmentation.SOIL_HIDDEN]} for t in trays])
+
+    later = client.post("/capture").json()["path"]
+    client.post(f"/api/experiments/{experiment['id']}/stop")
+
+    [tag] = client.get(f"/api/captures/tags/{later}").json()
+    assert not any(w.startswith(tray_readings.MATS_SINCE_PREFIX) for w in tag["placement"]["warnings"])
+
+
 def test_tags_image_is_drawn_again_when_the_photos_stored_tags_change(monkeypatch) -> None:
     from npec_rig import images
 
