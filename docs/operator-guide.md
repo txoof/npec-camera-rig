@@ -162,10 +162,10 @@ Laying a mat over the soil (to suppress weeds or hold moisture) changes how the 
 so a tray's area from before mats are laid is not comparable with its area after. The rig finds
 this for you: once enough of a tray reads as blue mat rather than soil, every later photo of that
 tray carries the warning "mats laid since \<date\> \<time\> UTC: areas before and after not
-comparable", in the Gallery and in the `warnings` and `tray_warnings` columns of the export. The
-export also gives the time on its own, in `mats_since` (`tray-readings.csv` has no column of its
-own for it yet; read the warning text there). The mark never clears again, even if the mats are
-later lifted (#424).
+comparable", in the Gallery, on the Data page's Growth tab and in time lapse captions, and in the
+`warnings` and `tray_warnings` columns of the export. The export also gives the time on its own, in
+`mats_since` (`tray-readings.csv` has no column of its own for it yet; read the warning text
+there). The mark never clears again, even if the mats are later lifted (#424).
 
 The mat threshold ("blue covers most of the tray") is a placeholder, not yet measured from stored
 photos; the exact photo the mark starts from may move slightly once it is measured

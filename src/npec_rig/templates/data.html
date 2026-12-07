@@ -370,6 +370,7 @@
       function noteList(n) {
         return [
           [n.names_unsure_since, "names may be swapped", () => `Cell names may be swapped since ${n.names_unsure_since.label}: the tag turned on the tray.`],
+          [n.mats_since, "mats laid", () => `Mats laid since ${n.mats_since.label}: areas before and after are not comparable.`],
           [n.shared_tag_photos, "two trays with one tag", () => `${photos(n.shared_tag_photos)} left out: two trays carry the tag of this tray.`],
           [n.flagged_photos, "areas that may be empty pots", () => `In ${photos(n.flagged_photos)} a cell shows far more plant area than the plain green seen in it. That usually means no plant is there (an empty pot), so do not trust those areas.`],
           [n.over_photos, "leaves over other cells", () => `In ${photos(n.over_photos)} leaves of other cells lie over a cell.`],

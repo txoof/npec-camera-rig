@@ -318,8 +318,28 @@ def test_a_frame_gives_its_warnings_in_words_and_soil_hidden_only_for_grow_from_
     fixed = timelapse.frame_values(experiment_row, frame, method="fixed")["warnings"]
     grown = timelapse.frame_values(experiment_row, frame, method="grown")["warnings"]
 
-    assert fixed == ["names may be swapped since 2027-03-01 10:00 UTC"]
-    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC", segmentation.SOIL_HIDDEN]
+    assert fixed == ["names may be swapped since 2027-03-01 10:00 UTC",
+                      "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable"]
+    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC",
+                      "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable",
+                      segmentation.SOIL_HIDDEN]
+
+
+def test_a_frame_after_mats_were_laid_says_so_by_either_area_method(experiment):
+    """#653: the time lapse captions showed the per-photo "mats covering soil" text (grow from
+    leaf cores only) on the triggering day, but never the persistent mats-laid mark (#424) on
+    later days, by either method, since a mat-caused area drop is not comparable to before it."""
+    from npec_rig import segmentation
+
+    h = timedelta(hours=1)
+    _photo(experiment, START, warnings=[segmentation.SOIL_HIDDEN], grown_area=900.0)
+    _photo(experiment, START + h, grown_area=700.0)
+    later = timelapse.choose_frames(experiment, tray_id=4, start=START + h, end=START + 2 * h, per_hour=1)["frames"][0]
+    experiment_row = database.get_experiment(experiment)
+
+    mats = "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable"
+    assert timelapse.frame_values(experiment_row, later, method="fixed")["warnings"] == [mats]
+    assert timelapse.frame_values(experiment_row, later, method="grown")["warnings"] == [mats]
 
 
 def test_a_frame_never_shows_soil_looks_green_even_for_grow_from_leaf_cores(experiment):
