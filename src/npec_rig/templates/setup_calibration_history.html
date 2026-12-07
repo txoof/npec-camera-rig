@@ -121,16 +121,36 @@
         ) {
           return;
         }
-        promoteBtn.disabled = true;
-        try {
-          const resp = await fetch(`/calibration/${stem}/promote`, { method: "POST" });
-          if (!resp.ok) throw new Error(await resp.text());
-          await refreshCalibrationList();
-        } catch (err) {
-          alert(`Could not make this calibration active: ${err.message}`);
-        } finally {
-          promoteBtn.disabled = false;
-        }
+        const promote = async (override) => {
+          promoteBtn.disabled = true;
+          try {
+            const resp = await fetch(
+              `/calibration/${stem}/promote${override ? "?override_experiment_gate=true" : ""}`,
+              { method: "POST" }
+            );
+            if (resp.status === 409 && !override) {
+              // A running experiment (#647): say what it does to the experiment, then retry with
+              // the override. The corner-tag 409 has its own message and no way through.
+              const detail = (await resp.json()).detail || "";
+              if (!detail.startsWith("Experiment ")) throw new Error(detail);
+              ui.confirmPanel({
+                title: "Replace the current calibration?",
+                body: `<p>${ui.esc(detail)}</p>`,
+                ok: "Replace anyway",
+                danger: true,
+                onOk: () => promote(true),
+              });
+              return;
+            }
+            if (!resp.ok) throw new Error(await resp.text());
+            await refreshCalibrationList();
+          } catch (err) {
+            alert(`Could not make this calibration active: ${err.message}`);
+          } finally {
+            promoteBtn.disabled = false;
+          }
+        };
+        await promote(false);
       } else if (deleteBtn) {
         const stem = deleteBtn.dataset.stem;
         if (

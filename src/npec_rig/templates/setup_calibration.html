@@ -347,7 +347,7 @@
       document.getElementById("report").hidden = false;
     }
 
-    async function runCalibration(override) {
+    async function runCalibration(overrides = {}) {
       calibrateBtn.disabled = true;
       calibrateBtn.textContent = "Running calibration";
       runStatus.innerHTML = ui.chip("info", "Taking a photo and finding tags. This can take a while.");
@@ -356,7 +356,8 @@
         let url = `/calibration/run?promote=${promote}`;
         const size = tagSizeField.dataset.value;
         if (size) url += `&calibration_tag_size_mm=${encodeURIComponent(size)}`;
-        if (override) url += "&override_focus_gate=true";
+        if (overrides.focus) url += "&override_focus_gate=true";
+        if (overrides.experiment) url += "&override_experiment_gate=true";
         const data = await (await fetch(url, { method: "POST" })).json();
         if (data.gate_failed) {
           // Too few corner tags is a hard stop with no way through: a calibration is made on a
@@ -367,6 +368,21 @@
             runStatus.innerHTML = ui.chip("fail", "Not run") + `<p>${ui.esc(data.error)}</p>`;
             return;
           }
+          // A running experiment: say what replacing the calibration does to it, in words (#647).
+          // The panel has one action, so the way to save without replacing is told in the body.
+          if (data.gate_failed === "experiment_running") {
+            runStatus.innerHTML = ui.chip("warn", "Not run. An experiment is running.");
+            ui.confirmPanel({
+              title: "Replace the current calibration?",
+              body: `<p>${ui.esc(data.error)}</p>` +
+                `<p>To save this calibration without replacing the current one, tap Cancel, ` +
+                `turn off "Make this the current baseline" and run again.</p>`,
+              ok: "Replace anyway",
+              danger: true,
+              onOk: () => runCalibration({ ...overrides, experiment: true }),
+            });
+            return;
+          }
           // An unconfirmed focus can be overridden (Aaron, 2026-09-28). Confirming is the explicit
           // action that counts as the override. Cancel leaves this; Run calibration anyway
           // replaces it.
@@ -375,7 +391,7 @@
             title: "Run calibration anyway?",
             body: `<p>${ui.esc(data.error)}</p>`,
             ok: "Run calibration anyway",
-            onOk: () => runCalibration(true),
+            onOk: () => runCalibration({ ...overrides, focus: true }),
           });
           return;
         }
@@ -445,7 +461,7 @@
       ui.bindAbout(wizardAbout);
       ui.bindSwitch(promoteToggle);
       ui.bindField(tagSizeField, () => { tagSizeTouched = true; paintTagSizeReady(); });
-      calibrateBtn.addEventListener("click", () => runCalibration(false));
+      calibrateBtn.addEventListener("click", () => runCalibration());
       wizardBackBtn.addEventListener("click", () => goToStep(wizardStep - 1));
       wizardNextBtn.addEventListener("click", () => {
         done.add(wizardStep);
