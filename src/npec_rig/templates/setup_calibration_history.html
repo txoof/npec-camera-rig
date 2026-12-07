@@ -111,16 +111,6 @@
       const deleteBtn = e.target.closest(".calibration-history-delete");
       if (promoteBtn) {
         const stem = promoteBtn.dataset.stem;
-        if (
-          !confirm(
-            "Make this the active calibration?\n\n" +
-              "This reactivates an old measurement. It does not re-verify that the physical " +
-              "setup still matches it — only do this if nothing has moved since that " +
-              "calibration was taken."
-          )
-        ) {
-          return;
-        }
         const promote = async (override) => {
           promoteBtn.disabled = true;
           try {
@@ -150,33 +140,50 @@
             }
             await refreshCalibrationList();
           } catch (err) {
-            alert(`Could not make this calibration active: ${err.message}`);
+            ui.infoPanel({
+              title: "Could not make this calibration active",
+              body: `<p>${ui.esc(err.message)}</p>`,
+            });
           } finally {
             promoteBtn.disabled = false;
           }
         };
-        await promote(false);
+        ui.confirmPanel({
+          title: "Make this the active calibration?",
+          body: "<p>This reactivates an old measurement. It does not re-verify that the physical " +
+            "setup still matches it — only do this if nothing has moved since that " +
+            "calibration was taken.</p>",
+          ok: "Make active",
+          onOk: () => promote(false),
+        });
       } else if (deleteBtn) {
         const stem = deleteBtn.dataset.stem;
-        if (
-          !confirm(
-            "Delete this saved calibration? Its diagnostic plots and validations are removed " +
-              "permanently. " +
-              "This cannot be undone."
-          )
-        ) {
-          return;
-        }
-        deleteBtn.disabled = true;
-        try {
-          const resp = await fetch(`/calibration/${stem}`, { method: "DELETE" });
-          if (!resp.ok) throw new Error(await resp.text());
-          await refreshCalibrationList();
-        } catch (err) {
-          alert(`Could not delete this calibration: ${err.message}`);
-        } finally {
-          deleteBtn.disabled = false;
-        }
+        const remove = async () => {
+          deleteBtn.disabled = true;
+          try {
+            const resp = await fetch(`/calibration/${stem}`, { method: "DELETE" });
+            if (!resp.ok) {
+              const detail = (await resp.json().catch(() => ({}))).detail;
+              throw new Error((detail && detail.error) || detail || resp.statusText);
+            }
+            await refreshCalibrationList();
+          } catch (err) {
+            ui.infoPanel({
+              title: "Could not delete this calibration",
+              body: `<p>${ui.esc(err.message)}</p>`,
+            });
+          } finally {
+            deleteBtn.disabled = false;
+          }
+        };
+        ui.confirmPanel({
+          title: "Delete this saved calibration?",
+          body: "<p>Its diagnostic plots and validations are removed permanently. " +
+            "This cannot be undone.</p>",
+          ok: "Delete",
+          danger: true,
+          onOk: remove,
+        });
       }
     });
 
