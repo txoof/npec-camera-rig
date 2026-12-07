@@ -729,7 +729,7 @@ GROWN_FIXED_DISAGREE = "grown and fixed areas disagree, check the cell"
 CELL_READING_COLUMNS = [
     "file", "taken_at", "tray", "cell", "location", "plant_area_grow_from_leaf_cores_mm2",
     "plant_area_fixed_green_cutoff_mm2", "status_grow_from_leaf_cores", "status_fixed_green_cutoff",
-    "tray_not_counted", "tray_warnings", "photo_excluded", "names_unsure_since", "scale_error_pct",
+    "tray_not_counted", "tray_warnings", "photo_excluded", "names_unsure_since", "mats_since", "scale_error_pct",
     "validation_slot", "no_scale_error_because", "grown_fixed_disagree",
 ]
 
@@ -756,6 +756,7 @@ def _cell_rows(row: dict, readings: dict, folder: str) -> Iterator[dict]:
                 "tray_warnings": WARNINGS_SEP.join(tray["warnings"]),
                 "photo_excluded": readings["exclusion"],
                 "names_unsure_since": tray["names_unsure_since"],
+                "mats_since": tray["mats_since"],
                 "grown_fixed_disagree": GROWN_FIXED_DISAGREE if cell.get("flagged") else "",
                 "scale_error_pct": _rounded(band["band_pct"], 1),
                 "validation_slot": band["slot"],

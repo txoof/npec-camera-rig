@@ -475,6 +475,23 @@ def test_a_tray_whose_names_may_be_swapped_and_shared_tag_photos_are_counted_for
     assert notes["shared_tag_photos"] == 1
 
 
+def test_a_tray_whose_soil_reads_hidden_under_mats_is_marked_from_that_photo_for_a_written_note(experiment):
+    """#653: the Growth tab only knew names_unsure_since, so a mat-caused area drop could be read
+    as plant loss (the harm #424 exists to prevent)."""
+    from npec_rig import segmentation
+
+    minute = timedelta(minutes=2)
+    _photo(experiment, MORNING, [_tray(4, {"A2": (10, 1.0)}), _tray(7, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + minute, [_tray(4, {"A2": (8, 0.8)}, warnings=[segmentation.SOIL_HIDDEN],
+                                                 grown_blue_coverage=0.9),
+                                           _tray(7, {"A2": (10, 1.0)})])
+    _photo(experiment, MORNING + 2 * minute, [_tray(4, {"A2": (8, 0.8)}), _tray(7, {"A2": (10, 1.0)})])
+
+    assert _growth(TestClient(app), experiment, 4)["notes"]["mats_since"] == {
+        "time": _t(MORNING + minute), "label": "18 Nov 09:02 CET"}
+    assert _growth(TestClient(app), experiment, 7)["notes"]["mats_since"] is None
+
+
 @pytest.fixture(autouse=True)
 def _growth_state_of_this_test():
     """No test reads numbers, a running build or a failure left by another. The tests about the hour

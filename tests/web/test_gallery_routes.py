@@ -3,8 +3,9 @@ from datetime import datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
-from npec_rig import captures, database, photo_tags
+from npec_rig import captures, database, photo_tags, tray_readings
 from npec_rig.app import app
+from npec_rig.routes.gallery import gallery_overlay_warnings
 from tests.helpers import draw_tray, one_tray_plant_scene, square_detection
 
 pytestmark = pytest.mark.unit
@@ -215,6 +216,44 @@ def test_tags_image_is_a_marked_screen_copy_made_once(monkeypatch) -> None:
     assert client.get(f"/gallery/image/tags/{path}").content == marked.content
     assert len(searches) == 1
     assert client.get("/gallery/image/tags/rig/2020-01-01/000000_000000").status_code == 404
+
+
+def test_the_mats_laid_mark_is_left_out_of_the_tagged_image_but_not_other_warnings() -> None:
+    """#424: Aaron, 2026-12-04, review of the mark in the Gallery: it belongs in Info and the
+    export, not drawn over the tray on every later photo, where it has nothing to add to
+    SOIL_HIDDEN's own per-photo warning. Every other warning is kept."""
+    assert gallery_overlay_warnings(["partly outside the photo", "tag turned on tray"]) == [
+        "partly outside the photo", "tag turned on tray"]
+    assert gallery_overlay_warnings([
+        "mats covering soil; area measured with a less precise fallback",
+        f"{tray_readings.MATS_SINCE_PREFIX}2026-11-06 08:10 UTC: areas before and after not comparable",
+    ]) == ["mats covering soil; area measured with a less precise fallback"]
+
+
+def test_the_mats_laid_mark_is_also_left_out_of_the_tag_summary(monkeypatch, isolated_calibration_dir) -> None:
+    """#653: the drawn overlay leaves the persistent mats-laid mark out of later photos (#424,
+    Aaron, 2026-12-04), but the one-line tag summary (api_photo_tags, gallery.html's
+    tagSummaryText) read `tray["warnings"]` unfiltered, repeating the mark on every later photo --
+    the same clutter the overlay fix was written to avoid."""
+    from npec_rig import segmentation
+
+    one_tray_plant_scene(monkeypatch)
+    client = TestClient(app)
+    experiment = client.post("/api/experiments", json={}).json()
+    client.post(f"/api/experiments/{experiment['id']}/start", params={"stop_running": True})
+
+    first = client.post("/capture").json()["path"]
+    client.get(f"/api/captures/tags/{first}")  # reads and saves tray 5's reading
+    capture_id = database.captures_by_path([first])[first]["id"]
+    trays = database.tray_readings(capture_id)["trays"]
+    database.record_tray_readings(capture_id, read_at="t", status="read",
+                                   trays=[{**t, "warnings": [segmentation.SOIL_HIDDEN]} for t in trays])
+
+    later = client.post("/capture").json()["path"]
+    client.post(f"/api/experiments/{experiment['id']}/stop")
+
+    [tag] = client.get(f"/api/captures/tags/{later}").json()
+    assert not any(w.startswith(tray_readings.MATS_SINCE_PREFIX) for w in tag["placement"]["warnings"])
 
 
 def test_tags_image_is_drawn_again_when_the_photos_stored_tags_change(monkeypatch) -> None:

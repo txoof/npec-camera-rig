@@ -370,9 +370,12 @@ def frame_values(experiment: dict, frame: dict, *, method: str, cell: str | None
         "band": band_text,
         "band_label": "Slot band, flat objects at tray-top height" if cell else "Scale error at tray top",
         # The tray's warnings a researcher acts on, in the Gallery's words: names that may be
-        # swapped (#385), and, by grow from leaf cores only, soil hidden under mats (#373).
-        # Names first: they bear on every number of the video.
+        # swapped (#385); mats laid over the soil, persistent from the first photo it was read in,
+        # by either method, since it changes every method's area at the edge (#424); and, by grow
+        # from leaf cores only, the per-photo soil-hidden notice itself (#373). Names first: they
+        # bear on every number of the video.
         "warnings": [w for w in tray["warnings"] if w.startswith("names may be swapped since")]
+        + [w for w in tray["warnings"] if w.startswith(tray_readings.MATS_SINCE_PREFIX)]
         + [w for w in tray["warnings"] if w in (segmentation.SOIL_HIDDEN, tray_readings.GROWN_NOT_WORKED_OUT) and method == "grown"]
         + ([f"gap: {_duration(frame['gap_minutes'])} without a usable photo"] if frame.get("gap_minutes") else [])
         # The Gallery's image label (PARTLY OUTSIDE) comes from this same warning (tray_placement.py).
