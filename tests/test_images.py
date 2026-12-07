@@ -1,3 +1,4 @@
+import sqlite3
 import threading
 import time
 
@@ -5,8 +6,8 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from npec_rig import images
-from tests.helpers import square_detection
+from npec_rig import images, settings
+from tests.helpers import lock_held, square_detection
 
 pytestmark = pytest.mark.unit
 
@@ -174,3 +175,156 @@ def test_a_reduced_frame_comes_straight_out_at_the_asked_width(tmp_path) -> None
     frame, scale = images.reduced_frame(path, 500)
     assert frame.shape[1] == 500
     assert scale == pytest.approx(500 / 4000)  # against the full width, not the draft's
+
+
+def _write_then_commit_after(hold_s: float) -> threading.Thread:
+    """Another connection takes rig.db's write lock, writes a row and commits `hold_s` later: a
+    writer that has committed since a reader's snapshot began (WAL)."""
+    taken = threading.Event()
+
+    def writer() -> None:
+        conn = sqlite3.connect(settings.db_path(), isolation_level=None)
+        try:
+            conn.execute("CREATE TABLE IF NOT EXISTS t465_other (n INTEGER)")
+            conn.execute("BEGIN IMMEDIATE")
+            conn.execute("INSERT INTO t465_other VALUES (1)")
+            taken.set()
+            time.sleep(hold_s)
+            conn.execute("COMMIT")
+        finally:
+            conn.close()
+
+    thread = threading.Thread(target=writer, daemon=True)
+    thread.start()
+    assert taken.wait(5)
+    return thread
+
+
+def test_a_cached_image_is_still_served_while_another_writer_commits() -> None:
+    # The thumbnail 500s of 17 Nov (#465): the read of a cached image started, another writer
+    # committed, and the "last used" touch then failed at once with "database is locked".
+    _counting_recipe("t_touch")
+    first, _ = images.get("t_touch", "s", {"x": 1})
+    writer = _write_then_commit_after(0.3)
+    content, _ = images.get("t_touch", "s", {"x": 1})
+    writer.join()
+    assert content == first
+
+
+def test_a_new_image_is_still_served_when_its_row_cannot_be_written(monkeypatch: pytest.MonkeyPatch) -> None:
+    # images.py waited 10 s for rig.db, not settings.LOCK_WAIT_S like the rest of the app, and a
+    # lock at the row's write was a 500 that left an unindexed file behind (#465).
+    _counting_recipe("t_wait")
+    images.get("t_wait", "s", {"x": 0})  # the file is switched to WAL and made before the lock
+    files_before = sorted((images.derived_root() / "t_wait").iterdir())
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.2)
+    release = threading.Event()
+    with lock_held(until=release):
+        started = time.monotonic()
+        try:
+            content, _ = images.get("t_wait", "s", {"x": 1})  # a new image: its row cannot be written
+            waited = time.monotonic() - started
+        finally:
+            release.set()
+    assert content.startswith(b"t_wait v1")
+    assert 0.15 < waited < 3.0  # about LOCK_WAIT_S, not the 10 s it was
+    assert sorted((images.derived_root() / "t_wait").iterdir()) == files_before
+
+
+def test_a_cached_image_is_not_held_up_by_a_lock_on_its_last_used_touch(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _counting_recipe("t_touch_wait")
+    first, _ = images.get("t_touch_wait", "s", {"x": 1})
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 5.0)
+    release = threading.Event()
+    with lock_held(until=release):
+        started = time.monotonic()
+        try:
+            content, _ = images.get("t_touch_wait", "s", {"x": 1})
+            waited = time.monotonic() - started
+        finally:
+            release.set()
+    assert content == first
+    assert waited < 2.5  # the touch only orders pruning: it does not wait the full LOCK_WAIT_S
+
+
+def test_tags_are_kept_when_rig_db_is_locked_for_a_while_after_the_search(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The ~7 s search must not be thrown away because the store met another writer (#465, #487).
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path))
+    path = tmp_path / "2026-10-02" / "000000_000000.jpg"
+    path.parent.mkdir()
+    Image.new("RGB", (64, 48), "white").save(path)
+    source = "2026-10-02/000000_000000"
+    found = [square_detection(301, 10.5, 20.25, 12.0)]
+    runs: list = []
+
+    def detect(frame):
+        runs.append(1)
+        return found
+
+    images.stored_tag_detections(source)  # the file is switched to WAL before the lock
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.1)
+    monkeypatch.setattr(images, "STORE_LOCK_DEADLINE_S", 10.0)
+    monkeypatch.setattr(images, "STORE_LOCK_PAUSE_S", 0.1)
+    with lock_held(0.8):
+        assert images.tag_detections(source, path, detect=detect) == found
+    assert images.stored_tag_detections(source) == found
+    assert len(runs) == 1
+
+
+def test_tags_are_returned_unstored_when_rig_db_stays_locked(
+    tmp_path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path))
+    path = tmp_path / "2026-10-03" / "000000_000000.jpg"
+    path.parent.mkdir()
+    Image.new("RGB", (64, 48), "white").save(path)
+    source = "2026-10-03/000000_000000"
+    found = [square_detection(302, 10.5, 20.25, 12.0)]
+    images.stored_tag_detections(source)  # the file is switched to WAL before the lock
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.05)
+    monkeypatch.setattr(images, "STORE_LOCK_DEADLINE_S", 0.2)
+    monkeypatch.setattr(images, "STORE_LOCK_PAUSE_S", 0.05)
+    release = threading.Event()
+    with lock_held(until=release):
+        try:
+            assert images.tag_detections(source, path, detect=lambda frame: found) == found
+            assert images.stored_tag_detections(source) is None
+        finally:
+            release.set()
+
+
+def test_storing_a_calibrations_tags_does_not_raise_when_rig_db_stays_locked(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    source = "2026-10-04/000000_000000"
+    images.stored_tag_detections(source)  # the file is switched to WAL before the lock
+    monkeypatch.setattr(settings, "LOCK_WAIT_S", 0.05)
+    monkeypatch.setattr(images, "STORE_LOCK_DEADLINE_S", 0.2)
+    monkeypatch.setattr(images, "STORE_LOCK_PAUSE_S", 0.05)
+    release = threading.Event()
+    with lock_held(until=release):
+        try:
+            images.store_tag_detections(source, [square_detection(303, 10.5, 20.25, 12.0)])
+        finally:
+            release.set()
+    assert images.stored_tag_detections(source) is None
+
+
+def test_a_failed_tag_search_does_not_stop_a_later_one(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path))
+    path = tmp_path / "2026-10-05" / "000000_000000.jpg"
+    path.parent.mkdir()
+    Image.new("RGB", (64, 48), "white").save(path)
+    source = "2026-10-05/000000_000000"
+    found = [square_detection(304, 10.5, 20.25, 12.0)]
+
+    def broken(frame):
+        raise RuntimeError("detector failed")
+
+    with pytest.raises(RuntimeError):
+        images.tag_detections(source, path, detect=broken)
+    assert images.tag_detections(source, path, detect=lambda frame: found) == found
