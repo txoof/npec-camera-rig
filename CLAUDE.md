@@ -428,6 +428,14 @@ The branch, the folder and the claim comment use the same name. Run tests there 
 `PYTHONPATH="$(pwd)/src"`. Never work on `main`. Do not touch another session's worktree or PR.
 After the merge, remove the worktree and the local branch.
 
+**Pull before resuming work in an existing worktree.** A worktree is made fresh from
+`origin/main`, but one that sits idle while other sessions merge falls behind it: one branch was
+21 commits behind after about two days, which hid a metrology log section another PR had already
+merged and nearly let a stale branch go up for review (Aaron, 2026-12-07). Before the first edit
+of a resumed session, not only at creation: `git fetch origin && git merge origin/main` in the
+worktree, resolve any conflict, then rerun the area's tests before trusting a result, or a doc
+read, as current.
+
 **The board.** Columns Todo, In Progress, In Review, Done. Move the cards for the issue and its PR:
 In Progress when claimed, In Review when the PR is opened, back to Todo when a claim is released
 unfinished. Closing and merging move cards to Done by themselves. The board may already hold the
