@@ -25,7 +25,8 @@ def _cell(name: str, holds: str, x: float, y: float, area: float | None) -> dict
 
 def _photo(experiment_id: int, taken: datetime, *, exclusion: str | None = None, tray_id: int = 4,
            warnings: list[str] | None = None, placement: str = "placed", area: float = 1000.0,
-           grown_area: float | None = None, validation: str | None = None, calibration: str | None = None,
+           grown_area: float | None = None, grown_blue_coverage: float | None = None,
+           validation: str | None = None, calibration: str | None = None,
            centre: tuple[float, float] = (250, 280), slot: str | None = None,
            others: tuple[tuple[int, tuple[float, float], str | None], ...] = (), tilt_deg: float = 0.0,
            tag_corner: str = "SW") -> int:
@@ -52,6 +53,7 @@ def _photo(experiment_id: int, taken: datetime, *, exclusion: str | None = None,
             "warnings": (warnings or []) if main else [], "outline_px": shift(OUTLINE), "area_mm2": area,
             "segmenter": "green threshold, 0.1",
             **({} if grown_area is None or not main else {"grown_method": "grow from leaf cores", "grown_area_mm2": grown_area}),
+            **({} if grown_blue_coverage is None or not main else {"grown_blue_coverage": grown_blue_coverage}),
             "cells": cells,
         }
 
@@ -327,15 +329,36 @@ def test_a_frame_gives_its_warnings_in_words_and_soil_hidden_only_for_grow_from_
     from npec_rig import segmentation, tray_readings
 
     # The tag lay turned on the tray in this photo, and grow from leaf cores found the soil hidden.
-    _photo(experiment, START, warnings=[tray_readings.TAG_TURNED, segmentation.SOIL_HIDDEN], grown_area=900.0)
+    _photo(experiment, START, warnings=[tray_readings.TAG_TURNED, segmentation.SOIL_HIDDEN], grown_area=900.0,
+           grown_blue_coverage=0.9)
     frame = _only_frame(experiment)
     experiment_row = database.get_experiment(experiment)
 
     fixed = timelapse.frame_values(experiment_row, frame, method="fixed")["warnings"]
     grown = timelapse.frame_values(experiment_row, frame, method="grown")["warnings"]
 
-    assert fixed == ["names may be swapped since 2027-03-01 10:00 UTC"]
-    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC", segmentation.SOIL_HIDDEN]
+    assert fixed == ["names may be swapped since 2027-03-01 10:00 UTC",
+                      "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable"]
+    assert grown == ["names may be swapped since 2027-03-01 10:00 UTC",
+                      "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable",
+                      segmentation.SOIL_HIDDEN]
+
+
+def test_a_frame_after_mats_were_laid_says_so_by_either_area_method(experiment):
+    """#653: the time lapse captions showed the per-photo "mats covering soil" text (grow from
+    leaf cores only) on the triggering day, but never the persistent mats-laid mark (#424) on
+    later days, by either method, since a mat-caused area drop is not comparable to before it."""
+    from npec_rig import segmentation
+
+    h = timedelta(hours=1)
+    _photo(experiment, START, warnings=[segmentation.SOIL_HIDDEN], grown_area=900.0, grown_blue_coverage=0.9)
+    _photo(experiment, START + h, grown_area=700.0)
+    later = timelapse.choose_frames(experiment, tray_id=4, start=START + h, end=START + 2 * h, per_hour=1)["frames"][0]
+    experiment_row = database.get_experiment(experiment)
+
+    mats = "mats laid since 2027-03-01 10:00 UTC: areas before and after not comparable"
+    assert timelapse.frame_values(experiment_row, later, method="fixed")["warnings"] == [mats]
+    assert timelapse.frame_values(experiment_row, later, method="grown")["warnings"] == [mats]
 
 
 def test_a_frame_never_shows_soil_looks_green_even_for_grow_from_leaf_cores(experiment):

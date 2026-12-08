@@ -2,9 +2,10 @@
 # Install or update the npec-rig service from this checkout (#62). Run on the rig, between
 # experiments: sudo deploy/install.sh
 #
-# Installs npec-rig.service and the 120 s limit on the wait for the network time, enables the
-# wait and the service, and starts the service if it is not running. A running service is not
-# restarted: a restart during an experiment would interrupt it. It says when one is needed.
+# Installs the schema guard (#347), npec-rig.service and the 120 s limit on the wait for the network
+# time, enables the wait and the service, and starts the service if it is not running. A running
+# service is not restarted: a restart during an experiment would interrupt it. It says when one is
+# needed.
 #
 # Settings that differ per rig (environment variables) go in a drop-in that this script never
 # touches: /etc/systemd/system/npec-rig.service.d/*.conf (test-bench-replay.conf is one).
@@ -23,6 +24,8 @@ if ! command -v ffmpeg >/dev/null; then
     echo "  Install it with make packages HOST=<rig> from ~/ansible-npec." >&2
 fi
 
+# The guard lives outside the checkout so it works whatever version is checked out (#347).
+install -D -m 0644 "$here/schema_guard.py" /usr/local/lib/npec-rig/schema_guard.py
 install -m 0644 "$here/npec-rig.service" /etc/systemd/system/npec-rig.service
 install -d /etc/systemd/system/systemd-time-wait-sync.service.d
 install -m 0644 "$here/time-wait-limit.conf" \

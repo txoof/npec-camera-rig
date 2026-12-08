@@ -125,6 +125,12 @@ TAG_OTHER_CORNER = "tag on other side of tray"
 GROWN_NOT_WORKED_OUT = "grown area not worked out"
 CELLS_NOT_WORKED_OUT = "cells not worked out"
 
+# The mats-laid mark (#424): in the Info text and the export, never drawn on the Gallery photo
+# itself (Aaron, 2026-12-04, review of #424) - it would sit over the tray on every later photo,
+# where SOIL_HIDDEN's own per-photo warning already says the method changed. routes/gallery.py
+# leaves out any warning starting with this prefix when labelling the tagged image.
+MATS_SINCE_PREFIX = "mats laid since "
+
 
 def _calibration(record: dict) -> tuple[str, object, list[dict] | None]:
     """The photo's status so far ("read", or "no calibration", "no slot layout"), its
@@ -890,6 +896,15 @@ def grown_far_above_fixed(grown: float | None, fixed: float | None) -> bool:
     return grown > FLAG_TIMES * fixed and grown - fixed >= FLAG_MIN_DIFFERENCE_MM2
 
 
+def _mark_since(tray: dict, since: str | None, words: str, *, replace_warning: str | None = None) -> None:
+    """Appends `words` (`{at}` the "since" timestamp `since`, already found by the caller) to
+    `tray["warnings"]` when `since` is not None, first dropping `replace_warning`'s own raw entries
+    when given (the turned-tag mark replaces the raw warning it is read from; the mats-laid mark
+    keeps it, #424, #385)."""
+    tray["warnings"] = [w for w in tray["warnings"] if w != replace_warning] + (
+        [words.format(at=f"{since[:10]} {since[11:16]} UTC")] if since else [])
+
+
 def capture_readings(capture: dict, *, history: bool = True, locations: dwell.LocationFinder | None = None) -> dict | None:
     """`photo_readings` for a photo whose rig.db row `capture` is already at hand. `history` False
     leaves out the trays not found and moved since earlier photos (`database.tray_readings`), and
@@ -939,11 +954,20 @@ def capture_readings(capture: dict, *, history: bool = True, locations: dwell.Lo
             ]
             # From the first photo whose tag lay turned on the tray, for the rest of the experiment,
             # whichever photos were read first (Aaron, 2026-11-07, #385).
-            since = None if tray["tray_id"] is None else database.first_warning_at(
+            names_unsure_since = None if tray["tray_id"] is None else database.first_warning_at(
                 capture.get("experiment_id"), tray["tray_id"], TAG_TURNED, capture["taken_at"])
-            tray["names_unsure_since"] = since
-            tray["warnings"] = [w for w in tray["warnings"] if w != TAG_TURNED] + (
-                [f"names may be swapped since {since[:10]} {since[11:16]} UTC"] if since else [])
+            tray["names_unsure_since"] = names_unsure_since
+            _mark_since(tray, names_unsure_since, "names may be swapped since {at}", replace_warning=TAG_TURNED)
+            # From the first photo whose grow-from-leaf-cores reading measured blue covering most
+            # of the tray (mats laid, #486), for the rest of the experiment, whichever photos were
+            # read first (#424, #653): a later area drop from the leaf edge lost to the mat (36.2)
+            # is not read as plant loss. Keyed on the stored blue-coverage measurement, not on the
+            # SOIL_HIDDEN warning's wording, because that wording has already changed once (#520)
+            # and a text match would then miss every reading saved under the old text.
+            mats_since = None if tray["tray_id"] is None else database.first_blue_covered_at(
+                capture.get("experiment_id"), tray["tray_id"], segmentation.GROWN_BLUE_COVERAGE_MIN, capture["taken_at"])
+            tray["mats_since"] = mats_since
+            _mark_since(tray, mats_since, MATS_SINCE_PREFIX + "{at}: areas before and after not comparable")
             tray["floor_mm2"] = FLOORS_MM2.get(tray["segmenter"])
             tray["method"] = METHODS.get(tray["segmenter"], tray["segmenter"])
             for cell in tray["cells"]:

@@ -176,7 +176,10 @@ def _placement_json(tray: dict | None) -> dict | None:
     if tray is None:
         return None
     # No slot: trays can lie anywhere on the table (#331); Info names each tray's table location (#332).
-    return {"found": tray["found"], "warnings": tray["warnings"]}
+    # The mats-laid mark left out (#424, #653): the same repeat-on-every-later-photo clutter
+    # `gallery_overlay_warnings` was written to keep off the drawn overlay applies to this
+    # one-line tag summary (gallery.html's tagSummaryText).
+    return {"found": tray["found"], "warnings": gallery_overlay_warnings(tray["warnings"])}
 
 
 @router.get("/api/captures/tags/{path:path}")
@@ -211,22 +214,30 @@ def api_photo_trays(path: str) -> dict | None:
 _GALLERY_WIDTHS = {"thumb": 480, "screen": 1600}
 
 
+def gallery_overlay_warnings(warnings: list[str]) -> list[str]:
+    """`warnings` as drawn on the Gallery's tagged photo: the persistent mats-laid mark left out
+    (#424, Aaron, 2026-12-04) - Info and the export have it, but drawing it on every later photo
+    would sit over the tray with nothing to add to SOIL_HIDDEN's own per-photo warning. Every
+    other warning is kept."""
+    return [w for w in warnings if not w.startswith(tray_readings.MATS_SINCE_PREFIX)]
+
+
 @router.get("/gallery/image/tags/{path:path}")
 def gallery_tags_image(path: str) -> Response:
     """Photo `path` at the screen copy's size with every tag outlined, each tag but a tray
     tag labelled with its ID, and each tray of the photo's reading (#331): its outline found in
     the photo, named by its tag or "No tag" and the table location it lies in (#332), with its
-    warnings, or a cross where a tag was seen with no tray found around it. Searches the photo for
-    tags first if not yet done, but draws only a tray reading already saved: the tag list
-    (`api_photo_tags`) is what reads the photo, so one tap never reads the 64MP photo twice
-    (review of #334). The tags and trays are part of the image's inputs, so it is drawn again
-    whenever either changes."""
+    warnings (`gallery_overlay_warnings`), or a cross where a tag was seen with no tray found
+    around it. Searches the photo for tags first if not yet done, but draws only a tray reading
+    already saved: the tag list (`api_photo_tags`) is what reads the photo, so one tap never reads
+    the 64MP photo twice (review of #334). The tags and trays are part of the image's inputs, so
+    it is drawn again whenever either changes."""
     _require_photo(path)  # 404 for a deleted photo, whose tags photo_tags still knows (#287)
     found = photo_tags.photo_tags_for(path)
     tags = [{"id": d.tag_id, "corners": [list(c) for c in d.corners]} for d in found]
     trays = [
-        {"id": t["tray_id"], "outline": t["outline_px"], "centre": t["centre_px"], "found": t["found"], "warnings": t["warnings"],
-         "location": t.get("location")}
+        {"id": t["tray_id"], "outline": t["outline_px"], "centre": t["centre_px"], "found": t["found"],
+         "warnings": gallery_overlay_warnings(t["warnings"]), "location": t.get("location")}
         for t in _reading_trays(path)
     ]
     inputs = {"photo": path, "width": _GALLERY_WIDTHS["screen"], "tags": tags, "trays": trays}

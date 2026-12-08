@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
-from npec_rig import cell_crops, database, exclusions, images, timelapse, tray_readings
+from npec_rig import cell_crops, database, exclusions, images, segmentation, timelapse, tray_readings
 from npec_rig.tray_placement import BLOCK_SUSPECT
 from npec_rig.routes.shared import templates
 
@@ -451,7 +451,13 @@ def _notes(experiment_id: int, tray_id: int, data: dict) -> dict:
     # From its first photo with the tag turned, for the rest of the experiment (#385).
     since = database.first_warnings(experiment_id, tray_readings.TAG_TURNED).get(tray_id)
     since = None if since is None else _epoch(since)
+    # From its first photo whose blue coverage marked it mats_since (#424, #653): see
+    # tray_readings.capture_readings for why this is keyed on the stored measurement, not on the
+    # SOIL_HIDDEN warning's wording.
+    mats = database.first_blue_covered(experiment_id, segmentation.GROWN_BLUE_COVERAGE_MIN).get(tray_id)
+    mats = None if mats is None else _epoch(mats)
     return {"names_unsure_since": None if since is None else {"time": since, "label": _local(since)},
+            "mats_since": None if mats is None else {"time": mats, "label": _local(mats)},
             "shared_tag_photos": len(data["shared"]),
             **{f"{flag}_photos": data["counts"].get(flag, 0) for flag in ("flagged", "over", "suspect", "outside", "unchecked")}}
 
