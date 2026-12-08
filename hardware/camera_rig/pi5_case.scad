@@ -184,7 +184,7 @@ fpc_slots   = false;
 // One window in the y = 0 wall around USB-C and both micro-HDMI (REV 16),
 // in place of their three openings and the recess around them
 front_window   = true;
-front_win_h    = 10;   // window height, from the floor's top face (flush with it)
+front_win_h    = 11.5;   // window height, from the floor's top face (flush with it)
 front_win_side = 3;    // clear past the USB-C body (left) and the HDMI 1 body (right)
 // Ethernet and USB-A as one opening in the x = 85 wall: the wall post
 // between them removed (REV 16)
@@ -246,7 +246,7 @@ cam_margin = 1.5;   // added on every side of the connector footprint
 cam_r      = 2.0;   // radius of the two inner corners
 
 /* [Revision] */
-revision  = "RV1.1";  // revision stamp, engraved in the y = 0 (USB-C) wall, under the part name ("" = none)
+revision  = "RV1.2";  // revision stamp, engraved in the y = 0 (USB-C) wall, under the part name ("" = none)
 rev_size  = 5;       // text cap height, mm  [2:0.5:12]
 rev_depth = 0.6;     // how far the text is inset below the surface, mm; the wall is 2.4 mm  [0.4:0.1:1.2]
 
