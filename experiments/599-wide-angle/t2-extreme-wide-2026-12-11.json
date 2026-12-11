@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "projection": "equisolid",
+  "image_size": [4056, 3040],
+  "centre_px": [1964.08435, 1589.67673],
+  "focal_px": 1796.97255,
+  "output": {"size": [5250, 2850], "centre_px": [2475.0, 1537.5], "zoom": 0.75},
+  "residual_px": {"fit_rms": 0.237, "held_out_rms": 0.249},
+  "measured_at": "2026-12-11",
+  "source": "t2-extreme, IMX477 with M12 wide-angle lens; sheet tag centres in 3 photos of 8 Dec (142825_886606, 134319_026148, 134604_553906); held out: outer sheets from a fit on inner sheets"
+}

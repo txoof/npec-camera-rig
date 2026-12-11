@@ -9,7 +9,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse, Response
 from PIL import Image
 
-from npec_rig import captures, database, health, photo_size, settings, validation
+from npec_rig import captures, database, health, lens as lens_model, photo_size, settings, validation
 from npec_rig.calibration_store import load_current_calibration
 from npec_rig.camera import CameraManager
 from npec_rig.routes.shared import templates
@@ -141,6 +141,7 @@ def _page_context() -> dict:
         "local_times": local_times,
         "saved": settings.photo_quality(),
         "tab_colour": settings.tab_colour(),
+        "lens_in_use": lens_model.in_use(),
         "tab_colours": [{"name": n, "light": light, "dark": dark} for n, (light, dark) in settings.TAB_COLOURS.items()],
         "changes": database.photo_quality_changes(),
         "presets": photo_size.PRESETS,
