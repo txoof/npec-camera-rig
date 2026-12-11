@@ -17546,4 +17546,43 @@ a desk, not at the chamber's tray height, so it does not apply to these photos (
 **What was done.** `npec_rig.lens` reads a model file in this layout and straightens photos and
 points with it (#599, part 1); the model for t2-extreme is
 `experiments/599-wide-angle/t2-extreme-wide-2026-12-11.json`. Photos are not straightened by the
-app yet.
+app yet. Part 2 lets a rig choose the model on the Setup page and straightens the live view on
+Focus & Square with it, at the live frame's own size (62.3).
+
+### 62.3 A tilt the lens hid (written 2026-12-11, after the measurement)
+
+**Label: development check.** Found while trying the straightened live view (#599, part 2): with
+the lens model chosen, the corner-tag level overlay on Focus & Square reads the top corner tag
+9.2% closer than the bottom two (-4.0% and -4.8%), where the photo as taken read them within 3%
+of each other.
+
+*Method.* The 8 Dec still, at full size, as taken and straightened with the model of 62.2: each
+corner tag's mean edge length in px against the mean of the three corner tags read (the fourth,
+top left, touches a tray rim and is not read either way). And, as a separate set of tags, the
+sheet tags on the trays in the straightened photo: edge length against height in the photo,
+fitted with a straight line.
+
+*Result.*
+
+| Corner tag | As taken | Straightened, full size | Straightened, live view (1536 x 1152) |
+|---|---|---|---|
+| Top, right of centre | +1.6% | +5.6% | +9.2% |
+| Bottom right | +0.2% | -3.6% | -4.8% |
+| Bottom left | -1.8% | -2.0% | -4.0% |
+
+The sheet tags on the trays shrink 3.4% per 1000 px down the straightened photo. Over the 2560 px
+between the top and bottom corner tags that predicts about 8.7%; the full-size corner tags differ
+by 7.7% to 9.2%. Two separate sets of tags agree: the top of the table is nearer the camera than
+the bottom, by about 9% in scale across the frame, and the lens's own shrinking towards the edges
+hid it in the photo as taken. The live view's reading is about 4 points larger than the full-size
+one; its corner tags are about 2.6 times smaller.
+
+![Corner-tag level overlay, standard lens and lens model](figures/62/level-overlay-before-after.jpg)
+
+*The level overlay of Focus & Square (`/calibration/orientation/level.jpg`) on the 8 Dec still
+served as the live frame: with a standard lens (left) and with the t2-extreme model chosen
+(right). Made with `experiments/599-wide-angle/serve_photo.py` on media-server, 2026-12-11.*
+
+**Limits of the evidence.** One photo. Whether the camera or the table is tilted is not known, and
+no angle was measured with a level. The corner tags lie near the edge of the model's tested
+range (62.2).
