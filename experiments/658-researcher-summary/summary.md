@@ -58,7 +58,7 @@ area just before harvest:
 
 ## Rig and Helios by group
 
-The same 60 plants, rig ÷ your Helios export area, on 6 and 12 November (log 62.2). The two
+The same 60 plants, rig ÷ your Helios export area, on 6 and 12 November (log 63.2). The two
 cameras disagree by group: Fl43 reads 12% smaller on the rig than the other groups (range −22% to
 −2%), +C 7% larger on 12 November; -C and Fl55 point the same ways, undecided. This matches the
 outline result above. Your Helios areas against the same outlines show no group with a verdict

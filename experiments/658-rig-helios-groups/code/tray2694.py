@@ -19,7 +19,7 @@ EXP = os.path.dirname(ROOT)
 HOME = os.path.expanduser('~')
 EXPORT = f'{HOME}/temp.nobackup/helios-658/export/ME_2026_000_Wout/RGB2'
 FIG_OUT = [f'{HOME}/temp.nobackup/scratch/658-analysis-followups/tray2694_helios_mask.jpg',
-           os.path.join(os.path.dirname(EXP), 'docs', 'figures', '62', 'rig_helios_tray2694.jpg')]
+           os.path.join(os.path.dirname(EXP), 'docs', 'figures', '63.2', 'rig_helios_tray2694.jpg')]
 
 m = [r for r in csv.DictReader(open(os.path.join(ROOT, 'results', 'helios_map.csv'))) if r['tray'] == '7']
 known = {}

@@ -1,7 +1,7 @@
 """Figures for the rig / Helios group comparison, from results/per_plant.csv and results/summary.json.
 
     python code/figures.py
-Writes rig_helios_by_group.png and rig_helios_movement.png to docs/figures/62.2/ and the scratch folder.
+Writes rig_helios_by_group.png and rig_helios_movement.png to docs/figures/63.2/ and the scratch folder.
 """
 import csv
 import json
@@ -17,7 +17,7 @@ from scipy import stats  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 WT = os.path.dirname(os.path.dirname(ROOT))
-OUTS = [os.path.join(WT, 'docs', 'figures', '62'), os.path.expanduser('~/temp.nobackup/scratch/658-analysis-followups')]
+OUTS = [os.path.join(WT, 'docs', 'figures', '63.2'), os.path.expanduser('~/temp.nobackup/scratch/658-analysis-followups')]
 G = ['+C', '-C', 'Fl43', 'Fl55', 'Gld12', 'Ze96']
 DATES = [('2026-11-06', '6 Nov', '#257de0', 'o'), ('2026-11-12', '12 Nov', '#f47230', '^')]
 INK, INK2 = '#1a1a1a', '#5c5c5c'

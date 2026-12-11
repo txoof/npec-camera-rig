@@ -17412,14 +17412,14 @@ ImageJ CSVs) and the results (`results/`: pilot, 42 plants and 60 plants). The c
 `code/make_pkg.py` and `make_pkg2.py` cut them again from the rig photos in
 `~/temp.nobackup/helios-411/rigphotos/` on media-server.
 
-## 62. Experiment 18 by treatment group: area over time from grow from leaf cores, and rig ÷ Helios (issue #658, written 2026-12-11)
+## 63. Experiment 18 by treatment group: area over time from grow from leaf cores, and rig ÷ Helios (issue #658, written 2026-12-11)
 
-**Label: development check.** Two follow-ups to section 61 and 35.22. 62.1 redraws the six-group area
+**Label: development check.** Two follow-ups to section 61 and 35.22. 63.1 redraws the six-group area
 plot of experiment 18 with the app's own area rule; it is a picture of data already measured and
-adds no measurement. 62.2 asks whether the rig and Helios disagree group by group. Neither section
+adds no measurement. 63.2 asks whether the rig and Helios disagree group by group. Neither section
 says which camera is right in absolute terms (35.20, 35.21), and neither adds or changes an area band.
 
-### 62.1 The six-group area plot, redrawn from grow from leaf cores (written 2026-12-11, after the plot was drawn)
+### 63.1 The six-group area plot, redrawn from grow from leaf cores (written 2026-12-11, after the plot was drawn)
 
 *Why.* The six-group plot of 2 Dec 2026, which the researcher has seen, was drawn from
 `cell_reading.area_mm2`, the fixed green cutoff. The app's area since #373 is grow from leaf cores
@@ -17460,23 +17460,23 @@ The gaps between groups in this plot carry that distortion.
 *What it does not cover.* One experiment. The plot shows means of 5 to 10 plants per group with
 their spread; it tests no difference between groups.
 
-![Six-group area of experiment 18 over time, grow from leaf cores](figures/62.1/exp18_group_area_grown.png)
+![Six-group area of experiment 18 over time, grow from leaf cores](figures/63.1/exp18_group_area_grown.png)
 
-*Figure 62.1a. Experiment 18, the six soil groups with Nutrients C and Bacteria C, plant area per
+*Figure 63.1a. Experiment 18, the six soil groups with Nutrients C and Bacteria C, plant area per
 cell by grow from leaf cores (`grown_area_mm2`), hourly means ± 1 standard deviation across cells.
 A: all 60 cells, with the step at 16 Nov from trays 1 to 3 leaving. B: trays 4 to 7 only, present
 throughout. Vertical lines: blue mats laid, trays 1 to 3 removed. Hatched: 23 Nov handling and
 harvest, not plotted. Made by `experiments/658-exp18-group-plots/code/group_plots.py` (`python -I code/group_plots.py OUT_DIR`) from `444-reprocess-app/rig.db`; plotted series in `results/group_series.csv`.*
 
-![Before and after: fixed green cutoff and grow from leaf cores](figures/62.1/exp18_group_area_before_after.png)
+![Before and after: fixed green cutoff and grow from leaf cores](figures/63.1/exp18_group_area_before_after.png)
 
-*Figure 62.1b. The same plot from the fixed green cutoff (`area_mm2`, left, as on 2 Dec) and from
+*Figure 63.1b. The same plot from the fixed green cutoff (`area_mm2`, left, as on 2 Dec) and from
 grow from leaf cores (`grown_area_mm2`, right). Made by the same script from the same rows.*
 
 *Raw data and code.* `experiments/658-exp18-group-plots/` (`code/group_plots.py`, the plotted series
 in `results/group_series.csv`, method in `README.md`).
 
-### 62.2 Rig ÷ Helios by treatment group (development check, issue #658, method written 2026-12-11 before the analysis ran)
+### 63.2 Rig ÷ Helios by treatment group (development check, issue #658, method written 2026-12-11 before the analysis ran)
 
 **Label: development check.** It asks whether the rig's ArduCam and the lab's Helios disagree on plant
 area by treatment group: whether rig ÷ Helios for one soil group is larger or smaller than for the
@@ -17519,9 +17519,9 @@ are 10, 20 and 40 mm squares. Its D5 is an empty pot whose black plastic the mas
 values; 20 mm squares +3.2% to +5.0%), which is outside this section's question and is reported only
 (`results/tray2694.txt`).
 
-![Helios picture of tray 2694 on 6 Nov with the export's plant mask outlined](figures/62.2/rig_helios_tray2694.jpg)
+![Helios picture of tray 2694 on 6 Nov with the export's plant mask outlined](figures/63.2/rig_helios_tray2694.jpg)
 
-*Figure 62.2a.* The Helios picture of tray 2694 (rig tray 7), 6 Nov 2026, turned a quarter turn
+*Figure 63.2a.* The Helios picture of tray 2694 (rig tray 7), 6 Nov 2026, turned a quarter turn
 clockwise so the tray stands upright with its tag top right. Yellow lines: the edge of the export's
 own plant mask. Each label: the export's Position and its `AREA_MM`. Six cells hold plants (D1, C1, B1 in the top
 row; C2, B2, A2 in the second); twelve hold flat green targets; D5 (bottom left) is an empty pot,
@@ -17572,9 +17572,9 @@ Helios on 6 Nov and 0.704 on 12 Nov (geometric means). Each group against the ot
 Ranges are 99.17%. The group effect does not change measurably between the dates (ANOVA on
 y(12 Nov) − y(6 Nov) across groups: F = 1.05, p = 0.40; Kruskal-Wallis p = 0.42).
 
-![Rig area divided by Helios area, one marker per plant, by treatment group and date](figures/62.2/rig_helios_by_group.png)
+![Rig area divided by Helios area, one marker per plant, by treatment group and date](figures/63.2/rig_helios_by_group.png)
 
-*Figure 62.2b.* Rig ÷ Helios per plant (the rig value is the geometric mean of the photos before and
+*Figure 63.2b.* Rig ÷ Helios per plant (the rig value is the geometric mean of the photos before and
 after the scan), by treatment group. Blue circles: 6 Nov; orange triangles: 12 Nov. Black open marker
 and bar: the group's mean and the 99.17% range of that mean. Dotted lines: all 60 plants on each
 date. The text under each group gives that group against the other five on that date and the
@@ -17618,9 +17618,9 @@ movement table is not centred by date, although `method.md` said it would be; ce
 every plant by the same amount, so no group comparison changes, only the mean change column, which
 is meant as the absolute change.
 
-![Rig area after the scan divided by before, one marker per plant, by treatment group and date](figures/62.2/rig_helios_movement.png)
+![Rig area after the scan divided by before, one marker per plant, by treatment group and date](figures/63.2/rig_helios_movement.png)
 
-*Figure 62.2c.* Leaf movement around the Helios scan: rig area in the photo after the scan ÷ the
+*Figure 63.2c.* Leaf movement around the Helios scan: rig area in the photo after the scan ÷ the
 photo before, − 1, per plant. Blue circles: 6 Nov; orange triangles: 12 Nov. Black open marker and
 bar: group mean and its 99.17% range. Dashed line: no change. Text: plants larger after, per group and
 date. Made by `experiments/658-rig-helios-groups/code/figures.py`.

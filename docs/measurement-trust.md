@@ -524,7 +524,7 @@ metrology log backs it.
   the shortfall varies 6% to 14% from plant to plant. So a group's own growth over time, and the
   ranking of groups, can be read from the rig; exact ratios between treatments cannot. One day, on
   blue mats, one person's outlines; later growth stages and the cause are not tested.
-  Against Helios the rig disagrees by group the same way (*added 2026-12-11*, metrology log 62.2, a
+  Against Helios the rig disagrees by group the same way (*added 2026-12-11*, metrology log 63.2, a
   development check): on 6 and 12 Nov, the same 60 plants, rig ÷ Helios read Fl43 12% low against the
   other groups (99.17% range −22% to −2%) and +C 7% high on 12 Nov, with -C and Fl55 pointing the
   same ways as on the outlines; leaf movement between the photos is the same in every group. The
