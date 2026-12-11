@@ -103,3 +103,25 @@ def test_while_an_experiment_runs_choosing_the_model_already_in_use_needs_no_con
     _running_experiment()
 
     assert client.put("/api/lens", json={"model": "t2-wide"}).status_code == 200
+
+
+def test_a_model_file_whose_name_cannot_be_chosen_is_not_offered() -> None:
+    """Review of #599 part 2: it was listed, and choosing it was refused."""
+    _install_model("t2 wide")
+    _install_model("_hidden")
+
+    assert client.get("/api/lens").json()["models"] == []
+
+
+def test_an_unnamed_running_experiment_is_named_by_when_it_started(isolated_calibration_dir: None) -> None:
+    from tests.helpers import table_calibration
+
+    _install_model("t2-wide")
+    table_calibration()
+    experiment = client.post("/api/experiments", json={}).json()
+    client.post(f"/api/experiments/{experiment['id']}/start")
+
+    error = client.put("/api/lens", json={"model": "t2-wide"}).json()["detail"]["error"]
+
+    assert error.startswith("Experiment started ")
+    assert "UTC is running" in error

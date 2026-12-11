@@ -140,10 +140,14 @@ window.addEventListener("load", () => {
     {#- The lens correction (#599): a standard lens, or a lens model fitted on this rig, chosen per
         rig. A tap saves at once; while an experiment runs it is confirmed first. -#}
     <span class="field-label">Lens correction</span>
-    {%- set lens_options = [("standard", "Standard lens", "No correction")] %}
+    {#- "_standard" cannot be a model id: an id starts with a letter or digit. -#}
+    {%- set lens_options = [("_standard", "Standard lens", "No correction")] %}
     {%- for m in lens_models %}{% set _ = lens_options.append((m.id, m.id, "Measured " ~ m.measured_at)) %}{% endfor %}
     {{ ui.choices("lens-choice", "Lens correction", lens_options,
-                  lens_in_use.model_id if lens_in_use.model else (none if lens_in_use.model_id else "standard")) }}
+                  lens_in_use.model_id if lens_in_use.model else (none if lens_in_use.model_id else "_standard")) }}
+    {%- if live_view_problem and lens_in_use.model %}
+    <p class="field-help">{{ ui.chip("warn", "Live view not straightened") }} {{ live_view_problem }}.</p>
+    {%- endif %}
     {%- if lens_in_use.model_id and not lens_in_use.model %}
     <p class="field-help">{{ ui.chip("warn", "Cannot be read") }} Lens model {{ lens_in_use.model_id }}: {{ lens_in_use.error }}. Photos are used as taken, and so is the live view.</p>
     {%- endif %}
@@ -215,7 +219,7 @@ window.addEventListener("load", () => {
   // confirmation first (409), and the choice is sent again with the override.
   const LENS_MODELS = {{ lens_models_json | tojson }};
   const lensChoice = $("lens-choice"), lensHelp = $("lens-help");
-  let lensSaved = {{ (lens_in_use.model_id or "standard") | tojson }};
+  let lensSaved = {{ (lens_in_use.model_id or "_standard") | tojson }}, lensBusy = false;
   const lensShow = (v) => lensChoice.querySelectorAll("[data-value]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === v)));
   const lensText = (v) => {
     const m = LENS_MODELS.find((x) => x.id === v);
@@ -225,27 +229,33 @@ window.addEventListener("load", () => {
       "is straightened with it; photos are not straightened yet.";
   };
   const lensPut = (v, override) => fetch("/api/lens", { method: "PUT", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ model: v === "standard" ? null : v, override_experiment_gate: override }) });
+    body: JSON.stringify({ model: v === "_standard" ? null : v, override_experiment_gate: override }) });
   const lensSaveAs = async (v, override) => {
+    lensBusy = true;  // a second tap while this one is saving is ignored, so answers cannot cross
     try {
       const r = await lensPut(v, override);
       if (r.status === 409 && !override) {
         const detail = (await r.json()).detail;
         lensShow(lensSaved);
+        lensBusy = false;
         ui.confirmPanel({ title: "Change the lens correction?", body: ui.esc(detail.error), ok: "Change it",
           onOk: () => lensSaveAs(v, true) });
         return;
       }
       if (!r.ok) throw new Error(r.statusText);
-      lensSaved = (await r.json()).in_use || "standard";
+      lensSaved = (await r.json()).in_use || "_standard";
       lensHelp.textContent = lensText(lensSaved);
-      ui.toast("Lens correction saved: " + (lensSaved === "standard" ? "standard lens" : lensSaved));
+      ui.toast("Lens correction saved: " + (lensSaved === "_standard" ? "standard lens" : lensSaved));
     } catch (err) {
       ui.toast("Lens correction could not be saved");
     }
+    lensBusy = false;
     lensShow(lensSaved);
   };
-  if (lensChoice) ui.bindChoices(lensChoice, (v) => { if (v !== lensSaved) lensSaveAs(v, false); });
+  if (lensChoice) ui.bindChoices(lensChoice, (v) => {
+    if (lensBusy) { lensShow(lensSaved); return; }
+    if (v !== lensSaved) lensSaveAs(v, false);
+  });
 
   // Save sits in the action bar, shown on the Rig settings tab only.
   const tabs = $("setup-tabs");

@@ -1,5 +1,7 @@
 """The lens correction of a wide-angle lens, read and chosen through the API (#599)."""
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
@@ -30,13 +32,18 @@ def put_lens(body: LensChoice) -> dict:
     experiment runs, a change is confirmed first, as replacing its calibration is (#647)."""
     running = database.running_experiment()
     if running is not None and body.model != settings.lens_model_id() and not body.override_experiment_gate:
-        label = f'"{running["name"]}"' if running.get("name") else "An unnamed experiment"
+        if running.get("name"):
+            label = f'"{running["name"]}"'
+        else:  # named the way the calibration gate names it (#647)
+            started = datetime.fromisoformat(running["periods"][-1]["started_at"])
+            label = f"started {started.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
         raise HTTPException(
             status_code=409,
             detail={
-                "error": (f"Experiment {label} is running. The lens correction decides how its photos "
-                          "are straightened: changing it now changes how the rest of them are read, "
-                          "and its area series may step at this point."),
+                "error": (f"Experiment {label} is running. Changing the lens correction changes the live "
+                          "view and the level check on Focus & Square at once. Photos are not "
+                          "straightened yet; once they are, a change during an experiment steps its "
+                          "area series at this point."),
                 "gate_failed": "experiment_running",
                 "experiment_name": running["name"],
             },

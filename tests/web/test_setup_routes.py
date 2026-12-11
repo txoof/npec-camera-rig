@@ -165,7 +165,7 @@ def test_setup_page_offers_a_standard_lens_and_each_installed_model_with_standar
     page = TestClient(app).get("/setup").text
 
     assert 'id="lens-choice"' in page
-    assert _pressed(page, "standard") == "true"
+    assert _pressed(page, "_standard") == "true"
     assert _pressed(page, "t2-extreme-wide-2026-12-11") == "false"
 
 
@@ -177,5 +177,31 @@ def test_setup_page_shows_the_lens_model_in_use_as_chosen():
 
     page = TestClient(app).get("/setup").text
 
-    assert _pressed(page, "standard") == "false"
+    assert _pressed(page, "_standard") == "false"
     assert _pressed(page, "t2-extreme-wide-2026-12-11") == "true"
+
+
+def test_a_lens_model_named_standard_is_its_own_choice():
+    """Review of #599 part 2: the standard lens choice and a model called "standard" were one button."""
+    from npec_rig import settings
+
+    _install_lens_model("standard")
+    settings.set_lens_model("standard")
+
+    page = TestClient(app).get("/setup").text
+
+    assert _pressed(page, "standard") == "true"
+    assert _pressed(page, "_standard") == "false"
+
+
+def test_setup_page_says_when_the_live_view_cannot_be_straightened():
+    from npec_rig import settings
+    from npec_rig.camera import CameraManager
+
+    _install_lens_model("t2-wide", image_size=[4056, 2000])  # not the shape of the live frame
+    settings.set_lens_model("t2-wide")
+    CameraManager.instance().live_view_array()
+
+    page = TestClient(app).get("/setup").text
+
+    assert "Live view not straightened" in page

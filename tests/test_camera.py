@@ -1114,6 +1114,9 @@ def test_lens_check_flags_no_lock_and_no_report() -> None:
 # --- The live view through a wide-angle lens model (#599 part 2) ---
 # Seam (Aaron, 2026-12-11): a live frame from the camera is straightened at live-view size when a
 # lens model is set, and unchanged with a standard lens. Misses how it looks and the Pi's frame rate.
+# Narrowed in review (#599 part 2): straightened where a person looks (`live_view_array`, the
+# preview); `capture_array`, which calibration readiness counts corner tags in before a raw photo
+# is calibrated, and the focus crop and score stay on the raw frame.
 #
 # Worked by hand. The model: equisolid, f = 300 px, centre (600, 450) of a 1200 x 900 photo,
 # straightened onto 1600 x 800 (zoom 1, lens axis at (800, 400)). 45 deg from the axis lies
@@ -1165,11 +1168,11 @@ def _centre_of_glow(frame: np.ndarray, near: tuple[float, float], reach: int = 2
     return (x0 + (xs * window).sum() / window.sum(), y0 + (ys * window).sum() / window.sum())
 
 
-def test_with_a_lens_model_the_live_frame_is_straightened_into_the_same_frame_size(monkeypatch, tmp_path) -> None:
+def test_with_a_lens_model_the_live_view_is_straightened_into_the_same_frame_size(monkeypatch, tmp_path) -> None:
     _use_live_lens(monkeypatch, tmp_path)
     manager = CameraManager(_DotsBackend())
 
-    frame = manager.capture_array()
+    frame = manager.live_view_array()
 
     assert frame.shape == (MAIN_SIZE[1], MAIN_SIZE[0], 4)  # the size every live-view page expects
     for _, straightened in _LIVE_DOTS:
@@ -1182,11 +1185,61 @@ def test_with_a_lens_model_the_preview_keeps_its_size(monkeypatch, tmp_path) -> 
     _use_live_lens(monkeypatch, tmp_path)
     manager = CameraManager(_DotsBackend())
 
-    assert manager.capture_preview_array().shape == (LORES_SIZE[1], LORES_SIZE[0], 4)
+    import io
+
+    from PIL import Image
+
+    assert Image.open(io.BytesIO(manager.preview_jpeg())).size == LORES_SIZE
 
 
-def test_with_a_standard_lens_the_live_frame_is_as_the_camera_gives_it() -> None:
+def test_with_a_standard_lens_the_live_view_is_as_the_camera_gives_it() -> None:
     backend = _DotsBackend()
     manager = CameraManager(backend)
 
-    assert np.array_equal(manager.capture_array(), backend.capture_array())
+    assert np.array_equal(manager.live_view_array(), backend.capture_array())
+
+
+def test_with_a_lens_model_the_frame_tags_are_counted_in_stays_raw(monkeypatch, tmp_path) -> None:
+    """Calibration readiness counts corner tags in it before a raw full-size photo is calibrated."""
+    _use_live_lens(monkeypatch, tmp_path)
+    backend = _DotsBackend()
+
+    assert np.array_equal(CameraManager(backend).capture_array(), backend.capture_array())
+
+
+def test_with_a_lens_model_the_focus_crop_is_raw_and_centred_where_the_straightened_view_was_tapped(monkeypatch, tmp_path) -> None:
+    """The box is tapped on the straightened view; the crop shows the raw frame there, as sharp as
+    the camera sees it. The 45 deg dot: straightened (1055.98, 575.98), raw (1062.04, 576.14)."""
+    import io
+
+    from PIL import Image
+
+    _use_live_lens(monkeypatch, tmp_path)
+    manager = CameraManager(_DotsBackend())
+    manager.set_roi(1056, 576, 60)
+
+    crop = np.asarray(Image.open(io.BytesIO(manager.roi_crop_jpeg())).convert("RGB"))
+
+    # The raw dot is 6 px right of where it shows straightened: in the crop it sits at its raw
+    # offset from the raw point under the tap (the tap maps to raw (1062.04 - 6.06 + 0.02, ...)).
+    assert crop.shape[:2] == (60, 60)
+    x, y = _centre_of_glow(crop, (30, 30), reach=12)
+    assert (x, y) == pytest.approx((30.0, 30.0), abs=1.0)
+    # Raw, not straightened: the dot keeps its drawn width (sigma 2 px); straightening stretches it
+    # about 1.6x along the radius here (2.16 from the lens at 45 deg, times 0.96 / 1.28).
+    row = crop[28:33, :, 0].astype(float).sum(axis=0)
+    xs = np.arange(row.size)
+    spread = np.sqrt((row * (xs - x) ** 2).sum() / row.sum())
+    assert spread < 2.6
+
+
+def test_a_lens_model_that_does_not_fit_the_live_frame_leaves_it_as_taken_and_says_why(monkeypatch, tmp_path) -> None:
+    import json
+
+    _use_live_lens(monkeypatch, tmp_path)
+    (tmp_path / "lens" / "live-test.json").write_text(json.dumps({**_LIVE_LENS, "image_size": [1200, 700]}))
+    backend = _DotsBackend()
+    manager = CameraManager(backend)
+
+    assert np.array_equal(manager.live_view_array(), backend.capture_array())
+    assert "not the shape" in camera_module.live_view_problem()
