@@ -72,3 +72,46 @@ def test_a_saved_tab_colour_that_is_no_longer_a_choice_shows_as_green() -> None:
     save_setting(settings.TAB_COLOUR_SETTING, "Chartreuse")
 
     assert settings.tab_colour() == "Green"
+
+
+# The lens setting (#599): which lens model straightens this rig's photos, or none.
+_LENS_MODEL = {
+    "version": 1, "projection": "equisolid", "image_size": [1200, 900], "centre_px": [600.0, 450.0],
+    "focal_px": 300.0, "output": {"size": [1600, 1200], "centre_px": [800.0, 600.0], "zoom": 1.0},
+    "residual_px": {"fit_rms": 0.24, "held_out_rms": 0.25}, "measured_at": "2026-12-11", "source": "test",
+}
+
+
+def _install_lens_model(name: str) -> None:
+    import json
+    import os
+    from pathlib import Path
+
+    folder = Path(os.environ["NPEC_RIG_LENS_DIR"])
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(_LENS_MODEL))
+
+
+def test_without_a_saved_lens_the_rig_has_a_standard_lens() -> None:
+    assert settings.lens_model_id() is None
+
+
+def test_a_chosen_lens_model_is_kept_and_can_be_cleared() -> None:
+    _install_lens_model("t2-wide")
+
+    settings.set_lens_model("t2-wide")
+    assert settings.lens_model_id() == "t2-wide"
+
+    settings.set_lens_model(None)
+    assert settings.lens_model_id() is None
+
+
+@pytest.mark.parametrize("name", ["not-installed", "../rig", ""])
+def test_a_lens_model_that_is_not_installed_is_refused_and_nothing_changes(name: str) -> None:
+    _install_lens_model("t2-wide")
+    settings.set_lens_model("t2-wide")
+
+    with pytest.raises(ValueError):
+        settings.set_lens_model(name)
+
+    assert settings.lens_model_id() == "t2-wide"
