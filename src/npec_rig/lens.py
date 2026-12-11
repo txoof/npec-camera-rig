@@ -119,6 +119,18 @@ def straighten_points(model: LensModel, points) -> np.ndarray:
     return np.array(model.output_centre_px) + model.zoom * offset * stretch[:, None]
 
 
+
+def installed_models() -> list[LensModel]:
+    """Every lens model in this rig's lens folder that this app can use, by id. A file it cannot
+    read is left out: choosing it would be refused anyway."""
+    models = []
+    for path in sorted(lens_dir().glob("*.json")):
+        try:
+            models.append(load_model(path))
+        except LensModelError:
+            continue
+    return models
+
 @dataclass(frozen=True)
 class LensInUse:
     model_id: str | None  # None: a standard lens, no correction
@@ -143,26 +155,28 @@ def in_use() -> LensInUse:
 MAP_BAND_ROWS = 256
 
 
-def straighten(model: LensModel, image: np.ndarray) -> np.ndarray:
+def straighten(model: LensModel, image: np.ndarray, fit: tuple[int, int] | None = None) -> np.ndarray:
     """The photo straightened: a pinhole view of the same scene, of the model's output size.
 
     `image` may also be a smaller frame of the same view (the live view), the same shape as the
-    photos the model was fitted on; it is straightened at its own scale. Anything outside the photo
-    comes out black."""
+    photos the model was fitted on; it is straightened at its own scale. With `fit` (width,
+    height), the straightened view is scaled to fit that frame instead, centred, with black bands
+    where the shapes differ: the live view keeps the frame size its pages are drawn for. Anything
+    outside the photo or the straightened view comes out black."""
     with _maps_lock:  # two threads on a cold cache would each build the full tables
-        map_xy, map_frac = _maps(model, image.shape[1], image.shape[0])
+        map_xy, map_frac = _maps(model, image.shape[1], image.shape[0], fit)
     return cv2.remap(image, map_xy, map_frac, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-# The tables of the last two sizes asked for (the photo and the live view) are kept for the life
-# of the app: 6 bytes per straightened pixel, so about 90 MB for t2-extreme's 5250 x 2850 output
-# and 6 MB for its live view. A larger output costs more; check it against the 4 GB Pi before a
+# The tables of the last three sizes asked for (the photo, the live frame and the preview) are kept
+# for the life of the app: 6 bytes per straightened pixel, so about 90 MB for t2-extreme's
+# 5250 x 2850 output and 11 MB for its 1536 x 1152 live frame. A larger output costs more; check it against the 4 GB Pi before a
 # model with one is used. Building them took 0.56 s on media-server (#599).
 _maps_lock = threading.Lock()
 
 
-@lru_cache(maxsize=2)
-def _maps(model: LensModel, width: int, height: int) -> tuple[np.ndarray, np.ndarray]:
+@lru_cache(maxsize=3)
+def _maps(model: LensModel, width: int, height: int, fit: tuple[int, int] | None) -> tuple[np.ndarray, np.ndarray]:
     """Fixed-point remap tables taking an image of `width` x `height` to the straightened one."""
     fit_w, fit_h = model.image_size
     scale = width / fit_w
@@ -170,22 +184,34 @@ def _maps(model: LensModel, width: int, height: int) -> tuple[np.ndarray, np.nda
         raise LensModelError(
             f"a {width} x {height} image is not the shape of the {fit_w} x {fit_h} photos lens model {model.id} was fitted on"
         )
-    out_w, out_h = round(model.output_size[0] * scale), round(model.output_size[1] * scale)
+    view_w, view_h = model.output_size[0] * scale, model.output_size[1] * scale  # the view at this scale
+    if fit is None:
+        out_w, out_h, k, off_x, off_y = round(view_w), round(view_h), 1.0, 0.0, 0.0
+    else:
+        out_w, out_h = fit
+        k = min(out_w / view_w, out_h / view_h)
+        off_x, off_y = (out_w - view_w * k) / 2, (out_h - view_h * k) / 2
     cx, cy = model.centre_px
     ox, oy = model.output_centre_px
     f = model.focal_px
-    # Pixel centres: x_small = (x + 0.5) * scale - 0.5, both ways.
-    us = ((np.arange(out_w) + 0.5) / scale - 0.5 - ox) / model.zoom
+    # Pixel centres: x_small = (x + 0.5) * scale - 0.5, both ways; q is the model's output pixel.
+    qx = (np.arange(out_w) + 0.5 - off_x) / (scale * k) - 0.5
+    outside_x = (qx < -0.5) | (qx > model.output_size[0] - 0.5)
+    us = (qx - ox) / model.zoom
     map_xy = np.empty((out_h, out_w, 2), np.int16)
     map_frac = np.empty((out_h, out_w), np.uint16)
     for top in range(0, out_h, MAP_BAND_ROWS):
-        vs = ((np.arange(top, min(top + MAP_BAND_ROWS, out_h)) + 0.5) / scale - 0.5 - oy) / model.zoom
+        qy = (np.arange(top, min(top + MAP_BAND_ROWS, out_h)) + 0.5 - off_y) / (scale * k) - 0.5
+        outside_y = (qy < -0.5) | (qy > model.output_size[1] - 0.5)
+        vs = (qy - oy) / model.zoom
         dx, dy = np.meshgrid(us, vs)  # offsets from the lens axis in a pinhole view of focal length f
         r_u = np.hypot(dx, dy)
         theta = np.arctan(r_u / f)
         shrink = np.where(r_u > 0, 2 * f * np.sin(theta / 2) / np.where(r_u > 0, r_u, 1), 1.0)
         x = ((cx + dx * shrink) + 0.5) * scale - 0.5
         y = ((cy + dy * shrink) + 0.5) * scale - 0.5
+        outside = outside_y[:, None] | outside_x[None, :]
+        x[outside] = y[outside] = -10.0  # off the image: black, as the border is
         band_xy, band_frac = cv2.convertMaps(x.astype(np.float32), y.astype(np.float32), cv2.CV_16SC2)
         map_xy[top:top + len(vs)] = band_xy
         map_frac[top:top + len(vs)] = band_frac

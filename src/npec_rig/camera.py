@@ -7,6 +7,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+import sqlite3
 import threading
 import time
 from concurrent.futures import TimeoutError as FutureTimeoutError
@@ -852,6 +853,23 @@ class LensMovedDuringLockError(RuntimeError):
 LENS_STARTUP_TIMEOUT_S = 10.0
 
 
+
+def _through_lens(frame: np.ndarray) -> np.ndarray:
+    """A live frame as the rig's lens correction shows it (#599): straightened, at its own frame
+    size, when a lens model is in use, so every live-view page keeps the size it is drawn for;
+    as the camera gave it with a standard lens. If the setting or the model cannot be read, the
+    frame is shown as given (the Setup page says why) rather than stopping the live view."""
+    from npec_rig import lens
+
+    try:
+        model = lens.in_use().model
+        if model is None:
+            return frame
+        return lens.straighten(model, frame, fit=(frame.shape[1], frame.shape[0]))
+    except (lens.LensModelError, sqlite3.Error, OSError):
+        logger.exception("live frame not straightened")
+        return frame
+
 class CameraManager:
     """Singleton owning the active camera backend. Serializes hardware access."""
 
@@ -1020,7 +1038,8 @@ class CameraManager:
 
     def snapshot_jpeg(self) -> bytes:
         with self._call_lock:
-            return array_to_jpeg(self._backend.capture_array())
+            frame = self._backend.capture_array()
+        return array_to_jpeg(_through_lens(frame))
 
     @contextmanager
     def _stream_call_lock(self, name: str) -> Iterator[None]:
@@ -1037,19 +1056,22 @@ class CameraManager:
     def preview_jpeg(self) -> bytes:
         """Raises CameraBusyError if _call_lock isn't free within STREAM_LOCK_TIMEOUT."""
         with self._stream_call_lock("preview_jpeg"):
-            return array_to_jpeg(self._backend.capture_preview_array())
+            frame = self._backend.capture_preview_array()
+        return array_to_jpeg(_through_lens(frame))
 
     def capture_array(self) -> np.ndarray:
         """Raw main-stream frame, for callers that need pixels rather than a JPEG (e.g. the live
         reorientation aid's tag detection -- the lores stream is too low-resolution for
         `detect_tags` to find corner tags at all, confirmed on real hardware)."""
         with self._call_lock:
-            return self._backend.capture_array()
+            frame = self._backend.capture_array()
+        return _through_lens(frame)
 
     def capture_preview_array(self) -> np.ndarray:
         """Raw lores frame, for callers that need pixels rather than a JPEG."""
         with self._call_lock:
-            return self._backend.capture_preview_array()
+            frame = self._backend.capture_preview_array()
+        return _through_lens(frame)
 
     def _reset_camera_connection(self) -> None:
         with self._call_lock:
@@ -1215,6 +1237,7 @@ class CameraManager:
     def focus_score(self) -> float:
         with self._call_lock:
             frame = self._backend.capture_array()
+        frame = _through_lens(frame)
         crop = crop_roi(frame, self._roi["x"], self._roi["y"], self._roi["size"])
         return laplacian_variance(to_grayscale(crop))
 
@@ -1222,6 +1245,7 @@ class CameraManager:
         """Raises CameraBusyError if _call_lock isn't free within STREAM_LOCK_TIMEOUT."""
         with self._stream_call_lock("roi_crop_jpeg"):
             frame = self._backend.capture_array()
+        frame = _through_lens(frame)
         crop = crop_roi(frame, self._roi["x"], self._roi["y"], self._roi["size"])
         if self._peaking_enabled:
             crop = peaking_overlay(crop)
