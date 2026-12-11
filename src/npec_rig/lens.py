@@ -6,15 +6,17 @@ fitted, so a rig with such a lens is given a lens model: a file fitted to printe
 photographed on that rig, with its residual. Without one the photo is used as taken, as before.
 
 The model is equisolid (r_d = 2 f sin(theta / 2)), fitted on t2-extreme 2026-12-11 against the
-other models tried there (metrology log). The straightened image is a pinhole view of the same
+other models tried there (metrology log 62). The straightened image is a pinhole view of the same
 scene (r_u = f tan(theta)), so the in-plane scale field and homographies work on it unchanged.
 """
 
 from __future__ import annotations
 
 import json
+import math
 import os
 import re
+import threading
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -51,7 +53,7 @@ def lens_dir() -> Path:
 def model_path(model_id: str) -> Path:
     """The file of lens model `model_id` in this rig's lens folder. An id that is not a plain file
     name (empty, a path, a leading dot) raises LensModelError."""
-    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", model_id or ""):
+    if not isinstance(model_id, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", model_id):
         raise LensModelError(f"{model_id!r} is not a lens model name")
     return lens_dir() / f"{model_id}.json"
 
@@ -68,7 +70,9 @@ def load_model(path: str | os.PathLike) -> LensModel:
         data = json.loads(path.read_text())
     except (OSError, ValueError) as error:
         raise LensModelError(f"lens model {path.name} could not be read: {error}") from error
-    if data.get("version") != MODEL_VERSION:
+    if not isinstance(data, dict):
+        raise LensModelError(f"lens model {path.name} is not a lens model: {type(data).__name__}, not an object")
+    if type(data.get("version")) is not int or data["version"] != MODEL_VERSION:
         raise LensModelError(f"lens model {path.name} is version {data.get('version')!r}, this app reads {MODEL_VERSION}")
     if data.get("projection") not in PROJECTIONS:
         raise LensModelError(f"lens model {path.name} has projection {data.get('projection')!r}, not one of {PROJECTIONS}")
@@ -88,8 +92,11 @@ def load_model(path: str | os.PathLike) -> LensModel:
             measured_at=str(data["measured_at"]),
             source=str(data["source"]),
         )
-    except (KeyError, IndexError, TypeError, ValueError) as error:
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError) as error:
         raise LensModelError(f"lens model {path.name} is missing or has a bad field: {error!r}") from error
+    numbers = (*model.centre_px, model.focal_px, *model.output_centre_px, model.zoom, model.fit_rms_px, model.held_out_rms_px)
+    if not all(math.isfinite(n) for n in numbers):
+        raise LensModelError(f"lens model {path.name} has a number that is NaN or infinite")
     if model.focal_px <= 0 or model.zoom <= 0 or min(model.image_size + model.output_size) <= 0:
         raise LensModelError(f"lens model {path.name} has a focal length, zoom or size that is not positive")
     return model
@@ -142,11 +149,19 @@ def straighten(model: LensModel, image: np.ndarray) -> np.ndarray:
     `image` may also be a smaller frame of the same view (the live view), the same shape as the
     photos the model was fitted on; it is straightened at its own scale. Anything outside the photo
     comes out black."""
-    map_xy, map_frac = _maps(model, image.shape[1], image.shape[0])
+    with _maps_lock:  # two threads on a cold cache would each build the full tables
+        map_xy, map_frac = _maps(model, image.shape[1], image.shape[0])
     return cv2.remap(image, map_xy, map_frac, cv2.INTER_LINEAR, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
 
 
-@lru_cache(maxsize=2)  # the photo size and the live view size
+# The tables of the last two sizes asked for (the photo and the live view) are kept for the life
+# of the app: 6 bytes per straightened pixel, so about 90 MB for t2-extreme's 5250 x 2850 output
+# and 6 MB for its live view. A larger output costs more; check it against the 4 GB Pi before a
+# model with one is used. Building them took 0.56 s on media-server (#599).
+_maps_lock = threading.Lock()
+
+
+@lru_cache(maxsize=2)
 def _maps(model: LensModel, width: int, height: int) -> tuple[np.ndarray, np.ndarray]:
     """Fixed-point remap tables taking an image of `width` x `height` to the straightened one."""
     fit_w, fit_h = model.image_size

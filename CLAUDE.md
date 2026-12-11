@@ -38,7 +38,7 @@ justify picking it up. Do not adopt one without that measurement.
 | Deferred | Adopt when |
 |---|---|
 | Intrinsic calibration, distortion coefficients | The radial plot (calibration step 5) shows error growing steadily toward the frame corners, beyond the known central low reading, not random scatter. "Structured" is Aaron's judgement, no numeric threshold |
-| | **Adopted for wide-angle lenses only** (Aaron, 2026-12-11, #599): on t2-extreme's M12 wide-angle lens the scale along the radius falls from 3.5 to 1.0 px/mm across the frame, a steady trend, and trays cannot be split without straightening the photo. A lens model is fitted to printed sheets on the rig and shows its residual (`lens.py`); a standard lens stays uncorrected |
+| | **Adopted for wide-angle lenses only** (Aaron, 2026-12-11, #599): on t2-extreme's M12 wide-angle lens the scale along the radius falls from 3.5 to 1.0 px/mm across the frame, a steady trend, and trays cannot be split without straightening the photo. A lens model is fitted to printed sheets on the rig and shows its residual (`lens.py`, metrology log 62); a standard lens stays uncorrected |
 | Out-of-plane parallax correction | A measured depth source exists |
 | Orthophoto / photogrammetry | A second viewpoint exists |
 | Second camera | M1–M6 done, and measured in-plane accuracy proved insufficient |

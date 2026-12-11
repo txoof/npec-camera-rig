@@ -106,7 +106,7 @@ def test_a_chosen_lens_model_is_kept_and_can_be_cleared() -> None:
     assert settings.lens_model_id() is None
 
 
-@pytest.mark.parametrize("name", ["not-installed", "../rig", ""])
+@pytest.mark.parametrize("name", ["not-installed", "../rig", "", 5, ["t2-wide"]])
 def test_a_lens_model_that_is_not_installed_is_refused_and_nothing_changes(name: str) -> None:
     _install_lens_model("t2-wide")
     settings.set_lens_model("t2-wide")

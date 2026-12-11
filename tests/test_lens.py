@@ -56,12 +56,28 @@ def _without(key: str) -> dict:
         {**MODEL, "projection": "equidistant"},  # a kind this code does not draw
         {**MODEL, "version": 2},  # written by newer code
         {**MODEL, "focal_px": 0},
+        {**MODEL, "focal_px": float("nan")},  # json.dumps writes NaN, and json.loads reads it back
+        {**MODEL, "output": {**MODEL["output"], "zoom": float("inf")}},
+        {**MODEL, "residual_px": {"fit_rms": float("nan"), "held_out_rms": 0.25}},
+        {**MODEL, "version": True},  # True == 1 in Python
     ],
-    ids=["no focal length", "no centre", "no output", "unknown projection", "newer version", "zero focal length"],
+    ids=["no focal length", "no centre", "no output", "unknown projection", "newer version", "zero focal length",
+         "focal length NaN", "infinite zoom", "residual NaN", "version true"],
 )
 def test_a_model_this_code_cannot_use_is_refused(tmp_path: Path, data: dict) -> None:
     path = tmp_path / "bad.json"
     path.write_text(json.dumps(data))
+
+    with pytest.raises(lens.LensModelError):
+        lens.load_model(path)
+
+
+@pytest.mark.parametrize("text", ["[]", "null", "5", '"equisolid"'])
+def test_a_file_that_is_not_a_model_object_is_refused(tmp_path: Path, text: str) -> None:
+    """Review of #599: valid JSON that is not an object raised AttributeError, and the Setup page
+    then lost its whole Rig settings tab."""
+    path = tmp_path / "not-an-object.json"
+    path.write_text(text)
 
     with pytest.raises(lens.LensModelError):
         lens.load_model(path)
