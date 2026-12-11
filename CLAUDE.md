@@ -38,6 +38,7 @@ justify picking it up. Do not adopt one without that measurement.
 | Deferred | Adopt when |
 |---|---|
 | Intrinsic calibration, distortion coefficients | The radial plot (calibration step 5) shows error growing steadily toward the frame corners, beyond the known central low reading, not random scatter. "Structured" is Aaron's judgement, no numeric threshold |
+| | **Adopted for wide-angle lenses only** (Aaron, 2026-12-11, #599): on t2-extreme's M12 wide-angle lens the scale along the radius falls from 3.5 to 1.0 px/mm across the frame, a steady trend, and trays cannot be split without straightening the photo. A lens model is fitted to printed sheets on the rig and shows its residual (`lens.py`, metrology log 62); a standard lens stays uncorrected |
 | Out-of-plane parallax correction | A measured depth source exists |
 | Orthophoto / photogrammetry | A second viewpoint exists |
 | Second camera | M1–M6 done, and measured in-plane accuracy proved insufficient |
@@ -366,6 +367,7 @@ shutdown and the camera is not closed.
 | timelapse | `timelapse.py` (time lapse videos: which photos become frames, each frame drawn upright with its label, the video made in a child process and kept until downloaded, #64) |
 | cell-crops | `cell_crops.py` (every tray cell of one photo, cropped and named, with a CSV, the researcher's own grid-assembly script in `resources/`, a README and a checksum manifest, #586), `resources/`, `tests/test_cell_crops.py` |
 | segmentation | `segmentation.py` (plant masks: the `Segmenter` interface, the green threshold and the Hailo stub, #74) |
+| lens | `lens.py` (the lens model of a wide-angle lens: read from its file, straighten a photo or points with it, #599), `tests/test_lens.py` |
 | randomization | `randomization.py` (restricted randomization of the tray layout and the check against it, #343) |
 | database | `database.py` (the experiment's tables in `rig.db` and their migrations) |
 | exports | `exports.py` (an experiment's export zip and its checksum manifest), `export_fields.yaml` (what every exported file and CSV column means, read at each export, #65) |

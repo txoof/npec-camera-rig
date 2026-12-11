@@ -197,6 +197,8 @@ def isolated_settings_db(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     monkeypatch.setenv("NPEC_RIG_DERIVED_DIR", str(tmp_path / "derived"))
     # Plant masks (segmentation.py) likewise.
     monkeypatch.setenv("NPEC_RIG_MASKS_DIR", str(tmp_path / "masks"))
+    # Lens models (lens.py) likewise: a test never reads the rig's own.
+    monkeypatch.setenv("NPEC_RIG_LENS_DIR", str(tmp_path / "lens"))
 
 
 # How long a test's teardown waits for a background thread it started to end. A reader asked to

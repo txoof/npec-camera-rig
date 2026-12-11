@@ -140,3 +140,26 @@ def set_tab_colour(name: str) -> str:
         raise ValueError(f"{name!r} is not one of the tab icon colours")
     save_setting(TAB_COLOUR_SETTING, name)
     return tab_colour()
+
+
+# Which lens model straightens this rig's photos (#599). Nothing in software says which lens is
+# fitted, so a rig with a wide-angle lens is given one; without one (the default) its photos are
+# used as taken, as before. Not a camera control, so never replayed.
+LENS_MODEL_SETTING = "LensModel"
+
+
+def lens_model_id() -> str | None:
+    """The id of the lens model in use, or None for a standard lens with no correction."""
+    saved = load_settings().get(LENS_MODEL_SETTING)
+    return saved if isinstance(saved, str) and saved else None
+
+
+def set_lens_model(model_id: str | None) -> str | None:
+    """Use lens model `model_id` for this rig's photos, or None for a standard lens. A model that
+    is not installed or cannot be read raises ValueError and changes nothing."""
+    if model_id is not None:
+        from npec_rig import lens
+
+        lens.load_model(lens.model_path(model_id))  # LensModelError is a ValueError
+    save_setting(LENS_MODEL_SETTING, model_id)
+    return lens_model_id()

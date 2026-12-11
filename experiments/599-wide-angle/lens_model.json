@@ -1,0 +1,87 @@
+{
+ "equisolid": {
+  "kind": "phys-equisolid",
+  "model": "r_d = 2 f sin(theta/2) (equisolid-angle projection), undistorted r_u = f tan(theta), radius about (cx, cy); output pixel q = oc + zoom * (p_u - c)",
+  "params": [
+   1964.0843520863916,
+   1589.6767293085115,
+   1796.972549162599
+  ],
+  "param_names": [
+   "cx_px",
+   "cy_px",
+   "f_px"
+  ],
+  "image_size": [
+   4056,
+   3040
+  ],
+  "camera": "t2-extreme, Raspberry Pi HQ (IMX477) with M12 wide-angle lens, full-resolution stills",
+  "fitted_on": "tag centres (mean of 4 corners) of sheets of 30 mm calibration tags (manifest layout; print scale not needed) in exp/142825_886606, rig-1208/134319_026148, rig-1208/134604_553906 (same camera position, three sheet arrangements); each sheet its own homography",
+  "fit_residual": {
+   "rms_px": 0.23713704205601266,
+   "p95_px": 0.4225855641901238,
+   "max_px": 1.0239370992868795,
+   "rms_pct_side": 0.31588224121618946,
+   "n_tags": 578,
+   "n_sheets": 22
+  },
+  "held_out": {
+   "repeat photo exp/135125_893513 (11 Dec)": {
+    "rms_px": 0.35318216881500625,
+    "p95_px": 0.6344190905598541,
+    "max_px": 1.4135083527487111,
+    "rms_pct_side": 0.4293548540455702,
+    "n_tags": 182,
+    "n_sheets": 7
+   },
+   "inner sheets -> outer sheets": {
+    "params": [
+     1966.4499646185175,
+     1586.5845725349288,
+     1801.1473025599591
+    ],
+    "train": {
+     "rms_px": 0.22979123981241759,
+     "p95_px": 0.4125960006598796,
+     "max_px": 0.9959374757937505,
+     "rms_pct_side": 0.2459321281508939,
+     "n_tags": 315,
+     "n_sheets": 11
+    },
+    "test": {
+     "rms_px": 0.24892084651288707,
+     "p95_px": 0.4239273147258319,
+     "max_px": 0.7163913895579441,
+     "rms_pct_side": 0.38957961735857133,
+     "n_tags": 263,
+     "n_sheets": 11
+    }
+   },
+   "arrangement 142825 -> 134319": {
+    "params": [
+     1962.87070248675,
+     1590.578922159125,
+     1799.979589119167
+    ],
+    "train": {
+     "rms_px": 0.27396082930490767,
+     "p95_px": 0.5124440667579058,
+     "max_px": 1.0145444766359273,
+     "rms_pct_side": 0.3702233063493643,
+     "n_tags": 200,
+     "n_sheets": 8
+    },
+    "test": {
+     "rms_px": 0.2042083124522265,
+     "p95_px": 0.352711612794014,
+     "max_px": 0.5191389407286038,
+     "rms_pct_side": 0.23803727491883364,
+     "n_tags": 175,
+     "n_sheets": 6
+    }
+   }
+  },
+  "measured": "2026-12-11, b-lensmodel, #599"
+ }
+}

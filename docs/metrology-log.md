@@ -17411,3 +17411,139 @@ media-server), the keys and layout (`data/`), the returned outlines (`outlines/`
 ImageJ CSVs) and the results (`results/`: pilot, 42 plants and 60 plants). The crops are not kept;
 `code/make_pkg.py` and `make_pkg2.py` cut them again from the rig photos in
 `~/temp.nobackup/helios-411/rigphotos/` on media-server.
+
+## 62. t2-extreme's wide-angle lens: how much it bends the table, and a lens model fitted to the printed sheets (issue #599, written 2026-12-11, after the measurement)
+
+**Label: development check.** Whether the M12 wide-angle lens on t2-extreme bends the photo enough
+to need a lens model (the evidence gate for intrinsic calibration in CLAUDE.md), and how well a
+model fitted to printed sheets on the rig straightens it. No area is measured here: nothing below
+says how accurate a plant area from this camera is.
+
+*Camera.* t2-extreme: Raspberry Pi HQ camera (Sony IMX477, 4056 x 3040 stills) with an M12
+2.7 mm wide-angle lens (GJ-C2725-650 or similar, by Aaron's description; no software reports the
+lens), above the chamber table. Focus locked by hand.
+
+*Targets.* The A4 sheets of 30 mm 36h11 calibration tags (IDs 300 to 449,
+`reference/calibration-sheets/apriltags-36h11-30mm-a4-300-449.manifest.json` gives each tag's
+printed position), one laid on each of the 10 trays. The sheets on t2-extreme were **not**
+measured with callipers. The lens fit does not depend on their print scale: each sheet is matched
+with its own perspective map, so only the printed layout's shape is used. The radial plot's
+px/mm values do depend on it (30.0 mm assumed).
+
+*Data.* Four photos from t2-extreme, copied to media-server: the experiment still of 2026-12-08
+14:28:25 UTC and the repeat of 2026-12-11 13:51:25 UTC (experiment "wide angle first attempt",
+`/var/lib/npec-rig/experiments/2026-12-08_7d295b0f/stills/`), and rig photos of 2026-12-08
+13:43:19 and 13:46:04 UTC (`/var/lib/npec-rig/rig/2026-12-08/`), in which the sheets lie
+differently. One camera position throughout. Scripts, run order and results:
+`experiments/599-wide-angle/`.
+
+### 62.1 How much the lens bends the table
+
+*Method.* The app's own `tags.detect_tags`, unchanged, on the 8 Dec still. For each sheet tag
+read (187), its side length in px along and across the line to the image centre, divided by
+30.0 mm, against its distance from the image centre (`run_baseline.py`, `measure.py`,
+`draw_radial.py`).
+
+*Result.* The scale falls steadily from the centre outwards; it is a trend, not scatter
+([figure](figures/62/radial-plot.png)). Medians per band:
+
+| Distance from the image centre (px) | Along the radius (px/mm) | Across the radius (px/mm) |
+|---|---|---|
+| 300 to 700 | 3.48 | 3.76 |
+| 900 to 1100 | 2.69 | 3.44 |
+| 1100 to 1300 | 2.17 | 3.19 |
+| 1400 to 1600 | 1.51 | 2.78 |
+| 1600 to 1800 | 1.02 | 2.42 |
+
+No sheet tag was read beyond 1640 px from the centre. The far long edge of the table, a straight
+bar, bows 363 px from the straight line through its ends, over 3027 px. The 11 Dec photo agrees
+with the 8 Dec one to within 3%.
+
+![Measured scale of 30 mm sheet tags against distance from the image centre](figures/62/radial-plot.png)
+
+*Radial plot of 187 sheet tags in the 8 Dec still: px/mm along the radius (blue), across it
+(orange) and their mean (green), against distance from the image centre. A lens without
+distortion would give one flat line. Made by `draw_radial.py` (run order in
+`experiments/599-wide-angle/README.md`).*
+
+**What was done (Aaron, 2026-12-11).** The evidence gate for intrinsic calibration is opened for
+wide-angle lenses: "This lens looks like shit without correction. The corrected version looks
+significantly better." A standard lens stays uncorrected (CLAUDE.md, *Evidence gates*).
+
+### 62.2 A lens model fitted to the sheets
+
+*Method.* Each sheet tag's centre (the mean of its 4 corners) against its printed centre. Tag
+centres, not corners: corner-based fits stalled at 1.04 px because tag edges read short
+(sections 17.6 and 18). Tags were read by the app's `detect_tags` and, for more tags at the edge, also on a
+sharpened 2x copy (research only, `moredet.py`). Each candidate model straightens the photo, and
+each sheet is then matched by its own perspective map; the misfit is what is left. Fitted by
+least squares (`fit3.py`). Models compared: equisolid (r_d = 2 f sin(theta/2), 3 numbers: the
+distortion centre and f), the same with the centre fixed at the image centre, a 1- and 2-term
+division model, and OpenCV fisheye with 2 and 4 coefficients. Tested on sheets left out of the
+fit in three ways: (A) fit on the inner sheets (centre within 1150 px), test on the outer ones
+(1180 to 1780 px); (B) fit on one sheet layout, test on another; (C) fit on all three layouts,
+test on the repeat photo of 11 Dec.
+
+*Result* ([figure](figures/62/residuals.png); `results/fit3-output.txt`). Noise floor: one tag centre
+moves about 0.1 px between repeat photos.
+
+| | rms misfit (px) | % of a tag side |
+|---|---|---|
+| No lens model (each sheet its own perspective map) | 5.0 (worst 14.8) | 6.3 |
+| Equisolid, fitted on all sheets of 3 layouts (578 tags, 22 sheets) | 0.24 | 0.32 |
+| Held out (A): inner to outer sheets (263 tags) | 0.25 (worst 0.72) | 0.39 |
+| Held out (B): one layout to another (175 tags) | 0.20 | 0.24 |
+| Held out (C): the repeat photo of 11 Dec (182 tags) | 0.35 (worst 1.41) | 0.43 |
+| Equisolid with the centre fixed at the image centre, held out (A) | 0.46 | |
+
+The 2-term division model and OpenCV fisheye fitted as well but did no better on held-out sheets,
+with more numbers. The equisolid parameters across the three fits: centre within 2 px, f within
+0.2%. Chosen model (fit C): distortion centre (1964.1, 1589.7) px, 63 px left of and 70 px below
+the image centre; f = 1797.0 px.
+
+After straightening (zoom 0.75), each tag's px/mm against the app's scale-field plane: sd 0.44%,
+worst 2.0% (11 Dec: sd 0.37%, worst 1.1%); before straightening sd 13.8%, worst 35%. A small
+trend is left, +0.2% near the centre to about -0.3% beyond 1450 px, about 1% in area: the model,
+or the sheets' height or curl. Within a sheet the misfits point one way (panel 3), so curled
+sheets are the likely cause of the 0.24 px above the 0.1 px noise.
+
+The app's tray chain (`detect_tags`, a scale field from the sheet tags, `find_outlines`,
+`recut_short_blocks`, `name_trays`) on the straightened 8 Dec still: 10 tray outlines, each on its
+tray; the 6 centre trays named by their tags. On the photo as taken: 6 outlines, the outer ones
+across two trays. The same on the 11 Dec photo. 7 of the 10 tray tags are read either way: the
+3 outermost are blurred, and straightening does not sharpen them.
+
+![Before and after straightening, with tray outlines](figures/62/before-after-trays.jpg)
+
+*The 8 Dec still as taken (left) and straightened by the equisolid model at zoom 0.75 (right),
+with the tray outlines the app's chain draws: green named by a tag, orange no tag read; magenta
+squares are tray tags read. Made by `trays.py` and `draw.py`; copied 2026-12-11 from
+`~/scratch/599-wide-angle/b-before-after.jpg` on media-server, scaled to 2400 px wide.*
+
+![Misfit of the lens model on the sheets](figures/62/residuals.png)
+
+*Four panels, 8 Dec still: (1) misfit with no lens model; (2) the equisolid model fitted on the
+inner sheets, tested on the outer ones; (3) the final model's misfit per tag as arrows, x300;
+(4) px/mm after straightening against the scale-field plane. Made by `plotdata.py` and `plot.py`;
+copied 2026-12-11 from `~/scratch/599-wide-angle/b-residuals.png` on media-server, reduced to
+128 colours.*
+
+*Cost.* `npec_rig.lens.straighten` on media-server (Ryzen 7 5700X, one OpenCV thread): building
+the remap tables 0.56 s once, each later photo 0.058 s. Not timed on a Pi.
+
+*Reproduced.* The whole fit rerun from an empty folder on media-server gave the same parameters
+and residuals (2026-12-11, 8 min 43 s).
+
+**Limits of the evidence.** One camera position and one day's sheet layouts. The sheets reach
+1780 px from the distortion centre; the outer tray edges and table corners lie at 2000 to
+2100 px, where the model is extrapolated. With every sheet flat on the table, f is set only by the
+shape of the curve (a sheet tilted at an angle would pin it). Several projections fit equally
+well. Sheets not measured with callipers. Tray tags at the frame edge stay unread (blur). Not
+timed on a Pi; no area compared with a ruler. t2-extreme's own calibration (2026-12-07) was made on
+a desk, not at the chamber's tray height, so it does not apply to these photos (5.87 px/mm against
+3.65 px/mm at the chamber's centre).
+
+**What was done.** `npec_rig.lens` reads a model file in this layout and straightens photos and
+points with it (#599, part 1); the model for t2-extreme is
+`experiments/599-wide-angle/t2-extreme-wide-2026-12-11.json`. Photos are not straightened by the
+app yet.
