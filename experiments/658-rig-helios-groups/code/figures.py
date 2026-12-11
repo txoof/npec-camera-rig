@@ -1,7 +1,7 @@
 """Figures for the rig / Helios group comparison, from results/per_plant.csv and results/summary.json.
 
     python code/figures.py
-Writes rig_helios_by_group.png and rig_helios_movement.png to docs/figures/62/ and the scratch folder.
+Writes rig_helios_by_group.png and rig_helios_movement.png to docs/figures/62.2/ and the scratch folder.
 """
 import csv
 import json

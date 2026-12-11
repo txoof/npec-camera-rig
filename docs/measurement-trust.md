@@ -528,8 +528,8 @@ metrology log backs it.
   development check): on 6 and 12 Nov, the same 60 plants, rig ÷ Helios read Fl43 12% low against the
   other groups (99.17% range −22% to −2%) and +C 7% high on 12 Nov, with -C and Fl55 pointing the
   same ways as on the outlines; leaf movement between the photos is the same in every group. The
-  researcher's Helios mask itself does not vary by group against the same rule on both cameras
-  (within ±5%), and Helios against the rig-photo outlines shows no group with a verdict, so the
+  researcher's Helios mask itself varies little by group against the same rule on both cameras
+  (−3.0% to +4.6%; one group-date, -C on 12 Nov, beyond chance), and Helios against the rig-photo outlines shows no group with a verdict, so the
   disagreement fits the rig's group bias above; Helios's own group bias is not yet tested on Helios
   pictures.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30

@@ -3,14 +3,14 @@
 Redraws the 2 Dec 2026 treatment plot (`scratch/exp18-soil-treatment/treatment_area.png`, from
 `area_mm2`, fixed green cutoff). No script for it or for `treatment_area_grown.png` (7 Dec) was
 found, so `code/group_plots.py` is new. Run with the venv of `~/temp.nobackup/exp18-group-bias-work/`:
-`python -I code/group_plots.py OUT_DIR`. It reads rig.db read only.
+`python -I code/group_plots.py OUT_DIR`. It reads rig.db read only (`RIG_DB` overrides its path).
 
 | Path | What |
 |---|---|
 | `code/group_plots.py` | Query, hourly means, the CSV and the two figures |
 | `results/group_series.csv` | Plotted series: `series` (grown_all, fixed_all, grown_t47, fixed_t47), group, day, time UTC, mean, std, n cells |
-| `docs/figures/62/exp18_group_area_grown.png` | Panel A all cells, panel B trays 4-7 only |
-| `docs/figures/62/exp18_group_area_before_after.png` | Before (`area_mm2`) left, after (`grown_area_mm2`) right |
+| `docs/figures/62.1/exp18_group_area_grown.png` | Panel A all cells, panel B trays 4-7 only |
+| `docs/figures/62.1/exp18_group_area_before_after.png` | Before (`area_mm2`) left, after (`grown_area_mm2`) right |
 
 **Column used:** `cell_reading.grown_area_mm2`, the app's stored value (grow from leaf cores, the
 production rule since #373). It is already in mm2 at the calibration's scale, so nothing is

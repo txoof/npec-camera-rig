@@ -4,14 +4,14 @@ Reads rig.db READ ONLY. Writes the CSV of plotted series and three PNGs.
 Run: python group_plots.py OUT_DIR
 """
 import csv, os, sqlite3, sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import numpy as np
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DB = "/home/txoof/temp.nobackup/444-reprocess-app/rig.db"
+DB = os.environ.get("RIG_DB", "/home/txoof/temp.nobackup/444-reprocess-app/rig.db")  # media-server copy
 TREAT = os.path.join(HERE, "../../645-exp18-group-bias/data/treatment.csv")
 RESULTS = os.path.join(HERE, "../results")
 OUT = sys.argv[1]
@@ -38,8 +38,9 @@ db = sqlite3.connect(f"file:{DB}?mode=ro", uri=True)
 caps = {}
 for cid, t, ex in db.execute(
         "select c.id, c.taken_at, e.name from capture c left join exclusion e on e.capture_id=c.id "
-        "where c.experiment_id=18 and c.purpose='capture' and c.taken_at>=? and c.taken_at<=?",
-        (D0.isoformat(), LAST.isoformat())):
+        "where c.experiment_id=18 and c.purpose='capture' and c.taken_at>=? and c.taken_at<?",
+        # taken_at has microseconds: compare against the next whole second so capture 47526 is kept
+        (D0.isoformat(), (LAST + timedelta(seconds=1)).isoformat())):
     if ex is None:  # same as the old plot: any named exclusion (lights off, light changing, visit) is left out
         caps[cid] = day(t)
 print("photos kept", len(caps))

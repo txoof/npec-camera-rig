@@ -17460,18 +17460,18 @@ The gaps between groups in this plot carry that distortion.
 *What it does not cover.* One experiment. The plot shows means of 5 to 10 plants per group with
 their spread; it tests no difference between groups.
 
-![Six-group area of experiment 18 over time, grow from leaf cores](figures/62/exp18_group_area_grown.png)
+![Six-group area of experiment 18 over time, grow from leaf cores](figures/62.1/exp18_group_area_grown.png)
 
 *Figure 62.1a. Experiment 18, the six soil groups with Nutrients C and Bacteria C, plant area per
 cell by grow from leaf cores (`grown_area_mm2`), hourly means ± 1 standard deviation across cells.
 A: all 60 cells, with the step at 16 Nov from trays 1 to 3 leaving. B: trays 4 to 7 only, present
 throughout. Vertical lines: blue mats laid, trays 1 to 3 removed. Hatched: 23 Nov handling and
-harvest, not plotted.*
+harvest, not plotted. Made by `experiments/658-exp18-group-plots/code/group_plots.py` (`python -I code/group_plots.py OUT_DIR`) from `444-reprocess-app/rig.db`; plotted series in `results/group_series.csv`.*
 
-![Before and after: fixed green cutoff and grow from leaf cores](figures/62/exp18_group_area_before_after.png)
+![Before and after: fixed green cutoff and grow from leaf cores](figures/62.1/exp18_group_area_before_after.png)
 
 *Figure 62.1b. The same plot from the fixed green cutoff (`area_mm2`, left, as on 2 Dec) and from
-grow from leaf cores (`grown_area_mm2`, right).*
+grow from leaf cores (`grown_area_mm2`, right). Made by the same script from the same rows.*
 
 *Raw data and code.* `experiments/658-exp18-group-plots/` (`code/group_plots.py`, the plotted series
 in `results/group_series.csv`, method in `README.md`).
@@ -17503,10 +17503,10 @@ came back (`experiments/round3-helios/bracket.json`, 35.1): 6 Nov captures 23610
 Helios pictures, the 20 squares of the export's tray mask were put in reading order (rows A to D top
 to bottom, columns 1 to 5 left to right). The export's own plant mask, counted inside each square,
 equals that Position's `AREA_PX` exactly in all 280 cases, and the closest other order (half turn or
-either mirror) differs from `AREA_PX` by a median 12.9% to 89%, picture by picture. The rig's cell labels were then placed on the same picture from
+either mirror) differs from `AREA_PX` by a median 12.9% to 48%, picture by picture. The rig's cell labels were then placed on the same picture from
 the tray's tag (`round3-helios/helios_grid.py`). In all 14 pictures the tag lies in Position A1 and
 every rig cell falls in the Position of the same name (20 of 20 per picture). As a cross-check, the
-export's area against #589's rule A on the same Helios cells (35.18, `per_tray_scale.csv`) has a
+export's area against #589's rule A on the same Helios cells (35.21, `per_tray_scale.csv`) has a
 correlation of 0.986 to 0.999 per picture; the export reads 2% to 6% lower (median ratio 0.939 to
 0.979 per picture). Code: `code/map_helios.py`, `results/helios_map.csv`.
 
@@ -17519,7 +17519,7 @@ are 10, 20 and 40 mm squares. Its D5 is an empty pot whose black plastic the mas
 values; 20 mm squares +3.2% to +5.0%), which is outside this section's question and is reported only
 (`results/tray2694.txt`).
 
-![Helios picture of tray 2694 on 6 Nov with the export's plant mask outlined](figures/62/rig_helios_tray2694.jpg)
+![Helios picture of tray 2694 on 6 Nov with the export's plant mask outlined](figures/62.2/rig_helios_tray2694.jpg)
 
 *Figure 62.2a.* The Helios picture of tray 2694 (rig tray 7), 6 Nov 2026, turned a quarter turn
 clockwise so the tray stands upright with its tag top right. Yellow lines: the edge of the export's
@@ -17572,7 +17572,7 @@ Helios on 6 Nov and 0.704 on 12 Nov (geometric means). Each group against the ot
 Ranges are 99.17%. The group effect does not change measurably between the dates (ANOVA on
 y(12 Nov) − y(6 Nov) across groups: F = 1.05, p = 0.40; Kruskal-Wallis p = 0.42).
 
-![Rig area divided by Helios area, one marker per plant, by treatment group and date](figures/62/rig_helios_by_group.png)
+![Rig area divided by Helios area, one marker per plant, by treatment group and date](figures/62.2/rig_helios_by_group.png)
 
 *Figure 62.2b.* Rig ÷ Helios per plant (the rig value is the geometric mean of the photos before and
 after the scan), by treatment group. Blue circles: 6 Nov; orange triangles: 12 Nov. Black open marker
@@ -17582,11 +17582,13 @@ verdict; the verdict compares groups, so a bar that crosses the dotted line does
 agreement. Made by `experiments/658-rig-helios-groups/code/figures.py` from `results/per_plant.csv`.
 
 *Checks.*
-- *Before photo and after photo alone.* No group with an estimate beyond ±4% changes sign between the two
-  (Gld12 and Ze96 on 12 Nov change sign within −3.4% to +3.4%). Before
+- *Before photo and after photo alone.* +C, -C, Fl43 and Fl55 keep their signs on both dates and
+  together. Ze96 changes sign over both dates together (−0.8% before alone, +5.5% after alone, both
+  undecided), and on 12 Nov Gld12 and Ze96 change sign within −3.4% to +3.4%. Before
   photo alone: on 12 Nov +C (+8.3%, +0.1% to +17.2%) and Fl43 (−12.3%, −21.8% to −1.7%) disagree;
   both dates together -C (+10.2%, +0.8% to +20.6%) and Fl43 (−10.0%, −18.3% to −0.9%) disagree. After
-  photo alone no group reaches a verdict (the ranges are wider), with the same signs: +C +6.4% to
+  photo alone no group disagrees (the ranges are wider; Gld12 on 12 Nov is ruled out above 10%,
+  −8.7% to +7.5%), with the same signs: +C +6.4% to
   +10.8%, -C +7.6% to +12.6%, Fl43 −10.2% to −19.1%, Fl55 −7.4% to −10.4%.
 - *Tray.* With the tray in the model the groups still differ (6 Nov F(5,48) = 5.64, p = 0.0004;
   12 Nov F(5,48) = 6.10, p = 0.0002).
@@ -17610,10 +17612,13 @@ mean, plants larger after):
 Ze96 is the only group whose own mean excludes zero (larger after on all 10 plants); against the
 other five it is +6.4% (−2.7% to +16.3%), p = 0.054, so its movement is not shown to differ. Per date
 the movement is in `results/stats.txt`. Movement does not explain the group disagreement: the
-movement does not differ between groups, and the signs of the group effects are the same with the
-before photo alone and the after photo alone.
+movement does not differ between groups, and the four groups with the largest effects (+C, -C,
+Fl43, Fl55) keep their signs with the before photo alone and the after photo alone. The pooled
+movement table is not centred by date, although `method.md` said it would be; centring would shift
+every plant by the same amount, so no group comparison changes, only the mean change column, which
+is meant as the absolute change.
 
-![Rig area after the scan divided by before, one marker per plant, by treatment group and date](figures/62/rig_helios_movement.png)
+![Rig area after the scan divided by before, one marker per plant, by treatment group and date](figures/62.2/rig_helios_movement.png)
 
 *Figure 62.2c.* Leaf movement around the Helios scan: rig area in the photo after the scan ÷ the
 photo before, − 1, per plant. Blue circles: 6 Nov; orange triangles: 12 Nov. Black open marker and
@@ -17634,9 +17639,11 @@ date. Made by `experiments/658-rig-helios-groups/code/figures.py`.
 
 Bold: the 99.17% range excludes 0 (ranges in `results/stats.txt`). The three columns add up to the
 primary y, plant by plant (to within 3 × 10⁻¹⁶). The Helios export and rule A on the same Helios
-picture agree by group: every group lies within −3.0% to +4.6%, and 10 of the 12 group-dates are
-ruled out above 10%. So the researcher's Helios mask does not differ by group from the rule applied
-the same way on both cameras. The group effects sit in the camera comparison under one rule, and in
+picture differ little by group: every group lies within −3.0% to +4.6%, 10 of the 12 group-dates are
+ruled out above 10%, and one group-date disagrees (-C on 12 Nov, −3.0%, −5.8% to −0.1%); Fl55 on
+6 Nov is undecided with a range up to +17.7%. So the researcher's Helios mask differs by group from
+the rule applied the same way on both cameras by a few percent at most where it is measured
+closely. The group effects sit in the camera comparison under one rule, and in
 part in the app's rule on the rig (Fl43 −6% to −8%, -C up to +7%, undecided).
 
 **Secondary: gaps between groups, for the researcher.** The ratio of two groups' mean areas by the
@@ -17658,7 +17665,7 @@ exactly. Over all plants Helios reads 1.071 of the outline. Each group against t
 (−10.4% to +9.6%), Gld12 −5.8% (−15.3% to +4.8%), Ze96 +5.3% (−0.7% to +11.7%): no group disagrees,
 none is ruled out above 10% (ANOVA F = 2.24, p = 0.064; Kruskal-Wallis H = 11.2, p = 0.047). The same
 code gives log 61's rig ÷ hand figures (+C +10.5%, -C +16.3%, Fl43 −16.4%). This comparison carries
-the time between the rig photo and the scan (17 to 44 minutes, the tray carried to Helios), and the
+the time between the rig photo and the scan (17 to 30 minutes on 12 Nov, the tray carried to Helios), and the
 outlines were drawn at the rig's resolution, so it is not a test of Helios on its own pictures
 (`code/helios_vs_hand.py`, `results/helios_vs_hand.txt`).
 
