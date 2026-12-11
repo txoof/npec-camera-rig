@@ -572,7 +572,7 @@ def _part_zero(
             whole("datapackage.json", _data_package(_fields(), names))
         held = names | ({"stills/"} if export["photos"] else set())
         parts = 1 + len(photo_parts)
-        whole("README.txt", _readme(experiment, len(captures), missing, until, held, parts, not_read, rig).encode())
+        whole("README.txt", _readme(experiment, len(captures), missing, until, held, parts, not_read, rig=rig).encode())
         zf.writestr(f"{top}/MANIFEST-part00.sha256", "".join(sums))
     yield pipe.take()
 
@@ -789,7 +789,7 @@ def _records(captures: list[dict]) -> tuple[list[tuple[str, bytes]], list[str]]:
 
 def _readme(
     experiment: dict, photos: int, missing: list[str], until: str, held: set[str], parts: int,
-    not_read: int | None = None, rig: str = "",
+    not_read: int | None = None, *, rig: str,
 ) -> str:
     """The README: the experiment, how to put its `parts` together, then what each file holds and
     what each CSV column means, from `export_fields.yaml`, for the files `held` only. `not_read`
