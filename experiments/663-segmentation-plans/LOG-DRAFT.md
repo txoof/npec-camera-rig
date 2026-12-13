@@ -325,3 +325,17 @@ both fits over-call). Time: `p3` 2.4 s per exp 5 photo (grow 1.9 s), media-serve
 labels are on mats only; parallax limits labels to undisturbed trays (many trays move: 218 of 336 triplets);
 the tag ring adds nothing; a 20% exposure rule, the 23 UTC low state, the L2 convention and the core cleaning of
 the table were chosen after seeing pictures or first fits, never outlines; plant height not corrected.
+
+**Plan 3 results, scored once on 2026-12-13 (development check; frozen rule of commit 9afa8cf, harness commit 9afa8cf).**
+Sets: log 24, log 44.4, log 24.4 squares on mats, log 36 tray step, log 33 test cells (agreement with grow drafts,
+not accuracy; A28 a false positive). Keys: `exp18` on production photos, `devother` on development photos. Full tables
+and per-item CSVs: `~/temp.nobackup/segmentation-plans/runs/plans13/plan3/results.md` and `results/`.
+Median r / mean IoU, `p3` against grow: log 24 (15) 0.60 / 0.58 against 0.94 / 0.87; log 44.4 (8) 8.56 / 0.28 against
+1.39 / 0.73; log 33 test (17) 4.53 / 0.17 against 1.00 / 0.96 (A28: 58 919 px false positive, grow 2 416). Log 24.4:
+change from backing to mat +170%, +106%, +46%, +23% for the 10, 20, 40, 55 mm squares (grow -24%, -13%, -6%, -3%).
+Log 36 step: tray 4 +1550%, tray 5 +2850% (grow -22.6%, -21.9%). `p3_rgb` and `p3_table` fail the same way.
+Criteria: N1 FAIL (median abs(r-1) 0.398 against 0.061; IoU 0.576 against 0.874), N2 FAIL (7.56 against 0.39; IoU 0.278
+against 0.727), X1 FAIL (IoU 0.168 against 0.958, the stop: plan 3 ends), M1 FAIL (all four sizes outside +-5%), M2 FAIL
+(both trays outside +-3%). Not judged here: G1 to G3 (exp 5 outlines), T1 and T2 (steadiness not run), W1 (training
+data: 2.06 against 0.04, fails). The rule under-calls potato on soil (log 24) and calls mats plant; on 24.4 and 36 the
+blue mat is read as plant. Plan 3 fails as specified; no setting was changed after the training view.
