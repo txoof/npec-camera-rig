@@ -6,7 +6,8 @@ from PIL import ImageDraw
 OUT = f"{RUN}/candidates"; os.makedirs(OUT, exist_ok=True)
 G = geometry()
 rows = []
-for day, (cid, _) in PHOTOS.items():
+DAYS = sys.argv[1:] or ["2026-12-04","2026-12-11"]
+for day, (cid, _) in [(d, PHOTOS[d]) for d in DAYS]:
     im = photo(day); W, H = im.size
     g = G[cid]
     for tid in sorted({t["tray_id"] for t in g["trays"] if t["tray_id"] is not None}):
@@ -31,6 +32,6 @@ for day, (cid, _) in PHOTOS.items():
             rows.append((day, cid, tid, c["cell"], i + 1))
         sheet.save(f"{OUT}/{day}_sheet_tray{tid}.jpg", quality=88)
 import csv
-with open(f"{OUT}/index.csv", "w") as f:
+with open(f"{OUT}/index{'_'+'_'.join(DAYS) if sys.argv[1:] else ''}.csv", "w") as f:
     w = csv.writer(f); w.writerow("day capture_id tray_id cell sheet_no".split()); w.writerows(rows)
 print(len(rows))

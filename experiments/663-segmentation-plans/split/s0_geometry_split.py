@@ -4,7 +4,7 @@ import sqlite3, json
 c = sqlite3.connect("file:/var/lib/npec-rig/rig.db?mode=ro", uri=True)
 c.row_factory = sqlite3.Row
 out = {}
-for cid in (27706, 29722):
+for cid in (27706, 29722, 27994, 30010):
     cap = dict(c.execute("select id,taken_at,path from capture where id=?", (cid,)).fetchone())
     trays = [dict(r) for r in c.execute(
         "select tray_id,placement,found,warnings,outline,centre_x_px,centre_y_px from tray_reading where capture_id=?", (cid,))]

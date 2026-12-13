@@ -6,7 +6,9 @@ Image.MAX_IMAGE_PIXELS = None
 RUN = os.path.expanduser("~/temp.nobackup/segmentation-plans/runs/step0")
 PH = os.path.expanduser("~/temp.nobackup/segmentation-plans/photos/exp5")
 PHOTOS = {"2026-12-04": ("27706", "2026-12-04_100423_722879.jpg"),
-          "2026-12-11": ("29722", "2026-12-11_100423_729505.jpg")}
+          "2026-12-11": ("29722", "2026-12-11_100423_729505.jpg"),
+          "2026-12-05": ("27994", "2026-12-05_100423_719401.jpg"),
+          "2026-12-12": ("30010", "2026-12-12_100423_721708.jpg")}
 
 def geometry():
     return json.load(open(f"{RUN}/exp5_geometry_testdays.json"))
