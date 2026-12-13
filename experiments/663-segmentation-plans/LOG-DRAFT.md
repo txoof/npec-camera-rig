@@ -238,3 +238,90 @@ sections above.
 - **Log 33 is not a test of any baseline.** All 18 test truths began as grow drafts: 9 accepted as drawn, 8 corrected (most by under 1% of pixels), 1 empty (A28). "21 of 60" above is for all 60 truths; for the 18 test cells it is 9 accepted, 8 corrected. Its figures (grow r 1.000, IoU 0.999) are agreement with grow drafts, not accuracy, and are reported apart in `results.md` and left out of the headline table and picture.
 - **A28 (no plant)** is a false positive (grow 2416 px, margin20 2672, rule A 2918), not "dropped", and is left out of the pooled ratio.
 - **Steadiness (a):** grow's and margin20's 500 to 5000 mm2 tails are one piece on tray 7 switching between cells B4 and B5 (134 of about 15,800 pair-cells change by more than 1000 mm2), the cell rule working as `measure_cells` does. `results.md` gives a second table without B4 and B5. The steadiness section was produced at commit `f376194`.
+
+## Plan 3: linear RGB rule fitted from the time series (development check)
+
+Written before any held-out set is scored. Code: `experiments/663-segmentation-plans/plan3/`; models, label
+counts and pictures: `~/temp.nobackup/segmentation-plans/runs/plans13/plan3/` (pictures also in
+`~/temp.nobackup/scratch/663-segmentation-plans/plan3/`). Design: `runs/plans13/design.md`, sections 0, 2, 3.
+
+**Question.** Does a straight-line colour rule, its weights fitted per experiment from how pixels behave over
+time (no hand outlines), recover gray-green plants and mat edges at the cost of today's rule?
+
+**Data and split.** Fitting data only: exp 5 training days 6, 7, 8 (soil), 9, 13 Dec (mats) at 10:04, 12:59,
+15:59 UTC (08 UTC is lights-off: no exp 5 movement pairs, stated); exp 18 production photos at 10, 13, 16 and
+23 UTC on days holding no test photo (soil 23 Oct to 4 Nov, mats 7 to 23 Nov; list in `exp18_select.py`).
+Never opened: exp 5 3, 4, 5, 10, 11, 12 Dec; every test set. Keys: `exp18` (used on exp 18 sets), `exp5`
+(exp 5 and `devother`: same rig, no series for exp 3 or 4). No outline is used in fitting or tuning.
+
+**Label sources, and why each is certain.** Trays are compared only in the tray frame (homography from the
+80 cell corners, 0.2 mm/px), only on undisturbed trays (centre moved <= 5 px, rotation <= 0.5 deg, all pairs of
+the triplet), only between photos of one clock hour. Exp 5 trays were placed again here (tags, blue finder,
+`place_cells`, flat 4.89 px/mm) because no stored readings exist for training days.
+1. *New growth (plant), and the ground it covered (background t0).* Triplet of consecutive listed days; dE76
+   (5x5 median) t0-t1 > 10, t0-t2 > 10, t1-t2 < 6; change mostly colour (|d a*b*| >= 0.5 |dL|); piece in a
+   plant cell's window, >= 1 mm2, touching a core (3 px) or the cell's inner 60% square; no mat event or
+   harvest inside. Certain because: a change that persists a day and has a hue shift is growth, not a shadow or
+   watering. Weakness (seen): the samples are leaf-edge pixels, mixed with the ground (mean exp 18 growth RGB
+   56/72/74 against t0 49/69/96).
+2. *Never-change, table.* Photo-frame table inside the corner tags, 150 px from every tray outline, not inside
+   the hull of an untagged blue region, with dE < 5 between every same-hour photo of a window of >= 2 days.
+   Added, objectively: leaf cores widened 36 px removed (grass blades lie over the exp 5 table); no white-paper
+   rule (the table is light gray). Weakness: exp 18 weekB 13 h also holds white boxes (static, not plant).
+3. *Never-change, exp 5 empty cells and tag-cell ring* (outside every plant cell's window). The ring is
+   removed by the white-paper exclusion, so in practice only empty cells (blue floors). No exp 5 mat samples
+   (no plant over mat, no mat texture): a limit that matters for the 11 Dec test day.
+4. *Movement pairs, exp 18 only.* Peak 16 UTC, low **23 UTC** (design said 08 UTC: lights-off in exp 18 after
+   23 Oct, exposure 66465 us). Each photo's linear RGB divided by its own tray-plastic median; flip = chromaticity
+   change > 0.02 on day d and d+1, peak touches a core, low does not. Reverse flips: 110 441 against 660 788
+   forward pixels (14%, under the 20% limit), so the pairs are kept. Certain because: the leaf is at its
+   high position in the afternoon and the same pixel is bare mat at night, on two days running.
+5. *Yellowing:* counted in the events files (`yellow_px`), not fitted, 0 to 60 px per event.
+
+**Checks of the sources.** Exp 5: 13 growth/mat-day pictures and 4 table pictures, all looked at. Exp 5 growth
+at 16 UTC (2 of 2) marked wet-soil patches as growth: source dropped for exp 5. Exp 18: 91 event pictures on
+7 contact sheets and 9 table pictures, all looked at. 8 of 61 growth events (hours 10 and 16, triplets
+16-19-20 and 19-20-21 Nov) marked whole mats: the camera's exposure changed by 1.5 times between the days
+(2858, 1818, 1922 us). Hours 10 and 16 were therefore above the 1 in 10 limit. Rather than drop the sources, a
+rule was added after seeing this (decision): a triplet needs exposure within 20% across the three photos
+(contaminated ones 1.53 and 1.57, clean ones at most 1.09; one clean-looking event at 1.28 also fell out).
+Soil-period growth triplets on exp 18: none survived (trays moved); exp 18 soil is covered by movement pairs
+31 Oct to 1 Nov only.
+
+**Method.** Features r = R/(R+G+B), g (1e-6 added). Logistic regression by Newton steps, L2 1e-3, class
+weights equal, within a class each photo equal (table: by the photos its window stands for), within plant each
+cell equal, cutoff probability 0.5. L2 convention (decision, made before any score): weights of mean 1. With
+weights summing to 1 the same 1e-3 changed exp 5 weights from (-1.0, 4.0, -3.0) to (1.8, 2.2, -4.0), i.e. it
+bound; both fits are in `fit_weights_firstconvention.json`. Reported as (wR R + wG G + wB B)/(R+G+B) > c, weights
+sum 0, sizes sum 8. Variants: `p3_rgb` (R/255, G/255, B/255, intercept), `p3_table` (32^3 histograms, +1
+smoothing; diagnostic, not judged), `p3_nomove` (exp 18 without movement). Applied per photo: tray outline,
+tag x1.6 and white paper out, rule > cutoff, pieces < 1.0 mm2 dropped; no cores, growing or cell limits.
+Samples capped at 200 000 per class per key, seed 663.
+
+**Frozen weights.** exp18: (-2.66, 4.00, -1.34), c = 0.051. exp5: (-1.03, 4.00, -2.98), c = 0.013. Beside Helios
+(-1, 4, -3), c = 0.1, and log 35.11 rig fit (-0.76, 4.00, -3.24), c = -0.255. Week A and B fits differ by
+0.41 degrees. exp18 without movement: (-2.97, 4.00, -1.03), c = 0.075.
+
+**Training-sample check (not a score).** Share of each source called plant by its own `p3`: exp 18: growth 0.83,
+growth t0 (the ground) 0.64, movement peak 0.95, movement low 0.47, table 0.00; exp 5: growth 0.96, soil t0
+0.65, empty cells 0.00, table 0.00. The rule cannot separate the leaf-edge samples from the ground they
+covered, because those samples are mixed pixels.
+
+**Pass criteria (fixed, design section 3).** G1 no gray-green plant dropped whole (waits); G2 median r 0.90 to
+1.10 (waits); G3 median IoU >= 0.85 (waits); M1 24.4 squares within +-5% for every size (reading); M2 log 36
+step within +-3% for trays 4 and 5; N1, N2 log 24 and 44.4 median |r-1| <= grow's + 0.01 and mean IoU >= grow's
+- 0.005 (decision); X1 stop: log 33 test cells lose > 0.005 IoU against grow; T1 1-minute RMS change <= 1.10 x
+grow's (decision); T2 daily swing >= 1.10 and hour of maximum within 2 h of grow's (decision); W1 plan 3:
+median per-cell |area A / area B - 1| <= 0.04 on log 61's photos (decision). S1 reported only.
+Human floor: IoU 0.915, 4.0% per outline. Comparison beside grow, margin 20, rule A.
+
+**Training view (log 61, 56 crops, cell rule; log 33 production training cells, 17, crop rule).** Not tuning.
+`p3_exp18`: median r 7.33 (log 61), 10.07 (log 33); mean IoU 0.075 and 0.062. grow: r 0.77, IoU 0.73 and r
+1.00, IoU 0.885. The rule calls the mat and soil plant. W1 on training photos: median 2.06 (fails by far, but
+both fits over-call). Time: `p3` 2.4 s per exp 5 photo (grow 1.9 s), media-server, not a Pi time.
+
+**Limits.** Labels are leaf-edge mixed pixels (above); exp 5 has one soil triplet, 3 undisturbed trays at 10 h
+(8, 25, 51; tray 9 missed by 0.02 to 0.05 degrees), no mat plant samples and no movement pairs; exp 18 growth
+labels are on mats only; parallax limits labels to undisturbed trays (many trays move: 218 of 336 triplets);
+the tag ring adds nothing; a 20% exposure rule, the 23 UTC low state, the L2 convention and the core cleaning of
+the table were chosen after seeing pictures or first fits, never outlines; plant height not corrected.
