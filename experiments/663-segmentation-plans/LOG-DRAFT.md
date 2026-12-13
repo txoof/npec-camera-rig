@@ -717,3 +717,21 @@ and held-out plants overlap in a few cases (log 44.4 H04 and H08 and log 33 test
 12 Nov, step 0's split). B uses plan 1's models, which were fitted on the same training items. SAM weights are frozen as
 downloaded (SAM 2.1 large, `sam3.pt` of 2026-11-20); no fine-tuning. Media-server time on a GPU, not a Pi time: neither model runs
 on the Pi 5 with 4 GB. Results are development checks.
+
+**Settings chosen on training items, frozen before any test set is scored (2026-12-13).** 66 training items (56 log 61 plus
+10 log 33 production training cells that are not accepted drafts, on 10 photos, 17 tray readings). The B grid was extended once on
+training data, as plan 1's was, because the first grid's best (3 positive points, 8 negatives) lay at its edge; the extended
+grid's best (3 positive, 12 negative points) is again at its edge and was not extended further. Tuning logs are in
+`plan4/frozen/tuning_*_log.csv`; instance caches in `runs/plan4/tune/`.
+
+| Generator | Frozen setting | Training mean IoU | Training median abs(r - 1) |
+|---|---|---|---|
+| A, `plant` | scale 2, smin 0.7, fbg 0.5, span 2, hy 0 | 0.838 | 0.106 |
+| A, `leaf` (tuned apart) | scale 2, smin 0.3, fbg 0.7, span 2, hy 0 | 0.838 | 0.054 |
+| B | scale 2, 3 positive and 12 negative points per piece, smin 0.6, fbg 0.5, span 2, hy 0 | 0.849 | 0.106 |
+
+The yellow-brown filter (`hy`) was left off by every descent (no hue cut-off raised training IoU). A scale 1 and scale 2 were a tie
+on IoU (0.839 against 0.838) and the declared tie rule picked scale 2 (lower median abs(r - 1)), which costs about four times
+the GPU time (26 s against 7 s per tray-photo for SAM 3). Because of that cost the steadiness set is run in full for B and on a
+subset for A (stated with the results). Plan 1's models were fitted on the same training items, so B's training figure is
+optimistic.
