@@ -23,6 +23,7 @@ BAD_WARN = {"no tag", "tag seen, tray not found in the photo", "two tags in one 
 MAX_GAP_S = 150          # analysis.MAX_PAIR_S
 SAME_SLOT_PX = 100       # stand-in for "same slot" (tray_reading.slot is NULL since 2 Nov): the tray's
                          # stored centre moved at most this far (slot pitch is about 700 px)
+TRAYS = range(1, 8)       # exp 18 plant trays; trays 8 to 12 are other things on the table
 CACHE = G.RUN / "cache"
 
 
@@ -97,7 +98,7 @@ def pair_changes(photos, data, method):
         if gap > MAX_GAP_S:
             continue
         da, db = data[a["id"]][method], data[b["id"]][method]
-        for tray in da.keys() & db.keys():
+        for tray in (da.keys() & db.keys()) & set(TRAYS):
             ta, tb = da[tray], db[tray]
             if not (ta["ok"] and tb["ok"]):
                 continue
@@ -143,7 +144,7 @@ def daily_swing(photos, data, method):
         if p["excl"]:
             continue
         for tray, t in data[p["id"]][method].items():
-            if not t["ok"]:
+            if not t["ok"] or tray not in TRAYS:
                 continue
             per.setdefault(tray, {}).setdefault(int(p["taken_at"][11:13]), []).append(sum(t["cells"].values()) * t["mm2"])
     rows = []
