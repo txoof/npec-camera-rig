@@ -482,3 +482,5 @@ triggers (0.787 against 0.958), which ends plan 1; T1 fail (50-100 and 100-200 m
 grow); T2 fail on tray 7 only (swing 1.05; grow's own is 1.04; trays 1 to 6 hold, 1.45 to 1.58, hour of maximum
 equal to grow's); S1 1.063 (reported, training data); G1 to G3 wait for the exp 5 outlines. Plan 1 fails as
 specified. Limits as in the plan 1 section; log 24 has 15 items, log 44.4 8, log 33 test 17.
+
+**Correction, 13 Dec 2026 (review of the plan 1 results).** X1 not applied: the log 33 test truths are grow drafts, so X1 measures agreement with grow, not accuracy (review 2026-12-13). Plan 1 fails on N1, M1 and M2 without it. T2 tray 7 fails, and grow fails it too (swing 1.04).
