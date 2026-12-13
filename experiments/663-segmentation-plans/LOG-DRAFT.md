@@ -469,3 +469,16 @@ items with MIN_SEED 0.5: TAU -3, -4, -5, -6 gave median |r - 1| 0.0523, 0.0574, 
 0.871, 0.875, 0.874), against 0.0467 (IoU 0.858) at -2 and 0.0564 at -1. Median |r - 1|, the choice rule, rises
 for four steps, so the optimum -2 is interior. **Frozen: TAU = -2, MIN_SEED = 0.5 mm2** (record
 `runs/plans13/plan1/frozen.json`, `tuning_ext.json`). Models and settings are not changed after this commit.
+
+**Plan 1 results, 13 Dec 2026 (development check; frozen TAU = -2, MIN_SEED = 0.5; scored once with the step 0
+harness; exp 5 not scored).** Per-item CSVs, `results.md`, `verdicts.json` in `runs/plans13/plan1/`; picture
+http://media-server:8001/663-segmentation-plans/plan1.png. Median r / mean IoU, p1 against grow: log 24 (15)
+0.79 / 0.79 against 0.94 / 0.87; log 44.4 (8) 1.07 / 0.79 against 1.39 / 0.73; log 33 test (17 with plant;
+agreement with grow drafts, not accuracy) 0.83 / 0.79 against 1.00 / 0.96. Log 24.4 change on mats: 10, 20, 40,
+55 mm squares -10.3, -5.6, -3.2, -1.6% (grow -23.5, -12.7, -6.2, -2.6). Log 36 step: tray 4 +19.7%, tray 5
++25.9% (grow -22.6, -21.9). Criteria: M1 fail (10 and 20 mm outside +-5%); M2 fail; N1 fail (median abs(r-1)
+0.210 against 0.061, IoU 0.788 against 0.874); N2 pass (0.107 against 0.388, IoU 0.791 against 0.727); X1
+triggers (0.787 against 0.958), which ends plan 1; T1 fail (50-100 and 100-200 mm2 bands, RMS 1.29 and 1.16 x
+grow); T2 fail on tray 7 only (swing 1.05; grow's own is 1.04; trays 1 to 6 hold, 1.45 to 1.58, hour of maximum
+equal to grow's); S1 1.063 (reported, training data); G1 to G3 wait for the exp 5 outlines. Plan 1 fails as
+specified. Limits as in the plan 1 section; log 24 has 15 items, log 44.4 8, log 33 test 17.
