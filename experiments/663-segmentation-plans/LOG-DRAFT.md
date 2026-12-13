@@ -594,10 +594,44 @@ applied to all 40 settings (`plan2/cv_summary.md`). **Frozen: EDGE_W 8, MAX_DEPT
 0.0006, soil 0.0067, mat 0.0000, plastic 0.0007). The surface is flat near the choice: EDGE_W 4 gives the same
 IoU (0.813) at THR 0.2, and THR 0.25 is 0.002 lower; the optimum is still on the edge of the grid (THR 0.2) and
 was not extended again. The log 33 human cells (30; production IoU 0.75, development 0.81) are worse than log 61
-(0.85): 10 of the development cells are smaller than 1 cm2 and a few stray pixels are a large share of them. The
+(0.85): several are tiny seedlings (the smallest has 479 labelled plant pixels at half resolution), where a few stray pixels are a large share. The
 final forest was fitted on all 49 sources (30 s, 8 jobs). Model `runs/plan2/models/p2_v0.joblib`, sha256
 `afcc36f77fa89ff1d4bd281b0af6c738ca36834b61e8f7e0feb451aba456952b`; settings in `plan2/frozen.json`, committed
 before scoring. **Seconds per photo** (method call only, media-server, shared machine, load 5, forest 8 jobs, training
 photos): exp 18 9.8 s median (6.9 to 9.9 s, 4 photos of 12 trays; grow 0.56 s), exp 5 4.0 s (2.6 to 4.5 s, 4 photos
 of 5 to 7 trays; grow 0.21 s); peak memory 791 MB. The plan's estimate of about 45 s per exp 18 photo is not what a tray-only,
 half-resolution prediction takes here; a Pi 5 with 4 GB is a different machine and is not measured.
+
+**Plan 2 v0: results (13 Dec 2026, scored once with the committed harness, frozen settings of `plan2/frozen.json`).**
+Full tables, per-item CSVs and picture sheets: `plan2/results.md`, `runs/plan2/results/`,
+http://media-server:8001/663-segmentation-plans/plan2.png and `plan2/sheets/` (one sheet of hand outline, plan 2 and grow per
+test item, three per row). Exp 5 was not scored: Aaron's outlines do not exist yet, so E1, B1 and the exp 5 groups are open.
+
+| Set | n | plan 2 median r / mean IoU | grow | plan 1 | plan 3 |
+|---|---|---|---|---|---|
+| log 24 potato on soil | 15 | 0.974 / 0.891 | 0.941 / 0.874 | 0.790 / 0.788 | 0.602 / 0.576 |
+| log 44.4 cells | 8 | 1.415 / 0.718 | 1.388 / 0.727 | 1.071 / 0.791 | 8.562 / 0.278 |
+| log 33 test cells (agreement with grow drafts, **not accuracy**) | 17 | 1.079 / 0.858 | 1.000 / 0.958 | 0.831 / 0.787 | 4.530 / 0.168 |
+
+Criteria (fixed above): **L1 pass** (log 24 mean IoU 0.891, limit 0.87; human floor 0.915); **L2 pass** (median r
+0.974, pooled 0.982, limit 0.95 to 1.05); **M1 fail** (24.4 squares, change on mat: 10 mm -17.3%, 20 mm -9.5%, 40 mm
+-5.2%, 55 mm -2.5%; plan 1 -10.3, -5.6, -3.2, -1.6; grow -23.5, -12.7, -6.2, -2.6); **M2 fail** (log 36 step: tray 4 +2.3%,
+tray 5 +6.6% with the design windows, +2.3% and +7.7% without the visit photos; plan 1 +19.7, +25.9; plan 3 +1550, +2850;
+grow -22.6, -21.9); **T1 pass** (no band with n at least 30 above 1.10 x grow's RMS; the large-area bands are 0.60 to 0.66
+of grow's; the one band above, 0.001 to 1 mm2, has n 7); **T2 fail on tray 7 only** (swing 1.04; grow's own is 1.04, so
+grow fails the same test; trays 1 to 6 hold, 1.41 to 1.48, maximum hour equal to grow's). **E1 and B1 not judged.** Plan 2 v0
+fails M1, M2 and T2 and so cannot pass as specified; it comes far closer than plans 1 and 3 on potato on soil
+(IoU 0.891 against 0.788 and 0.576) and on the mat step (+2 and +7% against +20 and +26%), and it is no better than grow
+on log 44.4 (median abs(r - 1) 0.415 against grow's 0.388; the small seedling cells are over-called, r 1.67 to 2.01 on three of them,
+as grow's are) and worse than plan 1 there (0.107).
+
+What the failures look like. On the 10 mm squares plan 2 reads 1.34 times the calliper area on the grey backing and
+1.11 times on the mat: it adds an edge ring to a small square on the backing that it adds less of on the mat, so the
+ratio between them is off. The forest never saw the grey backing of tray 7 as a label (the backing is not in a
+labelled tray). This is a reading of the figures, not a tested cause. The log 33 test figure is agreement with grow's drafts and
+says nothing about accuracy (A28, the green printed square, is a false positive of 2747 px, grow 2416). Small n: log 24 15
+items (one photo), log 44.4 8, log 33 test 17; none of these sets was used to choose any setting. Seconds per photo in the
+scoring runs (method call, media-server, shared): 9.1 to 11.1 s on the 12-tray exp 18 photos, 3.5 to 4.6 s on the development
+photos of log 44.4. What v0 does not show: whether the exp 5 gray-green plants, with no human label in the training data,
+are found (the next step is Aaron's scribbles or the 30 proposals, `plan2/propose.py`, which has been run only on a test
+folder of 6 training-day windows).
