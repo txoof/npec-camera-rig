@@ -643,3 +643,77 @@ folder of 6 training-day windows).
 4. *Test plants in training.* Some test plants appear in training on other days, from step 0's split: log 44.4 H04 and H08, and log 33 test tray 4 B1, 4 B2, 5 D5 and 3 A2 are log 61 plants (12 Nov).
 5. *M1.* Mat readings against the callipers are 1.108, 1.063, 1.010 and 1.034 (10, 20, 40, 55 mm). The ring plan 2 adds is 0.84, 0.87, 0.66 and 0.84 mm wide on the grey backing and 0.27, 0.31, 0.10 and 0.47 mm on the mat, so the backing dominates the M1 failure (`results.md`, M1 section).
 6. *T2.* Grow fails the same test (swing 1.04), so T2 on tray 7 does not separate plan 2 from grow.
+
+## Plan 4 direct: SAM 3 text and SAM 2.1 with colour-model points (development check)
+
+Written 2026-12-13 before any run and before any held-out set is scored. Code `experiments/663-segmentation-plans/plan4/`;
+outputs `~/temp.nobackup/segmentation-plans/runs/plan4/`. Aaron asked for this test today. It is plan 4 used as a
+**direct segmenter**: no drafts, no corrections, no teacher. Exp 5 is not scored today (its outlines have not come back); no
+exp 5 photo of 3, 4, 5, 10, 11 or 12 Dec is opened.
+
+**Question.** Do SAM 3 text prompts, or SAM 2.1 large prompted by plan 1's colour models, find the plant pixels better than
+grow from leaf cores, plan 1, plan 2 v0 and plan 3, on the sets scored in step 0? Past tests (log 24.5, log 44 step 1) all
+prompted SAM from grow's cores or the green threshold and shrank the tiles; here nothing is seeded from grow, from the green
+threshold, or from any draft, and the tiles are at the photo's own scale.
+
+**Generators.** Both run per tray tile, not per cell, in fp16 autocast, on the RTX 2060 SUPER (8 GB), in separate processes
+(SAM 3 5.2 GB and SAM 2.1 large 2.5 GB do not fit together with working memory).
+- **A, SAM 3** (`sam3.pt`), text prompt `plant`, and `leaf` as a variant. Every instance mask with detection score of at least
+  0.3 is kept and a score cut-off is chosen afterwards (training items only).
+- **B, SAM 2.1 large**. Positive points from plan 1's frozen plant model: pixels whose plant log density exceeds the background
+  log density by more than ln 99 (posterior above 0.99 with equal priors), inside the tray outline, outside the tag and white
+  paper exclusions, in 8-connected pieces of at least 0.5 mm2 (plan 1's frozen minimum). One prompt per piece: the point(s)
+  at the deepest pixels of the piece (the distance-transform peak, further points by farthest-first sampling inside the piece),
+  and negative points drawn (seeded, 663) from pixels the background models call background by the same ln 99 margin, 12 to 60
+  px outside the piece. The background models are plan 1's mixtures for mat, plastic, soil, table (key `exp18` for production
+  photos, `devother` for development photos; `exp5` is not used today). One mask per prompt (single-mask output).
+  Plan 1's grow cores are **not** used (plan 1's `core` seeds are left out; only its LUT posterior is used). Plan 1's models
+  were fitted on log 33 training cells and log 61, so on those training items B's points come from a model that has seen them:
+  the training view of B is optimistic, and says so wherever it is quoted.
+
+**Tiling.** Tiles are square windows of T native photo pixels covering the tray's outline box widened by half a cell each way,
+overlap 128 px, shifted to lie inside the photo. Scale s = 1 shows a tile at native pixels (T = 1024); s = 2 shows
+512-pixel windows enlarged 2x (small plants). s is a setting. Masks are brought back to photo pixels and joined by union.
+
+**Filters (both), applied per instance mask, then to the union.**
+1. Score cut-off `smin`: SAM 3 detection score; SAM 2.1 predicted IoU.
+2. Mostly background: drop an instance when more than `fbg` of its pixels (inside the tray, outside the exclusions) have
+   plan 1's background log density above its plant log density.
+3. Spanning more than about 2 cells: drop an instance whose bounding box (as the tile shows it) is longer than `span` times the
+   tray's cell side, either way. PLANS says about 2; `span` is 2 or 3.
+4. Yellow and brown: remove pixels with HSV hue below `hy` degrees (and saturation above 0.20), `hy` = 0 (no filter) or a
+   value from 45 to 75. Yellow leaves are not plant (decision of 2026-11-10; log 33 rule).
+5. Finally the union is cut to the tray outline and the tag and white-paper exclusions are removed, as the other methods do.
+Pixels are then given to cells by the harness's own rules (the cell rule of log 61 for cell references, the crop rule for
+crop references), so grow and SAM are counted alike.
+
+**What is tuned, on which items (training only).** The 56 log 61 blind crops (cell rule, 2 photos of 12 Nov) and the log 33
+training cells of the production rig that are **not accepted grow drafts** (crop rule; the accepted drafts lean to grow and are
+left out). Nothing else is used: no test set, no steadiness photo, no exp 5 photo. Settings: scale s (1, 2), prompt (`plant` or
+`leaf`; for A), points per piece 1 or 3 and negatives 0, 4 or 8 (B), then `smin`, `fbg`, `span`, `hy` one at a time in two passes
+(coordinate descent from `smin` 0.5 / 0.5, `fbg` 0.5, `span` 2, `hy` 0). Objective: mean IoU over the training items
+(log 61 by the cell rule, log 33 by the crop rule); ties within 0.005 go to the lower median abs(r - 1). A and B are tuned apart.
+`plant` and `leaf` are tuned as separate A variants and both are scored once. The settings are frozen and committed before any
+test set is touched.
+
+**Scored once on** log 24 (15 potato outlines), log 44.4 (8 cells), log 24.4 (green squares on gray backing and on mats), log 36
+(tray 4 and 5 step when mats were laid), log 33 test cells (reported apart: agreement with grow drafts, not accuracy; A28 is a
+false positive) and steadiness (log 38.1 one-minute change by band and the daily swing, exp 18, 13 Nov), with the step 0 harness
+(`harness/`, commit recorded in each output). Only trays that an item or a measurement uses are segmented (the cell rule is per
+tray, so this does not change any figure); the steadiness sets run all seven trays. Seconds per photo (method call only,
+serial, media-server) and peak GPU memory are recorded for the run.
+
+**Pass criteria** (those of plans 1 and 2 that can be judged now, plus PLANS plan 4's own). Judged: **L0** log 24 mean IoU not
+below 0.86 (PLANS plan 4) and, as in plan 2, **L1** at least 0.87 and **L2** median r 0.95 to 1.05; **M1** 24.4 squares: mat
+against backing within +-5% for every size; **M2** log 36 step within +-3% for tray 4 and 5; **N1/N2** log 24 and log 44.4
+median abs(r - 1) at most grow's + 0.01 and mean IoU at least grow's - 0.005; **T1** every one-minute band with n at least
+30 has RMS at most 1.10 x grow's; **T2** daily swing at least 1.10 and the hour of the maximum within 2 h of grow's, trays 1 to 7.
+Compared with grow, plans 1 to 3 and plan 2 v0 per set (their frozen scored results, not rerun). **Not judged today:** exp 5
+criteria (G1 to G3, E1, B1) and the exp 5 5-minute change.
+
+**Limits.** Small n: log 24 has 15 items on one photo, log 44.4 8, log 33 test 17 (grow drafts). The training set is two
+photos of exp 18 (log 61) and about a dozen production photos (log 33), so tuning may not hold on other days. Training
+and held-out plants overlap in a few cases (log 44.4 H04 and H08 and log 33 test tray 4 B1, 4 B2, 5 D5, 3 A2 are log 61 plants on
+12 Nov, step 0's split). B uses plan 1's models, which were fitted on the same training items. SAM weights are frozen as
+downloaded (SAM 2.1 large, `sam3.pt` of 2026-11-20); no fine-tuning. Media-server time on a GPU, not a Pi time: neither model runs
+on the Pi 5 with 4 GB. Results are development checks.
