@@ -578,3 +578,26 @@ seedling's area. Soil and mat backgrounds of exp 5 are event labels (plan 1's); 
 between 8 and 9 Dec would be labelled soil. Seconds per photo are media-server times, not Pi times; the plan
 expects about 45 s for an exp 18 photo, too slow for one photo a minute on a Pi without a smaller feature set.
 The correction rounds (Aaron corrects 30 proposals from 2, 6, 7, 8, 9, 13 Dec, then 20 more) have not started.
+
+**Plan 2 v0: cross-validation and frozen settings (13 Dec 2026, written before any test set was opened).**
+Six folds as above (fold sizes: log 61 56 items; the log 33 human cells fall into five day groups of 4 to 16
+sources, and the plant links join all development days into one group, so fold 2 holds 16 sources and folds 5 and
+6 hold 2 each: `plan2/cv_folds.json`). 49 label sources, 453,104 samples (100,642 plant). Every number below is
+cross-validation on training data, not a test. First grid (24 settings, `runs/plan2/cv`): best THR 0.4 (the lowest
+of the grid), mean IoU 0.792, median abs(r - 1) 0.164, median r 0.876, exp 5 background false-positive share 0.0008:
+the forest under-calls plant (log 61: 20% of outline pixels missed, 1% extra). The optimum lay on the grid edge,
+so the grid was extended once on training data (as plan 1 did), before freezing: EDGE_W in {4, 8}, MAX_DEPTH 16,
+THR in {0.2, 0.25, 0.3, 0.35}, MIN_MM2 in {0.5, 1.0} (`runs/plan2/cv_ext`); the selection rule was not changed and was
+applied to all 40 settings (`plan2/cv_summary.md`). **Frozen: EDGE_W 8, MAX_DEPTH 16, THR 0.2, MIN_MM2 0.5**, 100 trees,
+`min_samples_leaf` 5, seed 663. Its CV figures: mean IoU 0.811 (log 61 0.850, log 33 human cells 0.738), median IoU
+0.853, median abs(r - 1) 0.099, median r 0.951; exp 5 background false-positive share 0.0019 of sampled pixels (table
+0.0006, soil 0.0067, mat 0.0000, plastic 0.0007). The surface is flat near the choice: EDGE_W 4 gives the same
+IoU (0.813) at THR 0.2, and THR 0.25 is 0.002 lower; the optimum is still on the edge of the grid (THR 0.2) and
+was not extended again. The log 33 human cells (30; production IoU 0.75, development 0.81) are worse than log 61
+(0.85): 10 of the development cells are smaller than 1 cm2 and a few stray pixels are a large share of them. The
+final forest was fitted on all 49 sources (30 s, 8 jobs). Model `runs/plan2/models/p2_v0.joblib`, sha256
+`afcc36f77fa89ff1d4bd281b0af6c738ca36834b61e8f7e0feb451aba456952b`; settings in `plan2/frozen.json`, committed
+before scoring. **Seconds per photo** (method call only, media-server, shared machine, load 5, forest 8 jobs, training
+photos): exp 18 9.8 s median (6.9 to 9.9 s, 4 photos of 12 trays; grow 0.56 s), exp 5 4.0 s (2.6 to 4.5 s, 4 photos
+of 5 to 7 trays; grow 0.21 s); peak memory 791 MB. The plan's estimate of about 45 s per exp 18 photo is not what a tray-only,
+half-resolution prediction takes here; a Pi 5 with 4 GB is a different machine and is not measured.
