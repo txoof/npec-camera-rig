@@ -458,3 +458,14 @@ in training and test days. Plant height is not corrected. Outlines are Aaron's r
 **Where the raw data is.** `runs/plans13/plan1/`: `models/p1_{exp18,devother,exp5}.npz` (mixtures, settings, photo
 sha256, label counts, commit) and `_lut.npz`; `tuning.json`, `tuning_items.csv`, `train_view.json`,
 `timing_exp5.json`, `fit-result.md`, `exp5_geom/` (placements), stage 1 label files.
+
+**Plan 1 amendments before any scoring (13 Dec 2026, coordinator rulings, training data only).**
+(1) Label source change: printed green squares and sheet corner marks were counted as cores (leaf-core
+seeds) on 3 of 14 exp 18 photos. The label source was changed, on training photos and before any fit, to cores
+in trays 1 to 7 only with printed shapes (pieces filling at least 90% of their minimum-area rectangle) removed.
+Accepted by the coordinator.
+(2) The tuning grid sat on its edge (TAU = -2). It was extended in the same direction on the same 73 training
+items with MIN_SEED 0.5: TAU -3, -4, -5, -6 gave median |r - 1| 0.0523, 0.0574, 0.0598, 0.0729 (mean IoU 0.865,
+0.871, 0.875, 0.874), against 0.0467 (IoU 0.858) at -2 and 0.0564 at -1. Median |r - 1|, the choice rule, rises
+for four steps, so the optimum -2 is interior. **Frozen: TAU = -2, MIN_SEED = 0.5 mm2** (record
+`runs/plans13/plan1/frozen.json`, `tuning_ext.json`). Models and settings are not changed after this commit.
