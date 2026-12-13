@@ -232,3 +232,9 @@ the floor is from potato on soil; JPEG stills; plant height is not corrected (ab
 seconds are media-server time; three of the four sets are production exp 18 photos, so the set
 mixes rigs and dates only in log 33 and log 44.4. The exp 5 selection, days and the draw are the
 sections above.
+
+### Correction note, 2026-12-13 (added after the Opus review; the method above is not rewritten)
+
+- **Log 33 is not a test of any baseline.** All 18 test truths began as grow drafts: 9 accepted as drawn, 8 corrected (most by under 1% of pixels), 1 empty (A28). "21 of 60" above is for all 60 truths; for the 18 test cells it is 9 accepted, 8 corrected. Its figures (grow r 1.000, IoU 0.999) are agreement with grow drafts, not accuracy, and are reported apart in `results.md` and left out of the headline table and picture.
+- **A28 (no plant)** is a false positive (grow 2416 px, margin20 2672, rule A 2918), not "dropped", and is left out of the pooled ratio.
+- **Steadiness (a):** grow's and margin20's 500 to 5000 mm2 tails are one piece on tray 7 switching between cells B4 and B5 (134 of about 15,800 pair-cells change by more than 1000 mm2), the cell rule working as `measure_cells` does. `results.md` gives a second table without B4 and B5. The steadiness section was produced at commit `f376194`.

@@ -12,11 +12,13 @@ import numpy as np
 
 import geometry as G
 import methods as M
+import pickle
+import steadiness as T
 
 B = G.BASELINE
 METH = list(M.METHODS)
-SETS = ["log24", "log44", "log33test"]
-LABEL = {"log24": "log 24 potato (15)", "log44": "log 44.4 cells (8)", "log33test": "log 33 test (18, secondary;\n21 of 60 truths are accepted grow drafts)"}
+SETS = ["log24", "log44"]
+LABEL = {"log24": "log 24 potato (15)", "log44": "log 44.4 cells (8)", "log33test": "x"}
 
 
 def rd(p):
@@ -52,17 +54,49 @@ def main():
         L.append(f"\n## Log 36: tray step on mats ({lab} windows; published grow: -22.7 / -22.3)\n\n| Method | tray | n before | n after | step % |\n|---|---|---|---|---|")
         for r in rd(B / f"log36__{lab}__summary.csv"):
             L.append(f"| {r['method']} | {r['tray']} | {r['n_before']} | {r['n_after']} | {f(r['step_pct'], 1)} |")
+    L.append("\n## Log 33 test cells: agreement with grow drafts, not accuracy; not a test of grow or margin20\n\n"
+             "All 18 truths began as grow drafts: 9 accepted as drawn, 8 corrected (most by under 1% of pixels), 1 empty (A28, a green printed square). "
+             "Every line below is agreement with grow's own drafts. A28 is a false positive (the method marks pixels where there is no plant), left out of dropped and of the pooled ratio.\n\n"
+             "| Method | n with plant | median r | median IoU | mean IoU | dropped | A28 false positive (px) |\n|---|---|---|---|---|---|---|")
+    for m in METH:
+        rs = rd(B / f"log33test__{m}.csv")
+        pl = [r for r in rs if r["item"] != "A28"]
+        a28 = next(r for r in rs if r["item"] == "A28")
+        rr = [float(r["r"]) for r in pl]
+        io = [float(r["iou"]) for r in pl]
+        L.append(f"| {m} | {len(pl)} | {np.median(rr):.3f} | {np.median(io):.3f} | {np.mean(io):.3f} | {sum(int(r['dropped']) for r in pl)} | {a28['method_px']} |")
     L.append("\n## Steadiness, exp 18, 13 Nov (a) one-minute change by band (mm2)\n\n| Method | band mm2 | n | median abs | p95 abs | RMS |\n|---|---|---|---|---|---|")
     for r in rd(B / "steady_a__bands.csv"):
         L.append(f"| {r['method']} | {r['band_lo']}-{r['band_hi']} | {r['n']} | {f(r['median_abs'], 2)} | {f(r['p95_abs'], 2)} | {f(r['rms'], 2)} |")
+    L.append("\nNote: grow's and margin20's tails in the 500 to 5000 mm2 bands come from tray 7, cells B4 and B5: one joined piece is given to B4 in some photos and B5 in others "
+             "(B4 3150 to 4905 mm2, B5 1750 to 0), switching in 134 of about 15,800 pair-cells by more than 1000 mm2. This is the cell rule working as `measure_cells` does, not a harness bug; it is not grow being unsteady in general (log 38.1 published an RMS of 20.1 mm2 for 500 to 1000 mm2).\n\n"
+             "### (a) again, tray 7 cells B4 and B5 left out\n\n| Method | band mm2 | n | median abs | p95 abs | RMS |\n|---|---|---|---|---|---|")
+    data = pickle.load(open(G.RUN / "cache" / "steady_13nov.pkl", "rb"))
+    for m in METH:
+        ch = [c for c in T.pair_changes(T.photos_a(), data, m) if not (c[2] == 7 and c[3] in ("B4", "B5"))]
+        for r in T.summarise_changes(ch):
+            L.append(f"| {m} | {r['band_lo']}-{r['band_hi']} | {r['n']} | {r['median_abs']:.2f} | {r['p95_abs']:.2f} | {r['rms']:.2f} |")
     L.append("\n## (c) Daily swing, max / min of hourly medians, per tray\n\n| Method | tray | swing | hour max | hour min |\n|---|---|---|---|---|")
     for r in rd(B / "steady_c__swing.csv"):
         L.append(f"| {r['method']} | {r['tray']} | {f(r['swing'], 2)} | {r['hour_max']} | {r['hour_min']} |")
     sec = rd(B / "steady_seconds.csv")
-    L.append("\n## Seconds per photo (method call only, serial, 120 photos of 13 Nov 10:00 to 12:00)\n\n| Method | median s | p90 s |\n|---|---|---|")
+    L.append("\nSteadiness section produced at harness commit f376194 (the TRAYS = 1..7 filter is in it).\n\n## Seconds per photo (method call only, serial, 120 photos of 13 Nov 10:00 to 12:00)\n\n| Method | median s | p90 s |\n|---|---|---|")
     for m in METH:
         v = [float(r["seconds"]) for r in sec if r["method"] == m]
         L.append(f"| {m} | {np.median(v):.2f} | {np.percentile(v, 90):.2f} |")
+    L.append("""
+## Deviations from the design
+
+- Harness is in `harness/`, not `code/harness/`.
+- Tray tags come from the app's stored version-2 tag search; a fresh `detect_tags` gives identical tray-tag corners on the one photo checked.
+- Log 24: `t3_p4` pass 1 is a composite polygon, not a box, so all 15 plants carry an IoU (design: 14).
+- Log 61 loader holds 56 of 60 plants; the four `cc_plant` rows were taken from `results_60.csv`.
+- Log 36 run with the design windows and with "visit" / "light changing" photos left out (3 before photos per tray).
+- "Same slot" approximated as the tray centre moving at most 100 px.
+- Steadiness (b), exp 5 five-minute change, not run. Nothing on exp 5 scored.
+- grow and margin20 ran on log 24.4 and log 36 as reproduction checks before the write-up commit; matched published figures, nothing changed after.
+- Log 33 test is a set of grow drafts (9 accepted, 8 corrected, 1 empty): agreement, not accuracy.
+""")
     (B / "results.md").write_text("\n".join(L) + "\n")
 
     # picture
@@ -79,20 +113,21 @@ def main():
                         ms=9, label=nm[m] if i == 0 else None)
                 if key == "median_r":
                     ax.plot([x, x], [float(r["p10_r"]), float(r["p90_r"])], color="#222", lw=1)
-                ax.annotate(f"{float(r[key]):.2f}", (x, float(r[key])), textcoords="offset points", xytext=(9, -3), fontsize=8)
+                ax.annotate(f"{float(r[key]):.2f}", (x, float(r[key])), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=8)
         ax.set_xticks(range(len(SETS)))
         ax.set_xticklabels([LABEL[s] for s in SETS], fontsize=8)
         ax.set_title(title, fontsize=10)
         ax.grid(axis="y", alpha=0.3)
     axs[0].axhspan(0.96, 1.04, color="#bbb", alpha=0.5)
     axs[0].axhline(1, color="#555", lw=0.8)
-    axs[0].text(-0.45, 1.06, "grey band: human floor 1.00 +/- 4%", fontsize=8)
-    axs[0].set_ylim(0.4, 1.4)
+    axs[0].text(-0.45, 1.08, "grey band: human floor 1.00 +/- 4%", fontsize=8)
+    axs[0].set_ylim(0.4, 2.0)
     axs[1].axhline(0.915, color="#555", ls="--")
-    axs[1].text(2.45, 0.925, "human floor IoU 0.915", fontsize=8, ha="right")
+    axs[1].text(1.45, 0.925, "human floor IoU 0.915", fontsize=8, ha="right")
     axs[1].set_ylim(0.3, 1.0)
+    axs[0].set_xlim(-0.5, 1.5); axs[1].set_xlim(-0.5, 1.5)
     axs[0].legend(fontsize=8, loc="lower left")
-    fig.suptitle("Step 0 baseline (development check): median per set, whiskers p10 to p90 of r. Circle = grow, hollow square = margin 20, triangle = rule A", fontsize=9)
+    fig.suptitle("Step 0 baseline (development check): median per set, whiskers p10 to p90 of r. Circle = grow, hollow square = margin 20, triangle = rule A. Log 33 test left out: its truths are grow drafts", fontsize=9)
     out = Path.home() / "temp.nobackup" / "scratch" / "663-segmentation-plans"
     out.mkdir(parents=True, exist_ok=True)
     fig.tight_layout()
