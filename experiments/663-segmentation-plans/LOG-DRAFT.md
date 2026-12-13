@@ -107,3 +107,128 @@ interleaving, any first 2k plants hold k gray-green and k others.
   (log 24) and may not hold for these crops.
 
 **Raw data:** `experiments/663-segmentation-plans/data/` (candidates, key, returned outlines).
+
+## Step 0: harness and baseline (development check)
+
+*Written 2026-12-13 before any held-out set was scored by any of the three baselines.* Label:
+development check (`GLOSSARY.md`). Code: `experiments/663-segmentation-plans/harness/`, commit `c12db17`
+(branch 663-segmentation-plans, on main at `2003078`; `src/npec_rig` is unchanged by the branch). Raw
+outputs: `~/temp.nobackup/segmentation-plans/runs/step0/baseline/` (CSV per item, summaries, seconds
+per photo, `results.md`); scripts here.
+
+**The question.** How far is each baseline from Aaron's hand outlines, per set and per group, and how
+steady is it from one photo to the next. No pass mark: the plans set theirs.
+
+**Three baselines**, each run on the full photo with every stored tray of the photo (tray by tray,
+each tray's mask OR-ed into one photo mask), `harness/methods.py`:
+
+1. `grow`: grow from leaf cores, the app as is. `npec_rig.segmentation.grow_trays(rgb,
+   [(tray.outline, tray tag corners)], cells=[[cell corners of the tray's plant cells]])`, as
+   `tray_readings._segment` calls it. Constants at this commit: `GROWN_CORE_MIN 0.07`, `GROWN_GAP 0.07`,
+   `GROWN_FLOOR -0.045`, `GROWN_BLUE_MARGIN 0`, white-paper and tag exclusions as in `segmentation.py`.
+2. `margin20`: the same with `segmentation.GROWN_BLUE_MARGIN = 20`, set in a context manager and
+   restored in `finally`. Nothing else changes (the margin also changes blue coverage and the soil
+   level, as in log 36). A study value, not the app's (#424).
+3. `ruleA`: hue band grown from cores (log 35.17, chosen 35.18). Per tray box: hue =
+   `hue_all_plants.hue_of` (OpenCV HSV hue, degrees, float32 RGB); band hue in [38, 212] (the rig
+   band, `hue_all_plants_bands.csv`) inside the tray outline; 8-connected pieces under 1.0 mm2
+   dropped (`discard_small`, copied from `score_own_outlines.py` because that module imports
+   `roifile`; px = 1.0 / the tray's mm2 per px); pieces holding a core pixel kept, core =
+   (4G - 3B - R) / (R + G + B + 1e-6) > -0.10 (`cores_hue.core_index`, `cores_hue.pieces`).
+   Departures from 35.17 / 35.18, stated: (i) there it was cut to the cell opening, here it runs on
+   the tray outline so the cell rule treats all three methods alike; (ii) the band was fitted on
+   exp 18 and #589 rig photos, never on exp 5; (iii) no tag or white-paper exclusion (35.18 had none).
+
+**Tray geometry** comes from the stored readings, never recomputed: `tray_reading.outline`, the
+stored cells (`cell_reading.corners`, tag cell included), mm2 per px = `area_mm2 / plant_px`, and the
+tray tag's corners from the app's stored tag search (`capture_analysis`, detector version 2). Checked
+on capture 32285: a fresh `detect_tags` gives identical corners for every tray tag; one off-tray tag
+(393) differs by 12 px, which no method reads. Rig copies, read only: exp 18 production reprocess
+(`444-reprocess-app/rig.db` and stills), development exp 3 (`444-amd-reprocess`), development
+exp 4 (`rig_dump.sql` of #406 loaded to a scratch sqlite file). A tray in a photo with no stored cells
+(development capture 11568) is grown with no cells, as before #486, and the photo is named in the CSV.
+
+**Scoring rules** (design 3.2). *Cell rule* (references that are one cell's plant: log 61, exp 5):
+the method's pixels for a cell are the 8-connected pieces of the mask inside the tray outline that
+`segmentation.measure_cells` gives to that cell. `measure_cells` returns counts only, so
+`score.CellPieces` rebuilds the same pieces to give pixels and **asserts its count equals
+`measure_cells(...).plant_px` for every cell of every tray of every photo scored**. M = those pixels
+inside the item's window. *Crop rule* (references holding every leaf in the crop: logs 24, 33, 44.4):
+M = mask inside the crop box. Per item, O = the outline: `r = |M| / |O|`, `IoU = |M n O| / |M u O|`,
+`missed = |O \ M| / |O|`, `extra = |M \ O| / |O|`, `dropped = |M n O| = 0`. Outlines are rasterised
+by pixel centres (ImageJ's rule, composite ROIs by even-odd; the raster reproduces ImageJ's Area to
+within 4 px on log 24, which is checked on load). Per set, group and day: n, median r, p10 and p90 of
+r, median |r - 1|, pooled ratio (sum M / sum O), mean and median IoU, count dropped.
+
+**Human floor, a reference line and not a target.** IoU 0.915 = mean IoU of Aaron's pass 1 against
+pass 2 on 13 potato plants on soil (log 24, range 0.839 to 0.945). About 4.0% area per outline =
+0.057 (SD of pass 2 / pass 1 area over 15 plants, log 24) divided by sqrt(2), because a ratio of two
+outlines holds two errors (log 61, sample-size paragraph); derived, not measured per outline. Both
+are potato on soil and may not hold for other crops.
+
+**Sets and their use.**
+
+| Set | Reference | n | Rule | Use |
+|---|---|---|---|---|
+| log 61, exp 18 blind crops | Aaron's outlines, 12 Nov | 56 of 60 | cell | **Training.** Reproduction check only |
+| log 24, potato on soil | Aaron's pass 1 (pass 2 only for the floor), capture 19380 | 15 | crop | Test |
+| log 44.4, 8 cells | Aaron's outlines, Fiji, 21 Nov | 8 | crop | Test |
+| log 33, 18 test cells | Aaron's corrections of grow drafts, or the draft accepted (21 of 60 truths are accepted drafts) | 18 | crop | **Secondary** test: reported with the accepted drafts apart; a truth that began as a machine draft is not an independent outline |
+| log 24.4, squares on mats | callipers (log 18.5): 98.84, 398.30, 1597.94, 3020.97 mm2 | 12 squares, 36 + 31 photos | crop box 25 px wider than the square | Test |
+| log 36, tray 4 and 5 step | none: a change | 2 trays | cell rule summed over the tray's plant cells | Test |
+| exp 5 | Aaron's 20 outlines | 0 now | cell | Test; loader written (`loaders.exp5`), **not run, nothing on exp 5 is scored in step 0 part B** |
+
+Test sets are opened once per method after the method is frozen. Loaders were built and debugged on
+log 61; on the test sets only counts were checked (15, 8, 18 items). Log 24.4 and log 36 were run
+once with `grow` and `margin20` for the reproduction check below, before this text was committed;
+those numbers matched published ones, nothing was changed afterwards, and the results table repeats
+the same deterministic run.
+
+**Log 24 notes.** `t6_p1` (clipped by its crop edge) is replaced by `t6_p1b`, whose final ROI is the
+CSV's last row (3670 px). `t3_p4` pass 1 is a composite polygon, not the box the design expected, so
+all 15 plants carry an IoU (design: 14). **Log 33:** the one truth with no plant (A28, green
+printed square) has `|O| = 0`: r is undefined and left out of r statistics, its IoU is 0 if the
+method marks anything; development photos and geometry come from the development exp 3 copy.
+
+**Log 24.4 and log 36 as events.** 24.4: each square is found as in `mats.py` (green > 150, ExG >
+0.05, piece >= 1500 px inside tray 7's outline), the method's pixels in the square's box widened 25
+px x tray 7's mm2 per px, divided by the calliper area of its size; "after" divided by 1.0022 (1.5 mm
+mat). Photos 11:06 to 11:41 (36) and 11:47 to 12:17 (31) UTC on 5 Nov, leaving out the photos the rig
+marked "visit". The per-size figure is the mean of the per-square means, range of the per-square
+means. 36: tray 4 and 5 before windows 08:30 to 08:46 and 08:30 to 08:57, after 09:14 to 09:27 UTC,
+6 Nov; per photo the cell rule summed over the tray's plant cells; step = median(after) / median(before)
+- 1. The design windows are used as written (every photo, the rig's "visit" marks included); a second
+table leaves out photos marked "visit" or "light changing", which leaves 3 before photos per tray
+(log 36's own "before" was this narrow).
+
+**Steadiness** (exp 18, 13 Nov 2026 UTC, 120 photos 10:00 to 12:00, no exclusions). (a) One-minute
+change: per plant cell of trays 1 to 7, area mm2 = cell-rule px x the tray's mm2 per px; a pair is two
+consecutive photos at most 150 s apart, neither excluded, the tray `placed` in both with none of the
+warnings `no tag`, `tag seen, tray not found in the photo`, `two tags in one tray outline`, and its
+stored centre moved at most 100 px (stand-in for "same slot": `tray_reading.slot` is NULL since
+2 Nov, slot pitch is about 700 px); change = later - earlier; bands by the pair's mean area as in
+`round2-cells/cells.py`; per band n, median |change|, p95 |change|, RMS. (c) Daily swing: the photos
+of 08:35 to 23:59 UTC at minutes :00, :10, ..., :50, per tray the summed plant-cell area, the median
+per UTC hour (hours with >= 3 photos), swing = max / min of the hourly medians. This is plant
+movement (leaf movement, not lighting) and must stay visible. (b) the exp 5 five-minute change uses a
+test day and is not run. **Seconds per photo:** `time.perf_counter()` around the method call only
+(decode and geometry excluded), serial, one process, OpenCV default threads, over the 120 photos of
+(a); media-server (AMD Ryzen 7 5700X, 8 cores, no GPU used), **not a Pi time**; the machine was shared
+with another job, so the figures are an upper bound for this machine.
+
+**Reproduction checks (design 3.7), passed before any scoring.**
+
+| Check | Expected | Got |
+|---|---|---|
+| `CellPieces` counts = `measure_cells` | exact | exact on every cell, every photo scored (an assertion) |
+| log 61, grow on captures 32285 and 32300, 56 plants | `grown_px` of `results_60.csv` | 56 of 56 identical; six group means of r within 0.001 of the log 61 table (`runs/step0/baseline/train/repro_log61.md`) |
+| log 24.4, grow, 10 mm squares | 1.259 before, 0.963 after, +-0.01 | 1.259, 0.964 (all four sizes also match the published table to 3 places) |
+| log 36, grow, tray 4 and 5 step | -22.7%, -22.3%, +-2 points | -22.6%, -21.9% |
+| log 36, margin 20, tray 5 | +2.3%, +-2 points | +3.5% (design windows) |
+
+**Limits.** Log 24.4 and log 36 are one morning each on one rig; the reference of log 33 leans toward
+grow (accepted drafts); all outlines are Aaron's reading of an edge, the reference and not the truth;
+the floor is from potato on soil; JPEG stills; plant height is not corrected (about 0.145% per mm);
+seconds are media-server time; three of the four sets are production exp 18 photos, so the set
+mixes rigs and dates only in log 33 and log 44.4. The exp 5 selection, days and the draw are the
+sections above.
