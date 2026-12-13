@@ -416,7 +416,7 @@ key. Choice: lowest median |r - 1|, ties within 0.005 broken by higher mean IoU.
 (median |r - 1| 0.0467, mean IoU 0.858). The optimum lies on the edge of the grid (TAU = -2); the grid was not
 extended. MIN_SEED changes the result by at most 0.0003. Training view (not a test): log 61 median |r - 1| 0.038,
 IoU 0.887 (grow 0.226, 0.729); production log 33 training cells median |r - 1| 0.222, IoU 0.766 (grow 0.019,
-0.885, which leans to grow because 8 of the 17 are accepted drafts or corrected drafts). Small seedlings are
+0.885, which leans to grow because 7 of the 17 are accepted grow drafts). Small seedlings are
 under-called (r 0.57 to 0.8) and four of the later mat-period cells over-called (r 1.1 to 1.7). Nothing is changed
 after seeing this.
 
