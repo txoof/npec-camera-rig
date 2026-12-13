@@ -635,3 +635,11 @@ scoring runs (method call, media-server, shared): 9.1 to 11.1 s on the 12-tray e
 photos of log 44.4. What v0 does not show: whether the exp 5 gray-green plants, with no human label in the training data,
 are found (the next step is Aaron's scribbles or the 30 proposals, `plan2/propose.py`, which has been run only on a test
 folder of 6 training-day windows).
+
+**Correction, 13 Dec 2026 (review of the plan 2 results; the text above is not rewritten).**
+1. *Fold sizes (CV paragraph).* The statement that the plant links join all development days into one group is wrong. Fold 2 holds 12 sources (11 development crops of 3 and 4 Nov and capture 20821), fold 3 9, fold 4 3, folds 5 and 6 2 each.
+2. *CV grouping.* Plant links are made only among the log 33 cells. Tray 1 D5, tray 4 B4 and tray 5 C2 are in log 61 (fold 1, 12 Nov) and also in folds 2, 5 and 6 on days 8 to 21 days earlier.
+3. *Labels.* The 30 log 33 cells are corrected grow drafts: median IoU of draft against truth 0.958, 10 of 30 above 0.98, 3 drawn from scratch (A01, A02, A17). The phrase "no machine-made plant label of any kind" in the plan 2 design is softened to: no machine-made plant label except the 30 log 33 cells, which are corrected grow drafts.
+4. *Test plants in training.* Some test plants appear in training on other days, from step 0's split: log 44.4 H04 and H08, and log 33 test tray 4 B1, 4 B2, 5 D5 and 3 A2 are log 61 plants (12 Nov).
+5. *M1.* Mat readings against the callipers are 1.108, 1.063, 1.010 and 1.034 (10, 20, 40, 55 mm). The ring plan 2 adds is 0.84, 0.87, 0.66 and 0.84 mm wide on the grey backing and 0.27, 0.31, 0.10 and 0.47 mm on the mat, so the backing dominates the M1 failure (`results.md`, M1 section).
+6. *T2.* Grow fails the same test (swing 1.04), so T2 on tray 7 does not separate plan 2 from grow.
