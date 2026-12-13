@@ -484,3 +484,97 @@ equal to grow's); S1 1.063 (reported, training data); G1 to G3 wait for the exp 
 specified. Limits as in the plan 1 section; log 24 has 15 items, log 44.4 8, log 33 test 17.
 
 **Correction, 13 Dec 2026 (review of the plan 1 results).** X1 not applied: the log 33 test truths are grow drafts, so X1 measures agreement with grow, not accuracy (review 2026-12-13). Plan 1 fails on N1, M1 and M2 without it. T2 tray 7 fails, and grow fails it too (swing 1.04).
+
+## Plan 2 v0: pixel forest on human labels (development check)
+
+*Written 2026-12-13 before any forest was fitted or scored.* Label: development check. Code
+`experiments/663-segmentation-plans/plan2/`; samples, models, CV results and per-item CSVs in
+`~/temp.nobackup/segmentation-plans/runs/plan2/`; label pictures
+http://media-server:8001/663-segmentation-plans/plan2/labels/. Python and library versions: scikit-learn 1.10.0,
+scipy 1.18.1, OpenCV 4.10.0 (a `--target` install beside the repo venv).
+
+**Question.** Does a random forest on multiscale pixel features, trained on human outlines of plants and on
+geometry and event labels of the backgrounds, read potato edges on soil, edges on mats and plants on mat and
+soil with one model? Plans 1 and 3 failed on the held-out sets (review 2026-12-13): plan 1 lost about 20% of area
+at potato edges on soil and read mat squares 6 to 10% small and a tray step 20 to 26% large; plan 3 called mat and
+soil plant because its growth labels held them. Plan 2 uses human outlines for every plant pixel and no
+machine-made plant label of any kind (no cores, no drafts, no far-from-background pixels, no series).
+
+**Features** (`plan2/features.py`). Half resolution (2x2 mean), so a sigma of s is 2s px of the photo. Six
+channels: L*, a*, b* (OpenCV float Lab), greenness (2G - R - B)/(R + G + B), blue excess (B - max(R, G))/255,
+HSV saturation. Smoothed at sigma 0.7, 2, 4 (18 features). On L*, a*, greenness and blue excess at sigma 1, 2, 4:
+gradient magnitude and Laplacian of the smoothed channel (24 features). 42 in all, sigma at most 4 as the
+plan says. Features are made in row strips with a 24 row margin, only inside tray outlines at prediction time.
+Prediction: forest probability at half resolution, bilinear to full size, threshold, tray tag square x1.6 and
+white paper removed (the app's exclusions), pieces under MIN_MM2 dropped; the harness's cell rule then gives
+each cell its pieces.
+
+**Labels and their sources.** Plant pixels come only from human outlines:
+- log 61: 56 blind crops of Aaron's outlines (the 4 #589 plants are not used: their crop origins are not
+  recorded, so their pixels cannot be located). Background in those crops: pixels outside the outline by at
+  least 1 half-resolution px (2 px of the photo), not inside the exclusions and not within 6 px of a neighbour's
+  green core (a neighbour's leaf lying over this crop is not background). Source photos: captures 32285 and 32300.
+- log 33 training cells: only the 30 where Aaron corrected the draft (10 production, 20 development). The 12
+  accepted drafts (7 production, 5 development) are **left out**: they are grow's masks and the plan says human
+  pixels only. This departs from "42 cells" in the brief and is a flag in `labels.human_items18` if the
+  coordinator wants them back. Every leaf in a log 33 crop is outlined (log 33 rule, checked 10 Nov), so all
+  of the crop outside the outline (by 1 half-resolution px) is background, yellow and brown tissue included.
+- Edge handling: 1 half-resolution px each side of an outline is ignored (human edge error); pixels within 4
+  half-resolution px each side of the outline are the *edge band*.
+Background from geometry and events, each argued certain in `runs/plans13/design.md` (plan 1's builders,
+reused):
+- exp 18 table: inside the corner-tag quadrilateral shrunk 100 px, at least 150 px from every tray outline, outside
+  big blue regions, tags and anything green.
+- exp 5 training photos (2, 6, 7, 8, 9, 13 Dec, hours 10, 13, 16 UTC; 19 photos): table as above; plastic (inside
+  the outline, 100 px from every plug cell, 15 px from green, plus the tag-cell ring where it reads 85% blue); soil
+  on 6, 7 and 8 Dec (morning): plug-cell pixels where the same tray shows mat on 9 Dec, eroded 10 px; mat on 9 and 13
+  Dec: inside cells that held a plug on 8 Dec, blue excess above 40, eroded 5 px. There is **no plant label from
+  exp 5**: Aaron's scribbles do not exist yet. The exp 5 gray-green plants therefore have no positive
+  examples in v0; this is the largest known limit.
+Photos of 3, 4, 5, 10, 11, 12 Dec and every test set are not opened before the settings are frozen and committed.
+
+**Sampling and weighting.** Seeded (663). Per source and class at most 4000 plant interior, 3000 plant edge
+band, 2500 per background class interior and 2500 edge band (background in cells, background other),
+3000 for each geometry class. Edge weighting: samples in the edge band get weight EDGE_W in the fit; interior
+samples weight 1. The labelled share of plant pixels is not the real share; the probability threshold THR absorbs it.
+
+**Settings tried by cross-validation (grid fixed now).** Forest: scikit-learn RandomForestClassifier, 100 trees,
+`min_samples_leaf` 5, `n_jobs` 8 (cap), seed 663. Grid: EDGE_W in {1, 4}, MAX_DEPTH in {10, 16}, THR in {0.4,
+0.5, 0.6}, MIN_MM2 in {0.5, 1.0}. 24 settings; the 4 forests per fold are fitted once and THR and MIN_MM2 are
+applied to saved probabilities.
+
+**Cross-validation, grouped by day and plant, training data only.** Six folds. Fold 1: both log 61 photos
+(one day, 56 items) held out. Folds 2 to 6: the 30 log 33 human cells grouped by day (cells whose plant,
+(tray, cell) on the same rig, appears on days linked to a group are put in the same fold) with the five folds filled
+largest first. Each fold also holds out one exp 5 day (2, 6, 7, 8, 9, 13 Dec in turn, all photos of that day). A
+held-out day's photos contribute nothing to the fit of its fold. Scored per fold: (a) on the held-out human items,
+the harness's own item score (cell rule for log 61 through the full tray method, crop rule for log 33 cells;
+development crops on the crop alone, no outline restriction), (b) on the held-out exp 5 day, the share of
+sampled background pixels called plant, per class. **Selection rule, fixed now:** the highest of (mean IoU over
+all 86 human items minus 5 times the exp 5 background false-positive share), ties within 0.005 broken by lower
+median |r - 1|. The settings are then frozen and committed before any test set is opened.
+
+**Pass criteria (copied from PLANS.md, plan 2; fixed now).**
+
+| # | Criterion (PLANS.md) | How it is computed here | Judged |
+|---|---|---|---|
+| E1 | Exp 5 crops other than grass: median abs(r - 1) at most 10% and at most half grow-from-cores' error | exp5 items not in group `grass`, cell rule, clipped window, median abs(r - 1); grow's on the same items | Waits for Aaron's exp 5 outlines |
+| M1 | Mats: plan 1's mat targets, 24.4 squares within +-5% | per size, mean ratio on mat divided by mean ratio on backing, minus 1, within +-0.05 for every size | Now |
+| M2 | Mats: log 36 step within +-3% | trays 4 and 5 each within +-0.03 | Now |
+| L1 | Log 24: IoU at least 0.87 | mean IoU of the 15 items (iou_valid) | Now |
+| L2 | Log 24: area within +-5% | median r between 0.95 and 1.05 (pooled ratio also given) | Now |
+| T1 | Steadiness no worse | per exp 18 one-minute band with n at least 30, RMS at most 1.10 x grow's | Now |
+| T2 | Steadiness no worse | trays 1 to 7: daily swing at least 1.10 and hour of the maximum within 2 h of grow's | Now |
+| B1 | Must beat plans 1 and 3 on some crop group to justify the cost | on the exp 5 groups (gray-green, green; grass reported), median abs(r - 1) lower than both plans' | Waits for the outlines (plans 1 and 3 are not scored on exp 5 either); per-set comparison reported now |
+
+Log 44.4, and the log 33 test cells (reported apart: their truths are grow drafts, so the figures are agreement
+with grow, not accuracy) are scored and compared, but are not pass criteria of plan 2.
+
+**Limits.** v0 has no human plant label from exp 5, so gray-green exp 5 plants are an extrapolation from exp 18
+plants. Log 61 and the log 33 cells are exp 18 (production) and exp 3 (development) plants on soil and mats of
+Oct and Nov: exp 5 soil and mat are labelled only as background. Smoothing (sigma 4 at half resolution is 8 px of
+the photo) widens edges; the edge band and EDGE_W are the answer to that, and a 1 px ring is about 20% of a
+seedling's area. Soil and mat backgrounds of exp 5 are event labels (plan 1's); a leaf that moved off its plug
+between 8 and 9 Dec would be labelled soil. Seconds per photo are media-server times, not Pi times; the plan
+expects about 45 s for an exp 18 photo, too slow for one photo a minute on a Pi without a smaller feature set.
+The correction rounds (Aaron corrects 30 proposals from 2, 6, 7, 8, 9, 13 Dec, then 20 more) have not started.
