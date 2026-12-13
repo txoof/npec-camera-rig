@@ -113,7 +113,7 @@ def main():
                         ms=9, label=nm[m] if i == 0 else None)
                 if key == "median_r":
                     ax.plot([x, x], [float(r["p10_r"]), float(r["p90_r"])], color="#222", lw=1)
-                ax.annotate(f"{float(r[key]):.2f}", (x, float(r[key])), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=8)
+                ax.annotate(f"{float(r[key]):.2f}", (x, float(r[key])), textcoords="offset points", xytext=(7, 7), ha="left", fontsize=8, bbox=dict(fc="white", ec="none", pad=0.5))
         ax.set_xticks(range(len(SETS)))
         ax.set_xticklabels([LABEL[s] for s in SETS], fontsize=8)
         ax.set_title(title, fontsize=10)
