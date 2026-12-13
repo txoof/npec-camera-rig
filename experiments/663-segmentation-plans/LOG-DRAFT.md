@@ -339,3 +339,122 @@ against 0.727), X1 FAIL (IoU 0.168 against 0.958, the stop: plan 3 ends), M1 FAI
 (both trays outside +-3%). Not judged here: G1 to G3 (exp 5 outlines), T1 and T2 (steadiness not run), W1 (training
 data: 2.06 against 0.04, fails). The rule under-calls potato on soil (log 24) and calls mats plant; on 24.4 and 36 the
 blue mat is read as plant. Plan 3 fails as specified; no setting was changed after the training view.
+
+## Plan 1: background-aware colour model (development check)
+
+Written before any held-out set is scored. Method code `experiments/663-segmentation-plans/plan1/`;
+models, label counts, label pictures and tuning in `~/temp.nobackup/segmentation-plans/runs/plans13/plan1/`
+(the design says `results/plans13/`; this run uses `runs/plans13/plan1/`). Pictures:
+http://media-server:8001/663-segmentation-plans/plan1/ (sheets `sheet_*.jpg`). Code commit: the
+worktree HEAD recorded in each model file (`p1_<key>.npz`, field `commit`).
+
+**Question.** Does a per-experiment colour model of the backgrounds (tray plastic, soil, mat, table), with a
+per-plant model seeded from leaf cores, recover gray-green plants and mat edges without counting tray, mat,
+soil or table?
+
+**Data and split.** Fitted and tuned only on training sources (design 0.1): log 33 training cells (17 production,
+25 development), log 61 outlines (56 blind crops of 60; the 4 plants outlined for #589 are not loaded because
+their crop origins are not recorded), the 14 full photos those come from, and exp 5 training photos of 2, 6, 7,
+8, 9 and 13 Dec (19 photos at hours 10 and, where copied, 13 and 16 UTC; the 4 lights-off 08:00 photos are not
+used; no photo of 3, 4, 5, 10, 11, 12 Dec and no test-set photo was opened). Keys (design 0.2): `exp18`
+(production), `devother` (development exp 3), `exp5`. Exp 5 has no training outlines, so its settings are those
+tuned on exp 18. Development log 44.4 and log 33 cells use a model from another experiment.
+
+**Label sources** (fit only, never scored against; design 1.2). Per key, each class a Lab mixture.
+- `exp18`, `devother` cell, plastic, table: pixels outside the log 33 training truth by at least 3 px (6 px for the
+  21 accepted drafts), split by geometry (inside a cell square, inside the outline outside cells, outside the
+  outline). Certain because log 33's rule is that every leaf in the crop counts, Aaron checked every crop on
+  10 Nov, and the gap keeps out his edge. Weakness: accepted drafts lean to grow. Yellow and brown tissue is
+  background here, as in log 33 (10 Nov).
+- `exp18` table from geometry on all 14 full photos: inside the corner-tag quadrilateral shrunk 100 px, at least
+  150 px from every tray outline (tagged or not), outside the hull of any blue region whose hull exceeds half a
+  tray, outside tags, nothing green within 15 px. Certain because nothing grows on the table.
+- `exp18` mat: log 61's 2 photos, inside cells of planted pots (the 56 outlined cells), blue minus
+  max(R, G) above 40, holes up to 2 mm2 filled, eroded 5 px, all pixels (plant outline widened 3 px removed).
+- `exp5` soil (6, 7 Dec and 8 Dec 09:59 and 10:04): plug-cell pixels at tray-frame positions that show mat on 9 Dec
+  (tray homography from the 20 placed cells), eroded 10 px, 15 px from cores. Weakest source; a leaf that moved
+  off a plug in 24 h would be mislabelled soil (none seen).
+- `exp5` mat (9 and 13 Dec; also 8 Dec 12:59 and 15:59 are mat-day photos for cores only): inside cells that
+  held a plug on 8 Dec 10:04, same rule as exp 18 mat. `exp5` table: as exp 18 (19 photos). `exp5` plastic
+  (same photos as soil): inside the outline, at least 100 px from every plug cell, 15 px from cores, plus the
+  tag-cell ring where it reads at least 85% blue.
+- `plant` every key: hand outlines (log 61 and log 33 truths eroded 2 px), cores (greenness above 0.07 with
+  G above R, eroded 1 px) inside plug cells (exp 5) or cells of trays 1 to 7 (exp 18), and far-from-background
+  pixels (squared Mahalanobis distance at least 25 to every component of every background class, a* below 0,
+  8-connected pieces of at least 1 mm2). The last is a self-label. Printed squares and sheet marks are removed
+  by a shape rule (filling at least 90% of their minimum-area rectangle).
+
+**Picture check** (design 0.3; every label source was drawn on every photo before any fit). Stage 1 overview
+sheets viewed: exp 18 14 of 14 photos, development 25 of 25 crops, exp 5 18 of 19 photos (the 19th is the 10:04
+twin of a viewed photo); stage 2 (far-from-background) 6 of 14 exp 18 and 6 of 19 exp 5 photos; at overview
+scale. Numerical check: the share of background-labelled pixels with a* below -6 (green) is at most 1.3% on any
+photo (mean 0.0 to 0.3%); plant labels are 78 to 96% green. Contamination found and handled by rule, before any
+fit: (1) printed green squares and sheet corner marks counted as cores on 3 of 14 exp 18 photos: cores are now taken
+in trays 1 to 7 only and printed shapes are removed; (2) exp 5 photos of 8 Dec 12:59 and 15:59 already show mats
+in three trays, so labelling them soil or plastic would have put leaves in the plastic class: they are used as
+mat-day photos only (the design said 6, 7, 8 Dec); (3) the pale table was removed by the white-paper rule: that
+rule is not applied outside tray outlines, as in the app. No source was dropped. The design drops a source with
+contamination on more than 1 photo in 10; (1) is 3 in 14 and is repaired by a rule, not by hand: this is a
+departure for the coordinator.
+
+**Method** (design 1.3 and 1.4). Lab is OpenCV float Lab (a feature space, not a colour measurement). Mixtures:
+`cv2.ml.EM`, full covariance, 2 or 3 components by BIC (BIC chose 3 for every class), covariance eigenvalues
+floored at 0.5, trimmed once (1% lowest likelihood dropped, refit); at most 200 000 pixels per class, each photo
+equal (at most 60 000 per photo and class kept). Exact look-up table for all 2^24 RGB colours: log density of the
+best background class and of plant (int16 in steps of 0.05, not 0.01 as the design says, because the range of
+0.01 steps is too small). Per tray, inside the outline minus tag square x1.6 and white paper: core = greenness
+above 0.07 with G above R; seed = posterior(plant) above 0.99 (log ratio above ln 99, equal priors between plant
+and the best background) in pieces of at least MIN_SEED mm2, plus cores, assigned to the cell holding most of the
+piece (pieces outside cells never seed); per seeded cell, window = cell square scaled 2x, candidate = core or
+max(log p_cell, log p_plant) minus background above TAU, 8-connected pieces holding a seed kept; per-cell Lab
+Gaussian on the cell's seed pixels (eroded 1 px, at least 50 pixels) plus 1.0 I; pieces under MIN_SEED mm2 dropped.
+All non-tag cells may seed on every day (the photo alone cannot tell a soil day from a mat day).
+
+**Tuning** (design 1.5). Grid TAU in {-2, -1, 0, 1, 2} (natural log) x MIN_SEED in {0.5, 1.0, 2.0} mm2, 15
+settings, on 73 items (56 log 61 by `px_unclipped`, 17 production log 33 training cells by the crop rule), exp 18
+key. Choice: lowest median |r - 1|, ties within 0.005 broken by higher mean IoU. Chosen **TAU = -2, MIN_SEED = 0.5**
+(median |r - 1| 0.0467, mean IoU 0.858). The optimum lies on the edge of the grid (TAU = -2); the grid was not
+extended. MIN_SEED changes the result by at most 0.0003. Training view (not a test): log 61 median |r - 1| 0.038,
+IoU 0.887 (grow 0.226, 0.729); production log 33 training cells median |r - 1| 0.222, IoU 0.766 (grow 0.019,
+0.885, which leans to grow because 8 of the 17 are accepted drafts or corrected drafts). Small seedlings are
+under-called (r 0.57 to 0.8) and four of the later mat-period cells over-called (r 1.1 to 1.7). Nothing is changed
+after seeing this.
+
+**Pass criteria** (fixed in the design before any run, copied; readings and decisions are the design's).
+
+| # | Criterion (PLANS) | How computed | Judged |
+|---|---|---|---|
+| G1 | Exp 5 gray-green: no plant dropped whole | exp5 items with pre-draw group `gray-green`, cell rule, clipped window: count `dropped` = 0 | Waits for the outlines |
+| G2 | median r 0.90 to 1.10 | same items, median r | Waits |
+| G3 | IoU 0.85 or more | same items, median IoU (reading: "median") | Waits |
+| M1 | 24.4 squares within +-5% (now -23.5%) | per size (10, 20, 40, 55 mm), mean ratio after (mat) / mean ratio before (gray backing) - 1, within +-0.05 for every size | Now |
+| M2 | log 36 step within +-3% | tray 4 and tray 5 each, S0's step, within +-0.03 | Now |
+| N1 | Log 24 no worse | median abs(r - 1) at most grow's + 0.01 and mean IoU at least grow's - 0.005 | Now |
+| N2 | Log 44.4 no worse | as N1 | Now |
+| X1 | Stop: log 33 test cells lose more than 0.005 IoU | mean IoU of the 18 against grow's on the same cells; accepted drafts reported apart but counted | Now; failing it ends the plan |
+| S1 | Secondary: log 61 -C against Fl43 gap from 33% to under 15% | (mean method px -C / mean method px Fl43) / (mean hand px -C / mean hand px Fl43) under 1.15, `px_unclipped` (grow: 1.33) | Now, but training data for plan 1: a development view |
+| T1 | Steadiness: 1-minute change survives | RMS change at most 1.10 x grow's per S0 3.6a band | Now (exp 18); 3.6b waits |
+| T2 | Daily swing survives | each tray 1 to 7: swing at least 1.10 and hour of the maximum within 2 h of grow's | Now |
+
+A plan passes when G1 to G3, M1, M2, N1, N2, T1, T2 hold and X1 does not trigger. S1 is reported, not required.
+Human floor (IoU 0.915, 4.0% per outline) is a reference line. Small n: log 24 has 15 items, log 44.4 8, gray-green
+at most 10. (W1 is plan 3 only.)
+
+**Comparison** beside `grow`, `margin20` and `ruleA` on the same items (S0 baselines, `runs/step0/baseline/`).
+
+**Seconds and memory.** p1 median 6.3 s per photo (p90 6.7 s) on the 14 exp 18 photos of 12 trays, 1.2 to 2.2 s
+on four exp 5 training photos of 5 to 7 trays, against grow 0.6 s and 0.1 to 0.2 s; peak 1.1 GB for one process
+holding one 64 MP photo and the 64 MB look-up table. Media-server time (16 cores), not a Pi time. The Pi
+packing of design 1.7 is not done (only if plan 1 passes).
+
+**Limits.** Exp 5 settings are untested before the test (tuned on exp 18 potatoes only; the optimum is on the grid
+edge). Per-experiment fits do not transfer between rigs. Exp 5 trays of training days were placed from the photos
+by the app's own finder (flat scale from the tray tags), not read from the rig. Gray-green leaves are weakly
+represented in the exp 5 plant class (cores and far-from-background pixels leave many bluish-gray leaves
+unlabelled in the pictures): the plant model may not call them. `devother` has no table class (no development
+crop shows table). The plant class of every key is partly self-labelled and tied to the app's cores. Same plants
+in training and test days. Plant height is not corrected. Outlines are Aaron's reading of an edge.
+
+**Where the raw data is.** `runs/plans13/plan1/`: `models/p1_{exp18,devother,exp5}.npz` (mixtures, settings, photo
+sha256, label counts, commit) and `_lut.npz`; `tuning.json`, `tuning_items.csv`, `train_view.json`,
+`timing_exp5.json`, `fit-result.md`, `exp5_geom/` (placements), stage 1 label files.
