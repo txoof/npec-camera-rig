@@ -11,6 +11,7 @@ DAYS = ["2026-12-11", "2026-12-04"]          # draw order
 WT = os.path.expanduser("~/temp.nobackup/wt/npec-663-segmentation-plans")
 OUT = os.path.expanduser("~/temp.nobackup/scratch/663-segmentation-plans/exp5-test-plants")
 cand_commit = subprocess.check_output(["git", "-C", WT, "log", "-1", "--format=%H", "--", "experiments/663-segmentation-plans/data/exp5_candidates.csv"], text=True).strip()
+cand_commit += "+" + subprocess.check_output(["git", "-C", WT, "log", "-1", "--format=%H", "--", "experiments/663-segmentation-plans/data/exp5_candidates_topup.csv"], text=True).strip()
 rows = [r for r in csv.DictReader(open(f"{RUN}/exp5_candidates.csv")) if r["living"] == "plant"]
 for r in rows: r["tray_id"] = int(r["tray_id"])
 rng = np.random.default_rng(SEED)
@@ -56,9 +57,27 @@ s = draw(DAYS[0], "green", g11); assert s == 0, s
 s = draw(DAYS[1], "green", g4); assert s == 0, s
 assert len(chosen) == 20, len(chosen)
 
+# Top-up (coordinator decision, before any outline came back): PLANS.md needs >= 10 gray-green.
+# The two days kept out of training that are nearest the test days: 5 Dec (soil), 12 Dec (mat). Same plants recur on every
+# day, so every gray-green plant is already drawn; keep a plant off a background where it is already drawn.
+top = [r for r in csv.DictReader(open(f"{RUN}/exp5_candidates_topup.csv"))]
+for r in top: r["tray_id"] = int(r["tray_id"])
+bg_taken = {(r["tray_id"], r["cell"], r["background"]) for r in chosen if r["stratum"] == "gray-green"}
+tp = sorted([r for r in top if (r["tray_id"], r["cell"], r["background"]) not in bg_taken], key=lambda r: (r["day"], r["tray_id"], r["cell"]))
+n_top = 10 - sum(1 for r in chosen if r["stratum"] == "gray-green")
+idx = rng.choice(len(tp), size=n_top, replace=False)
+for i in idx: chosen.append(dict(tp[i], reserve=0, stratum="gray-green"))
+log.append(f"top-up: {n_top} gray-green from {sorted({tp[i]['day'] for i in idx})}; pool {[(r['day'], r['tray_id'], r['cell']) for r in tp]}; 12 Dec pool empty (every gray-green plant already drawn on a mat)")
+assert len(chosen) == 23
+
 # outlining order: shuffle gray-green and others separately, then alternate
 gg = [c for c in chosen if c["stratum"] == "gray-green"]; oth = [c for c in chosen if c["stratum"] != "gray-green"]
 gg = [gg[i] for i in rng.permutation(len(gg))]; oth = [oth[i] for i in rng.permutation(len(oth))]
+# drop 3 greens from the end of the others' order (they become reserves); grass stays >= 3
+for _ in range(3):
+    j = max(i for i, c in enumerate(oth) if c["stratum"] == "green"); d = oth.pop(j)
+    reserves.append(dict(d, reserve=1, dropped_for_topup=1)); log.append(f"dropped to reserve: {d['day']} tray {d['tray_id']} {d['cell']} green")
+assert sum(1 for c in oth if c["stratum"] == "grass") >= 3 and len(oth) == 10 and len(gg) == 10
 order = []
 for i in range(max(len(gg), len(oth))):
     if i < len(gg): order.append(gg[i])
@@ -69,7 +88,7 @@ for i, c in enumerate(order): c["name"] = f"plant{i+1:02d}"
 for i, c in enumerate(reserves): c["name"] = f"plant{21+i}"
 
 # windows
-imgs = {d: photo(d) for d in DAYS}
+imgs = {d: photo(d) for d in PHOTOS}
 def cellrec(c):
     g = G[PHOTOS[c["day"]][0]]
     return next(x for x in g["cells"] if x["tray_id"] == c["tray_id"] and x["cell"] == c["cell"]), g
@@ -78,6 +97,7 @@ for c in order + reserves:
     x0, y0, x1, y1, cl, side = window(cr, W, H)
     c.update(window=(x0, y0, x1, y1), clipped=cl, cr=cr, g=g)
 
+shutil.rmtree(f"{OUT}/reserves", ignore_errors=True)
 os.makedirs(OUT, exist_ok=True)
 key = f"{RUN}/exp5_key.csv"
 with open(key, "w", newline="") as f:

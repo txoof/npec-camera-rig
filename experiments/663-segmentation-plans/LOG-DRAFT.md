@@ -27,7 +27,8 @@ window is centred on the stored centre of the cell and is axis-aligned in the ph
 | Use | Days | Reason |
 |---|---|---|
 | Test | 4 December (capture 27706, soil) and 11 December (capture 29722, blue mat) | One day for each background. Mats were laid between 8 and 9 December, so day and background change together. 6 December was rejected because the grass tray is not read on 5 to 7 December |
-| Buffer, not used before the test | 3, 5, 10, 12 December | Neighbours of a test day show almost the same plants |
+| Held out for the gray-green top-up (never trained on) | 5 December (soil, capture 27994) and 12 December (mat, capture 30010) | See the top-up note below |
+| Buffer, not used before the test | 3, 10 December | Neighbours of a test day show almost the same plants |
 | Training and tuning | 2, 6, 7, 8, 9, 13 December | |
 
 Photos are taken at 10:04 UTC (2 December at 16:04). Tray positions differ between the two test
@@ -72,13 +73,28 @@ The 10 gray-green and the 10 other plants are shuffled separately and then inter
 (gray-green, other, gray-green, ...). The plants are named plant01 to plant20 in that order, so
 the names carry no tray or cell information. Aaron outlines in file order.
 
+### Gray-green top-up (decided before any outline came back)
+
+The first draw gave only 7 gray-green plants (4 on 11 December, 3 on 4 December), because the
+same few plants recur on every day and each plant is drawn once per background. PLANS.md asks for
+at least 10 gray-green test plants, so the coordinator decided, before any outline returned, to add
+3 gray-green plants from days that are never trained on: 5 December (soil) and 12 December (mat).
+The 11 candidate cells were labelled by eye first (`data/exp5_candidates_topup.csv`, gray-green
+only; other plants on those days are not labelled) and committed before the draw. All gray-green
+plants in these trays are already drawn on one day, so a repeat is unavoidable; the rule is that a
+plant is not drawn twice on the same background. This left only 5 December candidates; all 3 came
+from 5 December, 12 December had none left. Each of those 3 plants is also in the test set on
+11 December, on a mat, so the same physical plants appear twice, on soil and on a mat. The total
+became 23; the last 3 green plants in the outlining order were moved to the reserves, leaving 20
+(10 gray-green, 10 others, 4 grass). Gray-green and others alternate from first to last.
+
 ### Stop-when-time-is-up rule (fixed before the draw)
 
 Aaron outlines in file order and stops when his time (about 200 minutes) is used. The test set is
 the outlines returned, in order. If fewer than 20 come back it is the first n, reported as n. No
 plant is skipped by choice. A plant that holds nothing living is replaced by the first reserve of
 its group (named plant21, plant22, ...), and the replacement is recorded. Because of the
-interleaving, any first 2k plants hold k gray-green.
+interleaving, any first 2k plants hold k gray-green and k others.
 
 ### Limitations
 
