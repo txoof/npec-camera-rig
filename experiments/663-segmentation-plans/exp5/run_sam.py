@@ -32,7 +32,7 @@ for cid, group in sorted(by.items()):
         pieces = S.cell_pieces_for(mask, sub)
         for it in group:
             rows[mname(v)].append(S.score_item(it, mask, pieces))
-            crop_rows[mname(v)] += [S.score_item(dataclasses.replace(it, rule='crop'), mask, {}) for it in group]
+            crop_rows[mname(v)].append(S.score_item(dataclasses.replace(it, rule='crop'), mask, {}))
             keep[(mname(v), it.item_id)] = S.method_window_mask(it, mask, pieces)[0]
     secs.append(dict(family=fam_name, capture_id=cid, seconds=gen_s, n_trays=len(sub)))
     print(cid, f"{gen_s:.1f}s", len(sub), "trays", flush=True)

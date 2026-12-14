@@ -39,7 +39,8 @@ def raster_parts(parts, w, h, x0=0, y0=0):
         xs = np.sort(ex0[hit] + (yc - ey0[hit]) * (ex1[hit] - ex0[hit]) / (ey1[hit] - ey0[hit]))
         for xa, xb in zip(xs[0::2], xs[1::2]):
             ja, jb = int(np.ceil(xa - 0.5)), int(np.ceil(xb - 0.5))
-            mask[i, max(ja, 0):min(jb, w)] ^= True
+            ja, jb = min(max(ja, 0), w), min(max(jb, 0), w)
+            mask[i, ja:jb] ^= True
     return mask
 
 
