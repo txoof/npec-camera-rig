@@ -662,6 +662,8 @@ folder of 6 training-day windows).
 
 **Limits.** 30 outlines from 6 days and 15 or so plants; the same plant on several days (8 D2, 25 B1 and others) counts as one plant in the grouping but appears in several folds' training otherwise. Exp 5 gray-green plants are still scarce. The drafts were SAM 3's, and a corrected draft leans toward its shape (median IoU draft to corrected 0.973, see `corr1_result.md`). Seconds per photo are media-server times.
 
+**Plan 2 v1: round 1 results (14 Dec 2026; written after the fit, the method above is unchanged).** Draft to corrected IoU median 0.973 (22 of 28 above 0.95; 2 cells drawn from scratch). Grouped cross-validation, same six folds, chosen EDGE_W 8, W_CORR 3, THR 0.4: mean IoU over the 86 v0 items 0.811 to 0.856, over the 30 corrected cells 0.908 to 0.931, median abs(r - 1) 0.086 to 0.038 over all 116; at v0's THR 0.2 the corrections alone give 0.838 on the 86 (+0.027), the rest is the threshold. Round 2: 17 cells (pool 82; the day caps bind), all with SAM 3 drafts. Details `runs/plan2/corr1_result.md`.
+
 ## Plan 4 direct: SAM 3 text and SAM 2.1 with colour-model points (development check)
 
 Written 2026-12-13 before any run and before any held-out set is scored. Code `experiments/663-segmentation-plans/plan4/`;

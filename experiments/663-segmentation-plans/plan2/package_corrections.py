@@ -2,7 +2,9 @@
 README and RULES. Reads the propose.py output (key.csv, images/, where/) and the sam3_drafts.py masks. Cells are renamed
 cellNN in the order of the key (already blind: the days are mixed). The private key goes to --key, never into the package.
 
-    python package_corrections.py CORR1_DIR PACKAGE_PARENT RULES.txt KEY_OUT.csv AREA_MM2"""
+    python package_corrections.py CORR1_DIR PACKAGE_PARENT RULES.txt KEY_OUT.csv AREA_MM2 [START PKGNAME ROUND_WORD]
+
+Round 2 (#663): START 31, PKGNAME npec-663-corrections2, ROUND_WORD second; cells are numbered from START so names never clash with round 1."""
 import csv, os, shutil, sys, zipfile
 import cv2
 import numpy as np
@@ -25,14 +27,16 @@ def mask_to_roi_bytes(mask, name):
     return M._encode_composite(loops, name)
 
 
-def main(corr, parent, rules, key_out, cutoff):
-    pk = os.path.join(parent, "npec-663-corrections")
+def main(corr, parent, rules, key_out, cutoff, start=1, pkg="npec-663-corrections", word="first"):
+    pk = os.path.join(parent, pkg)
+    meth = "plan 2 v0" if start == 1 else "plan 2 v1-interim, the forest retrained on your first 30 corrections"
+    ret = "returned_corr1" if start == 1 else "returned_corr2"
     for d in ("images", "drafts", "where"):
         os.makedirs(os.path.join(pk, d), exist_ok=True)
     src = os.path.join(corr, "npec-663-proposals")
     rows = list(csv.DictReader(open(os.path.join(corr, "key.csv"))))
     keyrows, drafts = [], []
-    for i, r in enumerate(rows, 1):
+    for i, r in enumerate(rows, start):
         cell = f"cell{i:02d}"
         shutil.copy(f"{src}/images/{r['name']}.png", f"{pk}/images/{cell}.png")
         img = cv2.imread(f"{src}/images/{r['name']}.png")
@@ -61,7 +65,7 @@ def main(corr, parent, rules, key_out, cutoff):
     with_d = [k["cell"] for k in keyrows if not k["draft_source"].startswith("blank")]
     blank = [k["cell"] for k in keyrows if k["draft_source"].startswith("blank")]
     shutil.copy(rules, f"{pk}/RULES.txt")
-    open(f"{pk}/README.txt", "w").write(f"""Correct 30 plants (first round). Pictures only: nothing here says which plant it is.
+    open(f"{pk}/README.txt", "w").write(f"""Correct {len(rows)} plants ({word} round). Pictures only: nothing here says which plant it is.
 Each picture in images/ is one square cell's plant (or plants) from a photo of the growth trays, same size and scale as
 the test package.
 
@@ -82,10 +86,10 @@ How
    file per cell, same number as the picture. A square with nothing living: save no ROI and note the number in notes.txt.
 5. Work in file order (cell01, cell02, ...). Stop when your time is used; the first ones count. Do not skip one.
 6. Send back the folder output/ (rois/ and notes.txt):
-   scp -r output txoof@media-server:~/temp.nobackup/segmentation-plans/runs/plan2/returned_corr1/
+   scp -r output txoof@media-server:~/temp.nobackup/segmentation-plans/runs/plan2/{ret}/
 
 Cutoff (a placeholder, set by the coordinator, not a measurement): a cell has a SAM 3 draft when the earlier machine
-method (plan 2 v0) reads at least {cutoff:g} mm2 of plant in the square, and is blank below that. A cell above the cutoff where SAM 3 found nothing in the square is blank too. It can be changed.
+method ({meth}) reads at least {cutoff:g} mm2 of plant in the square, and is blank below that. A cell above the cutoff where SAM 3 found nothing in the square is blank too. It can be changed.
 RULES.txt is the same as for the test package; R10 and R13 to R15 are as changed there. A corrected draft is a training label,
 not a test label, so these outlines are never scored against anything.
 """)
@@ -98,4 +102,4 @@ not a test label, so these outlines are never scored against anything.
 
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]))
+    main(sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], float(sys.argv[5]), *( [int(sys.argv[6]), sys.argv[7], sys.argv[8]] if len(sys.argv) > 6 else []))
