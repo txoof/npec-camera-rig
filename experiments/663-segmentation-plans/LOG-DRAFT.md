@@ -735,3 +735,31 @@ on IoU (0.839 against 0.838) and the declared tie rule picked scale 2 (lower med
 the GPU time (26 s against 7 s per tray-photo for SAM 3). Because of that cost the steadiness set is run in full for B and on a
 subset for A (stated with the results). Plan 1's models were fitted on the same training items, so B's training figure is
 optimistic.
+
+**Results, 2026-12-13 to 14 (scored once, frozen settings above; `runs/plan4/results.md`, picture
+http://media-server:8001/663-segmentation-plans/plan4.png, worst-item sheets `plan4/worst_*.jpg`).** Median r / mean IoU, human
+floor IoU 0.915, area about 4% per outline:
+
+| Set | A `plant` | A `leaf` | B | grow | plan 2 v0 |
+|---|---|---|---|---|---|
+| log 24 potato (15) | 0.881 / 0.862 | 0.801 / 0.806 | 0.885 / 0.791 | 0.941 / 0.874 | 0.974 / 0.891 |
+| log 44.4 cells (8) | 0.985 / 0.532 (3 dropped) | 1.117 / 0.698 (1 dropped) | 1.277 / 0.735 | 1.388 / 0.727 | 1.415 / 0.718 |
+| log 33 test (17; agreement with grow drafts, not accuracy) | 0.908 / 0.671 | 0.879 / 0.734 | 0.917 / 0.771 | 1.000 / 0.958 | 1.079 / 0.858 |
+
+Criteria: L0 (log 24 IoU at least 0.86) passes for A `plant` only (0.862); L1 and L2 fail for all three; N1 fails for all
+three; N2 passes for B only (median abs(r - 1) 0.277 against grow's 0.388, IoU 0.735 against 0.727), A fails (3 of 8 cells
+dropped whole); T1 fails (RMS per one-minute band 2 to 6 times grow's: B 13 to 36 mm2 in the 50 to 1000 mm2 bands against grow's 4;
+A `plant` 17.8 in 100 to 200 mm2 on 11 pairs); T2 for B: 6 of 7 trays within the window (tray 7 as grow, 1.05 against 1.04; tray 5's maximum at hour
+17 against grow's 16 is inside 2 h); A not run. M1: B passes (24.4 mat against backing -0.4, 0.0, +2.7, -4.2% for 10, 20, 40, 55 mm; grow -23.5 to -2.6),
+the only method of the study to do so, but its areas are 0.93 to 1.05 of the calliper area; A cannot be judged (finds none of the 12 squares,
+a printed square is not a plant to SAM 3). M2 fails for both: log 36 step B +13.3% and +14.2% (grow -22.6, -21.9; plan 2 +2.3, +6.6),
+A +14.1% and +16.3% (`plant`), +9.6% and +9.4% (`leaf`). Plan 4 direct passes neither as a plan nor beats plan 2 v0 on log 24 (0.891).
+Seconds per photo, media-server GPU: B 30 s for a 7-tray photo (3.4 s for one tray; peak 1.9 GB), A about 26 to 30 s per tray at scale 2
+(181 s for 7 trays; peak 5.2 GB). Neither runs on the Pi 5 with 4 GB.
+
+Failure modes seen (looked at, not tested for cause): A under-covers, so masks sit inside Aaron's outline (log 24 r 0.88, the edge ring
+is missing) and A drops whole small seedlings (log 44.4 H03, H05, H07: r 0), the same seedlings plan 1 and grow find. B over-calls small plants (log 44.4 production normal small
+plant r 2.99, IoU 0.33) and on log 24 misses green-gray leaf parts that the plant model calls background (t6_p3 IoU 0.38, t3_p3 0.48); on steadiness
+B's masks change by 4 times grow's RMS between one-minute photos (SAM masks flicker and the points move with the model's pixel
+posteriors). No filter helped on training: the hue (yellow and brown) cut-off was left off by every descent. Limits as stated before the run, plus: steadiness A on 12 photos only; A at scale 2 was
+a tie with scale 1 on training (0.838 against 0.839) and was chosen by the declared tie rule; the training figures of B are optimistic.

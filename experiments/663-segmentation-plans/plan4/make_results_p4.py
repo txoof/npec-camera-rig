@@ -79,7 +79,7 @@ def main():
     # mats
     def ev(path_for):
         return {m: rd(path_for(m)) for m in ("grow", "p2", "p1")}
-    s244 = {"grow": rd(STEP0 / "log24_4__summary.csv"), "p2": [r for r in rd(P2 / "log24_4__summary.csv") if r["method"] != "grow"], "p1": [r for r in rd(P1 / "log24_4__summary.csv") if r["method"] != "grow"]}
+    s244 = {"grow": [r for r in rd(STEP0 / "log24_4__summary.csv") if r["method"] == "grow"], "p2": [r for r in rd(P2 / "log24_4__summary.csv") if r["method"] != "grow"], "p1": [r for r in rd(P1 / "log24_4__summary.csv") if r["method"] != "grow"]}
     for k in "AB":
         s244[k] = rd(RES / f"log24_4__{k}_summary.csv")
     out.append("\n## Log 24.4: squares on mats (ratio to calliper area; change % = mat against backing; pass within +-5)\n\n| size mm | method | backing | mat | change % |\n|---|---|---|---|---|")

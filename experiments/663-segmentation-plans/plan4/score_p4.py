@@ -2,7 +2,7 @@
     PYTHONPATH=<wt>/src python score_p4.py A|B [sets...]       sets: log24 log44 log33test log24_4 log36 steady
 Settings come from runs/plan4/frozen_<fam>.json (committed before this is run). Writes runs/plan4/results/.
 Only the trays an item or measurement uses are segmented (the cell rule is per tray)."""
-import json, pickle, sys, time
+import json, os, pickle, sys, time
 from collections import defaultdict
 from pathlib import Path
 import numpy as np
@@ -93,6 +93,32 @@ class Pass:
         return self._masks[mname(self.v)]
 
 
+EVERY = int(os.environ.get("P4_EVERY", 1))
+if EVERY > 1:       # A at scale 2 costs about 30 s per tray: every EVERY-th photo of each window (stated in the results)
+    _cb = E.captures_between
+    E.captures_between = lambda db, a, b, skip=(): _cb(db, a, b, skip)[::EVERY]
+
+
+def summarise_24_4_safe(rows):
+    """events.summarise_24_4 with a guard: a method that finds no pixel on a size's backing has ratio 0, change undefined."""
+    out = []
+    for m in sorted({r["method"] for r in rows}):
+        for size in E.SIZES:
+            per = {}
+            for ph in ("before", "after"):
+                rs = [r for r in rows if r["method"] == m and r["size"] == size and r["phase"] == ph]
+                ref = sorted({(round(r["cx"] / 50), round(r["cy"] / 50)) for r in rs})
+                per[ph] = [float(np.mean([r["r"] for r in rs if (round(r["cx"] / 50), round(r["cy"] / 50)) == k]))
+                           for k in ref if sum(1 for r in rs if (round(r["cx"] / 50), round(r["cy"] / 50)) == k) >= 5]
+            if not per["before"] or not per["after"]:
+                continue
+            mb, ma = float(np.mean(per["before"])), float(np.mean(per["after"]))
+            out.append(dict(method=m, size_mm=size, n_squares_before=len(per["before"]), n_squares_after=len(per["after"]), ratio_backing=mb,
+                            range_backing=f"{min(per['before']):.3f}-{max(per['before']):.3f}", ratio_mat=ma,
+                            range_mat=f"{min(per['after']):.3f}-{max(per['after']):.3f}", change_pct=((ma / mb - 1) * 100) if mb > 0 else float("nan")))
+    return out
+
+
 def events(which):
     if "log24_4" in which:
         ps = {mname(v): Pass(v, {7}) for v in VARIANTS}
@@ -100,7 +126,7 @@ def events(which):
             M.METHODS[n] = p
         rows, sec = E.run_log24_4(list(ps))
         R.write_csv(RES / f"log24_4__{fam_name}_items.csv", rows); R.write_csv(RES / f"log24_4__{fam_name}_seconds.csv", sec)
-        R.write_csv(RES / f"log24_4__{fam_name}_summary.csv", E.summarise_24_4(rows))
+        R.write_csv(RES / f"log24_4__{fam_name}_summary.csv", summarise_24_4_safe(rows))
     if "log36" in which:
         for label, skip in (("design", ()), ("no_visit_photos", ("visit", "light changing"))):
             ps = {mname(v): Pass(v, {4, 5}) for v in VARIANTS}
