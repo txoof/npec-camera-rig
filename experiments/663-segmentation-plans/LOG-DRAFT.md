@@ -821,3 +821,120 @@ distinct gray-green plants (plants drawn on two days are not independent; three 
 same plant as three others on soil, 5 Dec, against mat, 11 Dec); 3 photos; no 12 Dec plant; the
 outlines exclude yellow and brown tissue (R10) and the rig has no such rule, so a method that counts dying
 leaf scores as over-calling; the tray scale is flat, not measured.
+
+## Exp 5 results: the four judged plans (development check)
+
+Scored once on 2026-12-14 with the method above (commit 3232685), code in `exp5/`, raw data in `runs/exp5/`. Figures: `scratch/663-segmentation-plans/exp5.png`. Full tables in `runs/exp5/results.md`; the main ones follow.
+
+Outline check: roifile raster equals ImageJ's Area on every plant to within 14 px (17 of 20 exact; plant 19 is 14 px of 43829 smaller). The harness's own ROI reader differs from ImageJ on plant 12 by 1757 px (43339 against 41810), so the roifile raster is used for all 20. Harness-vs-roifile differences: 05:2, 07:1, 12:1757, 13:3, 15:4, 18:1, 19:5 px.
+
+### Per group: median r / mean IoU (dropped whole in brackets)
+
+| Method | all 20 | gray-green | grass | green | soil (4, 5 Dec) | mat (11 Dec) | not grass (16) |
+|---|---|---|---|---|---|---|---|
+| grow-from-cores | 0.82 / 0.682 (1) | 0.80 / 0.689 | 0.53 / 0.406 (1) | 1.02 / 0.854 | 1.00 / 0.792 | 0.57 / 0.548 (1) | 0.97 / 0.751 |
+| blue margin 20 | 0.97 / 0.746 (1) | 0.97 / 0.806 | 0.59 / 0.415 (1) | 1.06 / 0.866 | 1.01 / 0.800 | 0.97 / 0.679 (1) | 1.00 / 0.828 |
+| rule A | 0.68 / 0.675 (1) | 0.68 / 0.692 | 0.42 / 0.327 (1) | 0.99 / 0.879 | 0.89 / 0.751 | 0.64 / 0.583 (1) | 0.93 / 0.762 |
+| plan 1 | 0.90 / 0.732 (1) | 0.90 / 0.776 | 0.54 / 0.390 (1) | 1.00 / 0.886 | 0.89 / 0.792 | 0.90 / 0.659 (1) | 0.94 / 0.818 |
+| plan 3 | 0.94 / 0.684 | 0.95 / 0.716 | 0.54 / 0.401 | 1.04 / 0.820 | 1.02 / 0.786 | 0.60 / 0.560 | 0.99 / 0.755 |
+| plan 2 v0 | 0.90 / 0.724 | 0.90 / 0.749 | 0.61 / 0.434 | 1.06 / 0.875 | 0.99 / 0.806 | 0.84 / 0.623 | 0.98 / 0.796 |
+| SAM 3 plant | 0.98 / 0.761 (1) | 0.97 / 0.811 | 0.46 / 0.372 (1) | 1.01 / 0.938 | 0.97 / 0.796 | 0.98 / 0.719 (1) | 0.99 / 0.858 |
+| SAM 3 leaf | 0.85 / 0.720 (1) | 0.85 / 0.761 | 0.49 / 0.381 (1) | 0.97 / 0.880 | 0.90 / 0.794 | 0.67 / 0.631 (1) | 0.94 / 0.805 |
+| SAM 2.1 + colour points | 0.75 / 0.665 | 0.75 / 0.654 | 0.57 / 0.409 | 0.99 / 0.853 | 0.83 / 0.768 | 0.58 / 0.539 | 0.83 / 0.729 |
+
+### Median |r - 1| and median IoU
+
+| Method | all 20 | gray-green | grass | green | soil (4, 5 Dec) | mat (11 Dec) | not grass (16) |
+|---|---|---|---|---|---|---|---|
+| grow-from-cores | 0.218 / 0.720 | 0.198 / 0.720 | 0.471 / 0.494 | 0.064 / 0.931 | 0.162 / 0.800 | 0.435 / 0.562 | 0.116 / 0.789 |
+| blue margin 20 | 0.092 / 0.836 | 0.072 / 0.872 | 0.410 / 0.502 | 0.067 / 0.927 | 0.105 / 0.823 | 0.064 / 0.849 | 0.067 / 0.901 |
+| rule A | 0.317 / 0.632 | 0.318 / 0.632 | 0.578 / 0.363 | 0.055 / 0.925 | 0.112 / 0.852 | 0.362 / 0.602 | 0.093 / 0.783 |
+| plan 1 | 0.114 / 0.814 | 0.104 / 0.814 | 0.465 / 0.479 | 0.030 / 0.936 | 0.117 / 0.869 | 0.097 / 0.655 | 0.086 / 0.876 |
+| plan 3 | 0.162 / 0.738 | 0.079 / 0.756 | 0.457 / 0.492 | 0.108 / 0.893 | 0.097 / 0.833 | 0.396 / 0.581 | 0.080 / 0.796 |
+| plan 2 v0 | 0.160 / 0.781 | 0.109 / 0.781 | 0.393 / 0.533 | 0.074 / 0.924 | 0.160 / 0.811 | 0.160 / 0.661 | 0.074 / 0.852 |
+| SAM 3 plant | 0.044 / 0.910 | 0.044 / 0.912 | 0.537 / 0.432 | 0.014 / 0.942 | 0.067 / 0.924 | 0.038 / 0.892 | 0.027 / 0.921 |
+| SAM 3 leaf | 0.146 / 0.836 | 0.146 / 0.836 | 0.511 / 0.460 | 0.035 / 0.925 | 0.097 / 0.893 | 0.332 / 0.623 | 0.065 / 0.896 |
+| SAM 2.1 + colour points | 0.250 / 0.657 | 0.250 / 0.657 | 0.425 / 0.517 | 0.076 / 0.911 | 0.170 / 0.793 | 0.422 / 0.545 | 0.175 / 0.792 |
+
+### Per plant: r / IoU
+
+| Plant | crop | day, tray, cell | grow-from-cores | blue margin 20 | rule A | plan 1 | plan 3 | plan 2 v0 | SAM 3 plant | SAM 3 leaf | SAM 2.1 + colour points |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 01 | gray-green (soil) | 12-05, T12 A3 | 0.62 / 0.59 | 0.64 / 0.59 | 0.56 / 0.55 | 0.59 / 0.58 | 0.94 / 0.83 | 0.64 / 0.61 | 0.97 / 0.95 | 0.60 / 0.59 | 0.60 / 0.60 |
+| 03 | gray-green (mat) | 12-11, T12 D3 | 1.02 / 0.57 | 1.13 / 0.56 | 0.99 / 0.65 | 0.93 / 0.62 | 1.03 / 0.58 | 0.97 / 0.63 | 1.07 / 0.55 | 0.53 / 0.49 | 0.82 / 0.66 |
+| 05 | gray-green (soil) | 12-05, T8 C1 | 0.84 / 0.78 | 0.90 / 0.82 | 0.73 / 0.71 | 0.78 / 0.76 | 0.81 / 0.72 | 0.78 / 0.72 | 0.85 / 0.81 | 0.80 / 0.78 | 0.83 / 0.79 |
+| 07 | gray-green (soil) | 12-04, T8 C3 | 0.77 / 0.68 | 0.77 / 0.68 | 0.52 / 0.51 | 0.66 / 0.65 | 0.96 / 0.75 | 0.84 / 0.77 | 0.28 / 0.26 | 0.66 / 0.63 | 0.55 / 0.53 |
+| 09 | gray-green (mat) | 12-11, T8 C1 | 0.44 / 0.44 | 0.97 / 0.89 | 0.57 / 0.55 | 0.96 / 0.89 | 0.49 / 0.48 | 0.32 / 0.31 | 0.96 / 0.91 | 0.59 / 0.56 | 0.31 / 0.30 |
+| 11 | gray-green (soil) | 12-04, T8 A3 | 1.00 / 0.91 | 1.01 / 0.91 | 1.00 / 0.95 | 0.96 / 0.92 | 1.02 / 0.89 | 0.99 / 0.92 | 0.93 / 0.92 | 0.90 / 0.89 | 0.80 / 0.79 |
+| 13 | gray-green (soil) | 12-05, T8 B4 | 1.01 / 0.91 | 1.04 / 0.92 | 0.89 / 0.85 | 0.89 / 0.87 | 1.05 / 0.90 | 1.00 / 0.91 | 0.99 / 0.93 | 0.94 / 0.91 | 0.93 / 0.90 |
+| 15 | gray-green (mat) | 12-11, T12 A3 | 0.77 / 0.76 | 0.98 / 0.91 | 0.64 / 0.62 | 0.67 / 0.66 | 0.77 / 0.76 | 0.98 / 0.89 | 0.98 / 0.92 | 0.98 / 0.93 | 0.70 / 0.65 |
+| 17 | gray-green (soil) | 12-04, T8 C5 | 1.07 / 0.93 | 1.08 / 0.92 | 1.01 / 0.95 | 1.00 / 0.95 | 1.10 / 0.90 | 1.06 / 0.94 | 1.00 / 0.97 | 0.96 / 0.93 | 0.96 / 0.93 |
+| 19 | gray-green (mat) | 12-11, T8 B4 | 0.32 / 0.32 | 0.94 / 0.85 | 0.61 / 0.58 | 0.90 / 0.87 | 0.34 / 0.34 | 0.84 / 0.80 | 0.95 / 0.89 | 0.93 / 0.89 | 0.40 / 0.39 |
+| 06 | grass (soil) | 12-04, T11 D1 | 0.80 / 0.63 | 0.83 / 0.62 | 0.41 / 0.35 | 0.66 / 0.58 | 0.83 / 0.62 | 0.83 / 0.67 | 0.67 / 0.62 | 0.63 / 0.59 | 0.65 / 0.60 |
+| 12 | grass (soil) | 12-04, T11 A5 | 0.65 / 0.61 | 0.74 / 0.65 | 0.62 / 0.58 | 0.64 / 0.60 | 0.67 / 0.60 | 0.73 / 0.66 | 0.49 / 0.47 | 0.63 / 0.60 | 0.60 / 0.59 |
+| 18 | grass (mat) | 12-11, T11 A4 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.00 / 0.00 | 0.01 / 0.00 | 0.44 / 0.40 | 0.35 / 0.33 | 0.00 / 0.00 |
+| 20 | grass (mat) | 12-11, T11 B2 | 0.40 / 0.38 | 0.44 / 0.38 | 0.43 / 0.37 | 0.43 / 0.38 | 0.41 / 0.38 | 0.48 / 0.41 | 0.00 / 0.00 | 0.00 / 0.00 | 0.55 / 0.45 |
+| 02 | green (soil) | 12-04, T12 A5 | 1.03 / 0.95 | 1.05 / 0.95 | 1.00 / 0.97 | 1.00 / 0.97 | 1.06 / 0.92 | 1.05 / 0.95 | 0.99 / 0.97 | 0.97 / 0.96 | 0.98 / 0.96 |
+| 04 | green (mat) | 12-11, T9 D3 | 0.94 / 0.94 | 0.99 / 0.97 | 0.98 / 0.95 | 1.00 / 0.98 | 0.95 / 0.94 | 1.01 / 0.98 | 1.00 / 0.98 | 0.96 / 0.95 | 1.08 / 0.91 |
+| 08 | green (mat) | 12-11, T9 A3 | 0.57 / 0.56 | 0.65 / 0.62 | 0.64 / 0.60 | 0.64 / 0.61 | 0.60 / 0.60 | 0.72 / 0.66 | 0.99 / 0.87 | 0.67 / 0.62 | 0.58 / 0.55 |
+| 10 | green (soil) | 12-04, T25 B5 | 1.07 / 0.92 | 1.07 / 0.92 | 0.96 / 0.93 | 0.98 / 0.94 | 1.15 / 0.86 | 1.07 / 0.92 | 1.03 / 0.94 | 1.00 / 0.94 | 0.92 / 0.85 |
+| 14 | green (mat) | 12-11, T9 D5 | 1.00 / 0.95 | 1.06 / 0.93 | 1.07 / 0.92 | 1.04 / 0.93 | 1.02 / 0.95 | 1.07 / 0.93 | 1.02 / 0.94 | 0.96 / 0.90 | 1.00 / 0.93 |
+| 16 | green (soil) | 12-04, T51 A4 | 1.25 / 0.80 | 1.25 / 0.80 | 1.07 / 0.90 | 1.12 / 0.88 | 1.56 / 0.64 | 1.23 / 0.81 | 1.07 / 0.91 | 1.04 / 0.91 | 1.07 / 0.91 |
+
+### Supplementary, not the scored rule: crop rule (every mask pixel inside the window counts, any cell)
+
+Added because plants 18 and 20 (grass) score 0 under the cell rule for most methods: a blade that crosses cells is given to the cell holding most of its pixels. Neighbours' leaves lying in the window also count, so this over-states r. Mean IoU / median r:
+
+| Method | all 20 | gray-green | grass | green | plant 18 IoU | plant 20 IoU |
+|---|---|---|---|---|---|---|
+| grow-from-cores | 0.703 / 0.97 | 0.664 / 1.00 | 0.623 / 0.76 | 0.822 / 1.02 | 0.64 | 0.56 |
+| blue margin 20 | 0.742 / 1.05 | 0.736 / 1.09 | 0.622 / 0.79 | 0.834 / 1.06 | 0.65 | 0.56 |
+| rule A | 0.719 / 1.00 | 0.692 / 1.01 | 0.599 / 0.82 | 0.842 / 0.99 | 0.63 | 0.54 |
+| plan 1 | 0.739 / 0.97 | 0.733 / 0.98 | 0.589 / 0.65 | 0.849 / 1.00 | 0.61 | 0.56 |
+| plan 3 | 0.691 / 0.97 | 0.662 / 1.01 | 0.627 / 0.78 | 0.782 / 1.04 | 0.66 | 0.57 |
+| plan 2 v0 | 0.753 / 1.00 | 0.741 / 1.03 | 0.649 / 0.78 | 0.842 / 1.06 | 0.66 | 0.61 |
+| SAM 3 plant | 0.698 / 1.00 | 0.713 / 1.07 | 0.362 / 0.44 | 0.901 / 1.00 | 0.40 | 0.00 |
+| SAM 3 leaf | 0.757 / 0.96 | 0.751 / 0.98 | 0.641 / 0.90 | 0.843 / 0.96 | 0.64 | 0.71 |
+| SAM 2.1 + colour points | 0.697 / 0.92 | 0.674 / 0.94 | 0.618 / 0.79 | 0.780 / 1.00 | 0.61 | 0.66 |
+
+### Verdicts as written in PLANS.md
+
+| Criterion | Verdict | Numbers |
+|---|---|---|
+| Plan 1 (gray-green, 10 items) | fail | dropped 0 (ok); median r 0.896 (0.90 to 1.10: fail); mean IoU 0.776 (>= 0.85: fail), median IoU 0.814 |
+| Plan 2 v0 E1 (not grass, 16) | fail | median |r-1| 0.074 (<= 0.10: ok); grow-from-cores 0.116, half is 0.058 (fail) |
+| Plan 2 v0 B1 (beats plans 1 and 3 on gray-green or green) | fail | gray-green: plan 2 0.109, plan 1 0.104, plan 3 0.079; green: plan 2 0.074, plan 1 0.030, plan 3 0.108 |
+| SAM 3 plant (role 2) | fail | best of plans 1 to 3 on all 20: plan 1 0.732; SAM 3 0.761 (need +0.03: fail); group differences against that plan gray-green +0.035, grass -0.018, green +0.051 (none below -0.02: ok); gray-green against plan 2 v0 +0.062 (need +0.03: ok) |
+
+### Seconds per exp 5 photo (media-server; one run each, not a Pi time)
+
+| Method | 4 Dec (27706) | 5 Dec (27994) | 11 Dec (29722) | mean |
+|---|---|---|---|---|
+| grow-from-cores (all trays of the photo) | 0.3 (6 trays) | 0.2 (5 trays) | 0.1 (4 trays) | 0.2 |
+| blue margin 20 (all trays of the photo) | 0.3 (6 trays) | 0.2 (5 trays) | 0.2 (4 trays) | 0.2 |
+| rule A (all trays of the photo) | 0.3 (6 trays) | 0.2 (5 trays) | 0.2 (4 trays) | 0.2 |
+| plan 1 (all trays of the photo) | 2.7 (6 trays) | 2.6 (5 trays) | 1.9 (4 trays) | 2.4 |
+| plan 3 (all trays of the photo) | 1.1 (6 trays) | 0.9 (5 trays) | 0.7 (4 trays) | 0.9 |
+| plan 2 v0 (all trays of the photo) | 5.9 (6 trays) | 4.8 (5 trays) | 3.9 (4 trays) | 4.9 |
+| SAM 3 plant and leaf (one pass) (trays holding test items) | 137.4 (5 trays) | 48.2 (2 trays) | 100.6 (4 trays) | 95.4 |
+| SAM 2.1 + colour points (trays holding test items) | 24.7 (5 trays) | 10.5 (2 trays) | 22.0 (4 trays) | 19.1 |
+
+Best method by mean IoU on all 20: SAM 3 plant (0.761).
+
+Worst: plant 20 (grass, 2026-12-11, tray 11 B2): r 0.00, IoU 0.00; picture `scratch/663-segmentation-plans/exp5/worst_plant20_p4A_plant.jpg`
+Worst: plant 07 (gray-green, 2026-12-04, tray 8 C3): r 0.28, IoU 0.26; picture `scratch/663-segmentation-plans/exp5/worst_plant07_p4A_plant.jpg`
+Worst: plant 18 (grass, 2026-12-11, tray 11 A4): r 0.44, IoU 0.40; picture `scratch/663-segmentation-plans/exp5/worst_plant18_p4A_plant.jpg`
+### Reading the numbers
+
+- Verdicts: plan 1 fails (gray-green median r 0.896, just under 0.90; mean IoU 0.776 against 0.85; none dropped). Plan 2 v0 fails E1 (median |r-1| 0.074 passes the 10% limit, but is not at most half of grow's 0.116) and B1 (plan 3 is lower on gray-green, plan 1 on green). SAM 3 `plant` fails role 2 by 0.001 IoU: mean IoU 0.761 against plan 1's 0.732 (+0.029, needs +0.030); its group margins (grass -0.018) and the +0.062 over plan 2 v0 on gray-green pass. The 0.001 is inside noise for 20 items; it is a fail as written, not a clear one. SAM 2.1 is closed already (mean IoU 0.665, lowest).
+- No method reaches the human floor (IoU 0.915) as a mean; SAM 3 `plant` has a median IoU of 0.910 on all 20 and 0.912 on gray-green, but the mean is pulled down by whole-plant failures (plant 7 IoU 0.26, plant 20 and 18 grass).
+- Where methods differ: gray-green on mats (plants 9, 15, 19): grow, plan 3 and SAM 2.1 under-call to r 0.3 to 0.5; blue margin 20, plan 1 (on 9 and 19) and SAM 3 `plant` get IoU 0.85 to 0.92. Soil gray-green plants 1 and 7 are under-called by every method but plan 3 (plant 1) or SAM 3 (plant 1 only).
+- Grass is hard for every method (best mean IoU 0.434, plan 2 v0). Plants 18 and 20 are long blades crossing cells: under the cell rule the blade piece is given to the cell holding most of its pixels, so plant 18 scores 0 for six methods and plant 20 for both SAM 3 variants. The crop-rule table above shows the masks do find the grass (IoU 0.55 to 0.66); this is the cell rule's attribution and a segmentation limit together, not a missing mask. Crop-rule grass IoU is 0.36 for SAM 3 `plant`, so it is not a clean substitute either.
+- Outlines: all 20 readable and in place (overlay `scratch/663-segmentation-plans/exp5-outlines.jpg`). Odd: plant 3 has a 1-pixel speck piece outside the main plant; plant 3 and plant 13 are small pieces next to a neighbour's leaf; plant 18's outline runs to the picture edge and over neighbouring cells' space (R6). Plant 17 (rescued) reads normally: area 44462 equals ImageJ's. The harness's own ROI reader gives 43339 px for plant 12 against ImageJ's 41810 (a 3.6% fault in `score.roi_bytes_to_mask` / `ROI.polys` on that ROI, not yet traced), so this scoring uses the roifile raster; the harness reader is wrong by 0 to 5 px on the other 19.
+- Seconds are media-server times, not Pi times. SAM 3 takes 95 s per photo for the trays holding items (about 20 to 27 s per tray, 5.2 GB peak); plan 1 2.4 s, plan 2 v0 4.9 s, plan 3 0.9 s, grow 0.2 s per photo of 4 to 6 trays. The first scoring run's times were replaced by the second run (same code, added crop-rule output).
+
+### What this does and does not cover
+
+20 outlines by one person (floor from potato only), 3 photos on 3 days, one rig. Gray-green is 7 distinct plants: plants 1, 5 and 13 (soil, 5 Dec) are the same plants as 15, 9 and 19 (mat, 11 Dec), so the gray-green numbers carry 7 independent plants, not 10. Soil against mat is partly confounded with day and plant. The outlines leave out yellow and brown tissue (R10); methods that count it over-call. No setting was changed after seeing these numbers. The tray scale is flat (0.0418 mm2 per px, not measured), used only in minimum-piece rules. Plan 1 and plan 4 used the colour model fitted on exp 5 training days (key `exp5`); plan 3 the exp 5 weights; plan 2 v0 one model for all photos. Tray tags were found again with `detect_tags` and tray placement came from the stored rig readings.
+
+Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `report.py`, `exp5_common.py`), per-item CSVs, masks and logs in `runs/exp5/`, picture `scratch/663-segmentation-plans/exp5.png`, worst-3 overlays `scratch/663-segmentation-plans/exp5/`.
