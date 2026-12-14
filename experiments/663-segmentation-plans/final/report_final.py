@@ -252,9 +252,13 @@ for m in NEW:
     if os.path.exists(p):
         sec5[m] = [fl(r["seconds"]) for r in rd(p)]
 P("| exp 5 test photos (3), mean | " + " | ".join(f"{np.mean(sec5[m]):.1f}" if sec5[m] else "" for m in ["p2"] + NEW) + " |")
-tj = f"{RUN}/final/timing_quiet.json"
+tj = f"{RUN}/final/timing_final_quiet.json"
 if os.path.exists(tj):
-    t = json.load(open(tj)); P("\nQuiet timing pass (nothing else running; method call, second run of each photo): " + "; ".join(f"{k}: {v}" for k, v in t.items()))
+    t = json.load(open(tj))
+    P("\nQuiet timing pass (`time_quiet.py`, run after every scoring job had finished; method call only; a warm-up call first, then the timed call with form 1's tile features cleared, so the GPU stage is included; the GPU worker was already loaded). Not Pi times.\n")
+    P("| Photo | plan 2 v1 | variant form 1 | variant form 2 |"); P("|---|---|---|---|")
+    for ph in t["p2v1"]:
+        P(f"| {ph} | " + " | ".join(t[m][ph].split(" (")[0] + " (" + t[m][ph].split(" (")[1].split(";")[0] + ")" for m in ("p2v1", "f1", "f2")) + " |")
 # ---- picture
 fig, ax = plt.subplots(figsize=(15, 6.8))
 cols = ["all 20"] + GROUPS

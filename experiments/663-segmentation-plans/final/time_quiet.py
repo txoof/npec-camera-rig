@@ -1,7 +1,6 @@
-"""Seconds per photo with nothing else running (#663 final): the method call on three photos, first call (tiles, caches cold) and second call
-(form 1's tile features cached in memory: the second call is NOT the cost per new photo; the first call is). env.sh:  $PY time_quiet.py
+"""Seconds per photo with nothing else running (#663 final): the method call on three photos, second call, after a warm-up call that starts the GPU worker; form 1's tile features are cleared before it, so it includes the GPU stage. env.sh:  $PY time_quiet.py
 Photos: exp 5 test photo 27706 (6 trays), log 24 photo (capture of the 15 potato items), exp 18 photo 32285 (12 trays, training photo).
-Writes runs/final/timing_quiet.json (method -> photo -> first-call seconds)."""
+Writes runs/final/timing_final_quiet.json (method -> photo -> first-call seconds)."""
 import json, os, sys, time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "exp5"))
 import methods_final as MF
@@ -17,9 +16,10 @@ for m, mk in (("p2v1", MF.p2v1), ("f1", MF.form1), ("f2", MF.form2)):
     fn = mk(); out[m] = {}
     for name, get in photos.items():
         rgb, trays = get()
-        t0 = time.perf_counter(); fn(rgb, trays); a = time.perf_counter() - t0
+        fn(rgb, trays)                                      # warm-up: GPU worker started (lock wait, model load), caches filled
+        getattr(fn, "cache", {}).clear()                    # form 1: forget the tile features, so the timed call does the GPU stage
         t0 = time.perf_counter(); fn(rgb, trays); b = time.perf_counter() - t0
-        out[m][name] = f"{a:.1f} s first call, {b:.1f} s second ({len(trays)} trays)"
+        out[m][name] = f"{b:.1f} s ({len(trays)} trays; warm worker, cold tile features)"
         print(m, name, out[m][name], flush=True)
         del rgb
-json.dump(out, open(f"{MF.FINAL}/timing_quiet.json", "w"), indent=1)
+json.dump(out, open(f"{MF.FINAL}/timing_final_quiet.json", "w"), indent=1)
