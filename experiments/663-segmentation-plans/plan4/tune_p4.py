@@ -69,12 +69,6 @@ def stats(rows):
                 log33_iou=float(np.nanmean([x["iou"] for x in rows if x["set"] == "log33train"])))
 
 
-def better(a, b):
-    if a["mean_iou"] > b["mean_iou"] + 0.005:
-        return True
-    return abs(a["mean_iou"] - b["mean_iou"]) <= 0.005 and a["median_abs_r1"] < b["median_abs_r1"] - 1e-9 and a["mean_iou"] >= b["mean_iou"] - 0.005 and False
-
-
 def tune_stage(fam_arg):
     """fam_arg 'A', 'B' or 'A_leaf' (the `leaf` prompt tuned apart: prompt fixed, other filters descended)."""
     fam = fam_arg[0]

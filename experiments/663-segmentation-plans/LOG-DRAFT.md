@@ -757,6 +757,8 @@ A +14.1% and +16.3% (`plant`), +9.6% and +9.4% (`leaf`). Plan 4 direct passes ne
 Seconds per photo, media-server GPU: B 30 s for a 7-tray photo (3.4 s for one tray; peak 1.9 GB), A about 26 to 30 s per tray at scale 2
 (181 s for 7 trays; peak 5.2 GB). Neither runs on the Pi 5 with 4 GB.
 
+**Correction, 2026-12-14 (independent review of the plan 4 results, Opus; `runs/plan4/review.md`).** The review re-ran the frozen masks and reproduced every figure above to 4 decimals. Verdict: A and B fail on the sets judged now, and this is not a bug. B is closed on T1 (one-minute RMS 4 times grow's), whatever exp 5 shows. Exp 5 decides only whether A (SAM 3 `plant`) beats plan 2 v0 by 0.03 IoU or more on the gray-green group. SAM masks are not useful as correction drafts for plan 2. The write-up points (span filter at scale 2, M1 caveat, the 3 dropped cells in A's log 44.4 median, N2 overlap with training, the origin of B's points) are in `runs/plan4/results.md`. This note is the only change to the text above.
+
 Failure modes seen (looked at, not tested for cause): A under-covers, so masks sit inside Aaron's outline (log 24 r 0.88, the edge ring
 is missing) and A drops whole small seedlings (log 44.4 H03, H05, H07: r 0), the same seedlings plan 1 and grow find. B over-calls small plants (log 44.4 production normal small
 plant r 2.99, IoU 0.33) and on log 24 misses green-gray leaf parts that the plant model calls background (t6_p3 IoU 0.38, t3_p3 0.48); on steadiness
