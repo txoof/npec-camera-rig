@@ -765,3 +765,59 @@ plant r 2.99, IoU 0.33) and on log 24 misses green-gray leaf parts that the plan
 B's masks change by 4 times grow's RMS between one-minute photos (SAM masks flicker and the points move with the model's pixel
 posteriors). No filter helped on training: the hue (yellow and brown) cut-off was left off by every descent. Limits as stated before the run, plus: steadiness A on 12 photos only; A at scale 2 was
 a tie with scale 1 on training (0.838 against 0.839) and was chosen by the declared tie rule; the training figures of B are optimistic.
+
+## Exp 5 scoring: the method, written before any method is run on the test photos (development check)
+
+Written 2026-12-14, after Aaron's 20 outlines came back and before any frozen method has been run on
+the exp 5 test photos (4, 5 and 11 Dec, 10:04 UTC: captures 27706, 27994, 29722). No setting is
+changed, fitted or chosen on these photos.
+
+**Items.** The 20 outlines (`returned/output/rois/plant01` to `plant20`, ImageJ polygon and composite
+ROIs, drawn from scratch on the crops by rule R1 to R15 of #352 as changed for #663, one pass). Check done
+before scoring: each ROI is read with `roifile` and filled by pixel centre with even-odd holes; the pixel
+count equals ImageJ's own Area (`results.csv`) to within 14 px on every plant (largest 14 px of 43829, plant 19; 17
+of 20 exact), and the 20 overlays were looked at. The crop is the item's window (scale 1, offsets from
+`exp5_key.csv`). Plant 17 was rescued after an ImageJ problem and is used as returned.
+Crop groups are the pre-draw groups of the key: gray-green 10 items (7 distinct plants: plants 01, 05, 13 on 5 Dec are the
+same plants as 15, 09, 19 on 11 Dec, by tray and cell in the key), grass 4, green 6.
+Background: soil (4 and 5 Dec) 11 items, mat (11 Dec) 9 items.
+
+**Methods, frozen as in their results files.** grow-from-cores (app as is); blue margin 20; rule A;
+plan 1 (TAU -2, MIN_SEED 0.5, colour model key `exp5`); plan 3 (`p3`, the exp 5 weights);
+plan 2 v0 (`runs/plan2/models/p2_v0.joblib`, thr 0.2, min 0.5 mm2, one model for all photos); SAM 3
+text `plant` (plan 4 family A, frozen_A.json) and SAM 3 `leaf` for the record; SAM 2.1 with colour
+points (family B, frozen_B.json; closed on steadiness, scored for the record). Plan 4 reads the plan 1
+colour model: key `exp5` is used (the same rig and tray plastic; `devother` is exp 3 and 4). Each method
+is run once per photo on the full photo with the harness Method interface. SAM runs only the trays that
+hold a test item (as `score_p4.py`).
+
+**Geometry.** Trays and cells are the rig's stored readings of the three photos
+(`exp5_geometry_testdays.json`, read only query of the development copy of exp 5). The stored readings
+carry no area, so mm2 per px is a flat 0.0418 (291 px per 59.5 mm, the cell opening, as plan 3's flat
+scale). The tray tags are found again with `detect_tags` on the photo (the stored tag search is not in the
+query). This scale enters only through the minimum-piece rules (1.0 mm2 and 0.5 mm2, about 24 and 12 px).
+
+**Scores.** The harness as is: cell rule, window clipped, `r = M/O`, IoU, missed, extra, dropped (the
+cell rule is rebuilt and asserted equal to `measure_cells` for every cell). Per method: every plant, the
+three crop groups, the two backgrounds, and all 20. Median r, median |r - 1|, mean and median IoU, dropped.
+Human floor for comparison, not a target: IoU 0.915, area about 4% per outline (potato on soil, log 24
+and log 61; other crops may differ). Seconds per photo for each method (media-server, not a Pi time; SAM per
+tray as well).
+
+**What is judged, as written in PLANS.md before the outlines existed.**
+- Plan 1 (G1 to G3), gray-green items only: no plant dropped whole (dropped = 0); median r from 0.90 to
+  1.10; mean IoU >= 0.85 (median IoU reported beside it).
+- Plan 2 (E1, B1): items not in group grass (16): median |r - 1| <= 0.10 and <= half of grow's median
+  |r - 1| on the same items. B1: plan 2 v0's median |r - 1| is lower than both plan 1's and plan 3's on at
+  least one of gray-green and green (grass reported only).
+- SAM 3 `plant` (plan 4 role 2, the part exp 5 can judge): mean IoU over the 20 >= the best mean IoU of
+  plans 1, 2 v0 and 3 on the 20, plus 0.03; no crop group's mean IoU lower than the same best plan's on
+  that group by more than 0.02; and mean IoU on gray-green >= plan 2 v0's plus 0.03. (log 24 >= 0.86 is
+  judged elsewhere.) SAM 2.1 is closed on steadiness whatever this shows.
+A criterion with no unambiguous reading is reported as "cannot judge" with the numbers.
+
+**What this does not cover.** One person's outlines (human floor from potato only); 20 items, 7
+distinct gray-green plants (plants drawn on two days are not independent; three gray-green items are the
+same plant as three others on soil, 5 Dec, against mat, 11 Dec); 3 photos; no 12 Dec plant; the
+outlines exclude yellow and brown tissue (R10) and the rig has no such rule, so a method that counts dying
+leaf scores as over-calling; the tray scale is flat, not measured.
