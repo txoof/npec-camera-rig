@@ -976,3 +976,29 @@ Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `
 **Seconds, memory, Pi.** End-to-end form 1 (SAM tiles of a 768 px core, pixel features, forest or network, per tray box) timed on one exp 5 and one exp 18 training photo, serial, on media-server (shared, not a Pi time); form 2 time per box. Peak GPU memory from `torch.cuda.max_memory_allocated`. The Pi question is answered from model size, memory and the 60 s per photo budget.
 
 **Limits.** About 100 to 120 items: the decoder may overfit and the grouped folds hold 4 to 30 items each. Windows are not cell squares for the dev and corrected sets. The window rule differs from v0's cell rule. The 32-component reduction and the 768 px tile are choices, not tuned beyond the grid above.
+
+## Exp 18 group bias (log 61) under each segmentation method (development check)
+
+*Written 2026-12-14 before any new number is computed. No exp 5 test outline is opened.* Label: development check. Code `bias18/`, outputs `~/temp.nobackup/segmentation-plans/runs/bias18/`, picture `~/temp.nobackup/scratch/663-segmentation-plans/bias18.png`.
+
+**Question.** Log 61 found that grow from leaf cores reads exp 18's -C and +C groups larger and Fl43 smaller than Aaron's outlines, a gap between -C and Fl43 of 33%. Does any segmentation method of #663 shrink that gap?
+
+**Items.** The 56 blind crops gb01 to gb56 of log 61 (`loaders.log61`, cell rule, as step 0). The 4 #589 plants of log 61 (one each in +C and -C, two in Gld12) are outlined on other crops and are not loaded, so group sizes are 9, 9, 10, 10, 10, 8 (+C, -C, Fl43, Fl55, Gld12, Ze96 as the loader gives them), not 10 each. r = method pixels / outline pixels for the plant's cell, both in the photo's pixels, as log 61.
+
+**Gap, as log 61 defines it.** For a pair of groups A and B: (mean mask area of A / mean mask area of B) / (mean outline area of A / mean outline area of B), reported as that ratio minus 1. The headline pair is -C against Fl43 (log 61: 1.33, 95% range 1.22 to 1.44 on 60 plants). Secondary: the largest absolute value over the 15 pairs. A method that reads every group the same share of its outline has gap 0. Interval: 10 000 bootstrap resamples of plants within each group (seed 663), percentile 95% range. Also per group: median r and mean r, with the same bootstrap. The 15% line of PLANS.md is applied to the -C against Fl43 gap and to the largest pair.
+
+**Reproduction first.** Grow from leaf cores on the 56 crops must give, per plant, the same area as the `grown_px` of log 61's `results_60.csv` (exact), and a -C against Fl43 gap near 1.33 (the 56 are not the 60, so the figure is allowed to differ by the 4 left-out plants; it is checked on the 60 from `results_60.csv` as well). If it does not match, nothing else is run.
+
+**Methods and what each has seen.**
+| Method | Source of the numbers | Log 61 leakage |
+|---|---|---|
+| grow, margin 20, rule A | step 0 baseline, `runs/step0/baseline/train/log61__*.csv` | none |
+| plan 3 | `plans13/plan3/training/log61train__p3_exp18.csv` (frozen weights) | none |
+| plan 1 (TAU -2, MIN_SEED 0.5) | `plans13/plan1/tuning_items.csv`, the frozen row | TAU chosen with log 61 in view |
+| SAM 3 "plant" (family A), SAM 2.1 + colour points (family B) | run again on the two photos with the frozen settings in `plan4/frozen_*.json` | the 4 filter settings were tuned on 66 training items that include log 61 (`tune_p4.py`) |
+| plan 2 v0, out of fold | forest refitted with v0's frozen settings (edge weight 8, depth 16, threshold 0.2, minimum piece 0.5 mm2, forest settings of `cv.FOREST`) | none by construction, below |
+
+**Plan 2 v0 out of fold.** The two exp 18 photos (captures 32285 and 32300) are relabelled with the v0 procedure (`labels.build_photo18`) and sampled again with the v0 quotas and a fresh seed, this time keeping every sample's coordinates. A sample inside the window of a held-out plant is dropped from that fit, and so is any other-day exp 18 source (log 33) whose tray and cell equal a held-out plant's. Two groupings of the 56 plants: (a) 14 folds of 4 plants, plants dealt at random (seed 663), a plant in one fold only; (b) leave one treatment group out (6 folds). Each fold's forest predicts the held-out plants' two photos with v0's method (`P2`), cell rule. Not the v0 numbers of the cross-validation tables, which hold whole photos out. Neighbouring plants of the same photo stay in training under (a), so (a) is not independent of tray position; (b) is stricter about treatment.
+Plan 2 v1-interim is added the same way only if `runs/plan2/corr1_result.md` exists at the time of the run.
+
+**What this does not cover.** One day, 56 plants, one person's outlines. A method that is near 1 for every group could still be right for the wrong reason; r by group is not an IoU. The bootstrap intervals are wide at 8 to 10 plants a group, so a gap point estimate under 15% with an interval that includes 33% is not a reduction.
