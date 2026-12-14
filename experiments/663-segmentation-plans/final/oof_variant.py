@@ -14,17 +14,25 @@ CAPS = (32285, 32300)
 
 
 def held_sets():
+    sys.path[:0] = [os.path.join(HERE, "..", "harness"), os.path.join(HERE, "..", "plan1")]
     import geometry as G, loaders as LD
     items = LD.log61()
     gl = sorted({i.group for i in items})
     return items, gl, {g: [i for i in items if i.group == g] for g in gl}
 
 
+def write_groups():
+    """venv: the six treatment groups of log 61 with the item ids and plants -> runs/final/oof/groups.json (env-sam cannot load the harness)."""
+    sys.path[:0] = [os.path.join(HERE, "..", "harness"), os.path.join(HERE, "..", "plan1")]
+    items, gl, by = held_sets()
+    json.dump({g: [dict(item_id=i.item_id, tray=i.tray_id, cell=i.cell) for i in by[g]] for g in gl}, open(f"{DEC}/groups.json", "w"), indent=1)
+
+
 def drop_ids_form2(items_by_group, g):
     """Item ids left out of the decoder fit for held group g: its log 61 items and log 33 production items of the same tray and cell."""
-    held = {(i.tray_id, i.cell) for i in items_by_group[g]}
+    held = {(i["tray"], i["cell"]) for i in items_by_group[g]}
     import numpy as np, glob
-    ids = [f"l61_{i.item_id}" for i in items_by_group[g]]
+    ids = [f"l61_{i['item_id']}" for i in items_by_group[g]]
     for f in sorted(glob.glob(f"{RUN}/plan2v/data/p18_*.npz")):
         z = np.load(f); meta = json.loads(str(z["items"]))
         ids += [m["item_id"] for m in meta if m["set"] == "log33prod" and (m["tray"], m["cell"]) in held]
@@ -35,7 +43,7 @@ def fit2():
     sys.path.insert(0, os.path.join(HERE, "..", "plan2v")); sys.path.insert(0, HERE)
     import torch
     import fit_form2 as FF, form2 as F2, sam_feats as S
-    items, gl, by = held_sets()
+    by = json.load(open(f"{DEC}/groups.json")); gl = sorted(by)
     pred = S.load_predictor()
     allit = F2.load_items()
     cache = F2.prep(pred, allit, ("s10",))
@@ -141,4 +149,4 @@ def run_f1():
 
 
 if __name__ == "__main__":
-    {"fit2": fit2, "f1": run_f1, "f2": run_f2}[sys.argv[1]]()
+    {"groups": write_groups, "fit2": fit2, "f1": run_f1, "f2": run_f2}[sys.argv[1]]()
