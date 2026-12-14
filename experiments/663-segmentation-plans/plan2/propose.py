@@ -32,7 +32,15 @@ from mask_rois import mask_to_roi_zip       # noqa: E402
 DAYS = {"2026-12-02": "2026-12-02_160423", "2026-12-06": "2026-12-06_100423", "2026-12-07": "2026-12-07_100423",
         "2026-12-08": "2026-12-08_100423", "2026-12-09": "2026-12-09_100423", "2026-12-13": "2026-12-13_100423"}
 SEED = 663
-MIN_PLANT_PX = 200
+MIN_PLANT_PX = 200            # v0 plant pixels inside the cell square (was: inside the window, which counted neighbours)
+OPENING_MM = 59.5            # cell opening side, as plan1/labels5.py
+KEY5 = os.path.expanduser("~/temp.nobackup/segmentation-plans/runs/step0/exp5_key.csv")
+
+
+def test_plants():
+    """(tray, cell) of every exp 5 test plant and reserve (step 0 key). The same physical plant is on other days, so
+    a training-day photo of such a cell is left out too."""
+    return {(int(r["tray_id"]), r["cell"]) for r in csv.DictReader(open(KEY5))}
 
 
 def day_photo(prefix):
@@ -52,7 +60,7 @@ def cells_of_day(stem, plug_keys):
                 continue
             ctr = c["corners"].mean(0)
             side = float(np.mean([np.linalg.norm(c["corners"][i] - c["corners"][(i + 1) % 4]) for i in range(4)]))
-            out.append((t.tray_id, n, ctr, side))
+            out.append((t.tray_id, n, ctr, side, c["corners"]))
     return out
 
 
@@ -73,6 +81,7 @@ def main():
     clf = joblib.load(a.model); clf.n_jobs = 8
     thr = json.load(open(f"{L.RUN}/frozen.json"))["frozen"]["thr"]
     stems, plug_keys, _ = L.exp5_context()
+    plug_keys = {k for k in plug_keys if k not in test_plants()}     # test plants never reach a package (step 0 split)
     taken = set()
     if a.exclude:
         taken = {(r["stem"], int(r["tray"]), r["cell"]) for r in csv.DictReader(open(a.exclude))}
@@ -85,7 +94,7 @@ def main():
         stem = day_photo(prefix)
         assert stem[:10] in DAYS, stem                       # training days only
         rgb = G.decode(f"{L5.PH}/{stem}.jpg")
-        for tray, cell, ctr, side in cells_of_day(stem, plug_keys):
+        for tray, cell, ctr, side, corners in cells_of_day(stem, plug_keys):
             if (stem, tray, cell) in taken:
                 continue
             x0, y0, x1, y1 = window(ctr, side, rgb.shape)
@@ -93,8 +102,10 @@ def main():
             half = F.half(sub)
             prob = predict_domain(clf, half, np.ones(half.shape[:2], bool))
             up = cv2.resize(prob, (x1 - x0, y1 - y0), interpolation=cv2.INTER_LINEAR)
+            incell = np.zeros(up.shape, np.uint8)         # the dashed square: plant_px and the area count inside it only
+            cv2.fillPoly(incell, [np.round(corners - [x0, y0]).astype(np.int32)], 1)
             cand.append(dict(stem=stem, day=day, tray=tray, cell=cell, ctr=ctr, side=side, box=(x0, y0, x1, y1),
-                             plant_px=int((up > thr).sum()), unc=float(((prob > 0.35) & (prob < 0.65)).mean()), mask=up > thr))
+                             plant_px=int(((up > thr) & (incell > 0)).sum()), unc=float(((prob > 0.35) & (prob < 0.65)).mean()), mask=up > thr, cell_mask=(up > thr) & (incell > 0)))
         del rgb
     pick = []
     if a.round == 1:
@@ -128,7 +139,7 @@ def main():
         cv2.putText(w, f"{name}: correct what grows from the dashed square", (10, 40), cv2.FONT_HERSHEY_SIMPLEX, 1.1, (0, 0, 0), 2)
         cv2.imwrite(f"{out}/where/{name}_where.png", cv2.cvtColor(w, cv2.COLOR_RGB2BGR))
         rows.append(dict(name=name, stem=c["stem"], day=c["day"], tray=c["tray"], cell=c["cell"], x0=x0, y0=y0, x1=x1, y1=y1,
-                         v0_plant_px=c["plant_px"], uncertain_share=round(c["unc"], 4), round=a.round, seed=SEED + a.round))
+                         v0_cell_px=c["plant_px"], v0_area_mm2=round(c["plant_px"] * (OPENING_MM / c["side"]) ** 2, 1), uncertain_share=round(c["unc"], 4), round=a.round, seed=SEED + a.round))
         del rgb
     with open(os.path.join(a.out, "key.csv"), "w", newline="") as f:
         w_ = csv.DictWriter(f, fieldnames=list(rows[0])); w_.writeheader(); w_.writerows(rows)
