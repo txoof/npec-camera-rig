@@ -19,6 +19,7 @@ DENSE = f"{C.RUN}/dense"
 OUT = f"{C.RUN}/cv"
 THR = (0.15, 0.2, 0.3, 0.4, 0.5)
 EDGE_W = 8.0
+W_CORR = 3.0         # weight of the corrected exp 5 windows, as plan 2 v1-interim chose (pass 1 used 1; kept in cv/pass1_wcorr1)
 FOREST = dict(n_estimators=100, min_samples_leaf=5, max_depth=16, n_jobs=6, random_state=663)
 K = 32
 FOLDS = json.load(open(f"{HERE}/../plan2/cv_folds.json"))["fold"]
@@ -61,6 +62,7 @@ def fit(srcs, k, variant):
     keep = [m for m in srcs if m["fold"] != k and not (m["kind"] == "corr" and m["plant"] in held_plants)]
     X = np.concatenate([design(m, variant) for m in keep]); y = np.concatenate([m["y"] for m in keep])
     w = np.where(np.concatenate([m["edge"] for m in keep]), EDGE_W, 1.0).astype(np.float32)
+    w = w * np.concatenate([np.full(len(m["y"]), W_CORR if m["kind"] == "corr" else 1.0, np.float32) for m in keep])
     model = make_model(variant)
     t = time.time()
     if variant.endswith("_nn"):
@@ -91,7 +93,15 @@ def item_dense(m, it, variant, z, cache):
     return np.concatenate([pix, sam], 2), (hy0, hx0)
 
 
-def score_item(prob, origin, it, truth):
+def corr_pieces(m, aux):
+    """Plan 2 v1's rule for a corrected cell: tag and paper pixels out, pieces under 0.5 mm2 out, only pieces touching the dashed square."""
+    m = m & ~aux["ex"]
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    keep = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= 0.5 / float(aux["mm2"]) and (lab == i)[aux["sq"]].any()]
+    return np.isin(lab, keep)
+
+
+def score_item(prob, origin, it, truth, aux=None):
     hy0, hx0 = origin
     up = cv2.resize(prob, (prob.shape[1] * 2, prob.shape[0] * 2), interpolation=cv2.INTER_LINEAR)
     x0, y0, x1, y1 = it["box"]
@@ -100,8 +110,11 @@ def score_item(prob, origin, it, truth):
     rows = []
     for thr in THR:
         m = sub > thr
+        win = int((m & truth).sum()) / max(int((m | truth).sum()), 1)
+        if aux is not None:
+            m = corr_pieces(m, aux)
         inter = int((m & truth).sum()); union = int((m | truth).sum())
-        rows.append(dict(thr=thr, iou=inter / union if union else float("nan"), ref_px=int(truth.sum()), method_px=int(m.sum()),
+        rows.append(dict(thr=thr, iou=inter / union if union else float("nan"), iou_window_rule=win, ref_px=int(truth.sum()), method_px=int(m.sum()),
                          r=m.sum() / truth.sum() if truth.sum() else float("nan")))
     return rows
 
@@ -133,7 +146,8 @@ def run(variants):
                     D, origin = item_dense(m, it, variant, z, None)
                     h, w, nf = D.shape
                     prob = pred(D.reshape(-1, nf)).reshape(h, w).astype(np.float32)
-                    for r in score_item(prob, origin, it, z[f"truth_{j}"]):
+                    aux = dict(np.load(f"{C.RUN}/corr_aux/{it['item_id']}.npz")) if it["set"] == "exp5corr" else None
+                    for r in score_item(prob, origin, it, z[f"truth_{j}"], aux):
                         r.update(variant=variant, fold=k, item=it["item_id"], set=it["set"], group=it["group"], day=it["day"])
                         item_rows.append(r)
         for name, rows in (("items", item_rows), ("fp", fp_rows), ("fits", fits)):

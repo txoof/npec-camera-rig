@@ -14,8 +14,8 @@ import sam_feats as S
 
 OUT = f"{C.RUN}/cv"
 SCALES = ("s10", "s15")
-EPOCHS = (5, 15, 40)
-CUTS = (-1.0, 0.0, 1.0)
+EPOCHS = (5, 15, 40, 80)            # pass 1 had 5, 15, 40 with cuts -1, 0, 1 (best at both edges); pass 2 adds 80 and cut -2 (LOG-DRAFT.md)
+CUTS = (-2.0, -1.0, 0.0, 1.0)
 LR, WD, JIT = 1e-4, 1e-4, 0.05
 FOLDS = json.load(open(f"{HERE}/../plan2/cv_folds.json"))["fold"]
 torch.manual_seed(663)
@@ -61,7 +61,8 @@ def prep(pred, items, scales):
         for it in items:
             maps = S.encode(pred, it["canv"][sc])
             t, v, b = scaled(it["truth1"], it["box"], sc)
-            cache[(it["item_id"], sc)] = dict(embed=maps[0].half().cpu().clone(), hr1=maps[1].half().cpu().clone(), hr0=maps[2].half().cpu().clone(),
+            cache[(it["item_id"], sc)] = dict(win=it["truth1"][it["box"][1]:it["box"][3], it["box"][0]:it["box"][2]], box1=it["box"],
+                                              aux=dict(np.load(f"{C.RUN}/corr_aux/{it['item_id']}.npz")) if it["set"] == "exp5corr" else None, embed=maps[0].half().cpu().clone(), hr1=maps[1].half().cpu().clone(), hr0=maps[2].half().cpu().clone(),
                                               truth=torch.from_numpy(t), valid=torch.from_numpy(v), box=b)
     return cache
 
@@ -92,15 +93,39 @@ def loss_fn(logit, truth, valid):
     return bce + dice
 
 
+def window_logits(lg, c, sc):
+    """The decoder's logits over the item's window in canvas-1 pixels."""
+    x0, y0, x1, y1 = c["box1"]
+    if sc == "s10":
+        return lg[y0:y1, x0:x1]
+    side = C.REGION["s15"]; a = (1024 - side) // 2
+    full = np.full((1024, 1024), -20.0, np.float32)
+    full[a:a + side, a:a + side] = cv2.resize(lg, (side, side), interpolation=cv2.INTER_LINEAR)
+    return full[y0:y1, x0:x1]
+
+
+def corr_pieces(m, aux):
+    """Plan 2 v1's rule for a corrected cell: tag and paper out, pieces under 0.5 mm2 out, only pieces touching the dashed square."""
+    m = m & ~aux["ex"]
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(m.astype(np.uint8), connectivity=8)
+    keep = [i for i in range(1, n) if stats[i, cv2.CC_STAT_AREA] >= 0.5 / float(aux["mm2"]) and (lab == i)[aux["sq"]].any()]
+    return np.isin(lab, keep)
+
+
 def evaluate(model, cache, items, sc, epoch, fold, rows):
     model.eval()
     with torch.no_grad():
         for it in items:
             c = cache[(it["item_id"], sc)]
             lg = decode(model, c, c["box"]).cpu().numpy()
-            tr, va = c["truth"].numpy(), c["valid"].numpy()
+            if c["aux"] is not None:                    # corrected exp 5 cells: scored in canvas-1 pixels with v1's pieces rule
+                lw = window_logits(lg, c, sc); tr = c["win"]
+            else:
+                lw = lg; tr = c["truth"].numpy(); va = c["valid"].numpy()
             for cut in CUTS:
-                m = (lg > cut) & va
+                m = (lw > cut) if c["aux"] is not None else ((lw > cut) & va)
+                if c["aux"] is not None:
+                    m = corr_pieces(m, c["aux"])
                 inter = int((m & tr).sum()); union = int((m | tr).sum())
                 rows.append(dict(scale=sc, fold=fold, epoch=epoch, cut=cut, item=it["item_id"], set=it["set"], group=it["group"], day=it["day"],
                                  iou=inter / union if union else float("nan"), ref_px=int(tr.sum()), method_px=int(m.sum()), r=m.sum() / max(tr.sum(), 1)))
