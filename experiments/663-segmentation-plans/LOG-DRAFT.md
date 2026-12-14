@@ -1002,3 +1002,18 @@ Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `
 Plan 2 v1-interim is added the same way only if `runs/plan2/corr1_result.md` exists at the time of the run.
 
 **What this does not cover.** One day, 56 plants, one person's outlines. A method that is near 1 for every group could still be right for the wrong reason; r by group is not an IoU. The bootstrap intervals are wide at 8 to 10 plants a group, so a gap point estimate under 15% with an interval that includes 33% is not a reduction.
+
+## Refocus of the development camera, 14 Dec 2026 (development check)
+
+**Method (written before the run).** Sidecar lens position of every exp 5 photo of 13 and 14 Dec gives the refocus time.
+Four lights-on photos before (13 Dec 10:24, 10:44, 11:24, 11:44 UTC) and the same times after (14 Dec). Edge width: 10 to 90 %
+of the grey-level step over 32 px profiles normal to tag sides and to the grow-mask boundary, median over at least 50
+profiles (thousands used). Scale: tag area, and tag centre spacing, before against after, per time-matched pair. Frozen
+grow, plan 1, plan 2 v0 and SAM 3 "plant" run on all trays; mask pixels per tray, before against after. No scoring.
+
+**Result.** Refocus between 10:09 and 10:19 UTC (lens 5.75 to 6.0). Tag edge width median 7.70 px before, 5.47 after;
+leaf edge 8.05 before, 4.71 after; Laplacian variance 1.5 to 2.3 times higher. Corner tags on the left of the frame did not
+sharpen. Scale: corner-tag spacing +0.304 % linear (sd 0.007 %), area factor 1.0061; tray-tag spacing 1.0088; tag-area ratios
+(1.00 to 1.06) follow blur, not scale. Proposed factor 0.9940 (not applied). Every method reads 5 to 22 % fewer plant pixels
+after although the plants grew; plans 1 and 2 follow grow's change within 6 % on trays 8, 9, 12, SAM 3 loses 3 to 13 % less
+than grow. Details: `runs/refocus/results.md`. Does not cover: truth (no outlines), more than 4 photos a side.
