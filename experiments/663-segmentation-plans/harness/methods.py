@@ -52,6 +52,12 @@ def margin20(rgb, trays):
         return grow(rgb, trays)
 
 
+def margin10(rgb, trays):
+    """Same as margin20 with the constant 10 (bias18 review, 2026-12-14). A study value."""
+    with blue_margin(10):
+        return grow(rgb, trays)
+
+
 def discard_small(mask, min_px):
     """score_own_outlines.discard_small, copied (that module imports roifile): 8-connected pieces
     under `min_px` pixels dropped."""
@@ -86,4 +92,4 @@ def rule_a(rgb, trays):
     return mask
 
 
-METHODS = {"grow": grow, "margin20": margin20, "ruleA": rule_a}
+METHODS = {"grow": grow, "margin20": margin20, "margin10": margin10, "ruleA": rule_a}

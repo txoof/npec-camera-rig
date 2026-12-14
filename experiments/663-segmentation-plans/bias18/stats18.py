@@ -9,7 +9,8 @@ PAIRS = list(itertools.combinations(GROUPS, 2))
 
 def read(path, **sel):
     rows = [r for r in csv.DictReader(open(path)) if all(r.get(k) == v for k, v in sel.items())]
-    return [dict(item=r["item"], group=r["group"], ref=float(r["ref_px"]), mask=float(r["method_px"])) for r in rows]
+    return [dict(item=r["item"], group=r["group"], ref=float(r["ref_px"]), mask=float(r["method_px"]),
+                 found=float(r["ref_px"]) * (1 - float(r["missed"]))) for r in rows]
 
 
 def arrays(rows):

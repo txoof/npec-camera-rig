@@ -979,6 +979,8 @@ Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `
 
 **Limits.** About 100 to 120 items: the decoder may overfit and the grouped folds hold 4 to 30 items each. Windows are not cell squares for the dev and corrected sets. The window rule differs from v0's cell rule. The 32-component reduction and the 768 px tile are choices, not tuned beyond the grid above.
 
+**Changes after the first pass (2026-12-14, training data only, before any result was read as a choice).** Pass 1 (kept in `runs/plan2v/cv/pass1_*`) scored the 30 corrected exp 5 cells by the plain window rule and trained form 1 with the corrected windows at weight 1. Plan 2 v1-interim scores those cells by its own rule (tag and paper pixels out, pieces under 0.5 mm2 out, only pieces touching the dashed cell square kept) and fits them at weight 3, so pass 1's exp 5 numbers (0.853 for the control) were not comparable with v1-interim's 0.931. Pass 2 therefore applies v1's pieces rule to the corrected cells for every method (the other 86 items keep the window rule) and fits corrected windows at weight 3 (form 1); the form 1 grid, folds, samples and selection rule are unchanged. Form 2 in pass 1 had its best at the edge of both grids (40 epochs, cut -1), so pass 2 adds 80 epochs and cut -2 (one extension, as plans 1 and 4 did), runs scale 1.0 only (scale 1.5 tied it in pass 1: 0.851 against 0.855), and scores the corrected cells by the same pieces rule. Form 1 with the network at scale 0.5 (worst in pass 1) is not rerun.
+
 ## Exp 18 group bias (log 61) under each segmentation method (development check)
 
 *Written 2026-12-14 before any new number is computed. No exp 5 test outline is opened.* Label: development check. Code `bias18/`, outputs `~/temp.nobackup/segmentation-plans/runs/bias18/`, picture `~/temp.nobackup/scratch/663-segmentation-plans/bias18.png`.
@@ -991,19 +993,36 @@ Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `
 
 **Reproduction first.** Grow from leaf cores on the 56 crops must give, per plant, the same area as the `grown_px` of log 61's `results_60.csv` (exact), and a -C against Fl43 gap near 1.33 (the 56 are not the 60, so the figure is allowed to differ by the 4 left-out plants; it is checked on the 60 from `results_60.csv` as well). If it does not match, nothing else is run.
 
-**Methods and what each has seen.**
+**Methods and what each has seen** (relabelled after the Opus review of 2026-12-14; no row is a held-out result).
 | Method | Source of the numbers | Log 61 leakage |
 |---|---|---|
-| grow, margin 20, rule A | step 0 baseline, `runs/step0/baseline/train/log61__*.csv` | none |
-| plan 3 | `plans13/plan3/training/log61train__p3_exp18.csv` (frozen weights) | none |
+| grow | step 0 baseline, `runs/step0/baseline/train/log61__grow.csv` | none |
+| margin 20 | `plans13/plan3/training/log61train__margin20.csv` | the constant was picked by eye on exp 18 6 Nov photos (log 36.1: 10 and 20 followed the leaf edge best on 5.B1 and 5.B5); 34 of the 56 crops are on those trays (3 to 6); no outline leakage, but the constant is fitted to this experiment |
+| margin 10 | same code, constant 10 (`harness/methods.py` `margin10`, run on the 56 crops) | the other value judged good by eye in log 36.1 |
+| rule A | `plans13/plan3/training/log61train__ruleA.csv` | hue band (35.15) and core cutoff (35.17) tuned on other plants' outlines in the same two photos (#589) |
+| plan 3 | `plans13/plan3/training/log61train__p3_exp18.csv` (frozen weights) | none (fitted on the exp 18 time series, no outlines) |
 | plan 1 (TAU -2, MIN_SEED 0.5) | `plans13/plan1/tuning_items.csv`, the frozen row | TAU chosen with log 61 in view |
-| SAM 3 "plant" (family A), SAM 2.1 + colour points (family B) | run again on the two photos with the frozen settings in `plan4/frozen_*.json` | the 4 filter settings were tuned on 66 training items that include log 61 (`tune_p4.py`) |
-| plan 2 v0, out of fold | forest refitted with v0's frozen settings (edge weight 8, depth 16, threshold 0.2, minimum piece 0.5 mm2, forest settings of `cv.FOREST`) | none by construction, below |
+| SAM 3 "plant" (family A), SAM 2.1 + colour points (family B) | run again on the two photos with the frozen settings in `plan4/frozen_*.json` | the 4 filter settings were tuned on 66 training items that include log 61 |
+| plan 2 v0, out of fold | forest refitted with v0's frozen settings (edge weight 8, depth 16, threshold 0.2, minimum piece 0.5 mm2, forest settings of `cv.FOREST`) | predictions are out of fold, but the settings were chosen by a cross-validation in which log 61 was 56 of 86 scored items, and the threshold grid was extended after log 61's misses; no cleaner than plan 1 |
 
 **Plan 2 v0 out of fold.** The two exp 18 photos (captures 32285 and 32300) are relabelled with the v0 procedure (`labels.build_photo18`) and sampled again with the v0 quotas and a fresh seed, this time keeping every sample's coordinates. A sample inside the window of a held-out plant is dropped from that fit, and so is any other-day exp 18 source (log 33) whose tray and cell equal a held-out plant's. Two groupings of the 56 plants: (a) 14 folds of 4 plants, plants dealt at random (seed 663), a plant in one fold only; (b) leave one treatment group out (6 folds). Each fold's forest predicts the held-out plants' two photos with v0's method (`P2`), cell rule. Not the v0 numbers of the cross-validation tables, which hold whole photos out. Neighbouring plants of the same photo stay in training under (a), so (a) is not independent of tray position; (b) is stricter about treatment.
 Plan 2 v1-interim is added the same way only if `runs/plan2/corr1_result.md` exists at the time of the run.
 
 **What this does not cover.** One day, 56 plants, one person's outlines. A method that is near 1 for every group could still be right for the wrong reason; r by group is not an IoU. The bootstrap intervals are wide at 8 to 10 plants a group, so a gap point estimate under 15% with an interval that includes 33% is not a reduction.
+
+**Result and review correction (2026-12-14).** -C against Fl43 gap, all 56 plants, then counting only the leaf found inside Aaron's outline (mask area replaced by outline x (1 - missed share); pixels added outside the outline left out):
+
+| Method | gap | gap, leaf found inside the outline only |
+|---|---|---|
+| grow | 1.34 | 1.324 |
+| margin 20 | 1.05 | 1.034 |
+| margin 10 | 1.10 (1.04 to 1.16) | 1.081 |
+| rule A | 1.12 | 1.105 |
+| plan 1 | 1.06 | 1.053 |
+| SAM 3 / SAM 2.1 | 0.94 / 0.95 | 0.977 / 1.005 |
+| plan 2 v0, 14 folds | 1.02 | 1.012 |
+
+Reading: nearly all of the closing from grow's 1.34 comes from recovering missed leaf, not from the extra pixels. Margin 10 closes less than margin 20 (1.10 against 1.05), so the result depends on the constant, which was picked on this experiment. The 1.05 is not a held-out result and does not show that margin 20 carries over to another experiment. Fl43 still misses about twice the share -C does (margin 20: 6.3% against 3.0% of the outline), and per-group r near 1 is partly misses cancelled by 5 to 9% extra pixels. Plan 2 v0's 1.02 is out of fold by plant but its settings were selected with log 61 in view, so it is no cleaner than plan 1's 1.06. Table and picture: `runs/bias18/results.md`, `bias18.png`.
 
 ## Refocus of the development camera, 14 Dec 2026 (development check)
 
@@ -1015,7 +1034,18 @@ grow, plan 1, plan 2 v0 and SAM 3 "plant" run on all trays; mask pixels per tray
 
 **Result.** Refocus between 10:09 and 10:19 UTC (lens 5.75 to 6.0). Tag edge width median 7.70 px before, 5.47 after;
 leaf edge 8.05 before, 4.71 after; Laplacian variance 1.5 to 2.3 times higher. Corner tags on the left of the frame did not
-sharpen. Scale: corner-tag spacing +0.304 % linear (sd 0.007 %), area factor 1.0061; tray-tag spacing 1.0088; tag-area ratios
-(1.00 to 1.06) follow blur, not scale. Proposed factor 0.9940 (not applied). Every method reads 5 to 22 % fewer plant pixels
-after although the plants grew; plans 1 and 2 follow grow's change within 6 % on trays 8, 9, 12, SAM 3 loses 3 to 13 % less
-than grow. Details: `runs/refocus/results.md`. Does not cover: truth (no outlines), more than 4 photos a side.
+sharpen. Scale from tag centre spacing: corner tags +0.304 % linear (sd 0.007 %), area factor 1.0061; tray tags 1.0088. The
+difference between the two is **unexplained** (the earlier "plane 100 mm higher" explanation is withdrawn: the depth term is about 1e-6).
+After a similarity fit to the 4 corner tags (residuals 0.5 to 0.7 px) the 4 tray tags miss by 1.0 to 4.5 px, mostly outward from
+the centre, so scale depends on position; the per-tray method (distance to 4 opposite corner tags) cannot detect that. Tag-area ratios
+(1.00 to 1.06) follow blur, not scale. A factor (0.9940) is a **proposal, not applied**: Aaron cannot recalibrate exp 5 now, and the proper
+fix, when possible, is a calibration and validation at lens 6.0; meanwhile the 13 Nov calibration (lens 5.75) is applied to photos at 6.0.
+
+Plant pixels, day pair (13 Dec against 14 Dec, same clock times), trays 8 / 9 / 12: grow -12.9 / -22.2 / -11.1 %, plan 1 -17.7 / -23.2 /
+-11.8 %, plan 2 v0 -16.4 / -21.3 / -12.9 %, SAM 3 -10.7 / -18.7 / **+0.2 %** (the earlier "5 to 22 %" was wrong). Per boundary pixel
+tray 9 loses 5.2 to 7.0 px, trays 8 and 12 2.4 to 3.9 px. **Minutes-apart pair** (14 Dec 10:04 and 10:09 at lens 5.75 against 10:19
+and 10:24 at 6.0, 2 photos a side, no growth): grow +2.4 / +3.6 / +3.9 %, plan 1 -3.8 / +1.3 / -0.9 %, plan 2 v0 -2.4 / +0.8 / +0.2 %,
+SAM 3 +3.9 / +1.0 / +22.0 % (SAM 3 unstable on tray 12); per boundary pixel -1.0 to +0.6 px (SAM 3 tray 12: -5.5). The refocus alone
+does not take away 11 to 22 % of the pixels: grow on tray 9 already read 24 % under the 13 Dec values at 10:04 on 14 Dec, lens still at
+5.75. The "blur band" explanation of the day-pair drop is not supported; what changed between 13 Dec 11:44 and 14 Dec 10:04 is not known.
+Details: `runs/refocus/results.md`, `runs/refocus/minutes/edgemove.md`. Does not cover: truth (no outlines), 2 to 4 photos a side, one refocus.

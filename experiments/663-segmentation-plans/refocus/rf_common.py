@@ -10,9 +10,11 @@ import geometry as G
 from npec_rig.tray_placement import Cell
 BASE = Path.home() / "temp.nobackup/segmentation-plans"
 DATA = BASE / "data/refocus"
-OUT = BASE / "runs/refocus"
+import os
+MIN = os.environ.get("RF_MINUTES") == "1"    # the minutes-apart pair of 14 Dec (10:04, 10:09 against 10:19, 10:24 UTC)
+OUT = BASE / ("runs/refocus/minutes" if MIN else "runs/refocus")
 OUT.mkdir(parents=True, exist_ok=True)
-GEO = json.load(open(DATA / "geometry.json"))
+GEO = json.load(open(DATA / ("geometry_min.json" if MIN else "geometry.json")))
 MM2_PER_PX = (59.5 / 291.0) ** 2
 
 
@@ -20,13 +22,15 @@ def photos():
     """[(set, file stem, geometry key)] before then after, in time order."""
     out = []
     for s, day in (("before", "2026-12-13"), ("after", "2026-12-14")):
-        for f in sorted((DATA / s).glob("*.jpg")):
+        if MIN:
+            day = "2026-12-14"
+        for f in sorted((DATA / (("min_" + s) if MIN else s)).glob("*.jpg")):
             out.append((s, f.stem, f"experiments/2026-12-02_ac954b22/stills/{day}/{f.stem}"))
     return out
 
 
 def path(s, stem):
-    return DATA / s / f"{stem}.jpg"
+    return DATA / (("min_" + s) if MIN else s) / f"{stem}.jpg"
 
 
 def tags(rgb, s, stem):
