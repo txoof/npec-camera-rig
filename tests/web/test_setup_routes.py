@@ -90,3 +90,59 @@ def test_setup_page_has_auto_exposure_with_its_warning_and_steppers():
     assert 'id="gain-row"' in page
     assert "the rig cannot tell photos taken with the lights off. Keep it on during an experiment." in page
     assert "About Auto exposure" in page
+
+
+# The lens correction on the Setup page (#599). Seam (Aaron, 2026-12-11): GET /setup says
+# "Standard lens, no correction" by default, and the model, its date and residual when one is set.
+# Misses the layout, which Aaron checks in a browser.
+
+def _install_lens_model(name: str, **changes) -> None:
+    import json
+    import os
+    from pathlib import Path
+
+    model = {
+        "version": 1, "projection": "equisolid", "image_size": [4056, 3040], "centre_px": [1964.1, 1589.7],
+        "focal_px": 1797.0, "output": {"size": [5250, 2850], "centre_px": [2625.0, 1425.0], "zoom": 0.75},
+        "residual_px": {"fit_rms": 0.24, "held_out_rms": 0.25}, "measured_at": "2026-12-11", "source": "test",
+        **changes,
+    }
+    folder = Path(os.environ["NPEC_RIG_LENS_DIR"])
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / f"{name}.json").write_text(json.dumps(model))
+
+
+def test_setup_page_says_a_standard_lens_has_no_correction():
+    page = TestClient(app).get("/setup").text
+
+    assert "Standard lens, no correction" in page
+
+
+def test_setup_page_shows_the_lens_model_in_use_with_its_date_and_residual():
+    from npec_rig import settings
+
+    _install_lens_model("t2-extreme-wide-2026-12-11")
+    settings.set_lens_model("t2-extreme-wide-2026-12-11")
+
+    page = TestClient(app).get("/setup").text
+
+    assert "Standard lens, no correction" not in page
+    assert "t2-extreme-wide-2026-12-11" in page
+    assert "2026-12-11" in page
+    assert "0.24 px" in page  # fitted on the printed sheets
+    assert "0.25 px" in page  # on sheets left out of the fit
+
+
+def test_setup_page_says_so_when_the_lens_model_in_use_cannot_be_read():
+    """Photos would not be straightened: the page must not show the lens as fine."""
+    from npec_rig import settings
+
+    _install_lens_model("t2-wide")
+    settings.set_lens_model("t2-wide")
+    _install_lens_model("t2-wide", version=99)  # replaced by a file this app cannot read
+
+    page = TestClient(app).get("/setup").text
+
+    assert "Cannot be read" in page
+    assert "Photos are used as taken" in page
+    assert "t2-wide" in page

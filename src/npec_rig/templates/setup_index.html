@@ -137,6 +137,23 @@ window.addEventListener("load", () => {
       <dt>Lens</dt><dd>{{ lens }}</dd>
     </dl>
     <div class="card-actions">{{ ui.link_button("Change on Focus & Square", "/setup/focus") }}</div>
+    {#- The lens model that straightens a wide-angle lens's photos (#599), set per rig. -#}
+    <dl class="readout">
+      <dt>Lens correction</dt>
+      <dd>
+        {%- if lens_in_use.model %}{{ lens_in_use.model_id }}
+        {%- elif lens_in_use.model_id %}{{ ui.chip("warn", "Cannot be read") }} {{ lens_in_use.model_id }}
+        {%- else %}Standard lens, no correction{% endif -%}
+      </dd>
+    </dl>
+    {%- if lens_in_use.model %}
+    <p class="field-help">Measured {{ lens_in_use.model.measured_at }}. It fits the printed sheets to
+      {{ "%.2f" | format(lens_in_use.model.fit_rms_px) }} px, and
+      {{ "%.2f" | format(lens_in_use.model.held_out_rms_px) }} px on sheets left out of the fit.
+      Photos are not straightened with it yet.</p>
+    {%- elif lens_in_use.model_id %}
+    <p class="field-help">{{ lens_in_use.error }}. Photos are used as taken.</p>
+    {%- endif %}
   </section>
   <section class="card" aria-labelledby="tc-title">
     <div class="card-head"><h3 id="tc-title">Rig name and tab icon</h3></div>
