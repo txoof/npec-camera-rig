@@ -1209,3 +1209,13 @@ Label: development check.
 **Pass.** The filter is kept if, on the new day, plan 2 v1's plant-cell bands pass T1 and are no worse than without it, and the after-the-fact rescoring moves no exp 5 or exp 18 mean IoU down by more than 0.005.
 
 **Not covered.** One extra day of one experiment. Seedlings in their first days are given up by decision. Whether specks matter on grass or gray-green backgrounds is not tested.
+
+### Result (development check made after seeing results, 2026-12-15)
+
+Full tables: `runs/speck/results.md` (not in the repo); code: `speck/`; picture: `scratch/663-segmentation-plans/speck.png`. This test exists because the final scoring results were seen.
+
+- **Value chosen: MIN_MM2 = 4 mm2**, on the 116 development items out of fold (plan 2 v1, THR 0.4). Mean IoU 0.8750 at 0.5, 0.8752 at 1, 0.8758 at 2, 0.8764 at 4; median |r - 1| 0.0380 at every value. All four candidates meet the rule, so the largest was taken. Seedling loss: 0 of 116 items become empty at any candidate (smallest outlines 9.5, 9.6, 45.9 mm2).
+- **Day: 14 Nov 2026** (10:00 to 12:00 UTC, 120 photos), named and checked before any new number: not 13 Nov, before 16 Nov 14:30 UTC, no photo of that day in any training item.
+- **T1 on 14 Nov**, plant bands (n >= 30), ratio to grow, 0.5 then 4 mm2: plan 2 v1 50-100 0.91 then 0.93, 100-200 0.48 then 0.48, 200-500 0.67 then 0.67, 500-1000 0.01, 1000-5000 0.01. Form 1 the same within 0.03. Both pass T1 on plant cells before and after. The 0.001-1 mm2 band is empty at 4 mm2 (the speck cells become empty). Cells of 1 mm2 and above whose area changes between the two settings: plan 2 v1 68 of 15,853 (0.43%), 7 of them by more than the 1-5 mm2 band's noise (0.04%; that noise rests on 8 pairs); form 1 186 of 15,867 (1.17%), 4 by more than the noise (0.03%).
+- **After the fact, exp 5 and exp 18 outlines, 0.5 against 4 mm2:** exp 5 mean IoU 0.7635 to 0.7634, median r 0.948 unchanged, 2 of 20 masks change; exp 18 mean IoU 0.9246 unchanged, median r 0.962 unchanged, no mask changes; the 15 group pairs stay at 11 passing, the same four failing (+C and -C against Fl43 and Fl55).
+- **Verdict by the pass rule: pass.** Covers one day of one experiment; not tested on grass or gray-green backgrounds. Form 2 was not filtered.
