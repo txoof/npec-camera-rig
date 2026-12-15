@@ -1182,6 +1182,8 @@ Label: development check.
 
 **Why.** Plan 2 v1 and form 1 fail T1 (the 1-minute change) only in the cell band under 1 mm²: 1.16 and 1.10 times grow's noise. In the plant bands (50 to 1,000 mm²) their noise is 0.48 to 0.62 times grow's. The cells under 1 mm² are empty cells or cells holding a few stray pixels, and the noise there comes from specks that appear and disappear between photos a minute apart.
 
+**Based on seen results (Aaron, 2026-12-15).** This whole speck filter test exists because the final scoring was seen: the T1 failure in the band under 1 mm² prompted it. Any improvement it shows is a development check made after the fact, not a pre-registered test result.
+
 **Aaron's decisions (2026-12-15).**
 - The rig reports individual plant areas, and only cells with plants matter. Noise in empty cells is not a concern.
 - Losing tiny seedlings at the start of an experiment is accepted in exchange for less noise. The camera barely resolves them to a human either.
