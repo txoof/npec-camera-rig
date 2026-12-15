@@ -1159,4 +1159,21 @@ Scored once with the method above and the frozen, retrained models (commit 7f6ca
 
 **Use this figure in the #663 write-up and in the PMI presentation (Aaron, 2026-12-15).** It is the clearest picture of why a hand reference that started from a machine draft can favour methods shaped like that draft.
 
-Limits: one day of one experiment; 10 plants outlined both ways, 2 of them Fl43; groups by Soil column only (nutrient and bacteria pooled); 19 of the 60 plants were in log 61, whose settings choices saw exp 18; some plants were also outlined by Aaron on 12 Nov. Label: development check.
+**What this test does not cover (for the #663 write-up, the PMI presentation and the final report; Aaron, 2026-12-15).**
+
+1. **One photo.** All 60 plants come from capture 33918 (13 Nov 2026 13:14 UTC). Whether the group bias stays the same as plants grow, or between day and night photos, is not tested.
+2. **Blue mats only.** Every exp 18 plant sat on a blue mat. The grass and gray-green backgrounds of exp 5 are not in this test; on exp 5 form 2 had mean IoU 0.874 on gray-green and 0.645 on grass.
+3. **Soil groups only.** The 6 groups are the Soil column of the exp 18 layout; the nutrient and bacteria treatments are pooled inside each and not tested separately.
+4. **The reference is not independent of the methods.**
+   - 59 of the 60 reference outlines started as SAM 3 drafts. This favours methods shaped like SAM 3, form 2 among them (figure above).
+   - 19 of the 60 plants were also in log 61, whose data was in view when some settings were chosen: the blue margin 20 constant, rule A and plan 2 v0's settings.
+   - Aaron had outlined some of the same plants on 12 Nov.
+   - The retrained models (plan 2 v1, forms 1 and 2) left out all 60 test plants.
+5. **Other written tests still fail.** Plan 2 v1, form 1 and form 2 fail the steadiness tests (T1) and the mat tests (M1, M2, L1, L2) of the exp 5 scoring. Form 2 reads the 55 mm mat square 110% large. Passing this bias test does not make either method ready to use.
+6. **SAM 3 missed one plant completely** (tray 4, cell D1, -C); it is the only method that missed a whole plant, and that plant alone causes all 5 of its failing pairs.
+
+**What would settle the question.** A new mixed experiment set up as the test: plants picked before any method is run, outlined from scratch with no draft shown.
+
+**Statement supported by this test.** On one exp 18 photo, one method (SAM 2.1 with its last stage trained on hand outlines) kept all 15 Soil-group pairs within ±5%. The reference outlines started as SAM 3 drafts, which favours that method, so this is evidence that unbiased segmentation of a mixed experiment may be possible, not a demonstration that it is.
+
+Label: development check.
