@@ -1177,3 +1177,33 @@ Scored once with the method above and the frozen, retrained models (commit 7f6ca
 **Statement supported by this test.** On one exp 18 photo, one method (SAM 2.1 with its last stage trained on hand outlines) kept all 15 Soil-group pairs within ±5%. The reference outlines started as SAM 3 drafts, which favours that method, so this is evidence that unbiased segmentation of a mixed experiment may be possible, not a demonstration that it is.
 
 Label: development check.
+
+## Speck filter for the forest: method, written before any filtered number is computed (development check)
+
+**Why.** Plan 2 v1 and form 1 fail T1 (the 1-minute change) only in the cell band under 1 mm²: 1.16 and 1.10 times grow's noise. In the plant bands (50 to 1,000 mm²) their noise is 0.48 to 0.62 times grow's. The cells under 1 mm² are empty cells or cells holding a few stray pixels, and the noise there comes from specks that appear and disappear between photos a minute apart.
+
+**Aaron's decisions (2026-12-15).**
+- The rig reports individual plant areas, and only cells with plants matter. Noise in empty cells is not a concern.
+- Losing tiny seedlings at the start of an experiment is accepted in exchange for less noise. The camera barely resolves them to a human either.
+- Of the two filters offered (a larger minimum patch size, or keeping only the largest patch per cell and what lies near it), use the larger minimum patch size. It cannot remove a large leaf that shows as a separate patch.
+
+**T1 on plant cells (reading changed after the results were seen, Aaron's decision).** From now on T1 is judged on the bands of 1 mm² and above, with the n >= 30 and 1.10 x grow rules unchanged. This reading was set after the final scoring was seen, and it is labelled that way wherever it is used. Read this way, the existing final-scoring numbers give: plan 2 v1 pass (all plant bands 0.51 to 0.62 x grow), form 1 pass (0.48 to 0.60 x), form 2 fail (20-50 mm² 4.27 x, 50-100 2.05 x, 200-500 7.71 x). The verdicts written before the run (T1 fail for all three) stay in the record unchanged.
+
+**Method (written before any filtered number is computed).**
+1. **The setting.** MIN_MM2, the smallest plant patch kept, now 0.5 mm². Candidates: 0.5, 1, 2 and 4 mm². The forest itself is not retrained: the filter acts on its mask only.
+2. **Choosing the value, on development data only.**
+   - Use the 116 development items (86 older outlines and 30 corrections), with the out-of-fold predictions of the cross-validation already run (`plan2/cv_v1.py` folds), so no item is scored by a forest that trained on it.
+   - Pick the largest candidate where mean IoU drops by at most 0.005 and median |r - 1| rises by at most 0.005, against 0.5 mm².
+   - Seedling loss is reported, not limiting: the number of items whose mask becomes empty, and their outline areas.
+   - No exp 5 or exp 18 test outline is opened for this choice.
+3. **The steadiness check, on a day not yet used for steadiness.**
+   - T1 on an exp 18 day other than 13 Nov, before the first harvest (16 Nov 14:30 UTC), and with no photo of that day in any training item. The agent names the day and checks those conditions before computing anything.
+   - Run on plan 2 v1 with 0.5 mm² and with the chosen value, and on grow, with the same pairing rule as the final scoring (log 38.1).
+   - Report every band. Judge plant cells (1 mm² and above) by the T1 rule.
+   - Also report the share of plant cells whose area changes by more than the 1 mm² band's noise between the two settings, to show the filter touches specks, not plants.
+4. **After the fact, labelled as such.** Rescore the exp 5 and exp 18 test outlines with the chosen value. Report the change in mean IoU, median r and the 15 exp 18 group pairs. These sets are already opened, so this only shows the filter does no harm. It is not a test result, and no setting is chosen from it.
+5. **Form 1** shares the same filter and is reported beside plan 2 v1. **Form 2** is not filtered: its T1 failure is on plant cells, and specks are not the cause.
+
+**Pass.** The filter is kept if, on the new day, plan 2 v1's plant-cell bands pass T1 and are no worse than without it, and the after-the-fact rescoring moves no exp 5 or exp 18 mean IoU down by more than 0.005.
+
+**Not covered.** One extra day of one experiment. Seedlings in their first days are given up by decision. Whether specks matter on grass or gray-green backgrounds is not tested.
