@@ -1135,3 +1135,28 @@ Frozen as above (commit 1fe3f9d) and scored once per method and set; no setting 
 Photo: capture 33918, 13 Nov 2026 13:14:53 UTC. 60 plants, 10 per group (seed 20261215); 19 are log 61 plants and also the only plants in any training set (+C 9, Fl43 6, Gld12 0, -C 0, Fl55 1, Ze96 3; the 10th +C plant is one of the four #589 plants, in no training set). All 60 looked alive and visible on the contact sheet; none rejected. Usable plants per group before the draw: +C 10, -C 30, Fl43 12, Fl55 17, Gld12 20, Ze96 16 (Fl43 had 4 untrained, so 6 trained plants were drawn in). Package: 70 items (59 SAM 3 drafts; 11 blank = 10 scratch twins among the first 20 items, stratified +C 1, -C 3, Fl43 2, Fl55 2, Gld12 1, Ze96 1, plus item40 where SAM 3 found nothing). Drafts read back and filled: 0 pixels differ. Key `runs/exp18test/key.csv` (private).
 
 Retrained, leaving out the 60 plants on every day: **plan 2 v1 lost 19 of its 116 training items** (all log 61; no log 33 production source held a test plant), **form 1 19**, **form 2 19** (97 items left). Samples left: plan 2 v1 762,859 (of 774,350), form 1 682,132 (of 693,698). Models `runs/exp18test/models/` sha256: p2v1.joblib 09936d18b4ef86bc8ad7beb4c779a8656b4ffa7b3aae54f8c2fbe737f8c724e5, form1.joblib f9f4239e1dd63aad4b8d92c6676f882a73d78efee3691f5246c6f159946e7844, form2_decoder.pt 691ec1d5446d374fe7d847eafa6de5958954bf17b270e2be8105c88bf7348ce1. Frozen from here; nothing else is tuned. Still no outline of any test plant exists.
+
+### Result: exp 18 group-bias test, scored once (2026-12-15; development check)
+
+Scored once with the method above and the frozen, retrained models (commit 7f6caa3; review fixes 1fab5a4). 60 plants of capture 33918 (13 Nov 2026 13:14 UTC), 10 per Soil group, cell rule; reference = Aaron's corrected SAM 3 drafts for 59 plants and one outline drawn from scratch (tray 4, cell D1, -C, where SAM 3 found no plant). Pass = all 15 group pairs' 90% bootstrap interval of the ratio of group mean r inside 0.95 to 1.05. Full tables, per-plant rows and the review: `~/temp.nobackup/segmentation-plans/runs/exp18test/` (`results.md`, `review.md`, `per_item.csv`, `draft_pull.csv`).
+
+| Method | Pairs inside ±5% (of 15) | Worst pair (90% interval) | Mean IoU | 10 plants swapped to from-scratch outlines |
+|---|---|---|---|---|
+| Plan 2 variant form 2 (SAM 2.1, last stage trained) | 15, pass | +C/Fl43 1.028 (1.012 to 1.045) | 0.938 | 15 |
+| Plan 2 v1 (forest, primary) | 11, fail | +C/Fl43 1.051 (1.034 to 1.070) | 0.925 | 10 |
+| Blue margin 20 | 11, fail | -C/Fl43 1.044 (1.020 to 1.068) | 0.928 | 10 |
+| Plan 2 variant form 1 (SAM encoder + forest) | 10, fail | +C/Fl43 1.053 (1.035 to 1.073) | 0.926 | 9 |
+| SAM 3 plant | 10, fail (all 5 failing pairs from the one missed plant; 15 without it) | -C/Ze96 0.895 (0.698 to 1.001) | 0.955 (flattered: reference started as SAM 3 drafts) | 9 |
+| Blue margin 10 | 5, fail | -C/Fl43 1.089 (1.055 to 1.124) | 0.887 | 5 |
+| Rule A | 1, fail | -C/Fl55 1.088 (1.046 to 1.131) | 0.886 | 2 |
+| Grow from cores | 2, fail | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 1 |
+
+**The reference decides which method looks unbiased.** On the 10 plants Aaron outlined both ways, the corrected SAM 3 draft was 4.7% larger than the outline drawn from scratch (90% interval 3.0 to 6.5%; per plant -0.1% to +11.9%, largest on the two small Fl43 plants); SAM 3's raw draft was 7.3% larger on average, so correcting removed about a third of the overshoot. Against the corrected drafts the forest's r rises with plant size (+0.128 per tenfold area, 0.035 to 0.217) and form 2's is flat (-0.004, -0.047 to 0.025); against the from-scratch outlines it is the other way round (forest +0.014, -0.051 to 0.113; form 2 -0.125, -0.165 to -0.067). The Soil groups differ in plant size (+C to Fl43 0.38 decades), so a size trend becomes a gap between groups. This test cannot say which of the two has less group bias; outlines drawn from scratch, with no draft shown, on a new mixed experiment would.
+
+![Exp 18 test: the 10 plants outlined both ways; method area / outline area against plant size, forest and SAM 2.1, against each outline](../../docs/figures/663-exp18-test/which-outline.png)
+
+*Figure: the same 10 plants, two outlines each. Top: plan 2 v1 (forest); bottom: form 2 (SAM 2.1, last stage trained). Left: against Aaron's corrected SAM 3 draft; right: against his outline drawn from scratch. Dashed line: least-squares fit of the ratio against log10(from-scratch outline px); grey band ±5%. Made by `exp18test/plot_which_outline.py docs/figures/663-exp18-test/which-outline.png` from `runs/exp18test/draft_pull.csv` and `items_<m>.csv`. The folder is renamed to the section number when this draft is folded into `docs/metrology-log.md`.*
+
+**Use this figure in the #663 write-up and in the PMI presentation (Aaron, 2026-12-15).** It is the clearest picture of why a hand reference that started from a machine draft can favour methods shaped like that draft.
+
+Limits: one day of one experiment; 10 plants outlined both ways, 2 of them Fl43; groups by Soil column only (nutrient and bacteria pooled); 19 of the 60 plants were in log 61, whose settings choices saw exp 18; some plants were also outlined by Aaron on 12 Nov. Label: development check.
