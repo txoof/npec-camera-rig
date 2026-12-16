@@ -19,7 +19,7 @@ PAIRS = list(__import__("itertools").combinations(GROUPS, 2))
 
 
 def state(lo, hi, nmin):
-    """As exp18test/report18.py (copied: that file writes the exp 18 report when imported)."""
+    """As exp18test/report18.py (copied when this was written, because importing report18 then wrote the exp 18 report; report18 now has a main guard)."""
     if nmin < 2: return "cj"
     if lo >= LO and hi <= HI: return "pass"
     if (lo < LO < hi or lo < HI < hi) and (hi - lo) > HI - LO: return "cj"

@@ -63,7 +63,8 @@ def main(chosen=None, out=OUT / "speck.png"):
     N.finish(fig, out, title, codes=["grow", "p2v1", "f1"], swatch="square",
              notes=[f"Pale bars = before the small-patch filter (smallest kept patch 0.5 mm²); strong bars = after it ({c} mm²). The app's method (grey) has no such filter.",
                     "Plants barely change in one minute, so any change between two photos a minute apart is measurement noise. The number above each grey bar on the left is the number of photo pairs behind it (the other methods have almost the same counts).",
-                    "Bands below 1 mm² are not judged pass or fail; where a bar is missing, no cell of that method fell in that band. Red line = the pass limit: no more than 1.10 times the app's method's noise."])
+                    "Bands below 1 mm² are not judged pass or fail; where a bar is missing, no cell of that method fell in that band. Red line = the pass limit: no more than 1.10 times the app's method's noise.",
+                    "The app's method (grey) bars over 500 mm² come from one piece of plant on tray 7 that the cell rule gives to cell B4 in some photos and to B5 in others, not from its mask jumping (metrology log 64.2.1, 64.15); leaving tray 7 B4 and B5 out, its noise is 4.8 mm² (500-1000) and 3.8 mm² (1000-5000)."])
 
 
 if __name__ == "__main__":
