@@ -532,6 +532,11 @@ metrology log backs it.
   (−3.0% to +4.6%; one group-date, -C on 12 Nov, beyond chance), and Helios against the rig-photo outlines shows no group with a verdict, so the
   disagreement fits the rig's group bias above; Helios's own group bias is not yet tested on Helios
   pictures.
+  *Added 2026-12-16, metrology log 64, development checks:* a pixel forest trained on human-checked
+  outlines read the 60 plants of exp 18 with a worst group pair (ratio of the two groups' mean r, method
+  area ÷ outline area per plant) of 1.051, against 1.184 for grow from leaf cores. Its outlines were corrected SAM 3 drafts, and
+  against outlines drawn from scratch the size trend reverses (64.14), so this does not show the
+  forest has less group bias. No method is yet adopted and the rig's bands are unchanged.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a
