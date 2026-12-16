@@ -24,7 +24,7 @@ from npec_rig.scheduler import Scheduler
 from npec_rig import tray_readings
 from npec_rig.tray_readings import TrayReader
 from npec_rig.validation_store import SessionNotFoundError
-from npec_rig.routes import about, calibration, data, experiments, focus, gallery, photo_quality, randomize, shell, tab_colour, validation
+from npec_rig.routes import about, calibration, data, experiments, focus, gallery, lens, photo_quality, randomize, shell, tab_colour, validation
 
 STATIC_DIR = Path(__file__).parent / "static"
 # The printable sheets themselves (reference/calibration-sheets/), not app code -- served so the
@@ -164,5 +164,6 @@ app.include_router(validation.router)
 app.include_router(randomize.router)
 app.include_router(photo_quality.router)
 app.include_router(tab_colour.router)
+app.include_router(lens.router)
 app.include_router(about.router)
 app.include_router(data.router)
