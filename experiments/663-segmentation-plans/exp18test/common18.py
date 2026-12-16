@@ -1,4 +1,4 @@
-"""Shared paths and helpers of the exp 18 group-bias test (#663, option 2). Method: LOG-DRAFT.md, "Exp 18 group-bias test".
+"""Shared paths and helpers of the exp 18 group-bias test (#663, option 2). Method: docs/metrology-log.md section 64, "Exp 18 group-bias test".
 Run with env.sh (PYTHONPATH=<wt>/src, sklearn pylib)."""
 import csv, glob, json, os, sys
 import numpy as np

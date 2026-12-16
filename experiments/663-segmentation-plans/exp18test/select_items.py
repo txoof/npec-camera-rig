@@ -1,4 +1,4 @@
-"""Choose the 60 test plants of the exp 18 group-bias test: capture 33918, 10 per treatment group (Soil), method in LOG-DRAFT.md.
+"""Choose the 60 test plants of the exp 18 group-bias test: capture 33918, 10 per treatment group (Soil), method in docs/metrology-log.md section 64.
 Writes runs/exp18test/candidates.csv (every cell of the photo with its group, usability and training status) and selection.csv
 (the 60, group-sorted, with the draw order). runs/exp18test/rejects.txt (optional, one 'tray:cell' per line, written after looking at the
 crops) removes a plant that is dead or hidden; the draw is repeated with the same seed.

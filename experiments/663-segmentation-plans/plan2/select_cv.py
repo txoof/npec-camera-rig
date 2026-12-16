@@ -1,4 +1,4 @@
-"""Plan 2: summarise the cross-validation and choose the settings by the rule in LOG-DRAFT.md:
+"""Plan 2: summarise the cross-validation and choose the settings by the rule in docs/metrology-log.md section 64:
 highest (mean IoU over all human items - 5 x exp 5 background false-positive share), ties within 0.005
 broken by lower median |r - 1|. Writes runs/plan2/cv/summary.csv, cv_summary.md and frozen.json (settings only;
 the final fit is fit_freeze.py). Plain numpy; run with the repo python."""

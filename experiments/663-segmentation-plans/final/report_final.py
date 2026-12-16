@@ -59,7 +59,7 @@ T = {m: {s: stats([r for r in rows[m] if f(r)]) for s, f in subsets} for m in ro
 g = lambda m, s, k: T[m][s][k]
 L = []; P = L.append
 P("# Final scoring: plan 2 v1 and the plan 2 variant, once, frozen (#663; development check)\n")
-P("Frozen settings and the scoring plan: `experiments/663-segmentation-plans/LOG-DRAFT.md`, section *Final scoring* (commit 1fe3f9d, before any test set was opened). "
+P("Frozen settings and the scoring plan: `docs/metrology-log.md`, section *Final scoring* (commit 1fe3f9d, before any test set was opened). "
   "One run of each method per set, harness unchanged. Human floor: IoU 0.915, area about 4% (potato on soil). Seconds are media-server times (shared 16-core machine, RTX 2060 SUPER), not Pi times. "
   "**Gray-green and grass are unseen crops for plan 2 v1 and the variant: no gray-green or grass plant is in any training label (all 30 corrected cells are green). "
   "Every gray-green number below is a test on an unseen crop.** Gray-green is 7 distinct plants (3 of the 10 items are repeats on another day).\n")
@@ -192,7 +192,7 @@ for m in ("f1", "f2"):
         d = {sg: g(m, sg, "mean_iou") - g("p2v1", sg, "mean_iou") for sg in GROUPS}
         V[m]["V1"] = (any(v >= 0.03 for v in d.values()), "mean IoU minus plan 2 v1 by group: " + ", ".join(f"{sg} {v:+.3f}" for sg, v in d.items()) + f"; all 20 {g(m,'all 20','mean_iou')-g('p2v1','all 20','mean_iou'):+.3f}")
 CR = {"p2v1": ["E1", "B1", "M1", "M2", "L1", "L2", "T1", "T2"], "f1": ["E1", "B1", "M1", "M2", "L1", "L2", "T1", "T2", "V1"], "f2": ["E1", "B1", "M1", "M2", "L1", "L2", "T1", "T2", "V1"]}
-P("\n## Verdicts as written in PLANS.md and fixed in LOG-DRAFT.md before the run\n")
+P("\n## Verdicts as written in PLANS.md and fixed in docs/metrology-log.md section 64 before the run\n")
 P("| Criterion | " + " | ".join(NAMES[m].split(" (")[0] + (" (" + NAMES[m].split(" (")[1] if " (" in NAMES[m] else "") for m in NEW) + " |"); P("|---|" + "---|" * len(NEW))
 for c in ["E1", "B1", "M1", "M2", "L1", "L2", "T1", "T2", "V1"]:
     P(f"| {c} | " + " | ".join((("pass" if V[m][c][0] else "fail") + ": " + V[m][c][1]) if c in V[m] else ("n/a" if c not in CR[m] else "cannot judge (not run)") for m in NEW) + " |")

@@ -1,5 +1,5 @@
 """Final scoring of plan 2 v1 (p2v1) and the plan 2 variant forms (f1, f2): the frozen methods, run once on the held-out sets with the
-step 0 harness and the rules of plan2/score_p2.py. Method and criteria in LOG-DRAFT.md 'Final scoring' (committed first).
+step 0 harness and the rules of plan2/score_p2.py. Method and criteria in docs/metrology-log.md section 64 'Final scoring' (committed first).
     cd final; source runs/plan2/env.sh; $PY score_final.py METHOD [SET ...]       METHOD in p2v1 f1 f2
 Sets: log24 log44 log33test log24_4 log36 steady (default all). Writes runs/final/results/<set>__<method>.csv.
 Tray restriction for log24_4 (tray 7), log36 (trays 4, 5) and steadiness (trays 1 to 7): each method works per tray, so the

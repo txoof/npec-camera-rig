@@ -1,4 +1,4 @@
-"""Plan 2 cross-validation (#663), training data only. Six folds (write-up in LOG-DRAFT.md):
+"""Plan 2 cross-validation (#663), training data only. Six folds (write-up in docs/metrology-log.md section 64):
 fold 1 holds out log 61 (both photos) and exp 5 day 2 Dec; folds 2 to 6 hold out the log 33 human cells,
 grouped by day and plant, and one exp 5 day each. Forests (EDGE_W x MAX_DEPTH) are fitted once per fold,
 THR and MIN_MM2 are applied to the saved probabilities. Writes runs/plan2/cv/rows.csv and fp.csv.
@@ -18,7 +18,7 @@ from common import pieces_min
 RUN = L.RUN
 CVDIR = os.environ.get("P2_CVDIR", f"{RUN}/cv")
 GRID = dict(edge_w=(1.0, 4.0), depth=(10, 16), thr=(0.4, 0.5, 0.6), min_mm2=(0.5, 1.0))
-if os.environ.get("P2_GRID"):                      # grid extension on training data (LOG-DRAFT.md, "grid extension")
+if os.environ.get("P2_GRID"):                      # grid extension on training data (docs/metrology-log.md section 64, "grid extension")
     GRID = {k: tuple(v) for k, v in json.loads(os.environ["P2_GRID"]).items()}
 FOREST = dict(n_estimators=100, min_samples_leaf=5, n_jobs=8, random_state=663)
 

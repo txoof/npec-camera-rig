@@ -1,5 +1,5 @@
 """Plan 2 variant (#663): shared constants and canvas geometry. Canvases are 1024 x 1024 native-pixel regions; see
-LOG-DRAFT.md 'Plan 2 variant'. Coordinates: image = the array handed in (a photo, or a crop); canvas = the 1024 region."""
+docs/metrology-log.md section 64 'Plan 2 variant'. Coordinates: image = the array handed in (a photo, or a crop); canvas = the 1024 region."""
 import os
 import cv2
 import numpy as np

@@ -17,7 +17,7 @@ SEED = 663
 L2 = 1e-3
 CAP_CLASS = 200_000
 MODELS = F.RUN / "models"
-EXCLUDE = {}   # per key: sources dropped after the picture check (written in LOG-DRAFT and fit-result)
+EXCLUDE = {}   # per key: sources dropped after the picture check (written in metrology log section 64 and fit-result)
 
 
 def commit():
@@ -106,7 +106,7 @@ def table_fit(rgb, cls, w):
 def fit(rgb, cls, photo, cell, ntimes=None, l2=L2):
     w = weights(cls, photo, cell, ntimes)
     y = cls.astype(float)
-    wn = w * len(w)         # weights with mean 1: the penalty 1e-3 is then a mild stabiliser (decision, see LOG-DRAFT)
+    wn = w * len(w)         # weights with mean 1: the penalty 1e-3 is then a mild stabiliser (decision, see metrology log section 64)
     b = newton(shares(rgb), y, wn, l2)
     wv, c = helios_form(b)
     b_rgb = newton(rgb.astype(np.float64) / 255.0, y, wn, l2)

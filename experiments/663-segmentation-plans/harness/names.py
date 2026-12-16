@@ -8,7 +8,7 @@ chart made later uses the same names, the same colours and the same key.
     N.desc("p2v1")        -> one line for a key
     N.finish(fig, out_png, title, codes=[...], notes=[...])   draws the title and the key below the plots
 
-Method write-ups: LOG-DRAFT.md. Each description below was checked against them; corrections made
+Method write-ups: docs/metrology-log.md section 64. Each description below was checked against them; corrections made
 to the draft key are listed at the end of this docstring.
     margin20/margin10: the constant is segmentation.GROWN_BLUE_MARGIN (app: 0): a pixel is "not blue"
         when blue exceeds red and green by no more than the margin. Described that way, not as a

@@ -1,4 +1,4 @@
-"""Plan 2 v1 cross-validation (#663), training data only; method in LOG-DRAFT.md 'Plan 2 v1'. Same six folds as v0; the 30 corrected
+"""Plan 2 v1 cross-validation (#663), training data only; method in docs/metrology-log.md section 64 'Plan 2 v1'. Same six folds as v0; the 30 corrected
 cells are held out with the fold of their day and with every other corrected cell of the same plant. Writes runs/plan2/cv_v1/
 rows.csv (86 v0 items, v1 variants), corr_rows.csv (30 corrected cells, all variants incl. v0cfg), fp.csv, fits.csv, chosen.json, cv_summary.md.
     python cv_v1.py        Run with PYTHONPATH=<wt>/src (env.sh)."""

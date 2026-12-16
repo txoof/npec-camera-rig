@@ -97,7 +97,7 @@ All 18 truths began as grow drafts (9 accepted as drawn, 8 corrected, 1 empty, A
 | scoring photos of log44 (8) | 4.1 | 3.5-11.3 | | |
 | scoring photos of log33test (9) | 9.8 | 9.1-11.1 | | |
 
-## Pass criteria (fixed in LOG-DRAFT.md before any fit), judged now
+## Pass criteria (fixed in docs/metrology-log.md section 64 before any fit), judged now
 
 | # | Verdict | Number |
 |---|---|---|

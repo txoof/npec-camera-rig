@@ -1,4 +1,4 @@
-"""Speck filter (#663), step 2: choose MIN_MM2 on the 116 development items, out of fold. Method: PLANS.md / LOG-DRAFT.md 'Speck filter for the forest'.
+"""Speck filter (#663), step 2: choose MIN_MM2 on the 116 development items, out of fold. Method: PLANS.md / docs/metrology-log.md section 64 'Speck filter for the forest'.
 Same six folds and the frozen v1 settings (EDGE_W 8, W_CORR 3, depth 16, THR 0.4) as plan2/cv_v1.py; each fold's forest predicts once, and MIN_MM2 in
 CANDIDATES is applied to the saved probabilities. Writes runs/speck/dev_rows.csv. No exp 5 or exp 18 test outline is opened.
     cd speck; source runs/plan2/env.sh; $PY choose.py"""

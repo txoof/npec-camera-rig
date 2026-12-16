@@ -1,4 +1,4 @@
-"""Plan 1: tables for LOG-DRAFT and fit-result.md from the model files and tuning.json."""
+"""Plan 1: tables for metrology log section 64 and fit-result.md from the model files and tuning.json."""
 import json, os
 import numpy as np
 from common import *

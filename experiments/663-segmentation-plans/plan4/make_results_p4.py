@@ -136,7 +136,7 @@ def main():
                 nt = f" ({np.median([float(r['n_trays']) for r in rs if 'n_trays' in r]):.0f} trays)" if rs and "n_trays" in rs[0] else " (7 trays)"
                 out.append(f"| {'A (both prompts)' if k == 'A' else 'B'} | {s}{nt} | {len(v)} | {np.median(v):.1f} | {np.percentile(v, 90):.1f} | {max(peaks) if peaks else '-'} |")
     # verdicts
-    out.append("\n## Criteria (fixed in LOG-DRAFT before any run)\n\n| Method | L0 log 24 IoU >= 0.86 | L1 >= 0.87 | L2 median r 0.95-1.05 | N1 log 24 vs grow | N2 log 44.4 vs grow | T1 | T2 |\n|---|---|---|---|---|---|---|---|")
+    out.append("\n## Criteria (fixed in metrology log section 64 before any run)\n\n| Method | L0 log 24 IoU >= 0.86 | L1 >= 0.87 | L2 median r 0.95-1.05 | N1 log 24 vs grow | N2 log 44.4 vs grow | T1 | T2 |\n|---|---|---|---|---|---|---|---|")
     for m in SAM_M:
         if ("log24", m) not in S_:
             continue

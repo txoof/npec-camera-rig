@@ -1,5 +1,5 @@
 """Exp 5 scoring (#663): items, test-day trays and the CSV writer shared by the CPU and SAM runs.
-Method written in LOG-DRAFT.md ("Exp 5 scoring") before any run. Run with PYTHONPATH=<wt>/src."""
+Method written in docs/metrology-log.md section 64 ("Exp 5 scoring") before any run. Run with PYTHONPATH=<wt>/src."""
 import csv, json, os, sys
 from pathlib import Path
 import numpy as np

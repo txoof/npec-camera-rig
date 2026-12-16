@@ -1,4 +1,4 @@
-"""Plan 2 v1: choose the settings by the rule in LOG-DRAFT.md 'Plan 2 v1' from runs/plan2/cv_v1, and compare v1-interim with v0 on the
+"""Plan 2 v1: choose the settings by the rule in docs/metrology-log.md section 64 'Plan 2 v1' from runs/plan2/cv_v1, and compare v1-interim with v0 on the
 same folds. Writes cv_v1/summary.csv, chosen.json, cv_summary.md. Plain numpy; repo python."""
 import csv, json, os
 import numpy as np

@@ -1,5 +1,5 @@
 """Exp 5 test: the frozen plan 2 v1 and variant methods, scored once on Aaron's 20 outlines with the committed exp 5 scoring (cell rule,
-window clipped, and the supplementary crop rule). Method in LOG-DRAFT.md 'Final scoring'. env.sh:  $PY score_exp5.py METHOD
+window clipped, and the supplementary crop rule). Method in docs/metrology-log.md section 64 'Final scoring'. env.sh:  $PY score_exp5.py METHOD
 Writes runs/final/exp5/final__<m>.csv, finalcrop__<m>.csv, final__seconds_<m>.csv, final__masks_<m>.pkl."""
 import dataclasses, os, pickle, sys, time
 from collections import defaultdict

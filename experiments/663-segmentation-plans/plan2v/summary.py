@@ -1,5 +1,5 @@
 """Plan 2 variant (#663): cross-validation tables from runs/plan2v/cv/*.csv, the selection of the best setting per form, and
-runs/plan2v/cv/summary.json. Selection rule (LOG-DRAFT.md): highest mean IoU over the 116 items minus 5 x exp 5 background
+runs/plan2v/cv/summary.json. Selection rule (docs/metrology-log.md section 64): highest mean IoU over the 116 items minus 5 x exp 5 background
 false-positive share (form 1 only), ties within 0.005 to the lower median abs(r - 1).
     python summary.py        (numpy only)"""
 import csv, glob, json, os, sys

@@ -37,7 +37,7 @@ out = []
 P = out.append
 P("# Exp 5 results (development check)\n")
 P("Aaron's 20 outlines, each method frozen and run once on the 3 test photos (4, 5, 11 Dec 10:04 UTC). Cell rule, window clipped. "
-  "Method written in LOG-DRAFT.md before the run (commit 3232685). Media-server times, not Pi times. Human floor: IoU 0.915, area about 4% (potato on soil).\n")
+  "Method written in docs/metrology-log.md section 64 before the run (commit 3232685). Media-server times, not Pi times. Human floor: IoU 0.915, area about 4% (potato on soil).\n")
 P("Outline check: roifile raster equals ImageJ's Area on every plant to within 14 px (17 of 20 exact; plant 19 is 14 px of 43829 smaller). "
   "The harness's own ROI reader gave 43339 px for plant 12 against ImageJ's 41810 when this was scored (negative index wrap in `score.raster_parts`, fixed afterwards), so the roifile raster was used for all 20. "
   "Harness-vs-roifile differences: " + ", ".join(f"{k[-2:]}:{v}" for k, v in HARNESS_DIFF.items() if v) + " px.\n")

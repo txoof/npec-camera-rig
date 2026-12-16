@@ -110,7 +110,7 @@ for k, nm in (("exp18", "4 exp 18 production photos (12 trays each, training pho
 for name in ("log24", "log44", "log33test"):
     sec = [fl(r["seconds"]) for r in rd(f"{R}/{name}__seconds.csv") if r["method"] == "p2"]
     L.append(f"| scoring photos of {name} ({len(sec)}) | {np.median(sec):.1f} | {min(sec):.1f}-{max(sec):.1f} | | |")
-L += ["\n## Pass criteria (fixed in LOG-DRAFT.md before any fit), judged now\n", "| # | Verdict | Number |", "|---|---|---|"]
+L += ["\n## Pass criteria (fixed in docs/metrology-log.md section 64 before any fit), judged now\n", "| # | Verdict | Number |", "|---|---|---|"]
 for k in ("L1", "L2", "M1", "M2", "T1", "T2", "N2*"):
     ok, txt = V[k]; L.append(f"| {k} | {'pass' if ok else 'FAIL'} | {txt} |")
 L += ["| E1 (exp 5 crops other than grass) | not judged | waits for Aaron's exp 5 outlines |",

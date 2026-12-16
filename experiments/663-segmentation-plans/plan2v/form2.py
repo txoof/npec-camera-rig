@@ -1,5 +1,5 @@
 """Plan 2 variant (#663), form 2: SAM 2.1 base-plus mask decoder trained on human outlines, encoder and prompt encoder fixed,
-box prompt = the item's window. Grouped CV on training data only (six folds as v0 and v1). Method in LOG-DRAFT.md 'Plan 2 variant'.
+box prompt = the item's window. Grouped CV on training data only (six folds as v0 and v1). Method in docs/metrology-log.md section 64 'Plan 2 variant'.
 Writes runs/plan2v/cv/form2_<scale>_f<fold>.csv and form2_time.json.
     python form2.py SCALE FOLD            Run in env-sam under: flock ~/temp.nobackup/segmentation-plans/runs/gpu.lock <cmd>"""
 import csv, glob, json, os, sys, time, copy
@@ -14,7 +14,7 @@ import sam_feats as S
 
 OUT = f"{C.RUN}/cv"
 SCALES = ("s10", "s15")
-EPOCHS = (5, 15, 40, 80)            # pass 1 had 5, 15, 40 with cuts -1, 0, 1 (best at both edges); pass 2 adds 80 and cut -2 (LOG-DRAFT.md)
+EPOCHS = (5, 15, 40, 80)            # pass 1 had 5, 15, 40 with cuts -1, 0, 1 (best at both edges); pass 2 adds 80 and cut -2 (docs/metrology-log.md section 64)
 CUTS = (-2.0, -1.0, 0.0, 1.0)
 LR, WD, JIT = 1e-4, 1e-4, 0.05
 FOLDS = json.load(open(f"{HERE}/../plan2/cv_folds.json"))["fold"]

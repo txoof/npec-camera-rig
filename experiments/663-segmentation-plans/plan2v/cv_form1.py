@@ -1,5 +1,5 @@
 """Plan 2 variant (#663), form 1: frozen SAM 2.1 features + plan 2 pixel features, forest or small network, grouped CV on
-training data only (six folds as v0 and v1). Method in LOG-DRAFT.md 'Plan 2 variant'. Writes runs/plan2v/cv/form1_items.csv,
+training data only (six folds as v0 and v1). Method in docs/metrology-log.md section 64 'Plan 2 variant'. Writes runs/plan2v/cv/form1_items.csv,
 form1_fp.csv, form1_fits.csv.
     python cv_form1.py [variant ...]       variants: control f1_s10_rf f1_s05_rf f1_s10_nn f1_s05_nn
 Run with PYTHONPATH=<wt>/src (env.sh)."""

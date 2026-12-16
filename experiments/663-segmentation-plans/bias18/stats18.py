@@ -1,4 +1,4 @@
-"""Group-bias statistics of #663 bias18 (method in LOG-DRAFT.md). Rows: dicts with item, group, ref_px, method_px."""
+"""Group-bias statistics of #663 bias18 (method in docs/metrology-log.md section 64). Rows: dicts with item, group, ref_px, method_px."""
 import csv, itertools
 import numpy as np
 

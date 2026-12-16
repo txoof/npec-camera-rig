@@ -32,7 +32,7 @@ for name, f, note in SRC:
     res.append((name, note, s))
 pc = lambda x: f"{(x - 1) * 100:+.0f}%"
 L = ["# Exp 18 group bias (log 61 crops) under each method", "",
-     "Development check, 56 log 61 crops, cell rule, 12 Nov 2026. Method: `LOG-DRAFT.md`, section *Exp 18 group bias*. "
+     "Development check, 56 log 61 crops, cell rule, 12 Nov 2026. Method: `docs/metrology-log.md section 64`, section *Exp 18 group bias*. "
      "r = method pixels / Aaron's outline pixels. Gap = (A's mean mask area / B's) / (A's mean outline area / B's); 1.00 is no gap. "
      "Intervals: 95%, 10 000 bootstrap resamples of plants within group.", "",
      "Group sizes: " + ", ".join(f"{g} {res[0][2]['n'][g]}" for g in GROUPS) + " (the 4 #589 plants of log 61 are not in the 56).", "",

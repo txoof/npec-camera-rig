@@ -1,4 +1,4 @@
-"""final (#663): plan 2 v1-interim out of fold (oof_p2.py with v1's settings and the 30 corrected windows at weight 3) on the 56 log 61 crops (method in LOG-DRAFT.md, "Plan 2 v0 out of fold").
+"""final (#663): plan 2 v1-interim out of fold (oof_p2.py with v1's settings and the 30 corrected windows at weight 3) on the 56 log 61 crops (method in docs/metrology-log.md section 64, "Plan 2 v0 out of fold").
     cd plan2; source runs/plan2/env.sh; $PY oof_p2.py        Writes runs/bias18/p2_oof_plant14.csv, p2_oof_group6.csv, p2v1_insample.csv"""
 import collections, json, os, sys, time
 import numpy as np

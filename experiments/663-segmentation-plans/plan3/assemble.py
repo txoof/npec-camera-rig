@@ -1,5 +1,5 @@
 """Plan 3 (#663): assemble the label samples per key from the event files, with the exclusions chosen
-after the picture check (each written in LOG-DRAFT.md): exp 5 hour-16 growth (soil patches read as
+after the picture check (each written in docs/metrology-log.md section 64): exp 5 hour-16 growth (soil patches read as
 growth), exp 18 growth triplets whose exposure differs by more than 20% across the three days (the
 camera's auto exposure changed: the colours of the three photos cannot be compared). Run with
 PYTHONPATH=<worktree>/src."""

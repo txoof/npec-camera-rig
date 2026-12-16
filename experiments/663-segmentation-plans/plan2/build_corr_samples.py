@@ -1,5 +1,5 @@
 """Plan 2 v1: the corrected cells of round N as label sources (#663). One source per corrected window, features at half
-resolution, written to runs/plan2/samples_corr<N>/c<N>_cellNN.npz. Labels as LOG-DRAFT.md 'Plan 2 v1'.
+resolution, written to runs/plan2/samples_corr<N>/c<N>_cellNN.npz. Labels as docs/metrology-log.md section 64 'Plan 2 v1'.
     python build_corr_samples.py 1        Run with PYTHONPATH=<wt>/src."""
 import csv, json, os, sys
 import cv2
