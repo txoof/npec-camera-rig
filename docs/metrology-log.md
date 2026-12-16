@@ -17893,6 +17893,22 @@ neither passes the blue-mat tests. The exp 18 outlines began as SAM 3 drafts, an
 drawn from scratch the size trend reverses (64.14), so that test cannot say which method has less
 group bias. The one-minute noise of the forest's area is 0.5 to 1.3% of the plant (64.15).
 
+**Method names in this section.** The write-up was made as the work went on and the text uses the working names. The plain names are the ones on the charts (`experiments/663-segmentation-plans/harness/names.py`).
+
+| Working name in the text | Plain name | What it is |
+|---|---|---|
+| grow, grow from cores | Grow from leaf cores (app's current method) | Starts from clearly green leaf cores and grows outwards into pixels of similar colour |
+| blue margin 20 / 10, margin 20 / 10 | Grow from leaf cores + blue-mat margin 20 / 10 | As grow, but a pixel counts as blue mat only if blue beats red and green by more than 20 (or 10); the app uses 0 |
+| rule A | Hue band threshold | A pixel is plant if its hue lies in a fixed band (38 to 212 degrees) and it connects to a leaf core |
+| plan 1 | Colour model per background | Gaussian mixture in Lab colour space, fitted separately for each background and for the plant |
+| plan 3 | Linear RGB rule learned from growth | A weighted sum of red, green and blue, weights fitted on pixels that changed as plants grew |
+| plan 2 v0 | Pixel forest, first version | 100 decision trees on 42 colour and edge features per pixel, trained on 86 human-checked outlines |
+| plan 2 v1 | Pixel forest | The same, retrained with 30 corrected cells added; smallest kept patch 4 mm² from 2026-12-16 (64.15) |
+| plan 2 variant form 1 | SAM 2.1 features + pixel forest | The pixel forest given 32 extra features per pixel from the pretrained SAM 2.1 model |
+| plan 2 variant form 2 | SAM 2.1 fine-tuned | Pretrained SAM 2.1 with its final mask-drawing stage trained on the hand outlines, prompted with a box around the plant |
+| plan 4, SAM 3 plant | SAM 3, off the shelf | Pretrained SAM 3 given the text prompt "plant"; no training |
+| plan 4, SAM 2.1 with colour points | SAM 2.1, off the shelf, colour points | Pretrained SAM 2.1 prompted with points that the colour model picks; no training |
+
 ### 64.1 Step 0: exp 5 held-out test plants (development check)
 
 **Label:** development check. Not a validation, not a reference comparison.
@@ -18132,7 +18148,7 @@ sections above.
 - **A28 (no plant)** is a false positive (grow 2416 px, margin20 2672, rule A 2918), not "dropped", and is left out of the pooled ratio.
 - **Steadiness (a):** grow's and margin20's 500 to 5000 mm2 tails are one piece on tray 7 switching between cells B4 and B5 (134 of about 15,800 pair-cells change by more than 1000 mm2), the cell rule working as `measure_cells` does. `results.md` gives a second table without B4 and B5. The steadiness section was produced at commit `f376194`.
 
-### 64.3 Plan 3: linear RGB rule fitted from the time series (development check)
+### 64.3 Linear RGB rule learned from growth (plan 3), fitted from the time series (development check)
 
 Written before any held-out set is scored. Code: `experiments/663-segmentation-plans/plan3/`; models, label
 counts and pictures: `~/temp.nobackup/segmentation-plans/runs/plans13/plan3/` (pictures also in
@@ -18233,7 +18249,7 @@ against 0.727), X1 FAIL (IoU 0.168 against 0.958, the stop: plan 3 ends), M1 FAI
 data: 2.06 against 0.04, fails). The rule under-calls potato on soil (log 24) and calls mats plant; on 24.4 and 36 the
 blue mat is read as plant. Plan 3 fails as specified; no setting was changed after the training view.
 
-### 64.4 Plan 1: background-aware colour model (development check)
+### 64.4 Colour model per background (plan 1) (development check)
 
 Written before any held-out set is scored. Method code `experiments/663-segmentation-plans/plan1/`;
 models, label counts, label pictures and tuning in `~/temp.nobackup/segmentation-plans/runs/plans13/plan1/`
@@ -18382,7 +18398,7 @@ specified. Limits as in the plan 1 section; log 24 has 15 items, log 44.4 8, log
 
 **Correction, 13 Dec 2026 (review of the plan 1 results).** X1 not applied: the log 33 test truths are grow drafts, so X1 measures agreement with grow, not accuracy (review 2026-12-13). Plan 1 fails on N1, M1 and M2 without it. T2 tray 7 fails, and grow fails it too (swing 1.04).
 
-### 64.5 Plan 2 v0: pixel forest on human labels (development check)
+### 64.5 Pixel forest, first version (plan 2 v0), trained on human labels (development check)
 
 *Written 2026-12-13 before any forest was fitted or scored.* Label: development check. Code
 `experiments/663-segmentation-plans/plan2/`; samples, models, CV results and per-item CSVs in
@@ -18545,7 +18561,7 @@ folder of 6 training-day windows).
 5. *M1.* Mat readings against the callipers are 1.108, 1.063, 1.010 and 1.034 (10, 20, 40, 55 mm). The ring plan 2 adds is 0.84, 0.87, 0.66 and 0.84 mm wide on the grey backing and 0.27, 0.31, 0.10 and 0.47 mm on the mat, so the backing dominates the M1 failure (`results.md`, M1 section).
 6. *T2.* Grow fails the same test (swing 1.04), so T2 on tray 7 does not separate plan 2 from grow.
 
-### 64.6 Plan 2 v1: forest retrained with Aaron's corrections, round 1 (development check)
+### 64.6 Pixel forest (plan 2 v1), retrained with Aaron's corrections, round 1 (development check)
 
 *Written 2026-12-14 after Aaron's 30 corrected outlines came back and before any v1 forest was fitted. No test data is opened: not the exp 5 test outlines, log 24, log 44 or any test set.* Label: development check. Code `plan2/ingest_corr1.py`, `cv_v1.py`, `propose_r2.py`; results `runs/plan2/corr1_result.md`.
 
@@ -18565,7 +18581,7 @@ folder of 6 training-day windows).
 
 **Plan 2 v1: round 1 results (14 Dec 2026; written after the fit, the method above is unchanged).** Draft to corrected IoU median 0.973 (22 of 28 above 0.95; 2 cells drawn from scratch). Grouped cross-validation, same six folds, chosen EDGE_W 8, W_CORR 3, THR 0.4: mean IoU over the 86 v0 items 0.811 to 0.856, over the 30 corrected cells 0.908 to 0.931, median abs(r - 1) 0.086 to 0.038 over all 116; at v0's THR 0.2 the corrections alone give 0.838 on the 86 (+0.027), the rest is the threshold. Round 2: 17 cells (pool 82; the day caps bind), all with SAM 3 drafts. Details `runs/plan2/corr1_result.md`.
 
-### 64.7 Plan 4 direct: SAM 3 text and SAM 2.1 with colour-model points (development check)
+### 64.7 SAM 3 and SAM 2.1 off the shelf (plan 4): SAM 3 text prompt and SAM 2.1 with colour-model points (development check)
 
 Written 2026-12-13 before any run and before any held-out set is scored. Code `experiments/663-segmentation-plans/plan4/`;
 outputs `~/temp.nobackup/segmentation-plans/runs/plan4/`. Aaron asked for this test today. It is plan 4 used as a
@@ -18747,7 +18763,7 @@ same plant as three others on soil, 5 Dec, against mat, 11 Dec); 3 photos; no 12
 outlines exclude yellow and brown tissue (R10) and the rig has no such rule, so a method that counts dying
 leaf scores as over-calling; the tray scale is flat, not measured.
 
-### 64.9 Exp 5 results: the four judged plans (development check)
+### 64.9 Exp 5 results: the four judged methods (development check)
 
 Scored once on 2026-12-14 with the method above (commit 3232685), code in `exp5/`, raw data in `runs/exp5/`. Figure: below. Full tables in `runs/exp5/results.md`; the main ones follow.
 
@@ -18868,7 +18884,7 @@ Worst: plant 18 (grass, 2026-12-11, tray 11 A4): r 0.44, IoU 0.40; picture `scra
 
 Files: `experiments/663-segmentation-plans/exp5/` (`run_cpu.py`, `run_sam.py`, `report.py`, `exp5_common.py`), per-item CSVs, masks and logs in `runs/exp5/`, picture: figure in 64.9, worst-3 overlays `scratch/663-segmentation-plans/exp5/`.
 
-### 64.10 Plan 2 variant: pretrained SAM 2.1 features and decoder, small part trained on top (development check)
+### 64.10 SAM 2.1 features + pixel forest (form 1) and SAM 2.1 fine-tuned (form 2): pretrained SAM 2.1, small part trained on top (development check)
 
 *Written 2026-12-14 before any model of the variant is fitted. No test data is opened: not `runs/step0/returned/`, not the exp 5 test plants, log 24, log 44.4, or the exp 5 photos of 3, 4, 5, 10, 11 and 12 Dec.* Label: development check, training data only. Code `plan2v/`, outputs `~/temp.nobackup/segmentation-plans/runs/plan2v/`. Not frozen: the best settings per form are recorded, the freeze waits for round 2 labels.
 
@@ -18963,7 +18979,7 @@ does not take away 11 to 22 % of the pixels: grow on tray 9 already read 24 % un
 5.75. The "blur band" explanation of the day-pair drop is not supported; what changed between 13 Dec 11:44 and 14 Dec 10:04 is not known.
 Details: `runs/refocus/results.md`, `runs/refocus/minutes/edgemove.md`. Does not cover: truth (no outlines), 2 to 4 photos a side, one refocus.
 
-### 64.13 Final scoring of plan 2 v1 and the plan 2 variant: frozen settings and the plan, written before any test set is opened (development check)
+### 64.13 Final scoring of the pixel forest, SAM 2.1 features + pixel forest and SAM 2.1 fine-tuned: frozen settings and the plan, written before any test set is opened (development check)
 
 *Written 2026-12-14, after Aaron's decisions of the same day and before plan 2 v1, form 1 or form 2 has been run on any test photo (exp 5 test photos of 4, 5 and 11 Dec; log 24; log 44.4; the log 33 test cells; the log 24.4 and log 36 mat photos; the 13 Nov steadiness photos). The only photos these methods have touched since fitting are the exp 18 photo 32285 (log 61, a training photo) for a three-tray smoke test of the new plumbing, and the training photos of the cross-validation.* Label: development check. Code `experiments/663-segmentation-plans/final/`, outputs `~/temp.nobackup/segmentation-plans/runs/final/`.
 
@@ -19145,7 +19161,7 @@ Full tables: `runs/speck/results.md` (not in the repo); code: `speck/`; picture:
 
 **Reporting the 1-minute noise (for the write-up, PMI presentation and final report).** Give it in mm² and as a share of the plant's area: forest about 2.0 mm² (about 1.3%) at 100 to 200 mm², 2.5 mm² (about 0.7%) at 200 to 500 mm², 3.5 mm² (about 0.5%) at 500 to 1,000 mm² (14 Nov 2026). Do not quote it as a ratio to grow above 500 mm² (0.01 there): grow's 1-minute change of 278 and 669 mm² in those bands comes from large jumps by grow itself (cause not looked at), and a ratio to it overstates the forest.
 
-### 64.16 Summary: the forest (plan 2 v1) against grow from cores, the app's method (2026-12-16; development check)
+### 64.16 Summary: the pixel forest against grow from leaf cores, the app's method (2026-12-16; development check)
 
 **For the PMI presentation and the portfolio (Aaron, 2026-12-16).** Collected from the sections above; no new measurement. Forest = plan 2 v1 (smallest kept patch 0.5 mm² in every row scored before 2026-12-16, 4 mm² from then on; the 4 mm² rescoring changed no row by more than 0.0001 IoU).
 
