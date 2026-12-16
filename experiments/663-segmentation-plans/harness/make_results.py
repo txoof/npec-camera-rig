@@ -99,39 +99,7 @@ def main():
 """)
     (B / "results.md").write_text("\n".join(L) + "\n")
 
-    # picture
-    fig, axs = plt.subplots(1, 2, figsize=(12, 5.2))
-    mk = {"grow": "o", "margin20": "s", "ruleA": "^"}
-    nm = {"grow": "grow from cores", "margin20": "blue margin 20", "ruleA": "rule A (hue)"}
-    for ax, key, title in ((axs[0], "median_r", "Area ratio r = method / outline (1.0 = equal)"),
-                           (axs[1], "median_iou", "Overlap with the outline (IoU)")):
-        for j, m in enumerate(METH):
-            for i, s in enumerate(SETS):
-                r = next(x for x in summ[s] if x["method"] == m)
-                x = i + (j - 1) * 0.22
-                ax.plot(x, float(r[key]), mk[m], color="#222", mfc="white" if m == "margin20" else ("#222" if m == "grow" else "#888"),
-                        ms=9, label=nm[m] if i == 0 else None)
-                if key == "median_r":
-                    ax.plot([x, x], [float(r["p10_r"]), float(r["p90_r"])], color="#222", lw=1)
-                ax.annotate(f"{float(r[key]):.2f}", (x, float(r[key])), textcoords="offset points", xytext=(7, 7), ha="left", fontsize=8, bbox=dict(fc="white", ec="none", pad=0.5))
-        ax.set_xticks(range(len(SETS)))
-        ax.set_xticklabels([LABEL[s] for s in SETS], fontsize=8)
-        ax.set_title(title, fontsize=10)
-        ax.grid(axis="y", alpha=0.3)
-    axs[0].axhspan(0.96, 1.04, color="#bbb", alpha=0.5)
-    axs[0].axhline(1, color="#555", lw=0.8)
-    axs[0].text(-0.45, 1.08, "grey band: human floor 1.00 +/- 4%", fontsize=8)
-    axs[0].set_ylim(0.4, 2.0)
-    axs[1].axhline(0.915, color="#555", ls="--")
-    axs[1].text(1.45, 0.925, "human floor IoU 0.915", fontsize=8, ha="right")
-    axs[1].set_ylim(0.3, 1.0)
-    axs[0].set_xlim(-0.5, 1.5); axs[1].set_xlim(-0.5, 1.5)
-    axs[0].legend(fontsize=8, loc="lower left")
-    fig.suptitle("Step 0 baseline (development check): median per set, whiskers p10 to p90 of r. Circle = grow, hollow square = margin 20, triangle = rule A. Log 33 test left out: its truths are grow drafts", fontsize=9)
-    out = Path.home() / "temp.nobackup" / "scratch" / "663-segmentation-plans"
-    out.mkdir(parents=True, exist_ok=True)
-    fig.tight_layout()
-    fig.savefig(out / "baseline.png", dpi=130)
+    # the picture is drawn by plot_baseline.py
 
 
 if __name__ == "__main__":

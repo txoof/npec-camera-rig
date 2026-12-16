@@ -183,31 +183,10 @@ def sheets():
         plt.close(fig)
 
 
-def picture(S_):
-    fig, axs = plt.subplots(1, 2, figsize=(13, 5.4))
-    meth = [("grow", "o", "#222"), ("p2", "D", "#06c"), ("p4A_plant", "s", "#c40"), ("p4A_leaf", "^", "#c80"), ("p4B", "v", "#080")]
-    for ax, key, title in ((axs[0], "med", "Area ratio r = method / outline (1.0 = equal)"), (axs[1], "miou", "Overlap with the outline (mean IoU)")):
-        for j, (m, mk, col) in enumerate(meth):
-            for i, s in enumerate(["log24", "log44"]):
-                x = S_.get((s, m))
-                if not x:
-                    continue
-                xp = i + (j - 2) * 0.16
-                ax.plot(xp, x[key], mk, color=col, ms=9, mfc="white" if m == "p4A_leaf" else col, label=NAME[m] if i == 0 else None)
-                if key == "med":
-                    ax.plot([xp, xp], [x["p10"], x["p90"]], color=col, lw=1.2)
-                ax.annotate(f"{x[key]:.2f}", (xp, x[key]), textcoords="offset points", xytext=(6, 6), fontsize=8, bbox=dict(fc="white", ec="none", pad=0.4))
-        ax.set_xticks([0, 1]); ax.set_xticklabels([LAB["log24"], LAB["log44"]], fontsize=9); ax.set_title(title, fontsize=10); ax.grid(axis="y", alpha=0.3); ax.set_xlim(-0.5, 1.5)
-    axs[0].axhspan(0.96, 1.04, color="#bbb", alpha=0.5); axs[0].axhline(1, color="#555", lw=0.8); axs[0].set_ylim(0.3, 2.6)
-    axs[0].text(-0.45, 1.07, "grey band: target 1.00 +/- 4%", fontsize=8)
-    axs[1].axhline(0.915, color="#555", ls="--"); axs[1].text(1.45, 0.925, "human floor IoU 0.915", fontsize=8, ha="right"); axs[1].set_ylim(0.2, 1.0)
-    axs[0].legend(fontsize=8, loc="upper left")
-    fig.suptitle("Plan 4 direct (development check): median per set, whiskers p10 to p90 of r. Log 33 test left out (its truths are grow drafts)", fontsize=9)
-    fig.tight_layout(); PIC.mkdir(parents=True, exist_ok=True); fig.savefig(PIC / "plan4.png", dpi=110)
+# the picture is drawn by plot_plan4.py
 
 
 if __name__ == "__main__":
     S_ = main()
     if "--pics" in sys.argv:
         sheets()
-    picture(S_)

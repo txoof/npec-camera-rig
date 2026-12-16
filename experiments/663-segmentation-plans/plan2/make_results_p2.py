@@ -120,32 +120,5 @@ fails = [k for k in req if not V[k][0]]
 L.append(f"\nPlan 2 v0 {'has failed no criterion judged now' if not fails else 'fails ' + ', '.join(fails)}. Small n: log 24 has 15 items, log 44.4 8, log 33 test 17 with plant.")
 open(f"{P}/results.md", "w").write("\n".join(L) + "\n")
 json.dump({k: [bool(a), b] for k, (a, b) in V.items()}, open(f"{P}/verdicts.json", "w"), indent=1)
-# picture
-fig, ax = plt.subplots(2, 3, figsize=(17, 9.5))
-HATCH = {"p2": "xx", "grow": "", "p1": "//", "p3": "\\\\"}
-def groups(a, title, labels, vals, ylabel, hl=()):
-    x = np.arange(len(labels)); w = .2
-    for i, m in enumerate(("p2", "grow", "p1", "p3")):
-        v = vals[m]
-        bars = a.bar(x + (i - 1.5) * w, v, w, hatch=HATCH[m], color="#bbb" if m != "p2" else "#777", edgecolor="k", label=LAB[m])
-        for b, y in zip(bars, v): a.text(b.get_x() + b.get_width() / 2, y, f"{y:.2f}", ha="center", va="bottom", fontsize=6, rotation=90)
-    a.set_xticks(x); a.set_xticklabels(labels, fontsize=8); a.set_title(title, fontsize=9); a.set_ylabel(ylabel)
-    for h, t in hl: a.axhline(h, ls="--", c="k", lw=.8); a.text(len(labels) - .5, h, t, fontsize=7, ha="right", va="bottom")
-    a.legend(fontsize=7)
-def clip(v, hi): return [min(x, hi) for x in v]
-mets = ("p2", "grow", "p1", "p3")
-groups(ax.flat[0], "log 24 potato on soil (n 15)\nIoU bars; passes at 0.87", ["mean IoU", "median r"], {m: [S["log24", m]["mean_iou"], S["log24", m]["med_r"]] for m in mets}, "value", [(0.87, "IoU 0.87"), (0.915, "human floor 0.915")])
-groups(ax.flat[1], "log 44.4 cells (n 8); r bars cut at 3", ["mean IoU", "median r (cut at 3)"], {m: [S["log44", m]["mean_iou"], min(S["log44", m]["med_r"], 3)] for m in mets}, "value")
-groups(ax.flat[2], "log 33 test: agreement with grow drafts, NOT accuracy (n 17)", ["mean IoU", "median IoU"], {m: [S["log33test", m]["mean_iou"], S["log33test", m]["med_iou"]] for m in mets}, "value")
-sizes = [r["size_mm"] for r in s244["p2"]]
-groups(ax.flat[3], "log 24.4 squares: change on mat, % (pass within +-5; cut at +-60)", [f"{s} mm" for s in sizes],
-       {m: [max(min(fl(next(x for x in s244[m] if x["size_mm"] == s)["change_pct"]), 60), -60) for s in sizes] for m in mets}, "% change", [(5, "+5"), (-5, "-5")])
-trays = [r["tray"] for r in s36["design"]["p2"]]
-groups(ax.flat[4], "log 36 tray step on mats, % (pass within +-3; cut at +-60)", [f"tray {t}" for t in trays],
-       {m: [max(min(fl(next(x for x in s36["design"][m] if x["tray"] == t)["step_pct"]), 60), -60) for t in trays] for m in mets}, "% step", [(3, "+3"), (-3, "-3")])
-a = ax.flat[5]; x = np.arange(len(SW)); a.bar(x - .2, [v[0] for v in SW.values()], .4, hatch="xx", color="#777", edgecolor="k", label="plan 2"); a.bar(x + .2, [v[1] for v in SW.values()], .4, color="#bbb", edgecolor="k", label="grow")
-a.set_xticks(x); a.set_xticklabels([f"tray {t}" for t in SW]); a.axhline(1.10, ls="--", c="k", lw=.8); a.text(len(SW) - .5, 1.10, "1.10", ha="right", va="bottom", fontsize=7)
-a.set_title("daily swing per tray, 13 Nov (max/min hourly median; pass at least 1.10)", fontsize=9); a.legend(fontsize=7)
-fig.suptitle("Plan 2 v0 (pixel forest on human labels) against grow, plan 1, plan 3; exp 5 criteria wait for Aaron's outlines. Verdicts: " + "; ".join(f"{k} {'pass' if V[k][0] else 'FAIL'}" for k in ("L1", "L2", "M1", "M2", "T1", "T2")), fontsize=10)
-fig.tight_layout(); fig.savefig(f"{HOME}/temp.nobackup/scratch/663-segmentation-plans/plan2.png", dpi=90)
+# the picture is drawn by plot_plan2.py
 print("\n".join(f"{k}: {'pass' if a else 'FAIL'} {b}" for k, (a, b) in V.items()))

@@ -5,7 +5,6 @@ ratio of group mean r (r = mask px / outline px) inside 0.95 to 1.05. (Plan wrot
 import csv, itertools, os, sys
 import numpy as np
 from common18 import *
-import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
 METHODS = [("p2v1", "Plan 2 v1 (primary)"), ("f1", "Form 1"), ("f2", "Form 2"), ("grow", "Grow from cores"), ("margin20", "Blue margin 20"),
            ("margin10", "Blue margin 10"), ("ruleA", "Rule A"), ("sam3", "SAM 3 plant")]
 PAIRS = list(itertools.combinations(GROUPS, 2)); NB = 10000; BSEED = SEED
@@ -239,20 +238,8 @@ def main():
         base = per["p2v1"]
         for i, r0 in enumerate(base):
             w.writerow([r0["item"], r0["group"], r0["tray"], r0["cell"], r0["in_training"], r0["ref_px"]] + [v for m, _ in METHODS for v in (round(per[m][i]["r_"], 4), round(per[m][i]["iou_"], 4))])
-    fig, axs = plt.subplots(2, 4, figsize=(20, 11), sharex=True)
-    for ax, (m, name) in zip(axs.ravel(), METHODS):
-        x = res[m][0]; ys = np.arange(len(PAIRS))[::-1]
-        for y, p in zip(ys, PAIRS):
-            e, lo_, hi_, ok = x["pair"][p][:4]
-            ax.plot([lo_, hi_], [y + .15, y + .15], color="#1b7837" if ok else "#b2182b", lw=2.5); ax.plot(e, y + .15, "o", color="k", ms=4)
-            e2, l2, h2, ok2 = sw[m]["pair"][p][:4]
-            ax.plot([l2, h2], [y - .2, y - .2], color="#2166ac" if ok2 else "#e08214", lw=1.5, ls="--"); ax.plot(e2, y - .2, "s", color="#555", ms=3)
-        ax.axvspan(LO, HI, color="#999", alpha=.25); ax.axvline(1, color="k", lw=.5)
-        ax.set_yticks(ys); ax.set_yticklabels([f"{a} / {b}" for a, b in PAIRS], fontsize=7)
-        ax.set_title(f"{name}\nprimary {'PASS' if x['pass'] else 'FAIL'} {x['npass']}/15; twins swapped {sw[m]['npass']}/15", fontsize=10); ax.set_xlim(0.6, 1.5)
-    for ax in axs[1]: ax.set_xlabel("ratio of group mean r, 90% interval (grey band 0.95 to 1.05)")
-    fig.suptitle("Exp 18 group-bias test. Upper line of each pair, solid: primary (green inside band, red outside). Lower line, dashed: 10 twins scored against scratch outlines (blue inside, orange outside)", fontsize=11)
-    fig.tight_layout(rect=(0, 0, 1, .97)); fig.savefig(f"{PKGROOT}/result.png", dpi=80)
+    # result.png is drawn by plot_result18.py (importing this module no longer runs main())
 
 
-main()
+if __name__ == "__main__":
+    main()

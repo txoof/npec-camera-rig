@@ -259,25 +259,10 @@ if os.path.exists(tj):
     P("| Photo | plan 2 v1 | variant form 1 | variant form 2 |"); P("|---|---|---|---|")
     for ph in t["p2v1"]:
         P(f"| {ph} | " + " | ".join(t[m][ph].split(" (")[0] + " (" + t[m][ph].split(" (")[1].split(";")[0] + ")" for m in ("p2v1", "f1", "f2")) + " |")
-# ---- picture
-fig, ax = plt.subplots(figsize=(15, 6.8))
-cols = ["all 20"] + GROUPS
-lab = {"all 20": "all 20 plants", "gray-green": "gray-green (10; unseen by the new methods)", "grass": "grass (4; unseen)", "green": "green (6)"}
-n = len(rows); w = 0.8 / n
-cmap = plt.get_cmap("tab20")
-for i, m in enumerate(rows):
-    vals = [g(m, c, "mean_iou") for c in cols]
-    new = m in NEW
-    b = ax.bar(np.arange(len(cols)) + (i - (n - 1) / 2) * w, vals, w, color=cmap(i), edgecolor="k" if new else "none", linewidth=1.5 if new else 0, hatch="//" if new else "", label=NAMES[m])
-ax.axhline(0.915, color="k", ls="--", lw=1); ax.text(len(cols) - 0.45, 0.92, "human floor 0.915 (potato on soil)", ha="right", fontsize=8)
-ax.set_xticks(range(len(cols))); ax.set_xticklabels([lab[c] for c in cols]); ax.set_ylabel("mean IoU with Aaron's outline (1 = same pixels)"); ax.set_ylim(0, 1.05)
-ax.set_title("Exp 5 test (20 outlines, 3 photos): mean overlap per crop group, every method scored; hatched = the three new methods")
-ax.legend(fontsize=7, ncol=3, loc="lower center", bbox_to_anchor=(0.5, -0.36))
-fig.tight_layout(); fig.savefig(f"{SC}/final.png", dpi=110)
+# the picture (final.png and plan2v1.png) is drawn by plot_final.py
 lcp = f"{RUN}/plan2v1/learning_curve.md"
 if os.path.exists(lcp):
     L.append("\n" + open(lcp).read().replace("# Plan 2 v1 learning curve", "## Plan 2 v1 learning curve"))
-import shutil; shutil.copy(f"{SC}/final.png", f"{SC}/plan2v1.png")
 open(f"{RUN}/final/results.md", "w").write("\n".join(L) + "\n")
 json.dump({m: {c: [bool(a), b] for c, (a, b) in v.items()} for m, v in V.items()}, open(f"{RUN}/final/verdicts.json", "w"), indent=1)
 print("\n".join(L))

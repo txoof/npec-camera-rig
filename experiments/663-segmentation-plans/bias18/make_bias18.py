@@ -59,26 +59,4 @@ L += ["", "## Notes", "",
 open(B + "results.md", "w").write("\n".join(L) + "\n")
 print("\n".join(L))
 
-LEAK = {"Grow from leaf cores (the app)": "none", "Grow, blue margin 20": "constant picked by eye on same experiment", "Grow, blue margin 10": "constant 10, same code",
-        "Rule A (hue band)": "tuned on same two photos", "Plan 1 (colour model)": "TAU chosen with log 61", "Plan 3 (growth labels)": "none",
-        "SAM 3 text prompt 'plant'": "filters tuned with log 61", "SAM 2.1 + colour points": "filters tuned with log 61",
-        "Plan 2 v0, 14 folds by plant": "settings chosen with log 61 in view", "Plan 2 v0, leave one group out": "settings chosen with log 61 in view",
-        "Plan 2 v0, as frozen (trained on these plants)": "TRAINED ON THEM"}
-colors = {"+C": "#1b9e77", "-C": "#d95f02", "Ze96": "#7570b3", "Gld12": "#e7298a", "Fl55": "#66a61e", "Fl43": "#1f78b4"}
-fig, ax = plt.subplots(figsize=(11, 0.9 * len(res) + 2))
-n = len(res)
-for k, (name, note, s) in enumerate(res):
-    for j, g in enumerate(GROUPS):
-        y = n - k + (j - 2.5) * 0.12
-        lo, hi = s["mean_r_ci"][g]
-        ax.errorbar(s["mean_r"][g], y, xerr=[[s["mean_r"][g] - lo], [hi - s["mean_r"][g]]], fmt="o", ms=5, color=colors[g], capsize=2, lw=1.2,
-                    label=g if k == 0 else None)
-ax.axvline(1, color="k", lw=1, ls="--")
-ax.set_yticks([n - k for k in range(n)]); ax.set_yticklabels([f"{r[0]}\n({LEAK.get(r[0], r[1])})" for r in res], fontsize=8)
-ax.set_xlabel("mean r = method area / Aaron's outline area (dot: mean, bar: 95% range). Dashed line: r = 1.", fontsize=9)
-for k, (name, note, s_) in enumerate(res):
-    if min(s_["mean_r"].values()) > 1.6:
-        ax.text(1.0, n - k, "off the scale: mean r 5 to 12 (method fails)", ha="center", va="center", fontsize=8, style="italic")
-ax.set_title("Does any segmentation method read every treatment group the same share of its outline? (exp 18, 12 Nov, 56 plants)", fontsize=10)
-ax.set_xlim(0.3, 1.6); ax.legend(title="Treatment group", ncol=6, loc="lower center", bbox_to_anchor=(0.5, -0.22), fontsize=8)
-plt.tight_layout(); plt.savefig(os.path.expanduser("~/temp.nobackup/scratch/663-segmentation-plans/bias18.png"), dpi=130)
+# the picture is drawn by plot_bias18.py

@@ -1,41 +1,53 @@
-"""Plan 2 variant (#663): one picture of cross-validation mean IoU per item set for each method, from runs/plan2v/cv/summary.json.
-Run with ~/temp.nobackup/npec-406-nn/env/bin/python (matplotlib)."""
-import json, os
-import numpy as np
+"""SAM 2.1 variant chart (#663): cross-validation mean overlap per item set for each method, from runs/plan2v/cv/summary.json.
+Training data only, no test data. Run with ~/temp.nobackup/npec-406-nn/env/bin/python (matplotlib)."""
+import json
+import os
+import sys
+from pathlib import Path
+
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 
-RUN = os.path.expanduser("~/temp.nobackup/segmentation-plans/runs/plan2v")
-S = json.load(open(f"{RUN}/cv/summary.json"))
-SETS = [("log61", "log 61 plants\n(potato on soil, 56)"), ("log33prod", "log 33 production\ncells (10)"),
-        ("log33dev", "log 33 development\ncells (20)"), ("exp5corr", "exp 5 corrected cells,\ncrop group green (30)")]
-NAMES = {"control": "Plan 2 pixel forest (control, same samples)",
-         "f1_s10_rf": "Form 1: forest, pixel + SAM 2.1 features, canvas scale 1.0",
-         "f1_s05_rf": "Form 1: forest, pixel + SAM 2.1 features, canvas scale 0.5",
-         "f1_s10_nn": "Form 1: small network, pixel + SAM 2.1 features, scale 1.0",
-         "f1_s05_nn": "Form 1: small network, pixel + SAM 2.1 features, scale 0.5"}
-methods = [(NAMES[k], v) for k, v in S["form1_best"].items() if k in NAMES]
-if "form2_best" in S:
-    d = S["form2_best"]
-    methods.append((f"Form 2: SAM decoder trained ({d['epoch']} epochs, scale 1.0), box = window", d))
-    z = S["form2_zero_shot_best"]
-    methods.append(("Form 2 reference: decoder not trained (IoU below 0.2, off the scale)", z))
-colors = ["#6b6b6b", "#1b6ca8", "#5fa8d3", "#e08e0b", "#f2c14e", "#2a9d5c", "#a3a3a3"]
-fig, ax = plt.subplots(figsize=(13, 8))
-w = 0.8 / len(methods)
-for i, (nm, d) in enumerate(methods):
-    vals = [d.get(k, np.nan) for k, _ in SETS] + [d["mean_iou"]]
-    ax.bar(np.arange(5) + i * w - 0.4 + w / 2, vals, w, label=nm, color=colors[i % len(colors)])
-    for x, v in zip(np.arange(5) + i * w - 0.4 + w / 2, vals):
-        if not np.isnan(v):
-            ax.text(x, v + 0.005, f"{v:.2f}", ha="center", fontsize=7)
-ax.set_xticks(range(5)); ax.set_xticklabels([n for _, n in SETS] + ["all 116 items"], fontsize=8)
-ax.set_ylim(0.6, 1.0); ax.set_ylabel("mean IoU in cross-validation (held-out folds)")
-ax.set_title("Plan 2 variant: pretrained SAM 2.1 features or decoder on top of the human labels (training data only, no test data)\n"
-             "Crop groups gray-green and grass have no training outlines; the only crop group with a score is green (exp 5 corrected cells)", fontsize=9)
-ax.legend(fontsize=8, loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
-os.makedirs(os.path.expanduser("~/temp.nobackup/scratch/663-segmentation-plans"), exist_ok=True)
-out = os.path.expanduser("~/temp.nobackup/scratch/663-segmentation-plans/plan2v.png")
-fig.savefig(out, dpi=130, bbox_inches="tight")
-print(out)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "harness"))
+import names as N  # noqa: E402
+
+RUN = Path.home() / "temp.nobackup/segmentation-plans/runs/plan2v"
+OUT = Path.home() / "temp.nobackup/scratch/663-segmentation-plans"
+SETS = [("log61", "Potato on soil, exp 18\n(log 61, 56 plants)"), ("log33prod", "Cells, production rig\n(log 33, 10 cells)"),
+        ("log33dev", "Cells, development rig\n(log 33, 20 cells)"), ("exp5corr", "Corrected cells, exp 5\n(green plants, 30)")]
+ORDER = ["control", "f1_s05_rf", "f1_s10_nn", "f1_s10_rf", "f1_s05_nn"]
+
+
+def main(out=OUT / "plan2v.png"):
+    S = json.load(open(RUN / "cv/summary.json"))
+    methods = [(N.code(k), S["form1_best"][k]) for k in ORDER if k in S["form1_best"]]
+    methods.append(("f2", S["form2_best"]))
+    zero = S["form2_zero_shot_best"]
+    codes = [c for c, _ in methods]
+    fig, ax = plt.subplots(figsize=(16, 6.6))
+    w = 0.8 / len(methods)
+    for i, (c, d) in enumerate(methods):
+        vals = [d[k] for k, _ in SETS] + [d["mean_iou"]]
+        xs = np.arange(5) + i * w - 0.4 + w / 2
+        ax.bar(xs, vals, w, color=N.color(c), edgecolor="k", lw=0.5)
+        for x, v in zip(xs, vals):
+            ax.text(x, v + 0.004, f"{v:.2f}", ha="center", fontsize=9)
+    ax.set_xticks(range(5))
+    ax.set_xticklabels([n for _, n in SETS] + ["All 116 plants and cells"], fontsize=10.5)
+    ax.set_ylim(0.6, 1.0)
+    ax.set_ylabel("mean overlap with hand outline (IoU),\nscored on plants held out of training", fontsize=10.5)
+    ax.grid(axis="y", alpha=0.3)
+    zs = [zero[k] for k, _ in SETS]
+    title = ("Can SAM 2.1 image features or a fine-tuned SAM 2.1 beat the pixel forest? Cross-validation on training data (14 Dec 2026)\n"
+             "Each bar: mean overlap with the hand outline on plants the model had not seen. No test data was used.")
+    N.finish(fig, out, title, codes=codes, swatch="square",
+             notes=["Bars start at 0.60 so that the differences show. 1.00 = identical to the hand outline.",
+                    f"Not drawn, off the scale: {N.name('f2zero')}: {min(zs):.2f} to {max(zs):.2f} on the four sets, {zero['mean_iou']:.2f} on all 116. It is the fine-tuned method before any training.",
+                    "Item sets: potato on soil, 56 plants outlined by hand (log 61); 30 cells of the production and development rigs whose outlines began as app drafts (log 33); 30 exp 5 cells whose SAM 3 drafts were corrected by hand (green plants only: the training data holds no gray-green or grass plants).",
+                    "'Half-size photo' = SAM sees the photo shrunk to half size (a wider view); otherwise SAM sees it at full size. The fine-tuned SAM 2.1 was trained for 40 passes over the training outlines (epochs), full-size photo, box prompt."])
+
+
+if __name__ == "__main__":
+    main()

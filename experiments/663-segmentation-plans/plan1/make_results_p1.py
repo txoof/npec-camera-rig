@@ -104,23 +104,5 @@ req = [V[k][0] for k in ("M1", "M2", "N1", "N2", "X1", "T1", "T2")]
 L.append(f"\nPlan 1 cannot pass: {'no required criterion failed so far' if all(req) else 'at least one required criterion failed (' + ', '.join(k for k in ('M1','M2','N1','N2','X1','T1','T2') if not V[k][0]) + ')'}. Small n: log 24 has 15 items, log 44.4 8, log 33 test 17 with plant.")
 open(f"{O}/results.md", "w").write("\n".join(L) + "\n")
 json.dump({k: [bool(a), b] for k, (a, b) in V.items()}, open(f"{O}/verdicts.json", "w"), indent=1)
-# picture
-fig, ax = plt.subplots(2, 3, figsize=(16, 9))
-def pair(a, title, labels, vals_p, vals_g, ylabel, hlines=()):
-    x = np.arange(len(labels)); w = .38
-    b1 = a.bar(x - w/2, vals_p, w, label="p1 (hatched)", hatch="//", color="#888", edgecolor="k"); b2 = a.bar(x + w/2, vals_g, w, label="grow (plain)", color="#ddd", edgecolor="k")
-    for b, v in list(zip(b1, vals_p)) + list(zip(b2, vals_g)): a.text(b.get_x() + b.get_width()/2, v, f"{v:.2f}", ha="center", va="bottom", fontsize=8)
-    a.set_xticks(x); a.set_xticklabels(labels, fontsize=8); a.set_title(title, fontsize=10); a.set_ylabel(ylabel)
-    for h, t in hlines: a.axhline(h, ls="--", c="k", lw=.8); a.text(len(labels) - .5, h, t, fontsize=7, ha="right", va="bottom")
-    a.legend(fontsize=8)
-for i, (name, ttl) in enumerate((("log24", "log 24 potato on soil (n 15)"), ("log44", "log 44.4 cells (n 8)"), ("log33test", "log 33 test: agreement with grow drafts, NOT accuracy (n 17)"))):
-    a = ax.flat[i]
-    pair(a, ttl, ["median r", "mean IoU"], [S[name, "p1"]["med_r"], S[name, "p1"]["mean_iou"]], [S[name, "grow"]["med_r"], S[name, "grow"]["mean_iou"]], "value (1.0 = outline for r)", [(0.915, "human floor IoU 0.915")] if name != "log33test" else [])
-pair(ax.flat[3], "log 24.4 squares: change on mat, % (pass if within +-5)", [f"{r['size_mm']} mm" for r in s244 if r["method"] == "p1_exp18"],
-     [fl(r["change_pct"]) for r in s244 if r["method"] == "p1_exp18"], [fl(r["change_pct"]) for r in s244 if r["method"] == "grow"], "% change", [(5, "+5"), (-5, "-5")])
-pair(ax.flat[4], "log 36 tray step on mats, % (pass if within +-3)", [f"tray {r['tray']}" for r in s36["design"] if r["method"] == "p1_exp18"],
-     [fl(r["step_pct"]) for r in s36["design"] if r["method"] == "p1_exp18"], [fl(r["step_pct"]) for r in s36["design"] if r["method"] == "grow"], "% step", [(3, "+3"), (-3, "-3")])
-pair(ax.flat[5], "Daily swing per tray, 13 Nov (pass if p1 at least 1.10)", [f"tray {t}" for t in SW], [v[0] for v in SW.values()], [v[1] for v in SW.values()], "max / min of hourly medians", [(1.10, "1.10")])
-fig.suptitle("Plan 1 (background-aware colour model) against grow, frozen TAU %g MIN_SEED %g; verdicts in results.md" % (fz["tau"], fz["min_seed"]))
-fig.tight_layout(); fig.savefig(f"{HOME}/temp.nobackup/scratch/663-segmentation-plans/plan1.png", dpi=90)
+# the picture is drawn by plot_plan1.py
 print("\n".join(f"{k}: {'pass' if a else 'FAIL'} {b}" for k, (a, b) in V.items()))

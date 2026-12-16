@@ -111,25 +111,7 @@ for m, v in secs.items():
 for fam, nm in (("A", "SAM 3 plant and leaf (one pass)"), ("B", "SAM 2.1 + colour points")):
     d = {a: (s, n) for a, s, n in sam_secs[fam]}
     P(f"| {nm} (trays holding test items) | " + " | ".join(f"{d[o][0]:.1f} ({d[o][1]} trays)" for o in order) + f" | {np.mean([s for _, s, _ in sam_secs[fam]]):.1f} |")
-# ---------- picture: IoU heatmap
-mlist = list(rows)
-M_ = np.array([[byitem[m][n]["iou"] for n in items_sorted] for m in mlist])
-fig, ax = plt.subplots(figsize=(15, 6.2))
-im = ax.imshow(M_, cmap="viridis", vmin=0, vmax=1, aspect="auto")
-ax.set_xticks(range(len(items_sorted))); ax.set_xticklabels([f"plant {n[-2:]}\n{key[n]['background']}" for n in items_sorted], fontsize=8)
-ax.set_yticks(range(len(mlist))); ax.set_yticklabels([NAMES[m] for m in mlist])
-for i in range(M_.shape[0]):
-    for j in range(M_.shape[1]):
-        ax.text(j, i, f"{M_[i,j]:.2f}", ha="center", va="center", fontsize=7, color="white" if M_[i, j] < 0.6 else "black")
-cnt = 0
-for gname in GROUPS:
-    k = sum(key[n]["group"] == gname for n in items_sorted)
-    ax.text(cnt + (k - 1) / 2, -0.9, f"crop: {gname} ({k})", ha="center", fontsize=10, weight="bold")
-    cnt += k
-    if cnt < len(items_sorted): ax.axvline(cnt - 0.5, color="white", lw=3)
-ax.set_title("Exp 5: overlap with Aaron's outline (IoU) per plant and method; human floor 0.915", pad=26)
-fig.colorbar(im, ax=ax, label="IoU (1 = same pixels as the outline)", shrink=0.8)
-fig.tight_layout(); fig.savefig(SC / "exp5.png", dpi=110)
+# the heat map is drawn by plot_exp5.py
 # ---------- worst three of the best method
 bm = max(mlist, key=lambda m: T[m]["all 20"]["mean_iou"] if m not in ("p4A_leaf",) else -1)
 P(f"\nBest method by mean IoU on all 20: {NAMES[bm]} ({T[bm]['all 20']['mean_iou']:.3f}).\n")
