@@ -1223,3 +1223,22 @@ Full tables: `runs/speck/results.md` (not in the repo); code: `speck/`; picture:
 **Decision (Aaron, 2026-12-16): the forest keeps MIN_MM2 = 4 mm² from now on** (plan 2 v1 and form 1; form 2 is not filtered). It replaces 0.5 mm² for any further use of the forest. The frozen records of earlier runs (`plan2/frozen.json`, `runs/exp18test/models/`) are not changed: every result scored before this date used 0.5 mm². The choice rests on the after-the-fact check above, one day of one experiment. Seedlings with a plant piece under 4 mm² read zero, which Aaron accepted (2026-12-15). Nothing in the app changes: `segmentation.py` is still the green threshold.
 
 **Reporting the 1-minute noise (for the write-up, PMI presentation and final report).** Give it in mm² and as a share of the plant's area: forest about 2.0 mm² (about 1.3%) at 100 to 200 mm², 2.5 mm² (about 0.7%) at 200 to 500 mm², 3.5 mm² (about 0.5%) at 500 to 1,000 mm² (14 Nov 2026). Do not quote it as a ratio to grow above 500 mm² (0.01 there): grow's 1-minute change of 278 and 669 mm² in those bands comes from large jumps by grow itself (cause not looked at), and a ratio to it overstates the forest.
+
+## Summary: the forest (plan 2 v1) against grow from cores, the app's method (2026-12-16; development check)
+
+**For the PMI presentation and the portfolio (Aaron, 2026-12-16).** Collected from the sections above; no new measurement. Forest = plan 2 v1 (smallest kept patch 0.5 mm² in every row scored before 2026-12-16, 4 mm² from then on; the 4 mm² rescoring changed no row by more than 0.0001 IoU).
+
+| Test | Forest | Grow | Source |
+|---|---|---|---|
+| Mean IoU with hand outlines, exp 5 (20 plants, outlined from scratch) | 0.763 | 0.650 | Final scoring |
+| Mean IoU with hand outlines, exp 18 (60 plants, corrected SAM 3 drafts) | 0.925 | 0.787 | Exp 18 group-bias test |
+| Exp 18 Soil groups, worst of 15 pairs (ratio of group mean r) | 1.051 (+C/Fl43) | 1.184 (-C/Fl43) | Exp 18 group-bias test |
+| 1-minute noise on plant cells, 14 Nov, 100-200 / 200-500 / 500-1,000 mm² | 2.0 / 2.5 / 3.5 mm² (about 1.3 / 0.7 / 0.5% of the plant) | 4.2 / 3.8 / 278 mm² (669 at 1,000-5,000) | Speck filter, T1 on 14 Nov |
+| Tray on blue mats, log 36, tray 4 / tray 5 (pass ±3%) | +3.7 / +8.3% | -22.6 / -21.9% | Final scoring, Mats |
+| Squares moved from grey backing to blue mat, log 24.4, 10 / 20 / 40 / 55 mm (pass ±5%) | -18.2 / -10.1 / -5.3 / -2.6% | -23.5 / -12.7 / -6.2 / -2.6% | Final scoring, Mats |
+| Potato plants, log 24, mean IoU / median r | 0.846 / 0.861 | 0.874 / – | Final scoring, L1 and L2 |
+| Seconds per 12-tray photo | 9.8 to 10.0 s, CPU only, 16 threads on media-server (about twice as long with 8 threads in the first timing pass) | – | Final scoring, timing |
+
+Reading: the forest is ahead of grow on every row except the potato set (log 24), where it is behind (0.846 against 0.874) and reads plants small (median r 0.861); the earlier forest (plan 2 v0) was not (0.891, 0.974), and the cause is not tested. Neither method passes the mat tests: both lose edge pixels on the blue mat, more the smaller the object. The forest needs no graphics card. Aaron (2026-12-16): the segmenter will run on a more powerful computer than the Pi, so Pi time is not a criterion; a desktop with a graphics card is acceptable. The exp 18 IoU row is against outlines that started as SAM 3 drafts (see the exp 18 test result for what that does), and every row is one experiment or one test set. Grow's 1-minute changes over 500 mm² come from large jumps by grow itself, whose cause has not been looked at; quote them in mm², not as a ratio.
+
+Before a switch: the potato drop is checked, and running segmentation on a desktop is designed as its own task (photos sent from the rig, areas returned).
