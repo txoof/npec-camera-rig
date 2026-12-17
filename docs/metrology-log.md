@@ -21031,3 +21031,33 @@ photo's plant cells. 12 cells, 2 per tray, are few: draw 2 and its per-tray rows
 trays. The soil class is one by-eye pass by an AI, from the photo. Everything 65.13 does not cover holds here.
 
 **Results:** pending.
+
+**Soil classing and draw (2026-12-17, after the method commit, before any trace of the second draw).** All
+114 plant cells were classed from the clean photo (contact sheets of each tray's 19 cells, cell box plus
+20 px); no mask file was opened. Classed soil: tray 8 9 of 19, tray 9 9, tray 11 9, tray 12 9, tray 25 10,
+tray 51 14; 60 of 114 in all (`soil_cells.csv`). Untraced soil cells to draw from: tray 8 6, tray 9 7,
+tray 11 5, tray 12 5, tray 25 6, tray 51 11, so every tray gave 2. Drawn (`build_trace_d4.py --draw 2`,
+`key/draw2.json`):
+
+| Tray | Cells |
+|---|---|
+| 8 | C5, D4 |
+| 9 | B4, B2 |
+| 11 | D4, A3 |
+| 12 | C5, B2 |
+| 25 | A2, D5 |
+| 51 | A5, B5 |
+
+Crops 420 to 432 px square, as the first draw; `blind2/` holds only the 36 PNGs (no metadata chunks), and
+`manifest.csv` gains their 36 sha256 rows. The first draw's crops, key rows and traces are unchanged (the draw 1
+key rows checked equal before and after; the code of the first draw reproduces its `draw.json`). Checks of the
+extended scorer: run on the first draw's real traces with `--draws 1`, it gives 65.13.1's `scores.json` and
+`per_cell.csv` exactly; run on dummy traces for both draws against dummy masks (all zero, all one, and one
+100 x 100 px block), it gives the expected counts and areas. No real mask was opened for a cell of the second
+draw.
+
+*Note added 2026-12-17:* the "Why" paragraph above says the 18 cells empty in both traces in the first draw
+are cells with no growing medium. By the soil classing they are not all: 13 of the 18 hold no growing medium,
+and 5 hold growing medium but no plant (tray 9 D2, tray 11 A5, B2, C3 and C5). Of the first draw's 36 cells,
+16 are classed no soil and 20 soil. The second draw's rule does not depend on this, and a soil cell of the
+second draw may also turn out empty.
