@@ -20412,3 +20412,80 @@ Agreed in review on 2026-12-17. It summarises the results logged above and adds 
 On potato plants, the pixel forest (log 64.13) clearly beats grow from leaf cores, the app's current method, on every test in this section: pooled IoU 0.910 against 0.744 and median area ratio 0.993 against 0.774 on the 56 hand outlines of log 61 (65.6, 65.4); a spread of group median ratios of 0.052 against 0.217 (65.6, 65.4). It matches or slightly beats the hybrid: IoU 0.910 against 0.880 on the 56 hand outlines, 0.925 against 0.897 on log 64.14's 60 plants where the forest is held out (65.7), and a near tie on the D6 photo, where the hybrid is slightly ahead (9.58 against 10.24 mm² per pot, IoU 0.900 against 0.890 on the 41 blind traces; 65.9). No significance test was run between the forest and the hybrid, and leads of about 0.03 in IoU are within the spread of repeat hand outlines (0.915). The forest reads the treatment groups most evenly (spread 0.052, against 0.084 for the hybrid); under log 61's group test its -C / Fl43 ratio of 1.026 (0.979 to 1.075) includes no difference, while the hybrid still shows a detected bias for -C and +C (65.4, 65.6).
 
 Limits that stay open: the forest's settings were chosen with the 56 plants of log 61 in view; it reads 2 to 8% high in the exp 18 mat step (65.5), a test whose 0% assumption is itself uncertain because plants were handled (36.2); its Pi time is in 65.8.
+
+### 65.11 Grow, the hybrid and the pixel forest on the D4 experiment: pictures only, no reference (method written 2026-12-17, before any mask of this section was computed; development check)
+
+**Label: development check.** Question: what do grow from leaf cores (the app's mask), the hybrid (65.1,
+65.4) and the frozen pixel forest (64.13, 65.6, 65.9) mark as plant on photos of a chamber that grows other
+species? This is the forest's first run on species it did not learn from: it was trained only on potato
+plants (exp 18 and exp 5, 64.13), and the D4 experiment holds cucurbits, corn and similar species, none of
+them potato. **No hand outlines or other reference exist for these species, so nothing here is scored**: no
+IoU, no area error, no claim about which method is closer to the plants. The output is the mask pixel totals
+and a figure for a person to judge by eye. Code in `experiments/d6-hybrid-repro/d4/`; inputs and masks under
+`~/temp.nobackup/d6-hybrid-repro/d4/` (not in the repo).
+
+**Data, read only.** Experiment `2026-11-13_f991a199` (development rig `npec-rig-01`, chamber D4; 13 Nov to
+2 Dec 2026; six blue 4 x 5 trays, tag in cell A1). Two photos and the calibration they were taken under,
+copied with `scp` from the rig and checked by SHA-256 on both sides (`d4/inputs/COPY-LOG.md`); no job was
+run on the rig and its rig.db was not read.
+- *Late*: 2 Dec 2026 10:01:15 UTC (`100115_784342.jpg`, sha256 a5908aac...), the last photo of the
+  experiment before the exposure starts to move (10:11 UTC); largest plants.
+- *Mid-way*: 23 Nov 2026 12:00:20 UTC (`120020_897275.jpg`, sha256 252c8247...), the nearest lit day to the
+  experiment's midpoint (22 Nov was dark all day), mid-day.
+- Both: exposure 3377 and 3481 us, gain 1.0, auto-exposure converged, no flags, lens 5.75; calibration
+  `20261113T080210445944` (sha256 a0b8d5d2...), the rig's only calibration since 13 Nov 08:02 UTC.
+
+**Geometry: the app's path for one photo without rig.db, as 65's `make_grown.py`.** Decode at full size
+(`images.decode_full`), tags with `detect_tags`, trays with the rig's tray finder (`find_outlines` on the
+1/4 draft decode, `recut_short_blocks`, `name_trays`) under the calibration, cells with `place_cells`. Each
+found tray must have exactly one tray tag and 20 cells (19 plant cells and the tag cell); a tray that fails
+this is reported and left out, not fixed by hand. mm² per px per tray: the calibration's scale field at the
+centre of the tray outline, squared (as 65.9; not corrected for the 100 mm tray height); it is used only for
+the forest's smallest piece and to choose the figure's cells, never reported as a plant area.
+
+**Masks, nothing changed for D4.**
+- *Grow from leaf cores (the app's mask)*: `segmentation.grow_trays` as `tray_readings._segment` calls it
+  (blue margin 0, `src/` of this branch unchanged), as `make_grown.grow`.
+- *SAM 3*: the D6 study's settings, as 65.4 (`sam3.pt` revision 3c879f3, Meta's code, fp16 autocast on the
+  media-server GPU, prompt `plant`, instances above score 0.30, mask threshold 0.50, one crop per plant cell,
+  the cell polygon's box plus 40 px, crop masks OR-ed), every plant cell of every found tray.
+- *Hybrid*: `hybrid_rule.hybrid` (65.1) on the photo's RGB, the grown mask, the SAM 3 mask and every found
+  tray. Its tray rule adds SAM 3 pixels only on trays it finds blue (at least half of the non-grown opening
+  pixels with blue above red and green). The D4 trays are blue plastic and some cells are empty; the rule is
+  run as written and its verdict per tray is reported. On any tray it finds not blue the hybrid equals the
+  grown mask, and this is said plainly.
+- *Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `p2_v1_interim.joblib` (sha256
+  617fed41..., checked), threshold 0.4 and smallest kept piece 0.5 mm² from `frozen_v1.json`, 16 jobs, CPU
+  only, as 65.9's `run_forest_d6.py`. No retraining, no new threshold, no colour adjustment, no choice of
+  trays; run once per photo.
+
+**Reported per photo, as computed.** Trays found (and any left out, with the reason); per method the whole
+photo's mask pixel total and the pixels the app's cell rule (`score.cell_pieces_for`) counts over the plant
+cells; the hybrid's blue verdict per tray and the pixels it adds (total and per tray); SAM 3 crops and peak
+GPU memory; run times as media-server times (AMD Ryzen 7 5700X, 16 threads; RTX 2060 SUPER for SAM 3; a
+shared machine, load average and GPU processes recorded before each run). **These are not Pi times**; none
+says how long a method takes on the Pi 5. Any failure is reported, not worked around silently.
+
+**Figure (rule fixed here, before any mask is seen).** `docs/figures/65/d4_methods.png`, the late photo:
+six cells, one per tray, trays taken in order of tray tag id. Only plant cells whose grown area (cell rule,
+mm² as above) is at least 30 mm² are candidates (tiny, poorly growing plants are a known limitation of every
+method). In the 1st, 3rd and 5th tray the cell with the largest grown area (a large plant); in the 2nd, 4th
+and 6th the cell whose grown area is nearest the 25th percentile of that tray's candidates (a small plant).
+A tray with no candidate gives no row. The cells are picked by grow only, before the hybrid or forest mask of
+the photo is looked at. A second figure, `d4_methods_mid.png`, shows the same six cells on the mid-way photo
+(plants may be absent or tiny there). One row per cell, left to right: the photo, then grow, hybrid and pixel
+forest. Each panel is the cell polygon's box plus 30% of its size on each side; mask panels white = pixels the
+cell rule counts for this cell, grey = pixels the method marks as plant but counts elsewhere (another cell,
+or outside the tray outline), black = not plant; the cell's outline drawn as a thin magenta line. No yellow
+reference outline: there is no reference. Each row is turned (quarter or half turns, never mirrored) so the
+direction from the tray's centre to its tag cell (A1) points to the bottom left, as `plants_compare.png`.
+Rows are labelled by tray and cell in words (and the tray's place on the table), with the grown, hybrid and
+forest pixel counts under each mask.
+
+**What this does not cover.** No reference: the figure shows what each method marks, not which is right; a
+reader's judgement by eye is not a measurement. Two photos of one experiment in one chamber; six cells in the
+figure. Species per tray are not recorded here and are not used. The forest was trained on potato only: what
+it does here says nothing about a forest trained on these species. SAM 3 does not run on the Pi 5 or the
+Hailo. Leaves that reach outside the tray outline (corn) are outside every method's count by the cell rule.
+
+**Results:** pending (added in the same commit as the scripts).
