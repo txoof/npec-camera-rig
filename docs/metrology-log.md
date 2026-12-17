@@ -20609,6 +20609,152 @@ the figures; one run on one shared x86 machine for the times.
 
 **Interpretation:** pending review.
 
+### 65.12 The pixel forest timed on a 4 GB Raspberry Pi 5 (method written 2026-12-17 14:18 UTC, before any 4 GB number of this section was computed; development check)
+
+**Label: development check.** 65.8.1 timed the frozen pixel forest (64.13) and grow from leaf cores on the
+development Pi 5, which has 8 GB of memory, and said that no 4 GB figure was measured. Production's Pi 5 has
+4 GB. This section repeats 65.8's method on a Pi 5 with 4 GB, so that its numbers compare directly with
+65.8.1's (forest 37.5 s per photo with 4 jobs and 37.9 s with 2 jobs, grow 2.69 s with 4 jobs).
+
+**Machine.** The controller `testpi-02`: Raspberry Pi 5 Model B Rev 1.1, 4 cores, **4 GB** of memory (4049 MiB
+total as `free -m` reports it, 2047 MiB swap), Debian, Python 3.13.5, no accelerator used. It is the device the
+agent sessions, worktrees and unit tests run on, not a rig: it has no camera and does not run the rig app.
+Production (`d6-daylight`) is not measured and not contacted; the controller is the same Pi 5 model with the
+same memory size.
+
+**What is the same as 65.8.** Everything that sets the work done and the clock:
+- The same bundle, byte for byte: the folder `pi-timing/bundle/` built by `pi-timing/bundle.py` for 65.8 (the
+  code of the branch as it was then, the cut-down reprocess `rig.db`, the five exp 18 photos 25083, 26523,
+  27963, 29403 and 30844 of 7 to 11 Nov 2026 at 10:00:53 UTC, 12 trays and 228 plant cells each, and the forest
+  files `frozen_v1.json` and `p2_v1_interim.joblib`, sha256 617fed41...). It is copied to the controller and
+  its `SHA256SUMS` checked there before any run.
+- The same timing script, `time_pi.py`, unchanged: per photo the four steps of 65.6.1 (decode, stored tray
+  geometry, the mask for all 12 trays, the cell rule and the cell areas) timed end to end by wall clock; the
+  forest file's load timed once, apart; the first photo run once as a warm-up and discarded, then the five
+  photos in date order, once each.
+- The same four runs, each in its own process, in the same order: grow with 4 jobs, forest with 4 jobs, grow
+  with 2 jobs, forest with 2 jobs (2 jobs: forest `n_jobs = 2`, `cv2.setNumThreads(2)`, and `OMP_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` = 2).
+- The same memory cap: every process started under `ulimit -v 3500000` (kB). If thread start-up or the forest
+  fails under it, the cap is raised in steps of 500000 kB and the value used is logged with the failure. Peak
+  resident memory per process from `getrusage` `ru_maxrss`.
+- The same software versions as 65.8.1, installed into a private venv in `~/timing-665-4gb/` on the controller
+  (numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless
+  4.10.0.84, pillow 13.0.0). Any version that cannot be installed is replaced by the nearest that can, and
+  logged.
+- The same mask check: after each timed photo, outside the clock, the sha256 of the packed mask and the pixels
+  the cell rule counts per tray, compared by `compare_masks.py` with media-server's reference run of 65.8 (the
+  same files 65.8.1 compared against) and with 65.6.4's saved `mask_px`. If a mask differs, the differing pixels
+  are counted and the times are still reported, labelled "masks not identical".
+
+**What differs from 65.8, and why.**
+- *No rig app.* The controller does not run the rig app, so there is no app load; instead, the controller is
+  shared, and other agent sessions, editors and unit-test runs may use its cores and memory during the runs.
+- *Load rule.* 65.8 waited at least 60 s after the previous method and then until the 1-minute load average was
+  below 0.5 (at most 15 min). Here: at least 60 s after the previous method, then, if the 1-minute load average
+  is above 1.0, a check every 60 s for up to 10 minutes; if it never drops to 1.0 or below, the method runs
+  anyway and this is said. The wait is recorded.
+- *Load record.* Before and after each method, as in 65.8: `uptime`, CPU temperature and throttling flags
+  (`vcgencmd`), CPU clock and governor, `top` snapshot, `free -m`. Added: the 10 busiest processes by
+  `ps -eo pcpu,rss,comm --sort=-pcpu`, a count of processes using more than 10% of a core in one `top -b -n 2`
+  sample (second iteration) other than this run's own, and `vmstat 5` sampled throughout each method (to show
+  swap use and CPU taken by others while the clock runs). The kernel log is checked after the runs for the OOM
+  killer, where readable without sudo.
+- *Who reads the result.* The same session's short checks (a `tail` of the log every minute or so) also run on
+  the controller during the runs.
+
+**Reported.** As 65.8: per thread setting and method, median and range (lowest to highest) of seconds per photo
+over the five photos, ms per plant cell (seconds per photo / 228), the median of each step, model load time,
+peak resident memory, thread counts the process reports; and beside each, 65.8.1's number for the 8 GB Pi
+(ratio 4 GB / 8 GB). Whether the masks are identical to media-server's, pixel for pixel. The load record.
+Whether any process hit the memory cap, was killed, or exited non-zero. Against the 60 s per-photo budget the
+seconds are reported beside 60 s; as in 65.8, no pass or fail is drawn (#663, 2026-12-14).
+
+**Outputs.** Run in `~/timing-665-4gb/` on the controller (left in place: the bundle, the venv, the run script,
+the outputs). The run script (`run_4gb.sh`, 65.8's `run_pi.sh` with the load rule and record above), the four
+JSON files, `conditions.txt`, `timing.log`, `vmstat_*.txt`, `pi_env.txt` and `masks_check.json` are copied back
+to `~/temp.nobackup/d6-hybrid-repro/pi4gb-timing/` on media-server (not in the repo). `run_4gb.sh` and
+`compare_masks_4gb.py` are also in `experiments/d6-hybrid-repro/pi-timing/`.
+
+**What this does not cover.** One 4 GB Pi 5, five photos, one run each. It is not production: production runs
+the rig app (camera, scheduler, tray readings) and the controller does not, so the app's own memory and CPU are
+not in these numbers; the controller's other users are, in amounts recorded but not controlled. The memory cap
+limits address space, not resident memory. The photos are read in the warm-up, so decode times JPEG decoding
+from the page cache, not reading the SD card. Only grow and the forest are run; GPU methods are not timed.
+
+**Results:** 65.12.1.
+
+#### 65.12.1 Results (2026-12-17; development check)
+
+Run 2026-12-17, 14:19 to 14:32 UTC, on `testpi-02` in `~/timing-665-4gb/` with 65.8's bundle (`time_pi.py`
+unchanged) and `run_4gb.sh`, then `compare_masks_4gb.py` on media-server (65.8's `compare_masks.py` with only its
+output path and the path to 65.6.4's files changed). Outputs in `~/temp.nobackup/d6-hybrid-repro/pi4gb-timing/out/`:
+one JSON per method and thread setting, `conditions.txt`, `timing.log`, `vmstat_<method>_j<jobs>.txt`,
+`pi_env.txt`, `kernel_oom_check.txt`, the 4-job masks in `masks/`; and `masks_check.json` beside it. The numbers
+are logged as they came out.
+
+**Conditions.** Raspberry Pi 5 Model B Rev 1.1, CPU Cortex-A76 (part 0xd0b), 4 cores, `MemTotal` 4146304 kB
+(4049 MiB), swap 2047 MiB, Debian 13.7, kernel 6.18.50+rpt-rpi-2712. The bundle's eight data files passed their
+sha256 check on the controller; model sha256 617fed41... Software: every planned version installed as specified
+(numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless
+4.10.0.84, pillow 13.0.0; `pip freeze` identical to 65.8.1's `pi_env.txt`), Python 3.13.5. **Memory cap:**
+`ulimit -v 3500000` for every process; all four processes exited with status 0, none failed under the cap, and
+the cap was not raised. The kernel log (`dmesg`, readable; `journalctl -k` since 14:19 UTC) holds no OOM-killer
+line. Threads reported: with 4 jobs, OpenCV 4, forest `n_jobs` 4, OpenMP 4 (forest), OpenBLAS 4 (two pools at 4
+for the forest, one for grow) plus one pool at 1; with 2 jobs, OpenCV 2, forest `n_jobs` 2, OpenMP 2 (forest),
+OpenBLAS 2 (two pools at 2 for the forest, one for grow) plus one pool at 1.
+
+**Load record.** At the start: 1 logged-in user, 3 `claude` processes (other sessions, idle in the records
+below), no rig app. Before every method the 1-minute load average was at or below 1.0, so no method waited
+beyond the 60 s pause. In every `top` sample before and after a method, no process other than `top` used more
+than 10% of a core (count 0 in all 8 samples); one sample (after the forest, 4 jobs) showed the kernel's
+`kcompactd3` at 10.0%. The busiest processes by `ps` (lifetime average) were at 1.1% of a core or less. During
+the runs this session made two short ssh checks on the controller (14:23:08 and 14:28:40 UTC, during the forest
+with 4 jobs and with 2 jobs), not one a minute as the method said.
+
+| Method, setting | Start (UTC) | Wait before | Load (1 min) before → after | CPU temperature before → after | Mean CPU busy during (vmstat, user + system) | Swap during (vmstat) |
+|---|---|---|---|---|---|---|
+| Grow, 4 jobs | 14:20:04 | 60 s | 0.30 → 0.70 | 43.9 → 52.7 °C | 39.7% (3 samples) | 0 kB/s in, at most 38 kB/s out; used 94864 → 95056 kB |
+| Pixel forest, 4 jobs | 14:21:28 | 60 s | 0.24 → 2.57 | 45.0 → 76.3 °C | 68.6% (48 samples) | 0 kB/s in, at most 61 kB/s out; used 95056 → 95360 kB |
+| Grow, 2 jobs | 14:26:36 | 60 s | 0.94 → 0.98 | 56.0 → 64.2 °C | 30.0% (3 samples) | none; used 95360 kB |
+| Pixel forest, 2 jobs | 14:27:59 | 60 s | 0.33 → 1.49 | 53.8 → 75.2 °C | 40.7% (47 samples) | none; used 95360 kB |
+
+Memory before and after each method (`free -m`): used 872 to 1003 MiB, available 3046 to 3176 MiB. The vmstat
+samples are every 5 s, the first (since-boot average) left out; "busy" is over all 4 cores. The load before grow
+with 2 jobs (0.94) is mostly the forest run that ended 63 s earlier. CPU clock (governor `ondemand`): 1.5 GHz in
+every "before" reading, 2.4 GHz in every "after" reading. **Throttling flags: `0xe0000` in every reading,
+before and after every method.** Those are the "has occurred since boot" bits (frequency capping, throttling and
+the soft temperature limit at some time in the 27 days since the controller booted), already set before the
+first run; the "now" bits were 0 in every reading. Whether any capping happened during a run is not recorded
+(65.8.1's development Pi read `0x0` throughout).
+
+**Times** (seconds per photo, five photos, one run each; step columns are medians in seconds):
+
+| Thread setting | Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | Peak resident memory | 65.8.1 (8 GB Pi) median | 4 GB / 8 GB | 4 GB Pi / media-server (65.6.4 median) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 jobs | Grow from leaf cores (the app's mask) | 2.91 | 2.87 to 2.95 | 12.8 | 0.597 | 0.012 | 1.479 | 0.811 | – | 1,064 MiB | 2.69 | 1.08 | 2.69 (1.08 s) |
+| 4 jobs | Pixel forest (frozen 64.13 version) | 40.37 | 38.95 to 40.50 | 177.1 | 0.562 | 0.007 | 38.984 | 0.824 | 1.77 s | 1,349 MiB | 37.47 | 1.08 | 3.84 (10.51 s) |
+| 2 jobs | Grow from leaf cores (the app's mask) | 2.78 | 2.78 to 2.90 | 12.2 | 0.524 | 0.006 | 1.463 | 0.811 | – | 1,061 MiB | 2.82 | 0.99 | 2.57 (1.08 s) |
+| 2 jobs | Pixel forest (frozen 64.13 version) | 39.11 | 38.54 to 39.14 | 171.5 | 0.504 | 0.007 | 37.735 | 0.850 | 1.45 s | 1,329 MiB | 37.91 | 1.03 | 3.72 (10.51 s) |
+
+Per photo, in date order (25083, 26523, 27963, 29403, 30844), seconds: grow 4 jobs 2.882, 2.952, 2.870, 2.907,
+2.935; forest 4 jobs 38.946, 39.634, 40.373, 40.496, 40.483; grow 2 jobs 2.776, 2.904, 2.777, 2.801, 2.780;
+forest 2 jobs 38.537, 39.027, 39.133, 39.108, 39.137. Warm-up runs (discarded): 2.99, 39.24, 2.84 and 38.46 s in
+table order. Against the 60 s per-photo budget: the forest's median is 40.4 s with 4 jobs and 39.1 s with 2 jobs;
+grow's is 2.9 s and 2.8 s. These are times on a 4 GB Pi 5 with no rig app running; **production was not
+measured**.
+
+**Same work: masks identical.** For both methods, in both thread settings, all five photos give the same mask
+sha256 as media-server's check run of 65.8, the same cell-rule pixels in each of the 12 trays, and the same total
+mask pixels as 65.6.4's saved `mask_px` (`masks_check.json`). The ten saved 4-job masks were also compared
+directly with media-server's saved masks: 0 differing pixels in each.
+
+**What this does not cover.** As 65.12: one 4 GB Pi 5 that is not a rig, five photos, one run each, no rig app
+running, the controller's other users recorded but not controlled; throttling during a run not known (flags set
+before the runs); production not measured.
+
+**Interpretation:** pending review.
+
 ### 65.13 Grow, the hybrid and the pixel forest on the D4 late photo against two blind AI tracers (method written 2026-12-17, before any trace existed; development check)
 
 **Label: development check.** Question: inside 36 cells of the D4 late photo (65.11), how far do grow from
