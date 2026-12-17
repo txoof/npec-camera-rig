@@ -20030,4 +20030,64 @@ reference starts from a machine draft (above). SAM 3 here is an offline run on t
 run. Tiny, poorly growing plants are a known limitation of every method; misses on them are reported in one
 line.
 
-**Results:** pending (added in the same commit as the scripts).
+#### 65.7 results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/setB/` (`masks_setB.py`, then `score_setB.py`;
+outputs `summary.txt`, `grow_check.csv` and `items_<mask>.csv` in the same folder; masks in
+`~/temp.nobackup/d6-hybrid-repro/setB/masks/`, not in the repo). Before the run `nvidia-smi` showed no compute
+process and 208 MiB in use. The numbers are logged as they came out.
+
+**Run.** Capture 33918 has 8 stored trays (4, 1, 3, 7, 6, 10, 2 and 5) with 152 plant cells. SAM 3 took 104.7 s
+for the 152 crops, peak 5,196 MiB of GPU memory (media-server, not a Pi time). The rule found all 8 trays blue
+and added 106,569 px to the grown mask. SAM 3 found nothing in 32 cells, all on trays 7 and 10; none of them
+holds a set B plant. No plant has an IoU below 0.5 with any of the three masks.
+
+**Reproduction check: passed.** Grow through this pipeline gives all 60 plants the same `method_px` and
+`ref_px` as 64.14.2's `items_grow.csv` (0 differ). Recomputed: mean IoU 0.787, median r 0.808, 2 pairs inside,
+worst -C/Fl43 1.184 (1.123 to 1.254), 1 pair inside with the twins swapped; at seed 663, 2 and 0, as 64.14.2's
+seed check.
+
+**Set B, 64.14.2's statistics** (60 plants; r = mask px / reference outline px; pairs inside = of the 15
+soil-group pairs, those whose 90% bootstrap interval of the ratio of group mean r lies inside 0.95 to 1.05; seed
+20261215; reference = hand-corrected SAM 3 drafts for 59 plants and one outline drawn from scratch). Rows from
+64.14.2 are copied from its table and from `runs/exp18test/results.md`, "Per-item summary" (median r); the last
+three rows are this section's.
+
+| Method | Pairs inside ±5% (of 15) | Worst pair (90% interval) | Mean IoU | 10 plants swapped to from-scratch outlines | Median r | Section |
+|---|---|---|---|---|---|---|
+| Plan 2 variant form 2 (SAM 2.1, last stage trained) | 15, pass | +C/Fl43 1.028 (1.012 to 1.045) | 0.938 | 15 | 0.972 | 64.14.2 |
+| Plan 2 v1 (pixel forest, primary) | 11, fail | +C/Fl43 1.051 (1.034 to 1.070) | 0.925 | 10 | 0.962 | 64.14.2 |
+| Blue margin 20 | 11, fail | -C/Fl43 1.044 (1.020 to 1.068) | 0.928 | 10 | 1.002 | 64.14.2 |
+| Plan 2 variant form 1 (SAM encoder + forest) | 10, fail | +C/Fl43 1.053 (1.035 to 1.073) | 0.926 | 9 | 0.965 | 64.14.2 |
+| SAM 3 plant (log 64.7's frozen settings) | 10, fail | -C/Ze96 0.895 (0.698 to 1.001) | 0.955 | 9 | 1.022 | 64.14.2 |
+| Blue margin 10 | 5, fail | -C/Fl43 1.089 (1.055 to 1.124) | 0.887 | 5 | 0.928 | 64.14.2 |
+| Rule A | 1, fail | -C/Fl55 1.088 (1.046 to 1.131) | 0.886 | 2 | 0.973 | 64.14.2 |
+| Grow from cores | 2, fail | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 1 | 0.808 | 64.14.2 |
+| Grow from cores, recomputed here | 2, fail | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 1 | 0.808 | 65.7 |
+| SAM 3, the D6 study's settings (the hybrid's input) | 15, pass | -C/Gld12 1.020 (1.007 to 1.037) | 0.954 | 13 | 0.995 | 65.7 |
+| **Hybrid (grown + SAM 3, blue trays only)** | **6, fail** | **-C/Fl43 1.083 (1.052 to 1.114)** | **0.897** | **5** | **0.929** | 65.7 |
+
+Further figures for this section's masks (`summary.txt`):
+
+| Mask | Mean r | Median r (10th to 90th pct) | Median IoU | -C/Fl43 (90% interval) | Seed 663: pairs inside / swapped | Seed 663 worst pair |
+|---|---|---|---|---|---|---|
+| Grow from cores | 0.799 | 0.808 (0.692 to 0.875) | 0.794 | 1.184 (1.123 to 1.254) | 2 / 0 | -C/Fl43 1.184 (1.123 to 1.254) |
+| SAM 3, the D6 study's settings | 0.998 | 0.995 (0.979 to 1.021) | 0.956 | 1.012 (0.997 to 1.030) | 15 / 13 | -C/Gld12 1.020 (1.007 to 1.037) |
+| Hybrid | 0.920 | 0.929 (0.869 to 0.960) | 0.897 | 1.083 (1.052 to 1.114) | 6 / 5 | -C/Fl43 1.083 (1.053 to 1.115) |
+
+Group mean r (+C, -C, Fl43, Fl55, Gld12, Ze96): grow 0.851, 0.862, 0.728, 0.725, 0.811, 0.814; SAM 3 at the
+study's settings 0.995, 1.010, 0.997, 0.995, 0.989, 1.002; hybrid 0.946, 0.953, 0.881, 0.886, 0.923, 0.929.
+
+The SAM 3 run at the study's settings found the plant in tray 4, cell D1 (-C) that 64.14.2's SAM 3 missed
+(IoU 0.910 with its from-scratch outline; hybrid 0.934). The two SAM 3 rows differ in their filter settings
+(65.5.4), and the reference began as drafts from 64.7's settings.
+
+**Figure.** `methods_outlines.png` (65.6.4) is redrawn by `compare/plot_outlines.py outlines`: set B now shows
+the hybrid's bars (mean IoU 0.897, median r 0.929, from `setB/items_hybrid.csv`) in place of "not tested on this
+set", and the set B note says that the hybrid's SAM 3 uses the study's settings and is flattered by the
+reference like SAM 3. Everything else is kept, and the two sets stay on separate axes. Saved over the earlier
+file in `docs/figures/65/` and the scratch viewer. Wording in this figure changed at the same time (no number
+changed): set A's title reads "56 hand outlines drawn from scratch", the dashed line "annotator's repeat 0.915",
+set B's title "hand-corrected SAM 3 drafts".
+
+**Interpretation:** pending review.

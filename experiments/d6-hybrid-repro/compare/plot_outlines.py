@@ -1,10 +1,12 @@
 """65.6 figures 2 and 3: the methods against hand outlines.
   methods_outlines.png: set A = log 61's 56 outlines (grow, hybrid, pixel forest out of fold; this folder's
     outlines_per_plant_3methods.csv, the 65.4 / 65.6.2 statistics); set B = log 64.14's 60 plants (figures from
-    64.14.2's results table, runs/exp18test/results.md, "Per-item summary"). The sets are on separate axes.
+    64.14.2's results table, runs/exp18test/results.md, "Per-item summary"; the hybrid from log 65.7,
+    ../setB/items_hybrid.csv). The sets are on separate axes.
   methods_groups.png: median area ratio per treatment group on set A, grow, hybrid and forest.
-    python -B plot_outlines.py"""
+    python -B plot_outlines.py [outlines|groups]   (both when no argument)"""
 import csv
+import sys
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -16,10 +18,17 @@ N = PC.N
 HERE = Path(__file__).resolve().parent
 A_CODES = ["grow", "hybrid", "p2v1"]
 A_METHOD = {"grow": "grown", "hybrid": "hybrid", "p2v1": "forest"}
-# Set B, 64.14.2 results.md "Per-item summary": (mean IoU, median r); hybrid not tested on this set.
+# Set B, 64.14.2 results.md "Per-item summary": (mean IoU, median r); the hybrid is added from log 65.7 (set_b_hybrid).
 B = {"grow": (0.787, 0.808), "margin10": (0.887, 0.928), "ruleA": (0.886, 0.973), "margin20": (0.928, 1.002),
      "p2v1": (0.925, 0.962), "f1": (0.926, 0.965), "f2": (0.938, 0.972), "sam3": (0.955, 1.022)}
 GROUPS = ["+C", "-C", "Fl43", "Fl55", "Gld12", "Ze96"]
+
+
+def set_b_hybrid():
+    """Log 65.7: the hybrid on set B, (mean IoU, median r) from ../setB/items_hybrid.csv (64.14.2's scorer)."""
+    rows = list(csv.DictReader(open(HERE.parent / "setB" / "items_hybrid.csv")))
+    assert len(rows) == 60
+    return float(np.nanmean([float(r["iou"]) for r in rows])), float(np.median([float(r["r"]) for r in rows]))
 
 
 def set_a():
@@ -62,19 +71,19 @@ def hbars(ax, codes, vals, xlabel, xlim, ref=None, ref_label=None, fmt="{:.3f}",
 def fig_outlines(a):
     fig, ax = plt.subplots(2, 2, figsize=(PC.W_IN, 8.4), gridspec_kw=dict(height_ratios=[3, 9.5]))
     hbars(ax[0][0], A_CODES, {c: a[c]["pooled"] for c in A_CODES}, "overlap with hand outline, pooled IoU", (0.5, 1.0),
-          ref=0.915, ref_label="Aaron's repeat 0.915")
+          ref=0.915, ref_label="annotator's repeat 0.915")
     hbars(ax[0][1], A_CODES, {c: a[c]["med_r"] for c in A_CODES}, "median of method area ÷ outline area", (0.5, 1.15),
           ref=1.0, ref_label="same area")
     ax[0][1].set_yticklabels([])
-    bc = list(B)
-    bcodes = bc + ["hybrid"]
-    hbars(ax[1][0], bcodes, {c: B[c][0] for c in bc}, "overlap with reference outline, mean IoU", (0.5, 1.0), missing=("hybrid",))
-    hbars(ax[1][1], bcodes, {c: B[c][1] for c in bc}, "median of method area ÷ outline area", (0.5, 1.15), ref=1.0,
-          ref_label="same area", missing=("hybrid",))
+    b = dict(B, hybrid=set_b_hybrid())
+    bcodes = list(B) + ["hybrid"]
+    hbars(ax[1][0], bcodes, {c: b[c][0] for c in bcodes}, "overlap with reference outline, mean IoU", (0.5, 1.0))
+    hbars(ax[1][1], bcodes, {c: b[c][1] for c in bcodes}, "median of method area ÷ outline area", (0.5, 1.15), ref=1.0,
+          ref_label="same area")
     ax[1][1].set_yticklabels([])
-    ax[0][0].set_title("Set A: Aaron's 56 outlines from scratch, 12 Nov 2026 (log 61), blue mat", x=0.98,
+    ax[0][0].set_title("Set A: 56 hand outlines drawn from scratch, 12 Nov 2026 (log 61), blue mat", x=0.98,
                        fontsize=10.5, fontweight="bold", pad=10)
-    ax[1][0].set_title("Set B (another set): 60 plants, 13 Nov 2026, corrected SAM 3 drafts (log 64.14)", x=0.98,
+    ax[1][0].set_title("Set B (another set): 60 plants, 13 Nov 2026, hand-corrected SAM 3 drafts (log 64.14)", x=0.98,
                        fontsize=10.5, fontweight="bold", pad=10)
     PC.finish(fig, "methods_outlines.png",
               "Exp 18: how closely each method matches hand outlines\non two separate outline sets (never compare bars across the two rows)",
@@ -85,8 +94,9 @@ def fig_outlines(a):
                      "each plant scored by a forest that did not train on its group). Its settings were chosen with these plants in view, so "
                      "it is not a clean held-out score. Grow and hybrid: log 65.4.",
                      "Set B: the forest and the two SAM 2.1 methods were retrained without the 60 plants. The reference began as SAM 3 drafts, "
-                     "which favours methods shaped like SAM 3 (log 64.14.2); SAM 3's 0.955 is flattered by that. The hybrid was not run on set B.",
-                     "Dashed line, set A: two outlines of the same potato plants drawn by Aaron at different times overlap at 0.915 (logs 24, 61)."])
+                     "which favours methods shaped like SAM 3 (log 64.14.2); SAM 3's 0.955 is flattered by that, and so is the hybrid, "
+                     "which adds SAM 3 pixels. Hybrid on set B: log 65.7, with SAM 3 at the D6 study's settings (not those of the SAM 3 row).",
+                     "Dashed line, set A: two outlines of the same potato plants drawn by the same annotator at different times overlap at 0.915 (logs 24, 61)."])
 
 
 def fig_groups(a):
@@ -128,5 +138,8 @@ def fig_groups(a):
 
 if __name__ == "__main__":
     a = set_a()
-    fig_outlines(a)
-    fig_groups(a)
+    which = sys.argv[1:] or ["outlines", "groups"]
+    if "outlines" in which:
+        fig_outlines(a)
+    if "groups" in which:
+        fig_groups(a)
