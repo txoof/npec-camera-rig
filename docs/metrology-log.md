@@ -20962,6 +20962,16 @@ pooled IoU; for grow from leaf cores, the hybrid, the pixel forest and SAM 3 alo
 against tracer A (solid bar) and tracer B (hatched, lighter bar). Dashed line: tracer A against tracer B
 (13.9 mm², pooled IoU 0.853). Data: `results/scores.json`.*
 
+Added 2026-12-17: a second version of the first figure with six cells picked by eye from a contact sheet of
+all 114 plant cells of the photo, after the scores were known, to show the range of plant types; not a random
+or rule-based sample (`plot_traces.py picked`).
+
+![Six D4 cells picked by eye: photo, tracer A, tracer B, grow, hybrid, pixel forest](figures/65/d4_traces_picked.png)
+
+*Figure: six of the 36 traced D4 cells, picked by eye, one per row: tray 51 C5, tray 8 A5, tray 8 B4, tray 25 C1
+(empty in both traces), tray 12 B4, tray 9 C5. Columns, colours, lines and labels as the figure above; on the
+empty-cell row each mask's area in mm² stands in for the ratio and IoU, which are not defined there.*
+
 **Interpretation:** pending review.
 
 **What it does not cover.** One photo, 36 cells, 18 of them with plant in both traces. The reference is two AI

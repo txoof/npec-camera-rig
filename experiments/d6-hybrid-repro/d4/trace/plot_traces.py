@@ -43,6 +43,8 @@ MASKS = Path("/home/txoof/temp.nobackup/d6-hybrid-repro/d4/masks")
 YELLOW = (1.0, 0.9, 0.0)
 MAGENTA = (255, 0, 255)
 PCTS = (10, 40, 60, 90)
+# d4_traces_picked.png: cells picked by eye from a contact sheet of all 114 plant cells, after the scores were known
+PICKED = [(51, "C5"), (8, "A5"), (8, "B4"), (25, "C1"), (12, "B4"), (9, "C5")]
 CODES = {"grown": "grow", "hybrid": "hybrid", "forest": "p2v1", "sam3": "sam3"}
 
 
@@ -76,13 +78,26 @@ def outline(ax, m, ls):
         ax.plot(c[:, 0], c[:, 1], color=YELLOW, lw=1.1, ls=ls, dashes=(3, 2) if ls == "--" else (None, None))
 
 
-def fig_traces():
+def by_list(rows, cells):
+    """Rows for an explicit list of (tray, cell), in that order; each must be one of the 36 traced cells."""
+    idx = {(int(r["tray"]), r["cell"]): r for r in rows}
+    missing = [c for c in cells if c not in idx]
+    assert not missing, f"not among the 36 traced cells: {missing}"
+    return [(None, idx[c], None) for c in cells]
+
+
+def fig_traces(cells=None):
+    """Default: the four cells of the percentile rule, d4_traces.png. With `cells` (a list of (tray, cell)):
+    those cells in that order, d4_traces_picked.png."""
     rows = list(csv.DictReader(open(RES / "per_cell.csv")))
     keys = {k["code"]: k for k in csv.DictReader(open(TRACE / "key" / "key.csv"))}
-    chosen, n_both = pick(rows)
+    if cells:
+        chosen = by_list(rows, cells)
+    else:
+        chosen, n_both = pick(rows)
     place, kturn = places(), tag_turns()
     full = {m: np.asarray(Image.open(MASKS / "late" / f"{m}.png").convert("L")) > 0 for m in ("grown", "hybrid", "forest")}
-    fig, axes = plt.subplots(4, 6, figsize=(PC.W_IN, 8.6))
+    fig, axes = plt.subplots(len(chosen), 6, figsize=(PC.W_IN, 2.15 * len(chosen)))
     heads = ["Photo (cell outline\nin magenta)", "Tracer A\n(filled white)", "Tracer B\n(filled white)",
              "Grow from leaf\ncores (app)", "Hybrid (grown\n+ SAM 3 edges)", "Pixel forest (trained\non potato only)"]
     for row, (p, r, ratio) in enumerate(chosen):
@@ -104,17 +119,22 @@ def fig_traces():
         for t in "AB":
             f = np.zeros((h, w, 3)); f[~cell] = 0.25; f[tr[t]] = 1
             panels.append(f)
-            labels.append(f"tracer {t}: {tr[t].sum() * mm2:.0f} mm²")
+            labels.append(f"tracer {t}: {tr[t].sum() * mm2:.0f} mm²" + (" (empty)" if not tr[t].any() else ""))
         for m in ("grown", "hybrid", "forest"):
             mm = full[m][y0:y0 + h, x0:x0 + w] & cell
             assert int(mm.sum()) == int(r[f"{m}_px"]), (r["code"], m)
             any_mask |= mm
             a = np.zeros((h, w, 3)); a[~cell] = 0.25; a[mm] = 1
             panels.append(a)
-            iou = {t: (mm & tr[t]).sum() / (mm | tr[t]).sum() for t in "AB"}
-            labels.append(f"area ÷ mean trace {mm.sum() * mm2 / mean_tr:.2f}\noverlap (IoU)\nA {iou['A']:.2f} / B {iou['B']:.2f}")
+            if mean_tr > 0:
+                iou = {t: (mm & tr[t]).sum() / (mm | tr[t]).sum() for t in "AB"}
+                labels.append(f"area ÷ mean trace {mm.sum() * mm2 / mean_tr:.2f}\noverlap (IoU)\nA {iou['A']:.2f} / B {iou['B']:.2f}")
+            else:   # both traces empty: no ratio and no IoU, so the area itself
+                labels.append(f"area {mm.sum() * mm2:.1f} mm²\n(both traces empty:\nno ratio, no IoU)")
         q = kturn[int(r["tray"])]
         ys, xs = np.nonzero(tr["A"] | tr["B"] | any_mask)
+        if not len(ys):     # nothing marked by anyone: show the whole cell
+            ys, xs = np.nonzero(cell)
         cy, cx = (ys.min() + ys.max()) / 2, (xs.min() + xs.max()) / 2
         half = int(0.62 * max(ys.max() - ys.min(), xs.max() - xs.min())) + 12
         win = np.s_[max(0, int(cy) - half):int(cy) + half, max(0, int(cx) - half):int(cx) + half]
@@ -130,8 +150,11 @@ def fig_traces():
                 ax.set_xlabel(labels[j], fontsize=8.5)
         axes[row][0].text(0.03, 0.04, "↙ tray tag this way", transform=axes[row][0].transAxes, fontsize=7.5,
                           color="white", bbox=dict(fc="black", alpha=0.6, ec="none", pad=1.5))
-        axes[row][0].set_ylabel(f"Tray {r['tray']}\n({place[int(r['tray'])]})\ncell {r['cell']}, {p}th percentile\n"
-                                f"mean trace {mean_tr:.0f} mm²", fontsize=9)
+        axes[row][0].set_ylabel(f"Tray {r['tray']}\n({place[int(r['tray'])]})\ncell {r['cell']}"
+                                + (f", {p}th percentile" if p else "") + f"\nmean trace {mean_tr:.0f} mm²", fontsize=9)
+    if cells:
+        picked_figure(fig, chosen)
+        return chosen
     codes = ", ".join(f"{p}th {r['code']}" for p, r, _ in chosen)
     PC.finish(fig, "d4_traces.png",
               "Four of the 36 blind-traced cells of the D4 experiment (cucurbits, corn and similar), 2 Dec 2026:\n"
@@ -153,6 +176,34 @@ def fig_traces():
                      f"the table as seen in the photo. Crop codes (log 65.13.1): {codes}."])
     plt.close(fig)
     return chosen
+
+
+def common_notes(codes):
+    return ["Colours: first column, the photo with the cell outline in magenta; other columns, white = pixels the tracer or the "
+            "method marks as plant inside the cell outline, black = not plant, dark grey = outside the cell outline (not scored). "
+            "On the three method panels the yellow lines are the tracers' outlines inside the cell: solid line = tracer A, "
+            "dashed line = tracer B (the line style, not the colour, tells them apart).",
+            "Reference: two AI tracers, each drawing by eye on anonymised crops without seeing any mask, method or species "
+            "name. They were checked against hand outlines only on potato plants (log 65.2), never on these species, so a "
+            "difference from them is a difference, not an error.",
+            "The pixel forest was trained on potato plants only (exp 18 and exp 5) and run unchanged. mm² from the "
+            "calibration at table height, not corrected for the 100 mm tray height. Each row is turned (quarter turns, never "
+            "mirrored) so the tray's tag (cell A1) is toward the bottom left, and zoomed to the plant (the same zoom in every "
+            "panel of a row); the place in brackets is the tray's place on the table as seen in the photo. "
+            f"Crop codes (log 65.13.1): {codes}."]
+
+
+def picked_figure(fig, chosen):
+    codes = ", ".join(f"tray {r['tray']} {r['cell']} {r['code']}" for _, r, _ in chosen)
+    PC.finish(fig, "d4_traces_picked.png",
+              f"{len(chosen)} of the 36 blind-traced D4 cells (cucurbits, corn and similar), 2 Dec 2026, picked by eye:\n"
+              "what each method marks as plant, against the two AI tracers' outlines",
+              codes=["grow", "hybrid", "p2v1"],
+              notes=["Cells picked by eye from a contact sheet of all 114 plant cells of the photo, after the scores were known, to "
+                     "show the range of plant types; not a random or rule-based sample, so these rows say nothing about how often "
+                     "each case occurs. All are among the 36 traced cells. A row whose cell is empty in both traces shows the masks "
+                     "as they are, with each mask's area in mm² instead of a ratio."] + common_notes(codes))
+    plt.close(fig)
 
 
 def fig_scores():
@@ -220,7 +271,13 @@ def fig_scores():
 
 
 if __name__ == "__main__":
+    # picked [TRAY:CELL ...]: an explicit cell list instead of the percentile rule (default: PICKED), d4_traces_picked.png
     which = sys.argv[1:] or ["traces", "scores"]
+    if which[0] == "picked":
+        cells = [(int(a.split(":")[0]), a.split(":")[1]) for a in which[1:]] or PICKED
+        for _, r, _ in fig_traces(cells):
+            print(f"tray {r['tray']} cell {r['cell']} {r['code']}")
+        sys.exit()
     if "traces" in which:
         for p, r, ratio in fig_traces():
             print(f"{p}th: {r['code']} tray {r['tray']} cell {r['cell']} ratio {ratio:.3f}")
