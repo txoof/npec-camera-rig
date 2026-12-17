@@ -19282,3 +19282,63 @@ tissue) and the traces are one AI tracer's outlines, not a person's or a botanis
 hybrid rule after an earlier look at D6, so D6 is development data for it. Areas are flat projections at
 tray-top height, in the study's units (about 4.5% larger than the rig's). Reproducing the scores shows
 the study's computation can be repeated; it does not show the hybrid measures plant area better.
+
+### 65.1 Results of steps 1 to 3 (2026-12-17; development check)
+
+Scored 2026-12-17 on media-server with the scripts in `experiments/d6-hybrid-repro/` (each script's docstring says what it
+does; run order `step1_rescore.py`, `make_grown.py`, `rebuild_check.py`, `sam3_d6.py`,
+`score_all.py`). Masks and score files: `~/temp.nobackup/d6-hybrid-repro/work/` on media-server (not in
+the repo). Interpretation is **pending Aaron's review**; the numbers below are logged as they came out.
+
+**Step 1, the scorer.** Our scorer on the study's five masks gives every MAE, bias, median, 90th
+percentile and pooled IoU in the study's `scores.json` and `native-scores.json` (colour 193, traces 41,
+challenge 12) to within 1.7e-7 mm² (largest difference of all checks), and every per-pot area in
+`0935/comparison.csv` to within 4.3e-7 mm². The windows cut from the study's full-frame PNGs equal the bits
+in `primary.npz` for all five masks. The study's "1 px disk" control is the 3 x 3 cross: a cross
+dilation of its Aaron windows gives its `growth/summary.json` disk1 figures exactly (colour 34.788,
+traces 13.681); a 3 x 3 square gives 28.676 and 12.147.
+
+**Step 2, our grown mask.** The decoded RGB equals the study's RGB hash (`e9af1fd7...`). `detect_tags`
+finds the same 15 tags (corners within 0.0004 px of the study's), the tray finder the same 11 trays
+(outlines within 0.0001 px), `place_cells` the same cells (within 0.0001 px). Our grown mask has
+1,253,970 px and the same SHA-256 as the study's (`29d1ac0c...`): identical pixel for pixel over the
+whole frame, so identical in all 209 windows (IoU 1.000 in each). Blue margin 20 gives 1,449,835 px
+(+15.6%).
+
+**Step 3, SAM 3 and the hybrid.** Rebuild check: our rewrite of the hybrid rule, on the study's own
+grown and SAM 3 PNGs, gives the study's `hybrid.png` exactly (1,359,367 px, 0 px different; 105,397 px
+added in 164 openings, all 11 trays eligible as blue). Our SAM 3 (Meta code, `sam3.pt`, RTX 2060 SUPER,
+fp16 autocast; the crop boxes and crop RGB hashes equal the study's for all 209 crops): 1,393,350 px
+against the study's 1,406,058 (-0.9%). Median 0.69 s per crop, 144 s for 209 crops, peak 5.2 GB of GPU
+memory (media-server, not a Pi time). Our hybrid (rule on our grown and our SAM 3): 103,185 px added in
+160 openings.
+
+| Mask | MAE colour (193) | study | Bias colour | MAE traces (41) | study | Bias traces | IoU traces (41) | study | MAE challenge (12) | Reproduced |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Study's Aaron, our scorer | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | (step 1: exact) |
+| Study's SAM 3, our scorer | 30.00 | 30.00 | -21.19 | 16.24 | 16.24 | +7.30 | 0.898 | 0.898 | 11.71 | (step 1: exact) |
+| Study's hybrid, our scorer | 32.32 | 32.32 | -30.85 | 9.26 | 9.26 | -2.06 | 0.900 | 0.900 | 2.73 | (step 1: exact) |
+| Our grown | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | yes |
+| Our SAM 3 | 31.31 | 30.00 | -23.71 | 15.79 | 16.24 | +3.58 | 0.897 | 0.898 | 6.91 | yes (+4.4%, -2.8%) |
+| Our hybrid | 32.73 | 32.32 | -31.33 | 9.58 | 9.26 | -2.76 | 0.900 | 0.900 | 2.55 | yes (+1.3%, +3.5%) |
+| Our blue margin 20 | 20.21 | – | -11.67 | 18.13 | – | +14.65 | 0.888 | – | 15.49 | no target |
+| Our grown + 1 px (cross) | 34.79 | – | -33.41 | 13.68 | – | -7.77 | 0.877 | – | 6.62 | no target |
+| Our grown area x 1.083 | 33.03 | – | -30.95 | 14.26 | – | -7.69 | – | – | 14.05 | no target |
+
+Units: the study's mm² (about 4.5% larger than the rig's). Bias = mask minus reference. "Reproduced" by
+the rule written above: each MAE within 10% of the study's figure, and the same order of our three masks
+on each reference. Order: colour proxy SAM 3, hybrid, grown (as the study); traces hybrid, SAM 3, grown
+(as the study). The 12 challenge pots are reported only, not judged.
+
+**Agreement of our masks with the study's, per window (inside the study's square).**
+
+| Ours vs the study's | Windows identical (of 209) | IoU median | IoU 10th percentile | IoU lowest | Pooled IoU | Pixels only ours / only the study's |
+|---|---|---|---|---|---|---|
+| Grown vs Aaron | 209 | 1.000 | 1.000 | 1.000 | 1.000 | 0 / 0 |
+| SAM 3 vs SAM 3 | 40 (all 40 empty in both) | 0.991 | 0.975 | 0.000 | 0.986 | 3,959 / 15,519 |
+| Hybrid vs hybrid | 59 | 0.997 | 0.995 | 0.697 | 0.996 | 1,475 / 3,686 |
+
+Our SAM 3 returns nothing in 5 crops where the study's returned a mask (3-A3, 3-C3, 6-B4, 10-B4, 10-C3;
+623 to 1,967 px in the study's window), and never the other way round. These 5 give the 5 lowest SAM 3
+IoUs (0) and the 4 lowest hybrid IoUs (0.70 to 0.78). On the 41 traced pots our SAM 3 is empty in 10
+windows, the study's in 8.
