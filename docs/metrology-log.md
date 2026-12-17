@@ -19389,3 +19389,100 @@ path (Meta's code with `sam3.pt`) and the study's (`transformers` 5.22.1 with `m
 revision 3c879f3); no measurement set its width. Every result in 65.1 also falls within 5% (largest
 difference +4.4%, our SAM 3 against the colour proxy), so the verdicts do not depend on the choice between
 5% and 10%. The logged numbers in 65.1 are unchanged.
+
+### 65.4 The hybrid on experiment 18: hand outlines and the mat step (method written 2026-12-17, before any exp 18 hybrid number was computed; development check)
+
+**Question.** Sections 65 to 65.3 repeated the D6 study on its own photo. This section tries the study's
+hybrid (the rig's grown mask plus SAM 3 pixels, added only, only on trays the rule finds blue) on
+experiment 18 ("Potato Plants v001", production `ac-testing`), against two things the rig already has:
+Aaron's hand outlines (log 61) and the step in plant area when blue mats were laid (log 36, 36.1, 36.2).
+It is a test on a sample of photos, not a Reprocess: no app reprocess is run and no original exp 18 data
+is changed. Every result is a *development check*.
+
+**Data, all read only.** Photos, stored tray outlines, cells, tag searches and readings from experiment
+18's finished reprocess copy (`444-reprocess-app/rig.db` and its stills on media-server, as logs 61 and
+64 used them; the two 12 Nov photos equal those in `helios-411/rigphotos/` by SHA-256). Geometry per
+photo by the log 64 harness (`experiments/663-segmentation-plans/harness/geometry.load_trays`: stored
+outline, stored tag search, stored cell corners, the tray's mm² per px from its stored reading). Nothing
+is copied from `ac-testing` and `d6-daylight` is not used.
+
+**Masks.**
+- *Grown*: `segmentation.grow_trays` on the full photo with that geometry, as `tray_readings._segment`
+  calls it (the harness's `methods.grow`, src at this branch, unchanged). Reproduction checks first: on
+  captures 32285 and 32300 each of the 56 plants' cell-rule pixel count must equal log 61's `grown_px`
+  (`results_60.csv`); on the mat photos, the grown step of check 2 must come out within 2 points of log
+  64.2's harness figures (tray 4 -22.6%, tray 5 -21.9%).
+- *SAM 3*: as section 65 (`sam3_d6.py`'s settings: `sam3.pt` revision 3c879f3, Meta's code, fp16
+  autocast on the media-server GPU, prompt `plant`, instances with score above 0.30, mask threshold 0.50,
+  one crop per plant cell, the cell polygon's box plus 40 px, crop masks OR-ed). Crops are run only for
+  the trays a check needs (12 Nov: trays 2, 5, 6 on capture 32285 and 1, 3, 4, 7 on capture 32300, as
+  log 61; 6 Nov: trays 3, 4, 5, 6). A neighbouring tray's crop margin could have reached a few edge
+  pixels of these trays' openings in the study's all-cells run; that difference is accepted, not measured.
+- *Hybrid*: `hybrid_rule.hybrid` (the rewrite verified in 65.1 to 0 px), on the photo's RGB, the grown
+  mask, the SAM 3 mask and every stored tray of the photo (all trays count for the "inside exactly one
+  tray" condition of the openings).
+- Per plant or cell, both masks are read by the app's cell rule (each 8-connected piece inside the tray
+  outline counted wholly for the cell holding most of it, `harness/score.CellPieces`, asserted equal to
+  `segmentation.measure_cells`).
+
+**Check 1: Aaron's 56 outlines (log 61).** gb01 to gb56, exp 18, 12 Nov 2026, captures 32285 and 32300,
+all plants on blue mat; Aaron's original ImageJ outlines (`rois_gb/`, `rois_gb2/`, no corrections),
+crop windows from log 61's `key.csv` and `key2.csv`, filled with `mask_rois.fill` (ImageJ's even-odd,
+pixel-centre rule). The 4 #589 plants of log 61 are on other crops and are not used (as log 64.11).
+Per plant, inside the crop window: the cell rule's pixels for the plant's cell (M) against the outline
+(O): IoU = |M ∩ O| / |M ∪ O|, r = |M| / |O|, area error |M| - |O| in px and in rig mm² (px x the tray's
+mm² per px). Reported for grown and hybrid: pooled IoU (sum of intersections over sum of unions), median
+and mean IoU, median r (10th to 90th percentile), mean area error and mean absolute area error (px and
+mm²), and how many plants the hybrid changed at all. No pass line: Aaron's own repeat outlines (IoU 0.915,
+4.0% per outline in area, logs 24 and 61) are set beside them as a yardstick, not a target.
+
+*Group breakdown (Aaron, 2026-12-17).* The same 56, split by the six treatment groups as log 61 split
+them (group from log 61's key files: +C, -C, Fl43, Fl55, Gld12, Ze96; 9, 9, 10, 10, 8 and 10 plants).
+Per group, for grown and hybrid: n, median r, mean r, pooled IoU; across groups the spread of group
+median r (largest minus smallest). Log 61's own test, done the same way on both masks: per group d =
+mean ln r in the group minus mean ln r in the other five, Welch t-test, 99.17% range (95% with Bonferroni
+for six groups) reported as e^d - 1, verdict "bias detected" when the range excludes 0, "ruled out above
+10%" when it lies within -10% to +10%, otherwise "undecided"; one-way ANOVA on ln r. And log 61's
+headline gap, -C against Fl43: (mean mask area of -C / mean mask area of Fl43) / (mean outline area of
+-C / mean outline area of Fl43), with a bootstrap 95% range (10 000 resamples within groups, seed 665).
+Set beside log 61's grown figures (60 plants: -C +16.3%, +C +10.5%, Fl43 -16.4%, gap 1.33, 1.22 to 1.44)
+and log 64.11's grow on these 56 (gap 1.34). Groups of 8 to 10 plants are small: the group figures
+describe this sample; they are not a finding about the treatments.
+
+**Check 2: the mat step (log 36), 6 Nov 2026.** The mats were laid tray by tray from 08:11 to 09:02 UTC
+(36). Two readings of the step, both from photos already chosen by earlier sections:
+- *2a, log 64.2's design (with its pass line).* Trays 4 and 5. Before: every photo 08:30:00 to 08:46:59
+  (tray 4) and 08:30:00 to 08:57:59 (tray 5) UTC; after: 09:14:00 to 09:27:59, every tray matted, as
+  `harness/events.D36` (every photo, the rig's "visit" marks included; a second table leaves out photos
+  marked "visit" or "light changing"). Per photo, the cell rule summed over the tray's 19 plant cells;
+  step = median(after) / median(before) - 1. A method handles mats when both steps are within ±3% (log
+  64's M2 line; a decision taken from about the 3% photo-to-photo spread of 36.1, not a measured
+  tolerance).
+- *2b, log 36.2's own rule (reported, no ±3% line).* Trays 3, 4, 5 and 6, each cell's own before window:
+  photos from 08:30 UTC to 2 minutes before that cell's first matted photo, leaving out photos with a
+  glove in the cell and photos excluded as "light changing" (`358-blue-mats/data/cell_timeline.csv` and
+  `code/steps_cell.py`'s rule, unchanged); after: 09:14 to 09:27 UTC; a cell needs at least 1 before and 2
+  after photos. Per cell: mean area (cell-rule px x the tray's mm² per px) before and after, change in
+  percent; per tray the median change over its cells and the pooled change (summed areas); and the photo
+  spread (median over the tray's cells of the sd of a cell's area over its before photos, as % of its
+  mean). Log 36's rule: a change smaller than twice the photo spread is reported as not found. Log 36.2
+  found that the plants were handled as the mats went down (tray 6's A2 to A5 read 21% to 47% low even at
+  blue margin 20) and that tray 3's before window is only 08:30 to 08:33: part of any step is real for the
+  camera, so a step here is not wholly the method's.
+- Photos: every photo from 08:30 to 09:00 and from 09:14 to 09:27 UTC (45 at one a minute), SAM 3 on
+  trays 3 to 6.
+
+*On soil the hybrid must equal the grown mask.* Before the mats the trays are soil, where the rule finds
+the tray not blue and adds nothing, by design. Checked on every photo and tray of check 2 whose 19 plant
+cells all still read bare in `cell_timeline.csv` (blue share at most 0.5): the rule's blue verdict and
+the pixels added are reported; anything but "not blue, 0 px" is a finding. Trays partly matted while the
+mats went down are reported apart (pixels added to cells still on soil), not judged.
+
+**What this does not cover.** One experiment, one chamber, potato plants. Check 1 is one day, all on blue
+mat, one person's outlines, and the 56 plants were outlined for log 61, so they are not a random sample
+of exp 18's cells; nothing on soil is tested against outlines. Check 2 is one morning, plants of one
+size, with handling in the step. SAM 3 does not run on the Pi 5 or the Hailo; this is an offline run on
+the media-server GPU, and its seconds are not Pi seconds. Tiny, poorly growing plants are a known
+limitation of every method here: misses on them are reported in one line, not pursued. The hybrid rule
+was chosen by the study after looking at D6, not at exp 18, so exp 18 is new data for it; blue margin 20
+(log 36.1) was picked by eye on these same 6 Nov photos and is not rerun here.
