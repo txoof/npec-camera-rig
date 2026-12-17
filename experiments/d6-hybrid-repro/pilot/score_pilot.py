@@ -59,7 +59,7 @@ def main(pilot):
         for t in ("A", "B"):
             masks[t], conf[t] = tracer_mask(pilot / f"tracer-{t}" / f"{code}.json", aaron.shape)
         rec = {"code": code, "background": r["background"], "experiment": r["experiment"],
-               "aaron_px": int(aaron.sum())}
+               "hand_px": int(aaron.sum())}
         pairs = {"A": (masks["A"], aaron), "B": (masks["B"], aaron), "AB": (masks["A"], masks["B"])}
         for name, (m, ref) in pairs.items():
             inter = int((m & ref).sum())
@@ -76,10 +76,10 @@ def main(pilot):
         wr.writeheader()
         wr.writerows(out)
 
-    print(f"{'code':5} {'bg':9} {'aaron_px':>8} {'IoU A':>6} {'IoU B':>6} {'IoU AB':>6} "
-          f"{'A/Aar':>6} {'B/Aar':>6} {'A/B':>6}  conf A / B")
+    print(f"{'code':5} {'bg':9} {'hand_px':>8} {'IoU A':>6} {'IoU B':>6} {'IoU AB':>6} "
+          f"{'A/Hand':>6} {'B/Hand':>6} {'A/B':>6}  conf A / B")
     for r in out:
-        print(f"{r['code']:5} {r['background']:9} {r['aaron_px']:8d} {r['A_iou']:6.3f} {r['B_iou']:6.3f} "
+        print(f"{r['code']:5} {r['background']:9} {r['hand_px']:8d} {r['A_iou']:6.3f} {r['B_iou']:6.3f} "
               f"{r['AB_iou']:6.3f} {r['A_ratio']:6.3f} {r['B_ratio']:6.3f} {r['AB_ratio']:6.3f}  "
               f"{r['A_conf']} / {r['B_conf']}")
 

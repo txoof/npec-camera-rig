@@ -1,4 +1,4 @@
-"""Metrology log 65.6.2: the pixel forest (out of fold, forest_oof.py) against Aaron's 56 log 61 outlines,
+"""Metrology log 65.6.2: the pixel forest (out of fold, forest_oof.py) against the 56 hand log 61 outlines,
 scored exactly as 65.4 check 1 (exp18/score_outlines.py's items, outline fill, Welch test and gap), with
 grow and the hybrid scored again from 65.4's saved masks as a check. Secondary: 64.13.1's "plant14"
 out-of-fold rows, summarised from the saved CSV only.

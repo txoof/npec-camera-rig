@@ -1,9 +1,9 @@
 # Tracer pilot results (#665, step 4)
 
-Computed 2026-12-17 11:14 UTC with score_pilot.py, unchanged output, against the rule in METHOD.md (commit c57380c). Interpretation pending Aaron's review.
+Computed 2026-12-17 11:14 UTC with score_pilot.py, unchanged output, against the rule in METHOD.md (commit c57380c). Interpretation pending review.
 
 ```
-code  bg        aaron_px  IoU A  IoU B IoU AB  A/Aar  B/Aar    A/B  conf A / B
+code  bg        hand_px  IoU A  IoU B IoU AB  A/Hand B/Hand   A/B  conf A / B
 P01   blue mat      9738  0.857  0.858  0.902  0.951  0.941  1.010  clear / uncertain
 P02   mat          90457  0.890  0.859  0.869  0.986  0.943  1.046  uncertain / uncertain
 P03   soil         26719  0.891  0.870  0.913  0.949  0.927  1.023  clear / uncertain
@@ -36,4 +36,4 @@ Background: soil (n=4)
   AB: pooled IoU 0.903, median IoU 0.912, median area ratio 1.006 (range 0.997 to 1.023)
 ```
 
-Decision rule outcome: neither 'go' (needs pooled IoU >= 0.90 for both tracers; A 0.891, B 0.882) nor 'stop' (pooled IoU < 0.85 or median area ratio outside 0.80-1.20). In between: Aaron decides.
+Decision rule outcome: neither 'go' (needs pooled IoU >= 0.90 for both tracers; A 0.891, B 0.882) nor 'stop' (pooled IoU < 0.85 or median area ratio outside 0.80-1.20). In between: left to the project lead.

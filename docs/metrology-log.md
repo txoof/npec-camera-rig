@@ -19229,13 +19229,13 @@ calibration). The study's numbers are compared with themselves, not with the rig
 
 **Masks scored.**
 - *The study's own* (from `primary.npz`'s `mask_bits` and the full-frame PNGs in `0935/masks/`):
-  Aaron (the rig's grown mask, from the study's replay of commit 2003078), SAM 3, hybrid; fixed 0.10
+  hand outlines (the rig's grown mask, from the study's replay of commit 2003078), SAM 3, hybrid; fixed 0.10
   and SAM 2.1 for completeness.
 - *Ours, from the repo*: the grown mask made from the photo by `src/npec_rig` at origin/main
   (`segmentation.py` is identical to 2003078): tags found with `detect_tags`, trays with the rig's tray
   finder and the matched calibration, cells with `place_cells`, then `grow_trays` as
   `tray_readings._segment` calls it. Our tray outlines and cells are compared with those in the study's
-  `0935/rig/result.json`, and our mask with the study's Aaron mask pixel by pixel (whole frame and per
+  `0935/rig/result.json`, and our mask with the study's hand-outline mask pixel by pixel (whole frame and per
   window: pixels that differ, IoU). They should be the same; any difference is explained, not tuned away.
 - *Controls on our grown mask*, none chosen on these references:
   blue margin 20 (`GROWN_BLUE_MARGIN = 20`, set for the run as in the log 64 harness, `src/` unchanged;
@@ -19265,14 +19265,14 @@ validated by re-scoring the study's five masks (step 1).
 
 | Mask | MAE, colour proxy (193) | MAE, blind traces (41) | Pooled IoU, traces (41) |
 |---|---|---|---|
-| Aaron (grown) | 53.76 | 26.69 | 0.849 |
+| Hand outlines (grown) | 53.76 | 26.69 | 0.849 |
 | SAM 3 | 30.00 | 16.24 | 0.898 |
 | Hybrid | 32.32 | 9.26 | 0.900 |
 
 Step 1 (the study's masks, our scorer) must give these to 0.01 mm² and 0.001 IoU; otherwise the scorer
 is wrong and nothing later is scored until it is found. For our own masks, "reproduced" means each MAE
 within 10% of the study's figure and the same order of the three masks on each reference (colour proxy:
-SAM 3, hybrid, Aaron from best; traces: hybrid, SAM 3, Aaron). IoU is reported beside it, not judged. The
+SAM 3, hybrid, hand outlines from best; traces: hybrid, SAM 3, hand outline). IoU is reported beside it, not judged. The
 controls have no target; they are reported against both references.
 
 **What this does not cover.** One photo, one date, one chamber, all trays on blue mats: nothing here says
@@ -19288,14 +19288,14 @@ the study's computation can be repeated; it does not show the hybrid measures pl
 Scored 2026-12-17 on media-server with the scripts in `experiments/d6-hybrid-repro/` (each script's docstring says what it
 does; run order `step1_rescore.py`, `make_grown.py`, `rebuild_check.py`, `sam3_d6.py`,
 `score_all.py`). Masks and score files: `~/temp.nobackup/d6-hybrid-repro/work/` on media-server (not in
-the repo). Interpretation is **pending Aaron's review**; the numbers below are logged as they came out.
+the repo). Interpretation is **pending review**; the numbers below are logged as they came out.
 
 **Step 1, the scorer.** Our scorer on the study's five masks gives every MAE, bias, median, 90th
 percentile and pooled IoU in the study's `scores.json` and `native-scores.json` (colour 193, traces 41,
 challenge 12) to within 1.7e-7 mm² (largest difference of all checks), and every per-pot area in
 `0935/comparison.csv` to within 4.3e-7 mm². The windows cut from the study's full-frame PNGs equal the bits
 in `primary.npz` for all five masks. The study's "1 px disk" control is the 3 x 3 cross: a cross
-dilation of its Aaron windows gives its `growth/summary.json` disk1 figures exactly (colour 34.788,
+dilation of its hand-outline windows gives its `growth/summary.json` disk1 figures exactly (colour 34.788,
 traces 13.681); a 3 x 3 square gives 28.676 and 12.147.
 
 **Step 2, our grown mask.** The decoded RGB equals the study's RGB hash (`e9af1fd7...`). `detect_tags`
@@ -19315,7 +19315,7 @@ memory (media-server, not a Pi time). Our hybrid (rule on our grown and our SAM 
 
 | Mask | MAE colour (193) | study | Bias colour | MAE traces (41) | study | Bias traces | IoU traces (41) | study | MAE challenge (12) | Reproduced |
 |---|---|---|---|---|---|---|---|---|---|---|
-| Study's Aaron, our scorer | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | (step 1: exact) |
+| Study's hand outlines, our scorer | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | (step 1: exact) |
 | Study's SAM 3, our scorer | 30.00 | 30.00 | -21.19 | 16.24 | 16.24 | +7.30 | 0.898 | 0.898 | 11.71 | (step 1: exact) |
 | Study's hybrid, our scorer | 32.32 | 32.32 | -30.85 | 9.26 | 9.26 | -2.06 | 0.900 | 0.900 | 2.73 | (step 1: exact) |
 | Our grown | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | yes |
@@ -19334,7 +19334,7 @@ on each reference. Order: colour proxy SAM 3, hybrid, grown (as the study); trac
 
 | Ours vs the study's | Windows identical (of 209) | IoU median | IoU 10th percentile | IoU lowest | Pooled IoU | Pixels only ours / only the study's |
 |---|---|---|---|---|---|---|
-| Grown vs Aaron | 209 | 1.000 | 1.000 | 1.000 | 1.000 | 0 / 0 |
+| Grown vs hand outlines | 209 | 1.000 | 1.000 | 1.000 | 1.000 | 0 / 0 |
 | SAM 3 vs SAM 3 | 40 (all 40 empty in both) | 0.991 | 0.975 | 0.000 | 0.986 | 3,959 / 15,519 |
 | Hybrid vs hybrid | 59 | 0.997 | 0.995 | 0.697 | 0.996 | 1,475 / 3,686 |
 
@@ -19343,41 +19343,41 @@ Our SAM 3 returns nothing in 5 crops where the study's returned a mask (3-A3, 3-
 IoUs (0) and the 4 lowest hybrid IoUs (0.70 to 0.78). On the 41 traced pots our SAM 3 is empty in 10
 windows, the study's in 8.
 
-### 65.2 Tracer pilot: AI-traced outlines against Aaron's hand outlines (2026-12-17; development check)
+### 65.2 Tracer pilot: AI-traced outlines against the hand outlines (2026-12-17; development check)
 
 **Why.** The study's placement evidence rests on one AI tracer's outlines, never checked against a person.
-This pilot asks whether AI agents tracing blind can stand in for Aaron's hand outlines as a reference.
+This pilot asks whether AI agents tracing blind can stand in for the hand outlines as a reference.
 
 **Method.** Written in `experiments/d6-hybrid-repro/pilot/METHOD.md` and committed (c57380c) after both
-tracers finished and before any outline was compared with Aaron's. 10 crops chosen by a fixed rule
+tracers finished and before any outline was compared with the hand. 10 crops chosen by a fixed rule
 (every k-th in sorted ID order): 5 from the log 61 set (exp 18, blue mat) and 5 from the log 64.9 set
-(exp 5; 4 on soil, 1 on mat), the exact pixels Aaron outlined, shuffled to codes P01 to P10. Reference:
-Aaron's original ImageJ outlines (not corrections), even-odd fill. Two tracers, A and B: separate Claude
+(exp 5; 4 on soil, 1 on mat), the exact pixels that were hand-outlined, shuffled to codes P01 to P10. Reference:
+the original hand ImageJ outlines (not corrections), even-odd fill. Two tracers, A and B: separate Claude
 Opus 5.5 agents given only the crops, coordinate-tick copies and tracing rules written from the study's
 own; no outlines, names or purpose. Code was allowed only for viewing and drawing their own polygons. Masks:
 union of polygons minus holes, pixel centres. Statistics: IoU and area ratio per crop, pooled IoU (sum of
 intersections over sum of unions). Decision rule fixed in advance: go to all 76 crops if both tracers reach
 pooled IoU of at least 0.90 and median area ratio 0.90 to 1.10; stop if either is below 0.85 or outside 0.80
-to 1.20; otherwise Aaron decides. Yardstick: Aaron's own repeat outlines, IoU 0.915 (potato plants on soil,
+to 1.20; otherwise a decision for the project lead. Yardstick: the annotator's own repeat outlines, IoU 0.915 (potato plants on soil,
 not like for like).
 
 **Results** (unchanged output of `score_pilot.py`; per-crop table in `experiments/d6-hybrid-repro/pilot/RESULTS.md`).
 
 | Pair | Pooled IoU | Median IoU | Median area ratio (range) |
 |---|---|---|---|
-| Tracer A vs Aaron | 0.891 | 0.880 | 0.986 (0.931 to 1.059) |
-| Tracer B vs Aaron | 0.882 | 0.868 | 0.975 (0.927 to 1.112) |
+| Tracer A vs hand outlines | 0.891 | 0.880 | 0.986 (0.931 to 1.059) |
+| Tracer B vs hand outlines | 0.882 | 0.868 | 0.975 (0.927 to 1.112) |
 | Tracer A vs tracer B | 0.890 | 0.893 | 1.001 (0.950 to 1.046) |
-| A vs Aaron, 5 blue-mat crops (6,292 to 9,738 px) | 0.866 | 0.866 | 1.018 |
-| B vs Aaron, 5 blue-mat crops | 0.856 | 0.858 | 1.025 |
-| A vs Aaron, 4 soil crops (26,719 to 54,861 px) | 0.898 | 0.898 | 0.958 |
-| B vs Aaron, 4 soil crops | 0.901 | 0.901 | 0.944 |
+| A vs hand outlines, 5 blue-mat crops (6,292 to 9,738 px) | 0.866 | 0.866 | 1.018 |
+| B vs hand outlines, 5 blue-mat crops | 0.856 | 0.858 | 1.025 |
+| A vs hand outlines, 4 soil crops (26,719 to 54,861 px) | 0.898 | 0.898 | 0.958 |
+| B vs hand outlines, 4 soil crops | 0.901 | 0.901 | 0.944 |
 
-Decision rule outcome: neither go nor stop; Aaron decides. Tracer A marked 9 of 10 crops clear, tracer B 3 of 10.
+Decision rule outcome: neither go nor stop; a decision for the project lead. Tracer A marked 9 of 10 crops clear, tracer B 3 of 10.
 
-**Interpretation.** Pending Aaron's review.
+**Interpretation.** pending review.
 
-**What it does not cover.** 10 crops, two tracers of one model family, one pass each. For exp 5 Aaron saw
+**What it does not cover.** 10 crops, two tracers of one model family, one pass each. For exp 5 the annotator saw
 a dashed cell square; the tracers had only "central plant". The exp 5 picks are all one by-eye colour class.
 The blue-mat crops are small plants, where IoU is most sensitive to edge placement.
 
@@ -19395,7 +19395,7 @@ difference +4.4%, our SAM 3 against the colour proxy), so the verdicts do not de
 **Question.** Sections 65 to 65.3 repeated the D6 study on its own photo. This section tries the study's
 hybrid (the rig's grown mask plus SAM 3 pixels, added only, only on trays the rule finds blue) on
 experiment 18 ("Potato Plants v001", production `ac-testing`), against two things the rig already has:
-Aaron's hand outlines (log 61) and the step in plant area when blue mats were laid (log 36, 36.1, 36.2).
+the hand outlines (log 61) and the step in plant area when blue mats were laid (log 36, 36.1, 36.2).
 It is a test on a sample of photos, not a Reprocess: no app reprocess is run and no original exp 18 data
 is changed. Every result is a *development check*.
 
@@ -19425,18 +19425,18 @@ is copied from `ac-testing` and `d6-daylight` is not used.
   outline counted wholly for the cell holding most of it, `harness/score.CellPieces`, asserted equal to
   `segmentation.measure_cells`).
 
-**Check 1: Aaron's 56 outlines (log 61).** gb01 to gb56, exp 18, 12 Nov 2026, captures 32285 and 32300,
-all plants on blue mat; Aaron's original ImageJ outlines (`rois_gb/`, `rois_gb2/`, no corrections),
+**Check 1: the 56 hand outlines (log 61).** gb01 to gb56, exp 18, 12 Nov 2026, captures 32285 and 32300,
+all plants on blue mat; the original hand ImageJ outlines (`rois_gb/`, `rois_gb2/`, no corrections),
 crop windows from log 61's `key.csv` and `key2.csv`, filled with `mask_rois.fill` (ImageJ's even-odd,
 pixel-centre rule). The 4 #589 plants of log 61 are on other crops and are not used (as log 64.11).
 Per plant, inside the crop window: the cell rule's pixels for the plant's cell (M) against the outline
 (O): IoU = |M ∩ O| / |M ∪ O|, r = |M| / |O|, area error |M| - |O| in px and in rig mm² (px x the tray's
 mm² per px). Reported for grown and hybrid: pooled IoU (sum of intersections over sum of unions), median
 and mean IoU, median r (10th to 90th percentile), mean area error and mean absolute area error (px and
-mm²), and how many plants the hybrid changed at all. No pass line: Aaron's own repeat outlines (IoU 0.915,
+mm²), and how many plants the hybrid changed at all. No pass line: the annotator's own repeat outlines (IoU 0.915,
 4.0% per outline in area, logs 24 and 61) are set beside them as a yardstick, not a target.
 
-*Group breakdown (Aaron, 2026-12-17).* The same 56, split by the six treatment groups as log 61 split
+*Group breakdown (decision, 2026-12-17).* The same 56, split by the six treatment groups as log 61 split
 them (group from log 61's key files: +C, -C, Fl43, Fl55, Gld12, Ze96; 9, 9, 10, 10, 8 and 10 plants).
 Per group, for grown and hybrid: n, median r, mean r, pooled IoU; across groups the spread of group
 median r (largest minus smallest). Log 61's own test, done the same way on both masks: per group d =
@@ -19493,7 +19493,7 @@ Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/exp18/` (`run_m
 `score_outlines.py` and `score_matstep.py`; their outputs `outlines_summary.txt`,
 `outlines_per_plant.csv`, `matstep_summary.txt` and `matstep_cells.csv` are in the same folder; masks
 in `~/temp.nobackup/d6-hybrid-repro/exp18/masks/`, not in the repo). The numbers are logged as they
-came out. Interpretation is **pending Aaron's review**.
+came out. Interpretation is **pending review**.
 
 **Runs.** 47 photos (2 of 12 Nov, 45 of 6 Nov), SAM 3 median 54.8 s per 6 Nov photo for 76 crops, peak
 5.2 GB of GPU memory (media-server, not a Pi time). Tray 3 was not found in 3 of the 45 mat photos
@@ -19506,7 +19506,7 @@ Outline pixels from `mask_rois.fill` are within 1 px of log 61's `hand_px` (with
 harness's own fill). Mat step 2a, grown: tray 4 -22.6%, tray 5 -21.9%, equal to log 64.2's harness. No
 plant's cell-rule pixels reach outside its crop window.
 
-**Check 1: Aaron's 56 outlines (12 Nov, all on blue mat).** The hybrid changed all 56 plants.
+**Check 1: the 56 hand outlines (12 Nov, all on blue mat).** The hybrid changed all 56 plants.
 
 | Mask | Pooled IoU | Median IoU | Mean IoU | Median r (10th to 90th pct) | Mean error px | Mean abs error px | Mean error mm² | Mean abs error mm² |
 |---|---|---|---|---|---|---|---|---|
@@ -19514,7 +19514,7 @@ plant's cell-rule pixels reach outside its crop window.
 | Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
 
 r = mask px / outline px; error = mask minus outline; mm² = px x the tray's stored mm² per px (rig
-units). Yardstick, not a target: Aaron's own repeat outlines, IoU 0.915 and 4.0% in area per outline.
+units). Yardstick, not a target: the annotator's own repeat outlines, IoU 0.915 and 4.0% in area per outline.
 No plant has a hybrid IoU below 0.5.
 
 **Group breakdown** (log 61's groups and test; d is the group's mean ln r against the other five,
@@ -19574,7 +19574,7 @@ While the mats went down, 24 photo-trays were partly matted: the rule found the 
 and on 4 it added pixels to cells that still read bare (409 px on tray 3 at 08:35; 377, 248 and 23 px on
 tray 4 at 08:52, 08:55 and 08:56 UTC). Those photos are not in any before or after window.
 
-**Interpretation.** Pending Aaron's review.
+**Interpretation.** pending review.
 
 ### 65.5 The hybrid beside log 64's methods on exp 18 (compilation, 2026-12-17)
 
@@ -19629,8 +19629,8 @@ was found (at least twice the spread) for grow on all four trays and for the hyb
 
 #### 65.5.2 Outline checks on exp 18: three different outline sets
 
-*Set A: log 61, Aaron's 56 outlines of 12 Nov 2026 (captures 32285 and 32300, all on blue mat), drawn by
-Aaron blind in ImageJ, no machine draft shown. Cell rule.*
+*Set A: log 61, the 56 hand outlines of 12 Nov 2026 (captures 32285 and 32300, all on blue mat), drawn
+blind in ImageJ, no machine draft shown. Cell rule.*
 
 | Method | Pooled IoU | Median r (10th to 90th pct) | Mean abs error mm² | Section |
 |---|---|---|---|---|
@@ -19662,7 +19662,7 @@ and -3.6% undecided; Fl55 -5.8% and -2.8%, Gld12 -3.1% and -4.0%, both undecided
 Other methods: per-group figures not logged.
 
 *Set B: log 64.14's held-out test, 60 plants of capture 33918, 13 Nov 2026 13:14 UTC (10 per soil group).
-Reference: Aaron's corrected SAM 3 drafts (59 plants) and one outline from scratch; 19 of the 60 are also
+Reference: hand-corrected SAM 3 drafts (59 plants) and one outline from scratch; 19 of the 60 are also
 log 61 plants. The statistic is the worst of 15 group pairs, ratio of group mean r, 90% bootstrap range,
 pass = every pair inside 0.95 to 1.05; it is not the -C / Fl43 gap of the table above.*
 
@@ -19678,7 +19678,7 @@ pass = every pair inside 0.95 to 1.05; it is not the -C / Fl43 gap of the table 
 | Grow from leaf cores | 2 | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 64.14.2 |
 | Hybrid | not tested | not tested | not tested | |
 
-*Set C (not exp 18, for completeness): exp 5, Aaron's 20 held-out outlines drawn from scratch, 4, 5 and
+*Set C (not exp 18, for completeness): exp 5, the 20 held-out hand outlines drawn from scratch, 4, 5 and
 11 Dec 2026, mixed crops and backgrounds; mean IoU, a plant dropped whole counts 0 (64.9.1, 64.13.1).*
 Grow 0.682; blue margin 20 0.746; rule A 0.675; plan 1 0.732; plan 3 0.684; plan 2 v0 0.724; SAM 3
 `plant` 0.761; pixel forest v1 0.763; form 1 0.766; form 2 0.834; hybrid not tested.
@@ -19702,7 +19702,7 @@ a Pi time. The photos differ in tray count, so the rows are not a ranking.
 
 #### 65.5.4 Comparability
 
-- *Outline sets.* Set A (12 Nov, Aaron's blind outlines) and set B (13 Nov, corrected SAM 3 drafts) are
+- *Outline sets.* Set A (12 Nov, blind hand outlines) and set B (13 Nov, corrected SAM 3 drafts) are
   different photos, days and references; set B's reference favours methods shaped like SAM 3 (64.14.2).
   The hybrid has figures on set A only, and the pixel forest, form 1, form 2 and SAM 3 only on set B (plus
   out-of-fold gaps on set A), so the hybrid and the forest are never scored on the same outline set.
@@ -19723,7 +19723,7 @@ a Pi time. The photos differ in tray count, so the rows are not a ranking.
 - *Time.* Different photos, tray counts and machine load (64.2's seconds were on a shared machine); the
   hybrid's time is for SAM 3 on selected crops on four trays, not a full photo.
 
-**Interpretation:** pending Aaron's review.
+**Interpretation:** pending review.
 
 ### 65.6 Run time per method, and the pixel forest on log 61's outlines (method written 2026-12-17, before any number of this section was computed; development check)
 
@@ -19757,7 +19757,7 @@ warm-up and discarded; then the five photos are timed in date order, once each.
 - *Grow + blue-mat margin 20* and *margin 10*: harness `methods.margin20`, `methods.margin10`.
 - *Hue band threshold*: harness `methods.rule_a`.
 - *Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `runs/plan2/models/p2_v1_interim.joblib`
-  (sha256 617fed41...), threshold 0.4, smallest kept piece 0.5 mm² (`frozen_v1.json`; Aaron's 4 mm² of 64.15.1
+  (sha256 617fed41...), threshold 0.4, smallest kept piece 0.5 mm² (`frozen_v1.json`; the 4 mm² of 64.15.1
   is not applied), 16 forest jobs, as the 64.13.1 timing; CPU only, the venv Python with the plan 2 library
   folder.
 - *SAM 3 alone, the D6 study's settings*: `exp18/run_masks.sam3_mask` (65.4): `sam3.pt` revision 3c879f3,
@@ -19800,7 +19800,7 @@ run folder.
 If any plant differs, the difference is reported and the refitted masks are scored anyway, labelled "refit,
 not identical to 64.13.1".
 
-**Scoring, exactly as 65.4 check 1.** Aaron's original ImageJ outlines filled with `mask_rois.fill`, the cell
+**Scoring, exactly as 65.4 check 1.** the original hand ImageJ outlines filled with `mask_rois.fill`, the cell
 rule inside each crop window; pooled IoU, median and mean IoU, median r (10th to 90th percentile), mean
 error and mean absolute error in px and in rig mm². Group breakdown as 65.4: per group n, median r, mean r,
 pooled IoU, d = group mean ln r against the other five with Welch's test and 99.17% range, the verdict
@@ -19831,8 +19831,8 @@ scratch viewer.
 5. `plants_compare.png`: four of the 56 plants. Rule: leave out plants whose outline is under 100 mm² (rig
    units; tiny plants are a known limitation), then take the plant whose grow area ratio (65.4,
    `outlines_per_plant.csv`) is nearest the 10th, 40th, 60th and 90th percentile of the rest. One row per
-   plant, left to right: photo crop with Aaron's outline in yellow, Aaron's outline filled, grow, hybrid,
-   forest (out of fold), each mask the pixels the cell rule counts for that plant, with Aaron's outline drawn
+   plant, left to right: photo crop with the hand outline in yellow, the hand outline filled, grow, hybrid,
+   forest (out of fold), each mask the pixels the cell rule counts for that plant, with the hand outline drawn
    over it. Each crop is turned (quarter turns, never mirrored) so the direction to the tray's tag (cell A1)
    points to the bottom left; most crops do not show the tag itself, and the caption says so.
 
@@ -19849,7 +19849,7 @@ Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/compare/` (`for
 same folder: `timing/` (one JSON per method and `conditions.txt`), `forest_oof_repro.json`,
 `forest_outlines_summary.txt`, `outlines_per_plant_3methods.csv`; the forest's fold masks are in
 `~/temp.nobackup/d6-hybrid-repro/compare/forest_oof/` (not in the repo). The numbers are logged as they came
-out. Interpretation is **pending Aaron's review**.
+out. Interpretation is **pending review**.
 
 **Timing (65.6.1).** Run 12:49 to 13:24 UTC, one process per method in the order of the table, after the
 forest refit below had finished. Before every method `nvidia-smi` showed no compute process and 208 MiB in
@@ -19893,7 +19893,7 @@ treatment group out):
 | Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
 | Pixel forest, out of fold | 0.910 | 0.906 | 0.904 | 0.993 (0.937 to 1.057) | -23 | 184 | -0.93 | 7.51 |
 
-No plant has an IoU below 0.5 with any of the three. Yardstick, not a target: Aaron's own repeat outlines,
+No plant has an IoU below 0.5 with any of the three. Yardstick, not a target: the annotator's own repeat outlines,
 IoU 0.915 and 4.0% in area per outline.
 
 **Group breakdown, pixel forest out of fold** (log 61's groups and test, as 65.4; grow and hybrid are in 65.4):
@@ -19935,7 +19935,7 @@ measurement. Made by `compare/plot_matstep.py`.*
 
 *Figure: top, log 61's 56 outlines drawn from scratch (pooled IoU and median method area ÷ outline area)
 for grow, the hybrid and the pixel forest out of fold; bottom, a different set, log 64.14's 60 plants
-(reference = Aaron's corrected SAM 3 drafts; mean IoU and median ratio from 64.14.2's results table). The two
+(reference = hand-corrected SAM 3 drafts; mean IoU and median ratio from 64.14.2's results table). The two
 sets are on separate axes and are not compared bar to bar. Made by `compare/plot_outlines.py`.*
 
 ![Median area ratio per treatment group, grow, hybrid and pixel forest](figures/65/methods_groups.png)
@@ -19950,11 +19950,11 @@ for grow, the hybrid and the pixel forest out of fold; dashed line = same area. 
 cells each), median (marker) and range (line), log scale; media-server (RTX 2060 SUPER), not the Pi. Made by
 `compare/plot_timing.py` from `compare/timing/`.*
 
-![Four plants: photo, Aaron's outline, grow, hybrid, pixel forest](figures/65/plants_compare.png)
+![Four plants: photo, the hand outline, grow, hybrid, pixel forest](figures/65/plants_compare.png)
 
-*Figure: four of log 61's plants (rule in 65.6.3), one per row. Left to right: the photo with Aaron's outline
+*Figure: four of log 61's plants (rule in 65.6.3), one per row. Left to right: the photo with the hand outline
 drawn in yellow; his outline filled white; then the pixels grow, the hybrid and the pixel forest (out of
-fold) count for the plant's cell, white on black, with Aaron's outline as a yellow line. Each crop is zoomed
+fold) count for the plant's cell, white on black, with the hand outline as a yellow line. Each crop is zoomed
 to the plant and turned (quarter turns, never mirrored) so the direction to the tray's tag is toward the
 bottom left; the tag itself is not in view. Made by `compare/plot_plants.py`.*
 
@@ -19962,7 +19962,7 @@ bottom left; the tag itself is not in view. Made by `compare/plot_plants.py`.*
 out of fold with settings chosen with these 56 plants in view; set B's figures are logged ones from another
 reference, not rerun.
 
-**Interpretation.** Pending Aaron's review.
+**Interpretation.** pending review.
 
 ### 65.7 The hybrid on log 64.14's 60 plants, set B (method written 2026-12-17, before any number of this section was computed; development check)
 

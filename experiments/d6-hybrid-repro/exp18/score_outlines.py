@@ -1,7 +1,7 @@
-"""Metrology log 65.4, check 1: grown and hybrid against Aaron's 56 outlines of log 61, and the
+"""Metrology log 65.4, check 1: grown and hybrid against the 56 hand outlines of log 61, and the
 treatment-group breakdown done the way log 61 did it.
 
-Outlines: Aaron's original .roi files (rois_gb/, rois_gb2/), filled with mask_rois.fill (ImageJ's
+Outlines: the original hand .roi files (rois_gb/, rois_gb2/), filled with mask_rois.fill (ImageJ's
 even-odd pixel-centre rule; copy of origin/main experiments/round3-classifier/code/mask_rois.py).
 Masks: OUT/<capture>/{grown,hybrid}.png from run_masks.py, read by the cell rule inside each crop
 window (harness score.method_window_mask / score_item).

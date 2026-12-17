@@ -125,7 +125,7 @@ def fig_groups(a):
         ax.spines[s].set_visible(False)
     spread = {c: max(a[c]["groups"].values()) - min(a[c]["groups"].values()) for c in A_CODES}
     PC.finish(fig, "methods_groups.png",
-              "Exp 18, Aaron's 56 outlines of 12 Nov 2026 (log 61): does a method read some treatment groups\n"
+              "Exp 18, the 56 hand outlines of 12 Nov 2026 (log 61): does a method read some treatment groups\n"
               "larger than others? Median area ratio per group",
               codes=A_CODES,
               notes=["Groups of 9, 9, 10, 10, 8 and 10 plants (+C, -C, Fl43, Fl55, Gld12, Ze96); the 4 log 61 plants outlined on other crops "

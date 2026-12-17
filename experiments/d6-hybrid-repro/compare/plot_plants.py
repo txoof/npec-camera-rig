@@ -1,8 +1,8 @@
-"""65.6 figure 5: four of log 61's 56 plants, photo crop, Aaron's outline, grow, hybrid, pixel forest (out of fold).
+"""65.6 figure 5: four of log 61's 56 plants, photo crop, hand outline, grow, hybrid, pixel forest (out of fold).
 
 Rule (65.6.3): leave out plants whose outline is under 100 mm² (rig units), then take the plant whose grow area
 ratio (65.4, exp18/outlines_per_plant.csv) is nearest the 10th, 40th, 60th and 90th percentile of the rest.
-Each mask panel shows the pixels the cell rule counts for that plant, Aaron's outline drawn over it in yellow.
+Each mask panel shows the pixels the cell rule counts for that plant, the hand outline drawn over it in yellow.
 Each crop is turned by quarter turns (never mirrored) so the direction from the tray's centre to its tag
 cell (A1) points to the bottom left.
     PYTHONPATH=<wt>/src:<wt>/experiments/663-segmentation-plans/harness python -B plot_plants.py"""
@@ -62,7 +62,7 @@ def main():
     gl = sorted({it.group for it in items.values()})
     cache = {}
     fig, axes = plt.subplots(4, 5, figsize=(PC.W_IN, 9.6))
-    heads = ["Photo, Aaron's\noutline in yellow", "Aaron's outline\n(filled white)", "Grow from leaf\ncores (app)",
+    heads = ["Photo, hand\noutline in yellow", "Hand outline\n(filled white)", "Grow from leaf\ncores (app)",
              "Hybrid (grown\n+ SAM 3 edges)", "Pixel forest\n(out of fold)"]
     for row, (p, rec) in enumerate(chosen):
         it = items[rec["item"]]
@@ -115,11 +115,11 @@ def main():
                                 fontsize=10)
         axes[row][1].set_xlabel(f"{int(o.sum())} px", fontsize=10)
     PC.finish(fig, "plants_compare.png",
-              "Four of Aaron's 56 outlined plants (exp 18, 12 Nov 2026, blue mat): what each method counts as plant",
+              "Four of the 56 hand-outlined plants (exp 18, 12 Nov 2026, blue mat): what each method counts as plant",
               notes=[f"Plants chosen by a fixed rule: of the {n_pool} plants with an outline of at least 100 mm², the ones whose grow area ÷ "
                      "outline area is nearest the 10th, 40th, 60th and 90th percentile (top row: grow reads the plant smallest).",
-                     "Colours: in the first column the photo with Aaron's outline drawn in yellow; in the other columns white = pixels the method "
-                     "counts for this plant's cell (the app's cell rule), black = not counted, yellow line = Aaron's outline.",
+                     "Colours: in the first column the photo with the hand outline drawn in yellow; in the other columns white = pixels the method "
+                     "counts for this plant's cell (the app's cell rule), black = not counted, yellow line = hand outline.",
                      "Each crop is zoomed to the plant and its outline (same zoom in every panel of a row) and turned (quarter turns, never mirrored) so the direction to the tray's tag (cell A1) is toward the bottom left; "
                      "each crop is zoomed to the plant, so the tag itself is not in view.",
                      "Pixel forest: out of fold, from a model that did not train on this plant's treatment group (log 64.13.1's folds, refitted "
