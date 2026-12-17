@@ -21365,3 +21365,21 @@ mats laid that morning, 13 photo pairs; bands of a few hundred pair-cells at mos
 The forest figures of 64.15 (14 Nov) are another day and are not compared with these. The hybrid's noise on
 soil is grow's by its rule (checked on 2 pairs). Why SAM 3 adds nothing to a cell in some photos was not
 investigated.
+
+### 65.16 Scorecard of grow, the hybrid and the pixel forest (compilation, 2026-12-17)
+
+A compilation of results logged above, for sharing; it adds no measurement. Made by
+`experiments/d6-hybrid-repro/compare/plot_scorecard.py`: the D4 and 1-minute numbers are read from
+`d4/trace/results-48/scores.json` and `exp18/stability/summary.json`; the rest are copied from 65.4, 65.5.1,
+65.6 and 65.7 (pooled IoU on the 56 hand outlines 0.744 / 0.880 / 0.910; mean IoU on set B 0.787 / 0.897 /
+0.925; spread of group median ratio 0.217 / 0.084 / 0.052; mat step tray 4 and 5 -22.6 / -21.9%, -7.6 / -7.5%,
++3.7 / +8.3%), checked against the log text.
+
+![Grow, the hybrid and the pixel forest on six tests](figures/65/methods_scorecard.png)
+
+*Figure: six panels, grow from leaf cores grey, the hybrid dark gold, the pixel forest red: (1) pooled IoU on
+the 56 hand outlines; (2) mean IoU on set B's 60 plants; (3) spread of the soil groups' median area ratio;
+(4) the mat step on trays 4 and 5, grey band ±3%; (5) D4, mean absolute area difference per cell from tracer A
+and tracer B (48 cells), dashed line the tracers against each other; (6) pooled 1-minute RMS on blue mats
+(65.15.1). The notes give the sources, the run times and the references. Interpretation of panels 5 and 6:
+pending review.*
