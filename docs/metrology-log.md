@@ -20184,3 +20184,69 @@ running experiment's own per-photo work would compete for the same cores. Only g
 the Pi; SAM 3, the hybrid and the SAM 2.1 forms are GPU methods and are not timed here.
 
 **Results:** pending (added in the same commit as the scripts).
+
+### 65.9 The pixel forest on the D6 photo: a test on species it was not trained on (method written 2026-12-17, before the forest was run on any D6 photo; development check)
+
+**Label: development check.** Question: how does the frozen pixel forest of log 64.13 score on the D6
+study's photo, framed and scored exactly as 65.1 scored the other D6 masks? Code in
+`experiments/d6-hybrid-repro/forest-d6/`; outputs under `~/temp.nobackup/d6-hybrid-repro/forest-d6/` (not in
+the repo).
+
+**What makes this a cross-species test.** The forest was trained only on potato plants: its 116 training
+items (64.13) are exp 18 and exp 5 potato plants (log 61's outlines, log 33 cells and 30 corrected cells).
+The D6 trays hold other species (cucurbits, peas and others), none of which is in any training label. So the
+forest meets a new plant type, a new experiment and a new chamber Pi in one photo. Nothing of the forest is
+changed for D6: no retraining, no new threshold, no new smallest piece, no colour adjustment, no choice of
+trays. The forest is run once on the photo.
+
+**Prediction, written before the run.** The project lead expects the forest to fail on these species.
+Read here as: against the 41 blind traces, the forest's MAE is larger than that of the app's grown mask
+(26.69 study mm², 65.1) and its pooled IoU lower than grown's (0.849). The prediction holds when both are
+true, does not hold when neither is, and is "mixed" otherwise. This reading of "fail" is a decision made here,
+not a measurement. The colour proxy (193 pots) is reported beside it and not judged.
+
+**The forest, frozen as 65.6.** `plan2/p2method.P2` (from `experiments/663-segmentation-plans/`, read only) with
+`runs/plan2/models/p2_v1_interim.joblib` (sha256 617fed41..., checked before the run), threshold 0.4 and
+smallest kept piece 0.5 mm² from `frozen_v1.json`, 16 forest jobs, CPU only, the app's venv Python with the
+plan 2 library folder, as 65.6.1. Per tray: the tray outline minus the tag square x1.6 and the white paper,
+the forest probability at half resolution, bilinear to full size, above 0.4, pieces under 0.5 mm² dropped
+(8-connected); the trays' masks OR-ed into one whole-frame mask.
+
+**Photo and geometry.** The D6 photo and calibration as 65 (JPEG and calibration SHA-256 checked before the
+run; the decoded RGB checked against the study's RGB hash `e9af1fd7...`; decode by `images.decode_full`, as
+65.1). The 11 trays' outlines and cells as `make_grown.py` found them (`work/geometry_ours.json`, which 65.1
+showed equal to the study's within 0.0001 px). Each tray's tag corners from `detect_tags` on the same decode
+(65.1: the same 15 tags as the study's). mm² per px for the smallest-piece rule: the calibration's scale field
+at the centre of the tray outline, squared (in exp 18 runs this came from the stored reading; here there is
+no stored reading).
+
+**Framing and scoring: 65.1's, unchanged.** The whole-frame forest mask is cut into the study's 209 windows
+at `primary.npz`'s corners (`score.Study.chips_from_full`) and scored by `score.Study.score`, so the numbers
+are in the study's mm² (about 4.5% larger than the rig's). Reported: MAE and bias over the 193 colour-proxy
+pots; MAE, bias and pooled IoU over the 41 traced pots; the same for the 12 challenge pots, reported apart and
+never pooled with the 41. Set beside 65.1's rows for our grown, our SAM 3, our hybrid and our blue margin 20.
+Check first: those four masks, scored again from 65.1's saved PNGs by the same script, must give 65.1's logged
+MAE, bias and IoU to the last logged digit.
+
+**Also reported, descriptively (no pass or fail).**
+- *By tray*: for each of the 11 trays, the forest's and grown's MAE and bias against the colour proxy over the
+  tray's primary pots, and against the traces over the tray's traced pots (with n), and the median of forest
+  area ÷ grown area over the tray's primary pots.
+- *Pots the forest leaves empty* (no plant pixel inside the study's square), among the 193 and the 41.
+- *Time for this photo* on media-server (shared machine, AMD Ryzen 7 5700X, 16 threads; not a Pi time): model
+  load once, one warm-up call of the forest on the photo (discarded), then one timed call; decode timed apart.
+  Load average and `nvidia-smi` compute processes recorded before the run.
+
+**Figure (rule fixed here).** `forest_d6.png`: four of the 41 traced pots. Pots whose trace area is under
+100 study mm² are left out (tiny plants are a known limitation for every method); of the rest, the pot whose
+forest area ÷ trace area is nearest the 10th, 40th, 60th and 90th percentile. One row per pot, left to right:
+the photo crop with the blind trace outline drawn, the trace filled, then grown (65.1), hybrid (ours, 65.1)
+and forest, each the mask's pixels inside the study's square, white on black, with the trace outline over it.
+Crops are shown as in the photo (not turned). Plain labels; the outline colour is named in the column header.
+
+**What this does not cover.** One photo, one date, all trays on blue mats; the references are derived (65),
+not measured; the traces are one AI tracer's. The species are those the project lead names for D6; which
+species is in which tray is not used. A forest that fails here says that this forest does not carry over to
+these species; it says nothing about a forest trained on them.
+
+**Results:** pending (added in the same commit as the scripts).
