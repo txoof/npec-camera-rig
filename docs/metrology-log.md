@@ -20185,6 +20185,74 @@ the Pi; SAM 3, the hybrid and the SAM 2.1 forms are GPU methods and are not time
 
 **Results:** pending (added in the same commit as the scripts).
 
+#### 65.8.1 Results (2026-12-17; development check)
+
+Run 2026-12-17, 13:40 to 13:53 UTC, on `npec-rig-01` with `experiments/d6-hybrid-repro/pi-timing/`
+(`bundle.py` on media-server, then `run_pi.sh` with `time_pi.py` on the Pi, then `compare_masks.py`). Outputs in
+`pi-timing/results/`: one JSON per method and thread setting, `conditions.txt`, `timing.log`, `pi_env.txt`,
+`masks_check.json`, and `reference/` (media-server's check run). The numbers are logged as they came out.
+
+**Conditions.** App version 7a670cb, `npec-rig` service active throughout and after. No experiment was running
+(experiments 4 and 5 stopped, 1 to 3 purged), so the app took no scheduled photos during the runs. The bundle's
+eight files (rig.db cut-down copy, five photos, forest settings and model) passed their sha256 check on the
+Pi; model sha256 617fed41... Software: every planned version installed as specified (numpy 2.5.5, scipy 1.18.1,
+scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless 4.10.0.84, pillow 13.0.0),
+Python 3.13.5; CPU Cortex-A76 (part 0xd0b), Raspberry Pi 5 Model B Rev 1.1. **Memory cap:** `ulimit -v
+3500000` for every process; no process failed and the cap was not raised. Threads reported: with 4 jobs, OpenCV
+4, OpenMP 4, OpenBLAS 4 (plus one OpenBLAS pool at 1), forest `n_jobs` 4; with 2 jobs, OpenCV 2, OpenMP 2,
+OpenBLAS 2 (plus one at 1), forest `n_jobs` 2.
+
+| Method, setting | Start (UTC) | Wait before | Load (1 min) before | CPU temperature before → after | Throttling flags before / after |
+|---|---|---|---|---|---|
+| Grow, 4 jobs | 13:41:24 | 60 s | 0.24 | 53.8 → 59.8 °C | 0x0 / 0x0 |
+| Pixel forest, 4 jobs | 13:42:42 | 60 s | 0.17 | 54.9 → 71.4 °C | 0x0 / 0x0 |
+| Grow, 2 jobs | 13:48:37 | 130 s | 0.42 | 61.5 → 65.9 °C | 0x0 / 0x0 |
+| Pixel forest, 2 jobs | 13:49:55 | 60 s | 0.43 | 60.9 → 74.7 °C | 0x0 / 0x0 |
+
+CPU clock (governor `ondemand`): 1.5 GHz on all four cores in every "before" reading, 2.4 GHz in every "after"
+reading. After the runs: 66.4 °C, flags 0x0. In the single `top` snapshot taken before and after each method,
+the app's worker process showed 9 to 10% of one core in 4 of the 8 snapshots and 0% in the others; one snapshot
+(after grow, 4 jobs) also showed `kcompactd` at 18% and `tailscaled` at 9%. During the runs this session's
+short ssh checks (a `tail` of the log, or a process check every 10 to 20 s) also ran on the Pi.
+
+**Times** (seconds per photo, five photos, one run each; step columns are medians in seconds):
+
+| Thread setting | Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | Peak resident memory | Pi / media-server (65.6.4 median) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 jobs | Grow from leaf cores (the app's mask) | 2.69 | 2.67 to 2.72 | 11.8 | 0.492 | 0.007 | 1.418 | 0.779 | – | 1,059 MiB | 2.49 (1.08 s) |
+| 4 jobs | Pixel forest (frozen 64.13 version) | 37.47 | 36.38 to 37.55 | 164.3 | 0.496 | 0.007 | 36.171 | 0.785 | 1.17 s | 1,355 MiB | 3.57 (10.51 s) |
+| 2 jobs | Grow from leaf cores (the app's mask) | 2.82 | 2.79 to 2.85 | 12.4 | 0.497 | 0.007 | 1.488 | 0.823 | – | 1,055 MiB | 2.61 (1.08 s) |
+| 2 jobs | Pixel forest (frozen 64.13 version) | 37.91 | 37.78 to 38.00 | 166.3 | 0.479 | 0.007 | 36.597 | 0.821 | 1.22 s | 1,338 MiB | 3.61 (10.51 s) |
+
+Warm-up runs (discarded): 2.73, 36.53, 2.82 and 37.93 s in table order. Media-server's medians are those of
+65.6.4 (forest with 16 jobs on 16 threads). Against the 60 s per-photo budget: the forest's median is 37.5 s
+with 4 jobs and 37.9 s with 2 jobs; grow's is 2.7 s and 2.8 s. These are development Pi (8 GB) times with an idle
+app; **no production (4 GB) time was measured**.
+
+**Same work: masks identical.** For both methods, in both thread settings, all five photos give the same mask
+sha256 as media-server's check run, the same cell-rule pixels in each of the 12 trays, and the same total mask
+pixels as 65.6.4's saved `mask_px` (`results/masks_check.json`). Media-server's check run (`time_pi.py` with 16
+jobs in 65.6's environment; its times are not used) itself reproduced 65.6.4's `mask_px` and `plant_mm2` for all
+five photos, for both methods.
+
+**Figure.** Departures from the figure rule, decided while drawing, before the figure was shown to anyone: a
+dashed line at 60 s, labelled; the machine shown in words in every row label and by the marker (filled
+media-server, hollow Pi); colours from the shared palette of the 65 figures (`compare/palette.py`, commit
+e467d3c).
+
+![Seconds per photo per method on media-server and on the development Pi 5](figures/65/methods_timing.png)
+
+*Figure: seconds per photo, end to end, on five exp 18 photos (7 to 11 Nov 2026, 12 trays, 228 plant cells
+each), median (marker) and range (line), log scale. Filled markers: media-server (RTX 2060 SUPER / Ryzen 7
+5700X), 65.6.4. Hollow markers: development Pi 5 (8 GB), CPU only, with 4 and with 2 jobs, the rig app running
+with no experiment (65.8.1); only grow and the pixel forest were run there. Dashed line: 60 s. Made by
+`compare/plot_timing.py` from `compare/timing/` and `pi-timing/results/`; replaces 65.6's version of the file.*
+
+**What this does not cover.** As 65.8: one development Pi with 8 GB, five photos, one run each, an idle app;
+production's 4 GB Pi is not measured.
+
+**Interpretation:** pending review.
+
 ### 65.9 The pixel forest on the D6 photo: a test on species it was not trained on (method written 2026-12-17, before the forest was run on any D6 photo; development check)
 
 **Label: development check.** Question: how does the frozen pixel forest of log 64.13 score on the D6
