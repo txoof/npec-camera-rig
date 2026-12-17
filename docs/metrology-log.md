@@ -20608,3 +20608,117 @@ hold only a seedling or nothing for grow on this date. Same scripts and data fol
 the figures; one run on one shared x86 machine for the times.
 
 **Interpretation:** pending review.
+
+### 65.13 Grow, the hybrid and the pixel forest on the D4 late photo against two blind AI tracers (method written 2026-12-17, before any trace existed; development check)
+
+**Label: development check.** Question: inside 36 cells of the D4 late photo (65.11), how far do grow from
+leaf cores (the app's mask), the hybrid and the frozen pixel forest differ from blind outlines drawn by two
+AI tracers, and how far do the two tracers differ from each other? 65.11 had no reference for these species;
+this section adds one of the kind used for D6 (65.9) and tried in the pilot (65.2). Code in
+`experiments/d6-hybrid-repro/d4/trace/`; crops, key and traces under `~/temp.nobackup/d6-hybrid-repro/d4/trace/`
+(not in the repo).
+
+**What the reference is, and is not.** The reference is AI blind traces, not hand outlines. The tracers were
+checked against hand outlines only once, on potato plants (65.2: pooled IoU 0.891 and 0.882 against the hand
+outlines, 0.890 between the two tracers, on 10 crops), and never on the D4 species. How close a tracer comes
+to these plants is not known. A method's distance from the traces is a distance from the traces, not an error.
+
+**Photo, masks and geometry: 65.11's, unchanged.** The late photo only (2 Dec 2026 10:01:15 UTC,
+`100115_784342.jpg`, sha256 a5908aac..., checked), decoded as `images.decode_full`. The six trays (8, 9, 11,
+12, 25, 51) and their cells from 65.11.1's `geometry.json`. The masks are 65.11.1's saved whole-frame PNGs
+(`~/temp.nobackup/d6-hybrid-repro/d4/masks/late/`): grow, the hybrid, the pixel forest, and SAM 3 alone,
+which is reported for reference beside them as in 65.11.1. Nothing is run again. On trays 25 and 51 the
+hybrid is the grown mask pixel for pixel (65.11.1), so there the two give the same numbers by construction.
+
+**The 36 cells.** Six per tray, drawn at random among each tray's 19 plant cells (A1 holds the tag): seed
+665, `random.Random(665)`; trays in order of tag id; for each tray its plant cells sorted by name and
+`rng.sample(cells, 6)`; then the 36 shuffled with the same generator and named D01 to D36 in that order
+(`build_trace_d4.py`; the procedure was written in the script before it was run). The draw reads only the
+tray geometry (tags and the tray finder); no mask of any method is opened, so the sample does not favour what
+any method sees. Cells that turn out empty stay in. Drawn:
+
+| Tray | Cells |
+|---|---|
+| 8 | D3, B4, D5, D1, B2, A5 |
+| 9 | D2, B5, A4, C5, C2, D1 |
+| 11 | B5, B2, B3, A5, C3, C5 |
+| 12 | B1, D2, D4, C3, D3, B4 |
+| 25 | C1, B1, B2, B5, A4, D1 |
+| 51 | D1, A3, D4, C5, D2, C1 |
+
+**Crops.** Each crop is the cell polygon's bounding box (floor of the minimum, ceiling of the maximum, in
+full-frame pixels) plus a fixed margin of **64 px** (about 13 mm) on each side, at native resolution, not
+turned: 420 to 432 px square. The margin shows the tracer the cell walls and the leaves around the cell; the
+pilot's tick numbers, which overdraw a band of about 30 px at the edge, fall in the margin, not in the cell.
+Three copies per crop, PNG without metadata: `Dnn.png` (clean), `Dnn_outline.png` (the cell polygon drawn as
+a thin magenta line, one pixel wide) and `Dnn_grid.png` (the outline copy with ticks and numbers every 32 px
+at the four edges, 55% opacity, as the pilot's grid copies). The key (`key/key.csv`: code, tray, cell, crop
+origin and size, the tray's mm² per px, the cell polygon in crop and in full-frame coordinates) is kept apart
+from the crops; the committed `manifest.csv` lists every PNG with its sha256.
+
+**Tracers.** Two, A and B, each a separate Claude Opus 5.5 agent started fresh, as in 65.2 and 65.9. Each is
+given only the folder of crops and the tracing rules (`RULES.md`, committed beside the scripts): no masks, no
+method names, no species names, no key, no purpose and no scores. Code is allowed only to enlarge, raise
+contrast and draw their own polygons for checking; no colour rule, edge detector or model picks pixels. As in
+the pilot, B is to work in reverse order. Each traces every crop once.
+
+**Tracing rules** (adapted from the pilot's). Trace every piece of living plant tissue inside the cell
+outline, whichever plant it belongs to, leaves reaching in from neighbouring cells included; a polygon may run
+past the outline where a leaf crosses it; overlap once; holes for visible background gaps of about 2 px or
+more; the edge at the middle of the blur; exclude growing medium, tray plastic, the table, labels, discs,
+tags, shadows, moss, algae, specks and dead brown or yellow tissue; an empty cell gives an empty list.
+Deliverable: one JSON per crop in crop pixel coordinates, polygons with holes allowed and a "clear" or
+"uncertain" flag, the pilot's format. The pilot's rule "the central plant only" is replaced by "all tissue
+inside the outline", because that is what the scoring frame counts.
+
+**Scoring frame (fixed here, before any trace exists).** `score_d4_traces.py`.
+- *Cell*: inside the app's cell polygon for that cell, rendered by pixel centres (even-odd rule), in the
+  crop frame.
+- *A method's pixels*: all its mask pixels inside the polygon. This is not the app's cell rule (65.11.1's
+  attribution of whole pieces to one cell): a leaf from a neighbouring cell counts where it lies.
+- *A trace's pixels*: the union of its outer polygons minus the union of its holes, pixel centres (the
+  pilot's rendering), then only the pixels inside the polygon.
+- *Units*: mm² = px x the tray's mm² per px, the calibration's scale field at the centre of the tray outline,
+  squared (0.0409 to 0.0420 mm² per px), as 65.11.1. This is the table plane: the trays' top is about 100 mm
+  above the table, so every absolute area here is larger than the plant's area at the tray top (about 0.145%
+  per mm of height, PLAN.md *Per-slot area uncertainty*; roughly 15% at 100 mm, not measured for these trays).
+  Every method and both traces carry the same factor, so IoU and area ratios are unaffected and differences
+  scale with it. The areas are the rig's mm², not the D6 study's.
+
+**Statistics, as 65.9 and 65.2.** For each method (grow, hybrid, pixel forest; SAM 3 alone for reference)
+against tracer A, against tracer B, and against the mean of A's and B's areas:
+- per cell, the area difference in mm² (method minus reference); over the 36 cells its mean absolute value
+  (MAE) and mean (bias);
+- the median area ratio method ÷ reference over the cells whose reference area is above 0 (with that n);
+- per cell IoU, and pooled IoU (sum of intersections over sum of unions over the 36 cells), against A and
+  against B; median per-cell IoU over the cells where the pair is not both empty (with that n). IoU against
+  the mean of two traces is not defined and is not reported.
+
+Tracer A against tracer B with the same statistics (A minus B). A per-tray breakdown (six cells each) of all
+of the above. Counted and reported for every pair: cells where both are empty (these have area difference 0
+and stay in the MAE and bias with n = 36; they have no IoU), cells where only the reference is empty, and
+cells where only the method (or tracer A) is empty. Each tracer's count of "clear" and "uncertain", and the
+same statistics over the cells both tracers marked clear, descriptive only. No prediction is made and no
+pass or fail is set.
+
+**Checks before tracing (2026-12-17).** The crops were built and four grid copies looked at for the outline's
+place. The edge of the grown mask was drawn over two crops (D23, D30) to check that mask and crop pixels line
+up (they do; not kept). The scorer was run once on dummy traces only (a full-crop polygon, an empty list, a
+100 x 100 px square with a 50 x 50 px hole), outside the tracer folders: the square with its hole gave
+7,500 px, the full-crop trace gave the cell polygon's pixels (84,100 to 86,548 px, 3,528 to 3,552 mm²), an
+empty trace against an empty trace counted as both empty. That run printed each method's pixels inside each
+of the 36 cells; no trace existed, so nothing was compared with a trace. The crop folder (`blind/`, PNGs
+only) and `RULES.md` hold nothing from the masks, the key or the scorer (checked by file list, PNG chunks
+and a word search of the rules).
+
+**What this does not cover.** One photo, one date, one experiment, 36 cells (six per tray, so the per-tray
+rows rest on six cells each). The reference is two AI tracers of one model family, one pass each, checked
+against hand outlines only on 10 potato crops (65.2) and never on these species; agreement between A and B
+says how alike they trace, not that either is right. Many drawn cells may be empty or hold only seedlings or
+leaves from a neighbour; IoU is most sensitive to edge placement on small plants. Species per tray are not
+recorded or used. The cell polygon frame leaves out tissue outside the cells (between cells, and leaves
+reaching outside the tray), which every method and trace loses alike. The mm² are at table height, not tray
+height (above). The forest was trained on potato only; whatever it does here says nothing about a forest
+trained on these species.
+
+**Results:** pending (added when both tracers have finished and the scorer has run once on their traces).
