@@ -20489,3 +20489,122 @@ it does here says nothing about a forest trained on these species. SAM 3 does no
 Hailo. Leaves that reach outside the tray outline (corn) are outside every method's count by the cell rule.
 
 **Results:** pending (added in the same commit as the scripts).
+
+#### 65.11.1 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/d4/` (`run_grown_d4.py`, then
+`run_sam3_hybrid_d4.py`, `run_forest_d4.py`, `summarise_d4.py` and `plot_d4.py`; each docstring gives its
+command). Outputs, not in the repo, in `~/temp.nobackup/d6-hybrid-repro/d4/masks/`: per photo the three masks
+and SAM 3's as PNG, `geometry.json`, `tags.json`, and the run records `grown.json`, `hybrid.json`,
+`forest.json`; for both photos `cells.csv` (every cell's cell-rule pixels per method), `summary.json` and
+`picks.json`. The method was committed (2a647b2) before any mask was computed. The numbers are logged as they
+came out. Interpretation is **pending review**.
+
+**Runs and checks.** On both photos the tray finder found 6 outlines, all 6 named by their tray tag (trays 8,
+9, 11, 12, 25 and 51), each with exactly one tag detection and 20 cells (19 plant cells, the tag in A1): 114
+plant cells per photo, no tray left out. The D4 trays have the same 4 x 5 layout as the potato trays, and the
+cells sit on the openings (checked by eye on an overlay of the late photo, not kept). JPEG, calibration and
+forest model sha256 equal the expected values; the RGB decoded by the SAM 3 and forest runs equals the grow
+run's. The hybrid never removes a grown pixel (asserted). The forest's warm-up and timed calls gave the same
+mask on both photos. mm² per px at the tray centres 0.0409 to 0.0420. One departure: the scripts' shared module
+was first named `common.py`, which clashed with the plan 2 library's `common` when the forest was imported; it
+was renamed `d4common.py` (no code changed) and the forest run repeated. No mask had been made by the failed
+start.
+
+**The hybrid's blue rule.** On both photos the rule found trays 8, 9, 11 and 12 blue and trays 25 and 51 not
+blue. The D4 trays are blue plastic and stand on the white table; no blue mat is in either photo. On trays 25 and 51 the hybrid is the grown mask, pixel for pixel.
+
+| Photo | Tray (place on the table, as seen in the photo) | Blue | Pixels added by the hybrid |
+|---|---|---|---|
+| Late, 2 Dec | 8 (third from left, upper) | yes | 538 |
+| Late, 2 Dec | 9 (far right, lower) | yes | 2,354 |
+| Late, 2 Dec | 11 (third from left, lower) | yes | 5 |
+| Late, 2 Dec | 12 (far right, upper) | yes | 752 |
+| Late, 2 Dec | 25 (second from left) | no | 0 |
+| Late, 2 Dec | 51 (far left) | no | 0 |
+| Mid-way, 23 Nov | 8 | yes | 861 |
+| Mid-way, 23 Nov | 9 | yes | 181 |
+| Mid-way, 23 Nov | 11 | yes | 45 |
+| Mid-way, 23 Nov | 12 | yes | 6 |
+| Mid-way, 23 Nov | 25 | no | 0 |
+| Mid-way, 23 Nov | 51 | no | 0 |
+
+**Mask pixel totals.** Whole photo: every pixel of the mask; cell rule: the pixels the app's cell rule counts
+over the 114 plant cells; cells: plant cells with at least one counted pixel. SAM 3 alone, for reference: 875,740
+px (late) and 245,455 px (mid-way).
+
+| Photo | Method | Whole photo px | Cell rule px | Cells with plant (of 114) |
+|---|---|---|---|---|
+| Late, 2 Dec 10:01 UTC | Grow from leaf cores | 973,106 | 971,228 | 50 |
+| Late, 2 Dec 10:01 UTC | Hybrid | 976,755 (+3,649) | 974,877 | 49 |
+| Late, 2 Dec 10:01 UTC | Pixel forest | 929,484 | 927,376 | 55 |
+| Mid-way, 23 Nov 12:00 UTC | Grow from leaf cores | 320,792 | 320,767 | 41 |
+| Mid-way, 23 Nov 12:00 UTC | Hybrid | 321,885 (+1,093) | 321,860 | 41 |
+| Mid-way, 23 Nov 12:00 UTC | Pixel forest | 301,887 | 301,852 | 53 |
+
+The forest's cell-rule total is 95.5% of grow's on the late photo and 94.1% on the mid-way photo. Cells where
+the forest counts plant and grow counts none: 7 (late) and 12 (mid-way); the other way round: 2 and 0. The
+hybrid changed the count of 16 cells (late) and 7 (mid-way); on the late photo it has one cell with plant
+fewer than grow: tray 9 cell C4, whose 17 px grown piece was joined by added pixels to a larger piece counted
+for a neighbouring cell.
+
+Cell-rule px per tray:
+
+| Photo | Method | Tray 8 | Tray 9 | Tray 11 | Tray 12 | Tray 25 | Tray 51 |
+|---|---|---|---|---|---|---|---|
+| Late | Grow | 249,247 | 220,635 | 99,968 | 263,406 | 58,783 | 79,189 |
+| Late | Hybrid | 249,785 | 222,989 | 99,973 | 264,158 | 58,783 | 79,189 |
+| Late | Pixel forest | 234,838 | 218,870 | 95,333 | 255,485 | 53,540 | 69,310 |
+| Mid-way | Grow | 93,583 | 44,413 | 62,186 | 99,725 | 7,944 | 12,916 |
+| Mid-way | Hybrid | 94,444 | 44,594 | 62,231 | 99,731 | 7,944 | 12,916 |
+| Mid-way | Pixel forest | 89,855 | 41,096 | 59,284 | 93,336 | 7,211 | 11,070 |
+
+**Run times** (media-server, AMD Ryzen 7 5700X, 16 threads; SAM 3 on the RTX 2060 SUPER; one run each, load
+average 0.1 to 0.8 before each run, no other GPU process; the SAM 3 and forest runs at nice 5). **Not Pi
+times.**
+
+| Step | Late | Mid-way |
+|---|---|---|
+| Decode (full size) | 0.48 s | 0.34 s |
+| Tags (`detect_tags`) | 2.86 s | 1.99 s |
+| Trays and cells | 0.16 s | 0.15 s |
+| Grow from leaf cores | 0.22 s | 0.21 s |
+| SAM 3, 114 crops (median per crop) | 78.1 s (0.68 s) | 79.3 s (0.70 s) |
+| Hybrid rule | 0.27 s | 0.25 s |
+| Pixel forest (warm-up discarded / timed) | 5.81 / 5.97 s | 5.51 / 5.50 s |
+
+Model loads, once per run: SAM 3 11.5 s, forest 0.7 s. SAM 3 peak GPU memory 5.2 GB. So per photo, after
+decode, tags and trays: grow 0.2 s, hybrid about 79 s (grow + SAM 3 + rule), forest about 6 s. Versions:
+torch 2.10.0+cu128, scikit-learn 1.10.0, numpy 2.5.5, OpenCV 4.10.0 (16 threads); SAM 3 checkpoint sha256
+9999e234....
+
+**Figure (65.11 rule).** Candidates per tray on the late photo (grow at least 30 mm²): tray 8 9, tray 9 6,
+tray 11 3, tray 12 7, tray 25 10, tray 51 14. Cells picked: tray 8 cell D2 (largest, 1,819 mm² of grow), tray
+9 cell D4 (25th percentile, 468 mm²), tray 11 cell A3 (largest, 1,920 mm²), tray 12 cell B4 (25th percentile,
+530 mm²), tray 25 cell A4 (largest, 337 mm²), tray 51 cell B1 (25th percentile, 188 mm²). Every tray's tag is
+toward the bottom left in the photo, so no row is turned. On the mid-way photo, tray 8 cell D2 holds one leaf:
+grow and the hybrid count 0 px for the cell, because the leaf's piece is joined to a stem that reaches into
+another cell and the whole piece is counted there (grey); the forest's mask has a gap between leaf and stem,
+and it counts 4,948 px for the cell. Departure from the figure rule, decided while drawing and before the
+figure was shown to anyone: the count under each mask is given in px and in mm² (the rule said px), and under
+the hybrid the tray's blue verdict is written.
+
+![Six D4 cells on 2 Dec: photo, grow, hybrid, pixel forest](figures/65/d4_methods.png)
+
+*Figure: six cells of the D4 experiment on the late photo (2 Dec 2026 10:01 UTC), one per tray, chosen by the
+65.11 rule from the grow mask only. Left to right: the photo with the cell outline in magenta; then the pixels
+grow from leaf cores (the app's mask), the hybrid and the pixel forest mark as plant: white = counted for this
+cell by the app's cell rule, grey = marked as plant but counted for another cell or outside the tray, black =
+not plant. No reference outline: none exists for these species. Below each mask: its counted pixels and mm²,
+and under the hybrid whether its rule found the tray blue. Made by `d4/plot_d4.py` from `d4/summarise_d4.py`'s
+crops; masks in `~/temp.nobackup/d6-hybrid-repro/d4/masks/`.*
+
+![The same six D4 cells on 23 Nov](figures/65/d4_methods_mid.png)
+
+*Figure: the same six cells on the mid-way photo (23 Nov 2026 12:00 UTC), drawn the same way. Several cells
+hold only a seedling or nothing for grow on this date. Same scripts and data folder as above.*
+
+**What this does not cover.** As 65.11: no reference, so no accuracy; two photos, one experiment, six cells in
+the figures; one run on one shared x86 machine for the times.
+
+**Interpretation:** pending review.
