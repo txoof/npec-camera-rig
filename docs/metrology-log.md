@@ -21394,3 +21394,7 @@ the 56 hand outlines; (2) mean IoU on set B's 60 plants; (3) spread of the soil 
 and tracer B (48 cells), dashed line the tracers against each other; (6) pooled 1-minute RMS on blue mats
 (65.15.1). The notes give the sources, the run times and the references. Interpretation of panels 5 and 6:
 pending review.*
+
+**For the PMI presentation and the portfolio (decision, 2026-12-17).** This scorecard figure
+(`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
+and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
