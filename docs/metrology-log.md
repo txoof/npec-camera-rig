@@ -19342,3 +19342,41 @@ Our SAM 3 returns nothing in 5 crops where the study's returned a mask (3-A3, 3-
 623 to 1,967 px in the study's window), and never the other way round. These 5 give the 5 lowest SAM 3
 IoUs (0) and the 4 lowest hybrid IoUs (0.70 to 0.78). On the 41 traced pots our SAM 3 is empty in 10
 windows, the study's in 8.
+
+### 65.2 Tracer pilot: AI-traced outlines against Aaron's hand outlines (2026-12-17; development check)
+
+**Why.** The study's placement evidence rests on one AI tracer's outlines, never checked against a person.
+This pilot asks whether AI agents tracing blind can stand in for Aaron's hand outlines as a reference.
+
+**Method.** Written in `experiments/d6-hybrid-repro/pilot/METHOD.md` and committed (c57380c) after both
+tracers finished and before any outline was compared with Aaron's. 10 crops chosen by a fixed rule
+(every k-th in sorted ID order): 5 from the log 61 set (exp 18, blue mat) and 5 from the log 64.9 set
+(exp 5; 4 on soil, 1 on mat), the exact pixels Aaron outlined, shuffled to codes P01 to P10. Reference:
+Aaron's original ImageJ outlines (not corrections), even-odd fill. Two tracers, A and B: separate Claude
+Opus 5.5 agents given only the crops, coordinate-tick copies and tracing rules written from the study's
+own; no outlines, names or purpose. Code was allowed only for viewing and drawing their own polygons. Masks:
+union of polygons minus holes, pixel centres. Statistics: IoU and area ratio per crop, pooled IoU (sum of
+intersections over sum of unions). Decision rule fixed in advance: go to all 76 crops if both tracers reach
+pooled IoU of at least 0.90 and median area ratio 0.90 to 1.10; stop if either is below 0.85 or outside 0.80
+to 1.20; otherwise Aaron decides. Yardstick: Aaron's own repeat outlines, IoU 0.915 (potato plants on soil,
+not like for like).
+
+**Results** (unchanged output of `score_pilot.py`; per-crop table in `experiments/d6-hybrid-repro/pilot/RESULTS.md`).
+
+| Pair | Pooled IoU | Median IoU | Median area ratio (range) |
+|---|---|---|---|
+| Tracer A vs Aaron | 0.891 | 0.880 | 0.986 (0.931 to 1.059) |
+| Tracer B vs Aaron | 0.882 | 0.868 | 0.975 (0.927 to 1.112) |
+| Tracer A vs tracer B | 0.890 | 0.893 | 1.001 (0.950 to 1.046) |
+| A vs Aaron, 5 blue-mat crops (6,292 to 9,738 px) | 0.866 | 0.866 | 1.018 |
+| B vs Aaron, 5 blue-mat crops | 0.856 | 0.858 | 1.025 |
+| A vs Aaron, 4 soil crops (26,719 to 54,861 px) | 0.898 | 0.898 | 0.958 |
+| B vs Aaron, 4 soil crops | 0.901 | 0.901 | 0.944 |
+
+Decision rule outcome: neither go nor stop; Aaron decides. Tracer A marked 9 of 10 crops clear, tracer B 3 of 10.
+
+**Interpretation.** Pending Aaron's review.
+
+**What it does not cover.** 10 crops, two tracers of one model family, one pass each. For exp 5 Aaron saw
+a dashed cell square; the tracers had only "central plant". The exp 5 picks are all one by-eye colour class.
+The blue-mat crops are small plants, where IoU is most sensitive to edge placement.
