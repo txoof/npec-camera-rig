@@ -19343,6 +19343,17 @@ Our SAM 3 returns nothing in 5 crops where the study's returned a mask (3-A3, 3-
 IoUs (0) and the 4 lowest hybrid IoUs (0.70 to 0.78). On the 41 traced pots our SAM 3 is empty in 10
 windows, the study's in 8.
 
+#### 65.1.1 Correction note on a name (added 2026-12-17, after the code review; the text above is not rewritten)
+
+In section 65's method and in 65.1, "hand outlines" in the rows *Hand outlines (grown)*, *Study's hand outlines,
+our scorer* and *Grown vs hand outlines*, and "the study's hand-outline mask", name **the study's grown mask**:
+the rig's grown mask (grow from leaf cores) from the study's replay of commit `2003078`, which the study files
+under a person's name. It was made by the algorithm, not drawn by a person. Read each of those rows as "the
+study's grown mask". So *Grown vs hand outlines: 209 windows identical, IoU 1.000* says that our grown mask
+equals the study's grown mask, not that grow matches human outlines; and *Hand outlines (grown) MAE 53.76* is
+grow's score against the references. From 65.2 on, "hand outlines" means only outlines drawn by a person (the
+ImageJ outlines of log 61 and log 64.9 in 65.2), as everywhere else in this log.
+
 ### 65.2 Tracer pilot: AI-traced outlines against the hand outlines (2026-12-17; development check)
 
 **Why.** The study's placement evidence rests on one AI tracer's outlines, never checked against a person.
