@@ -21030,7 +21030,7 @@ soil cells only), so pooled numbers are not a photo-wide average; draw 1 alone i
 photo's plant cells. 12 cells, 2 per tray, are few: draw 2 and its per-tray rows describe these cells, not the
 trays. The soil class is one by-eye pass by an AI, from the photo. Everything 65.13 does not cover holds here.
 
-**Results:** pending.
+**Results:** 65.14.1 below.
 
 **Soil classing and draw (2026-12-17, after the method commit, before any trace of the second draw).** All
 114 plant cells were classed from the clean photo (contact sheets of each tray's 19 cells, cell box plus
