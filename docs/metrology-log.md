@@ -20250,3 +20250,15 @@ species is in which tray is not used. A forest that fails here says that this fo
 these species; it says nothing about a forest trained on them.
 
 **Results:** pending (added in the same commit as the scripts).
+
+**Correction to 65.9's method (added 2026-12-17, after the method commit, before any score of this section
+was computed).** The method above wrongly says the D6 trays hold other species (cucurbits, peas and others).
+D6 has always grown potato plants (project lead, 2026-12-17). So this is a same-species test: the forest was
+trained on potato plants of exp 18 and exp 5, and the D6 photo holds potato plants too, on a different rig,
+in a different chamber, on a different date. The paragraph "What makes this a cross-species test", the
+prediction and its reading, and the species sentences in "What this does not cover" are withdrawn: there is
+no species-based prediction and no prediction is judged. The forest's MAE and pooled IoU against the 41
+traces are reported beside grown's as computed, without a verdict. Everything else in the method stands
+(nothing of the forest is changed for D6; it is run once). At the time of this note the forest had already
+been run on the photo by the method as written (the mask and its time were made, nothing changed); no score,
+by-tray figure or picture had been computed.
