@@ -20935,6 +20935,33 @@ tracers marked clear, 18 are empty in both traces, so that table rests on 6 cell
 traces: `results/tracer-A/` and `results/tracer-B/`. The blind crops and the key are on media-server only
 (`~/temp.nobackup/d6-hybrid-repro/d4/trace/`; the key is rebuilt by `build_trace_d4.py`).
 
+**Figures (added 2026-12-17).** Drawn after the results above, from the same files; no new measurement. Both
+made by `experiments/d6-hybrid-repro/d4/trace/plot_traces.py` (`<matplotlib venv>/bin/python -B plot_traces.py`),
+which renders the traces with `score_d4_traces.py`'s own functions and checks every rendered pixel count
+against `results/per_cell.csv`; the bar values are read from `results/scores.json`. Rule for the cells of the
+first figure, as 65.9's figure: of the 17 cells with plant in both traces, the ones whose pixel forest area ÷
+mean of the two trace areas (inside the cell outline) is nearest the 10th, 40th, 60th and 90th percentile.
+Picked: tray 25 cell A4 (10th, D20), tray 25 cell D1 (40th, D10), tray 51 cell C5 (60th, D01), tray 9 cell C5
+(90th, D05).
+
+![Four D4 cells: photo, tracer A, tracer B, grow, hybrid, pixel forest](figures/65/d4_traces.png)
+
+*Figure: four of the 36 blind-traced D4 cells on the late photo (2 Dec 2026 10:01 UTC), one per row. Left to
+right: the photo with the cell outline in magenta; tracer A's and tracer B's outlines filled white, with their
+areas; then the pixels grow from leaf cores (the app's mask), the hybrid and the pixel forest mark as plant
+inside the cell outline (white on black; dark grey is outside the outline and not scored), with tracer A's
+outline as a solid yellow line and tracer B's as a dashed yellow line. Below each mask: its area ÷ the mean of
+the two trace areas and its overlap (IoU) with each trace. Each row is turned so the tray's tag is toward the
+bottom left (no turn was needed: every tray's tag already points there) and zoomed to the plant. mm² at table
+height. Crops and masks: `~/temp.nobackup/d6-hybrid-repro/d4/` on media-server.*
+
+![MAE and pooled IoU of each method against tracer A and tracer B](figures/65/d4_traces_scores.png)
+
+*Figure: the "All 36 cells" table above as bars. Left: mean absolute area difference per cell in mm²; right:
+pooled IoU; for grow from leaf cores, the hybrid, the pixel forest and SAM 3 alone (reference row), each
+against tracer A (solid bar) and tracer B (hatched, lighter bar). Dashed line: tracer A against tracer B
+(13.9 mm², pooled IoU 0.853). Data: `results/scores.json`.*
+
 **Interpretation:** pending review.
 
 **What it does not cover.** One photo, 36 cells, 18 of them with plant in both traces. The reference is two AI
