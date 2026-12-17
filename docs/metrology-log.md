@@ -20968,3 +20968,6 @@ against tracer A (solid bar) and tracer B (hatched, lighter bar). Dashed line: t
 tracers of one model family, checked against hand outlines only on potato (65.2, where they agreed with each
 other at pooled IoU 0.890); here they agree at 0.853, and on these species no person has checked either of them.
 The forest was trained on potato only.
+
+*Note added 2026-12-17:* the paragraph above says "18 of them with plant in both traces"; the count is 17
+(18 is the number of cells empty in both traces: tracer A left 18 empty, tracer B 19, differing only on D17).
