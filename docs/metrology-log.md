@@ -20262,3 +20262,77 @@ traces are reported beside grown's as computed, without a verdict. Everything el
 (nothing of the forest is changed for D6; it is run once). At the time of this note the forest had already
 been run on the photo by the method as written (the mask and its time were made, nothing changed); no score,
 by-tray figure or picture had been computed.
+
+#### 65.9.1 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/forest-d6/` (`run_forest_d6.py`, then
+`score_forest_d6.py`, then `plot_forest_d6.py`). Outputs in the same folder: `run.json` (input hashes, versions,
+times), `scores.json` (every score, the by-tray rows), `per_pot.csv` (each of the 209 pots' areas for every
+mask, the study's mm²); the forest's whole-frame mask is `~/temp.nobackup/d6-hybrid-repro/forest-d6/forest.png`
+(not in the repo). The numbers are logged as they came out. The forest was run after the method commit
+(caecd5d) and before the correction note (8d35c72); the scores were computed after the note.
+
+**Checks.** JPEG, calibration and model sha256 equal the expected values (model 617fed41...); the decoded RGB
+equals the study's RGB hash (`e9af1fd7...`); `detect_tags` found exactly one tag for each of the 11 trays.
+Our grown, SAM 3, hybrid and blue margin 20, scored again from 65.1's saved PNGs by the same script, give
+65.1's logged MAE, bias, pooled IoU and challenge MAE to the last logged digit (all four). The forest's mask
+has 1,365,696 px (grown 1,253,970; our hybrid 1,357,155); the warm-up and timed calls gave the same mask.
+
+| Mask | MAE colour (193) | Bias colour | MAE traces (41) | Bias traces | Pooled IoU traces (41) | MAE challenge (12) | Bias challenge | IoU challenge (12) |
+|---|---|---|---|---|---|---|---|---|
+| Our grown (65.1) | 53.76 | -53.73 | 26.69 | -26.62 | 0.849 | 8.39 | -7.97 | 0.913 |
+| Our SAM 3 (65.1) | 31.31 | -23.71 | 15.79 | +3.58 | 0.897 | 6.91 | -6.19 | 0.922 |
+| Our hybrid (65.1) | 32.73 | -31.33 | 9.58 | -2.76 | 0.900 | 2.55 | -1.20 | 0.929 |
+| Our blue margin 20 (65.1) | 20.21 | -11.67 | 18.13 | +14.65 | 0.888 | 15.49 | +14.60 | 0.914 |
+| Pixel forest (frozen 64.13 version) | 33.80 | -32.35 | 10.24 | -4.66 | 0.890 | 6.94 | +3.08 | 0.920 |
+
+Units: the study's mm² (about 4.5% larger than the rig's). Bias = mask minus reference. The challenge columns
+are the 12 challenge pots, reported apart. Challenge bias and IoU of the 65.1 masks were not in 65.1's table;
+they come from the same scorer run. No verdict is drawn (correction note above).
+
+**Pots left empty** (no plant pixel inside the study's square): the forest 4 of 193 and 0 of 41, the same 4
+pots as grown (1-B5, 1-C4, 2-A5, 19-D5); SAM 3 33 of 193 and 10 of 41. Over the 189 primary pots where grown
+is not empty, the median of forest area ÷ grown area is 1.101. Over the 41 traced pots the median of forest
+area ÷ trace area is 0.981 (lowest 0.434, highest 1.490).
+
+**By tray (descriptive).** MAE and bias in the study's mm².
+
+| Tray | Primary pots | Forest MAE colour | Forest bias colour | Grown MAE colour | Grown bias colour | Traced pots | Forest MAE traces | Forest bias traces | Grown MAE traces | Grown bias traces | Forest IoU traces | Median forest ÷ grown |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 19 | 31.49 | -31.49 | 57.01 | -57.01 | 4 | 13.61 | +0.06 | 38.71 | -38.71 | 0.880 | 1.216 |
+| 2 | 19 | 41.00 | -39.89 | 61.03 | -60.65 | 4 | 12.33 | +1.26 | 23.62 | -23.62 | 0.894 | 1.086 |
+| 3 | 19 | 32.81 | -32.81 | 47.22 | -47.22 | 4 | 9.65 | -9.65 | 23.53 | -23.53 | 0.863 | 1.064 |
+| 4 | 17 | 29.61 | -29.61 | 47.79 | -47.79 | 4 | 7.76 | -3.26 | 17.77 | -17.77 | 0.840 | 1.077 |
+| 5 | 19 | 14.36 | -8.56 | 32.75 | -32.75 | 4 | 6.32 | +6.32 | 11.92 | -11.92 | 0.895 | 1.175 |
+| 6 | 19 | 56.21 | -54.43 | 83.96 | -83.96 | 4 | 15.13 | -15.13 | 54.93 | -54.93 | 0.904 | 1.252 |
+| 7 | 16 | 40.47 | -39.27 | 58.84 | -58.84 | 3 | 11.90 | -2.78 | 24.73 | -23.85 | 0.878 | 1.101 |
+| 10 | 19 | 40.61 | -40.61 | 59.76 | -59.76 | 4 | 16.99 | -16.99 | 35.97 | -35.97 | 0.891 | 1.099 |
+| 19 | 19 | 24.46 | -23.16 | 39.33 | -39.33 | 4 | 6.97 | -3.30 | 16.84 | -16.84 | 0.896 | 1.048 |
+| 21 | 19 | 28.61 | -28.61 | 52.94 | -52.94 | 4 | 4.13 | -1.84 | 19.72 | -19.72 | 0.915 | 1.096 |
+| 27 | 8 | 31.47 | -22.44 | 47.06 | -47.06 | 2 | 6.21 | -6.21 | 23.91 | -23.91 | 0.906 | 1.137 |
+
+Two to four traced pots per tray: the by-tray trace columns rest on very few pots.
+
+**Time for this photo** (media-server, AMD Ryzen 7 5700X, 16 threads, CPU only; not a Pi time). Load average
+0.40 / 1.14 / 1.04 before the run, no GPU compute process; the process ran at nice 5. Model load 0.68 s;
+decode 0.49 s; the forest on the 11 trays (209 plant cells) 10.53 s warm-up (discarded), 10.51 s timed; 16
+forest jobs, OpenCV 16 threads; scikit-learn 1.10.0, numpy 2.5.5, OpenCV 4.10.0.
+
+**Figure (65.9 rule).** 26 of the 41 traced pots have a trace of at least 100 study mm². Pots picked: tray 2
+pot B2 (10th percentile of forest area ÷ trace area), tray 2 pot D1 (40th), tray 1 pot C3 (60th), tray 2
+pot A4 (90th). Departure from the figure rule, decided while drawing and before the figure was shown to
+anyone: each row is zoomed to the plant and its trace (the same zoom across a row), as 65.6.4's figure 5.
+
+![Four D6 pots: photo, blind trace, grow, hybrid, pixel forest](figures/65/forest_d6.png)
+
+*Figure: four of the 41 blind-traced pots on the D6 photo (rule in 65.9), one per row. Left to right: the photo
+with the blind trace outline in yellow; the trace filled white; then the pixels grow from leaf cores (the app's
+mask), the hybrid and the pixel forest mark as plant inside the study's 60 mm square (white on black; dark grey
+is outside the square and not scored), with the trace outline as a yellow line. Below each mask: its area ÷
+the trace area and its overlap (IoU) with the trace. Each crop is zoomed to the plant and not turned. Made by
+`forest-d6/plot_forest_d6.py`.*
+
+**What this does not cover.** As 65.9 and its correction note: one photo, one date, all trays on blue mats;
+derived references, one AI tracer's traces; one run, one shared x86 machine for the time.
+
+**Interpretation:** pending review.
