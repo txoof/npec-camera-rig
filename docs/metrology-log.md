@@ -19193,3 +19193,92 @@ Full tables: `runs/speck/results.md` (not in the repo); code: `speck/`; picture:
 Reading: the forest is ahead of grow on every row except the potato set (log 24), where it is behind (0.846 against 0.874) and reads plants small (median r 0.861); the earlier forest (plan 2 v0) was not (0.891, 0.974), and the cause is not tested. Neither method passes the mat tests: both lose edge pixels on the blue mat, more the smaller the object. The forest needs no graphics card. Aaron (2026-12-16): the segmenter will run on a more powerful computer than the Pi, so Pi time is not a criterion; a desktop with a graphics card is acceptable. The exp 18 IoU row is against outlines that started as SAM 3 drafts (see the exp 18 test result for what that does), and every row is one experiment or one test set. Grow's 1-minute changes over 500 mm² come from one piece on tray 7 that the cell rule gives to cell B4 in some photos and B5 in others (64.2.1, 64.15), not from grow's mask jumping; they are left out of the table.
 
 Before a switch: the potato drop is checked, and running segmentation on a desktop is designed as its own task (photos sent from the rig, areas returned).
+
+## 65. Reproducing the D6 study's mask scores (issue #665, method written 2026-12-17, before any score was computed; development check)
+
+**Question.** A supervisor's study of production photos of 16 Dec 2026 (the "D6 study", iPhonotype)
+reports that adding SAM 3 edge pixels to the rig's grown mask (its "hybrid") lowers the mean absolute
+area difference per pot against its references. This section asks whether those scores come out the same
+when we score the study's own masks, then masks we make ourselves from the same photo. It does not ask
+whether the study's references are right. Every result here is a *development check*.
+
+**Photo.** Production (`d6-daylight`), experiment `2026-11-26_0d21bcf9`, still `2026-12-16/093550_147349.jpg`,
+taken 09:35:50 UTC (10:35:50 Dutch time), 11 trays of 4 x 5, all on blue mats. JPEG SHA-256
+`77a65158a10224f153784f06931b360701240b4373d1f449bd93706c135bb982`, equal to the study's primary photo
+(copied read only, 2026-12-17). Calibration `20261125T132847632943` (SHA-256 `3859cc25...`, equal to the
+calibration hash in the study's rig replay). Before anything else the decoded RGB is checked against the
+study's RGB SHA-256 (`e9af1fd7...`); a difference is reported and its size measured.
+
+**Frame and units: the study's own.** The study scores each pot in its own 60 x 60 mm square, projected
+from its own camera pose onto the tag plane. Its file `primary.npz` holds, for 209 pots, the top left
+corner of a 384 x 384 px window in the native photo and a weight in mm² for every pixel (zero outside the
+square, about 3600 mm² in all). A mask is scored by cutting its 384 x 384 window at that corner and adding
+the weights of its plant pixels. Every mask below, ours included, is scored this way, so the numbers are in
+the study's mm². These are about 4.5% larger than the rig's mm² for the same pixels (the study's scale
+comes from its own 40.3 mm tag estimate and a 60 mm square, not the rig's 59.5 mm cell opening and
+calibration). The study's numbers are compared with themselves, not with the rig's readings.
+
+**References, all derived by the study, none measured.**
+1. *Phone colour proxy*: a green rule on close iPhone stills taken 10 to 85 s after the rig photo,
+   mapped into the same squares (`0935/comparison.csv`, column `reference`). 193 pots (the study's
+   `primary` set).
+2. *Blind traces*: outlines drawn by eye by an AI assistant on 53 anonymised crops of the same rig photo,
+   without seeing any mask (`Native/`; the bit of value 32 in `primary.npz`'s `mask_bits`). The 41 pots chosen by the
+   study's fixed spatial rule (`trace_group` pair or outer) are the main set. The 12 challenge pots are
+   scored and reported separately, never pooled with the 41.
+
+**Masks scored.**
+- *The study's own* (from `primary.npz`'s `mask_bits` and the full-frame PNGs in `0935/masks/`):
+  Aaron (the rig's grown mask, from the study's replay of commit 2003078), SAM 3, hybrid; fixed 0.10
+  and SAM 2.1 for completeness.
+- *Ours, from the repo*: the grown mask made from the photo by `src/npec_rig` at origin/main
+  (`segmentation.py` is identical to 2003078): tags found with `detect_tags`, trays with the rig's tray
+  finder and the matched calibration, cells with `place_cells`, then `grow_trays` as
+  `tray_readings._segment` calls it. Our tray outlines and cells are compared with those in the study's
+  `0935/rig/result.json`, and our mask with the study's Aaron mask pixel by pixel (whole frame and per
+  window: pixels that differ, IoU). They should be the same; any difference is explained, not tuned away.
+- *Controls on our grown mask*, none chosen on these references:
+  blue margin 20 (`GROWN_BLUE_MARGIN = 20`, set for the run as in the log 64 harness, `src/` unchanged;
+  the value from log 36.2); a 1 px dilation of the whole-frame grown mask (a radius-1 disk, the 3 x 3
+  cross); and grown area x 1.083 (an area-only control: it adds about as much area as the hybrid and
+  carries no information about where; the factor is from the review of 2026-12-17, applied to the area,
+  not the mask, so it has no IoU).
+- *Our SAM 3*: the official checkpoint (`sam3.pt`, Hugging Face revision 3c879f3, the study's revision)
+  run by Meta's `sam3` code on the media-server GPU, fp16, with the study's settings: text prompt
+  `plant`, instances kept with score above 0.30, mask threshold 0.50, one crop per rig cell (the cell's
+  box plus a 40 px margin), crop masks OR-ed into one whole-frame mask. The study ran the same weights
+  converted for `transformers` 5.22.1 on an Apple GPU, so identical pixels are not expected. Our SAM 3
+  is compared with the study's SAM 3 per window (IoU, pixels each way).
+- *Our hybrid*: the study's rule as its `hybrid.py` and `protocol.md` describe it, rewritten (the
+  downloaded code is read, never run). Rebuild check first: our rule applied to the study's own grown
+  and SAM 3 PNGs must give the study's `hybrid.png` exactly. Then the rule is applied to our grown mask
+  and our SAM 3 mask, with the study's tray and cell geometry.
+
+**Statistics.** Per pot, predicted area minus reference area (both in the study's mm²). Reported:
+MAE (mean absolute difference) and bias (mean difference) over the 193 pots against the colour proxy;
+MAE and bias over the 41 against the traces; pooled IoU against the 41 traces (intersection over union of
+pixels inside the square, summed over the 41 before dividing, as the study does). The same for the 12
+challenge pots, separately. The scorer is written from a reading of the study's `evaluate.py` and
+validated by re-scoring the study's five masks (step 1).
+
+**Reproduction target, written before scoring.** The study's figures:
+
+| Mask | MAE, colour proxy (193) | MAE, blind traces (41) | Pooled IoU, traces (41) |
+|---|---|---|---|
+| Aaron (grown) | 53.76 | 26.69 | 0.849 |
+| SAM 3 | 30.00 | 16.24 | 0.898 |
+| Hybrid | 32.32 | 9.26 | 0.900 |
+
+Step 1 (the study's masks, our scorer) must give these to 0.01 mm² and 0.001 IoU; otherwise the scorer
+is wrong and nothing later is scored until it is found. For our own masks, "reproduced" means each MAE
+within 10% of the study's figure and the same order of the three masks on each reference (colour proxy:
+SAM 3, hybrid, Aaron from best; traces: hybrid, SAM 3, Aaron). IoU is reported beside it, not judged. The
+controls have no target; they are reported against both references.
+
+**What this does not cover.** One photo, one date, one chamber, all trays on blue mats: nothing here says
+anything about soil, where the hybrid leaves the grown mask unchanged. The references are derived, not
+measured: the colour proxy is a green rule on a phone photo (it can include background and miss pale
+tissue) and the traces are one AI tracer's outlines, not a person's or a botanist's. The study chose its
+hybrid rule after an earlier look at D6, so D6 is development data for it. Areas are flat projections at
+tray-top height, in the study's units (about 4.5% larger than the rig's). Reproducing the scores shows
+the study's computation can be repeated; it does not show the hybrid measures plant area better.
