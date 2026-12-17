@@ -20091,3 +20091,96 @@ changed): set A's title reads "56 hand outlines drawn from scratch", the dashed 
 set B's title "hand-corrected SAM 3 drafts".
 
 **Interpretation:** pending review.
+
+### 65.8 The pixel forest timed on the development Pi's CPU (method written 2026-12-17, before any Pi number of this section was computed; development check)
+
+**Label: development check.** How long does the frozen pixel forest (64.13) take per photo on the development
+Raspberry Pi's CPU, with the app running, compared with the media-server time of 65.6.4 (10.51 s per photo)?
+Grow from leaf cores (the app's mask) is timed in the same runs as a baseline. Code in
+`experiments/d6-hybrid-repro/pi-timing/`; outputs under `~/temp.nobackup/d6-hybrid-repro/pi-timing/` on
+media-server (not in the repo) and the JSON summaries in the code folder.
+
+**Machine.** The development rig `npec-rig-01`: Raspberry Pi 5, 4 cores (Cortex-A76), **8 GB** of memory,
+Debian 13, no accelerator used. **Production's Pi 5 has 4 GB and is not measured**; no 4 GB figure is
+measured here (the memory cap below limits the process's address space only, see *What this does not cover*).
+
+**Photos and scope: 65.6.1 unchanged.** The same five exp 18 captures (25083, 26523, 27963, 29403 and 30844,
+7 to 11 Nov 2026, 10:00:53 UTC; 12 trays, 228 plant cells each). The JPEG files are copied from the reprocess
+copy (`444-reprocess-app`) and their sha256 checked on both machines. The tray geometry is read by the same
+harness code (`geometry.load_trays`) from a cut-down copy of the reprocess `rig.db` holding only the rows it
+reads for these five captures (`capture`, the stored tag search in `capture_analysis`, `tray_reading`,
+`cell_reading`), made by `pi-timing/bundle.py`. Per photo, the same four steps are timed by wall clock
+(`time.perf_counter`), with the code of `compare/time_methods.py`'s `one()` copied line for line: decode the
+JPEG, tray geometry from stored values, the method's mask for all 12 trays, the app's cell rule on every cell
+and each cell's area. Loading the forest file is timed once before the photos, apart. The first photo is run
+once as a warm-up and discarded; then the five photos are timed in date order, once each.
+
+**Methods.** *Grow from leaf cores (the app's mask)*: harness `methods.grow` (src of this branch, unchanged).
+*Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `p2_v1_interim.joblib` (sha256
+617fed41..., checked on the Pi), threshold 0.4, smallest kept piece 0.5 mm², exactly as 65.6.1 except the
+number of forest jobs.
+
+**Two thread settings, each method in its own process, in this order.**
+1. *4 jobs (all cores)*: forest `n_jobs = 4`; OpenCV and the numerical libraries at their defaults (expected 4
+   threads, as reported). Grow, then the forest.
+2. *2 jobs (leaving 2 cores to the app)*: forest `n_jobs = 2`, `cv2.setNumThreads(2)`, `OMP_NUM_THREADS`,
+   `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` = 2. Grow, then the forest.
+
+Media-server ran the forest with 16 jobs on 16 threads (65.6.4); the comparison is machine against machine,
+each as it was run, not the same thread count.
+
+**The app runs throughout.** The `npec-rig` service on the development Pi (app version 7a670cb) is not
+stopped or restarted. Whether an experiment is running (and so whether scheduled photos are taken during the
+runs) is recorded from its API before the first run. Before and after each method: the load averages
+(`uptime`), the busiest processes (`top -b -n 1`, the app's CPU share), the CPU temperature
+(`vcgencmd measure_temp`), the throttling flags (`vcgencmd get_throttled`) and the CPU clock and governor
+(read from `/sys`). A method starts only once the 1-minute load average is below 0.5, after a pause of at
+least 60 s since the previous method; the wait is recorded.
+
+**Memory cap.** Every process is started under `ulimit -v 3500000` (kB, about 3.3 GiB of address space), so
+that the run also says something about a 4 GB Pi. If thread start-up or the forest fails under the cap, the
+cap is raised in steps of 500000 kB, and the value used is logged with the failure. Each process's peak
+resident memory (`getrusage` `ru_maxrss`) is reported.
+
+**Software.** A separate Python venv on the Pi (in a temporary folder, deleted afterwards), with the
+media-server versions of the forest run where ARM wheels exist: numpy 2.5.5, scipy 1.18.1, scikit-learn
+1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless 4.10.0.84, pillow 13.0.0; Python 3.13.5
+(the Pi's) against media-server's 3.12.13. Any version that cannot be installed is replaced by the nearest
+that can, and logged. On media-server grow ran without the plan 2 library folder (numpy 2.5.3, pillow
+12.3.0); on the Pi both methods use the one venv.
+
+**Same work: the masks are checked.** After each timed photo, outside the timed steps, the sha256 of the
+photo's mask (`np.packbits` of the boolean mask, row by row) and the pixels the cell rule counts per tray are
+recorded. The same check script is run on media-server in 65.6's environment (no time taken there) for the
+same photos and methods. Check: for both methods, all five photos give the same hash on both machines, in
+both thread settings, and the total mask pixels equal 65.6.4's saved `mask_px` (`compare/timing/*.json`). If
+a mask differs, the number of differing pixels per photo and per tray is reported, and the times are still
+reported, labelled "masks not identical".
+
+**Reported.** Per thread setting and method: median and range (lowest to highest) of wall-clock seconds per
+photo over the five photos, ms per plant cell (seconds per photo / 228), the median of each step, model load
+time, peak resident memory, the thread counts the process reports (`cv2.getNumThreads()`, the forest's
+`n_jobs`, threadpoolctl), and the conditions above. Ratio Pi / media-server: Pi median over 65.6.4's median
+for the same method (forest 10.51 s, grow 1.08 s), for each thread setting.
+
+**The 60 s budget.** The rig takes a photo about once a minute, so all per-photo work on the rig (tag search,
+tray finding, segmentation, cell areas, writing to `rig.db`) must fit in 60 s in total on production's 4 GB
+Pi 5 with the rest of the app running. For choosing a segmentation method this does not apply: since
+2026-12-14 (#663) Pi run time is not a criterion for that choice, and since 2026-12-16 the planned segmenter
+runs on a more powerful computer, not on the Pi. The Pi seconds are reported beside 60 s; no pass or fail is
+drawn from them.
+
+**Figure.** `methods_timing.png` (65.6.3, figure 4) is redrawn with the Pi rows (grow and forest, both thread
+settings) beside the media-server rows, each row labelled with its machine: "development Pi 5 (8 GB), CPU"
+and "media-server (RTX 2060 SUPER / Ryzen 7 5700X)". Saved over the earlier file in `docs/figures/65/` and the
+scratch viewer.
+
+**What this does not cover.** One Pi, five photos, one run each. Production's 4 GB Pi is not measured: the
+cap limits address space, not resident memory, and on the development Pi the 8 GB leave the page cache and
+the app room that a 4 GB Pi does not. The photos are read once in the warm-up, so the decode step times JPEG
+decoding from the page cache, not reading the SD card. If no experiment is running, the app takes no
+scheduled photos and does no tray readings during the runs, so the load it adds is that of an idle app; a
+running experiment's own per-photo work would compete for the same cores. Only grow and the forest are run on
+the Pi; SAM 3, the hybrid and the SAM 2.1 forms are GPU methods and are not timed here.
+
+**Results:** pending (added in the same commit as the scripts).
