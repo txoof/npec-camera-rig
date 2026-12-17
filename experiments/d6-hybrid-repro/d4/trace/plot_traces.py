@@ -13,6 +13,8 @@ d4_traces_scores.png: MAE (mm² per cell) and pooled IoU of each method against 
   tracer A vs tracer B as a dashed line. Every number from results/scores.json.
 
     <matplotlib venv>/bin/python -B plot_traces.py [traces|scores]   (both when no argument)
+    ... plot_traces.py picked [TRAY:CELL ...]    d4_traces_picked.png
+    ... plot_traces.py 48                        65.14.1: d4_traces_48.png, d4_traces_scores_48.png from results-48/
 Reads results/ (this folder), ~/temp.nobackup/d6-hybrid-repro/d4/trace/{blind,key}/ and the late masks
 ~/temp.nobackup/d6-hybrid-repro/d4/masks/late/{grown,hybrid,forest}.png and geometry.json.
 """
@@ -38,6 +40,7 @@ from score_d4_traces import polygon_mask, tracer_mask  # noqa: E402
 Image.MAX_IMAGE_PIXELS = None
 N = PC.N
 RES = HERE / "results"
+RES48 = HERE / "results-48"     # 65.14.1: both draws, 48 cells (score_d4_traces.py's scores-48/)
 TRACE = Path("/home/txoof/temp.nobackup/d6-hybrid-repro/d4/trace")
 MASKS = Path("/home/txoof/temp.nobackup/d6-hybrid-repro/d4/masks")
 YELLOW = (1.0, 0.9, 0.0)
@@ -86,10 +89,16 @@ def by_list(rows, cells):
     return [(None, idx[c], None) for c in cells]
 
 
-def fig_traces(cells=None):
+def drawn(r):
+    """Suffix of a cell's tracer folders and crop folder: '' for draw 1, '2' for draw 2 (65.14)."""
+    return "2" if r.get("draw") == "2" else ""
+
+
+def fig_traces(cells=None, pooled=False):
     """Default: the four cells of the percentile rule, d4_traces.png. With `cells` (a list of (tray, cell)):
-    those cells in that order, d4_traces_picked.png."""
-    rows = list(csv.DictReader(open(RES / "per_cell.csv")))
+    those cells in that order, d4_traces_picked.png. With `pooled`: the percentile rule on the 48 cells of both
+    draws (65.14.1), d4_traces_48.png."""
+    rows = list(csv.DictReader(open((RES48 if pooled else RES) / "per_cell.csv")))
     keys = {k["code"]: k for k in csv.DictReader(open(TRACE / "key" / "key.csv"))}
     if cells:
         chosen = by_list(rows, cells)
@@ -106,11 +115,11 @@ def fig_traces(cells=None):
         poly = np.array(json.loads(k["cell_poly_crop"]))
         cell = polygon_mask(poly, (h, w))
         mm2 = float(k["mm2_per_px"])
-        tr = {t: tracer_mask(RES / f"tracer-{t}" / f"{r['code']}.json", (h, w))[0] & cell for t in "AB"}
+        tr = {t: tracer_mask(RES / f"tracer-{t}{drawn(r)}" / f"{r['code']}.json", (h, w))[0] & cell for t in "AB"}
         for t in "AB":
             assert int(tr[t].sum()) == int(r[f"{t}_px"]), (r["code"], t)
         mean_tr = (tr["A"].sum() + tr["B"].sum()) / 2 * mm2
-        photo = np.asarray(Image.open(TRACE / "blind" / f"{r['code']}.png").convert("RGB"))
+        photo = np.asarray(Image.open(TRACE / f"blind{drawn(r)}" / f"{r['code']}.png").convert("RGB"))
         assert photo.shape[:2] == (h, w)
         photo = np.ascontiguousarray(photo.copy())
         cv2.polylines(photo, [np.rint(poly - 0.5).astype(np.int32).reshape(-1, 1, 2)], True, MAGENTA, 2, cv2.LINE_AA)
@@ -155,6 +164,9 @@ def fig_traces(cells=None):
     if cells:
         picked_figure(fig, chosen)
         return chosen
+    if pooled:
+        pooled_figure(fig, chosen, n_both, len(rows))
+        return chosen
     codes = ", ".join(f"{p}th {r['code']}" for p, r, _ in chosen)
     PC.finish(fig, "d4_traces.png",
               "Four of the 36 blind-traced cells of the D4 experiment (cucurbits, corn and similar), 2 Dec 2026:\n"
@@ -178,7 +190,7 @@ def fig_traces(cells=None):
     return chosen
 
 
-def common_notes(codes):
+def common_notes(codes, section="65.13.1"):
     return ["Colours: first column, the photo with the cell outline in magenta; other columns, white = pixels the tracer or the "
             "method marks as plant inside the cell outline, black = not plant, dark grey = outside the cell outline (not scored). "
             "On the three method panels the yellow lines are the tracers' outlines inside the cell: solid line = tracer A, "
@@ -190,7 +202,7 @@ def common_notes(codes):
             "calibration at table height, not corrected for the 100 mm tray height. Each row is turned (quarter turns, never "
             "mirrored) so the tray's tag (cell A1) is toward the bottom left, and zoomed to the plant (the same zoom in every "
             "panel of a row); the place in brackets is the tray's place on the table as seen in the photo. "
-            f"Crop codes (log 65.13.1): {codes}."]
+            f"Crop codes (log {section}): {codes}."]
 
 
 def picked_figure(fig, chosen):
@@ -206,13 +218,40 @@ def picked_figure(fig, chosen):
     plt.close(fig)
 
 
-def fig_scores():
-    s = json.loads((RES / "scores.json").read_text())["all"]
+def pooled_figure(fig, chosen, n_both, n):
+    codes = ", ".join(f"{p}th {r['code']}" for p, r, _ in chosen)
+    draws = ", ".join(f"{p}th percentile draw {r['draw']}" for p, r, _ in chosen)
+    PC.finish(fig, "d4_traces_48.png",
+              f"Four of the {n} blind-traced D4 cells (both draws; cucurbits, corn and similar), 2 Dec 2026:\n"
+              "what each method marks as plant, against the two AI tracers' outlines",
+              codes=["grow", "hybrid", "p2v1"],
+              notes=[f"Cells chosen by a fixed rule (as for the D6 figure and the first draw's figure): of the {n_both} of {n} cells "
+                     "with plant in both traces, the ones whose pixel forest area ÷ mean of the two trace areas, inside the cell "
+                     "outline, is nearest the 10th, 40th, 60th and 90th percentile (top row: the forest reads the cell smallest "
+                     f"against the traces). Rows by draw: {draws}.",
+                     "The 48 cells are two draws: 36 drawn at random among all the photo's plant cells (draw 1), and 12 drawn at "
+                     "random among cells classed by eye as holding growing medium (draw 2), so soil cells are over-represented."]
+              + common_notes(codes, "65.14.1"))
+    plt.close(fig)
+
+
+def fig_scores(pooled=False):
+    if pooled:
+        sp = json.loads((RES48 / "scores.json").read_text())["pooled (48)"]
+        s, empty = sp["all"], sp["empty_in_both"]
+    else:
+        s = json.loads((RES / "scores.json").read_text())["all"]
     ab = s["A vs B"]
+    n = ab["n"]
     methods = ["grown", "hybrid", "forest", "sam3"]
-    fig, axes = plt.subplots(1, 2, figsize=(PC.W_IN, 5.0))
-    panels = [("mae_mm2", "mean absolute area difference per cell, mm²\n(all 36 cells; 0 = same area in every cell)",
-               (0, 40), "{:.1f}", f"tracer A vs\ntracer B {ab['mae_mm2']:.1f}", "left"),
+    if pooled:
+        fig = plt.figure(figsize=(PC.W_IN, 7.4))
+        axd = fig.subplot_mosaic([["mae", "iou"], ["empty", "empty"]], height_ratios=[3, 1.45])
+        axes = [axd["mae"], axd["iou"], axd["empty"]]
+    else:
+        fig, axes = plt.subplots(1, 2, figsize=(PC.W_IN, 5.0))
+    panels = [("mae_mm2", f"mean absolute area difference per cell, mm²\n(all {n} cells; 0 = same area in every cell)",
+               (0, 55) if pooled else (0, 40), "{:.1f}", f"tracer A vs\ntracer B {ab['mae_mm2']:.1f}", "left"),
               ("pooled_iou", "overlap with the trace, pooled IoU\n(1.00 = identical; axis starts at 0.6)", (0.6, 1.0), "{:.3f}",
                f"tracer A vs\ntracer B {ab['pooled_iou']:.3f}", "right")]
     gap = 0.4
@@ -250,9 +289,32 @@ def fig_scores():
         ax.set_axisbelow(True)
         for sp in ("top", "right"):
             ax.spines[sp].set_visible(False)
+    if pooled:
+        ax = axes[2]
+        for m in methods:
+            e = empty[m]
+            ax.barh(ys[m], e["cells_with_plant"], height=0.5, color=N.color(CODES[m]), edgecolor="k", lw=0.5)
+            ax.text(e["cells_with_plant"] + 0.006 * empty["n"], ys[m], f"{e['cells_with_plant']} of {empty['n']} cells "
+                    f"({e['total_mm2']:.1f} mm² in all, largest {e['largest_mm2']:.1f} mm²)", va="center", fontsize=9)
+        ax.axhline(ys["sam3"] + 0.5 + gap / 2, color="#999", lw=0.6, ls=":")
+        ax.set_yticks([ys[m] for m in methods])
+        ax.set_yticklabels([N.name(CODES[m]) + (" (reference row)" if m == "sam3" else "") for m in methods], fontsize=9.5)
+        N.mark_app_ticklabels(ax)
+        ax.set_xlim(0, empty["n"])
+        ax.set_xticks(range(0, empty["n"] + 1, 2))
+        ax.set_ylim(-0.6, y + 0.35)
+        ax.set_xlabel(f"of the {empty['n']} cells empty in both traces, the number in which the method marks any plant",
+                      fontsize=10)
+        ax.grid(axis="x", color="#eee")
+        ax.set_axisbelow(True)
+        for sp_ in ("top", "right"):
+            ax.spines[sp_].set_visible(False)
     axes[1].legend(handles=[Patch(fc="#777", ec="k", lw=0.5, label="(A) against tracer A: solid"),
                             Patch(fc="#777", alpha=0.45, ec="k", lw=0.5, hatch="///", label="(B) against tracer B: hatched, lighter")],
                    loc="lower right", bbox_to_anchor=(1.0, 1.0), ncol=2, fontsize=9.5, frameon=False)
+    if pooled:
+        scores_48_finish(fig, n, s, empty)
+        return
     PC.finish(fig, "d4_traces_scores.png",
               "D4 experiment, 2 Dec 2026, 36 cells: how far each method's mask is from two blind AI tracers'\n"
               "outlines, and how far the two tracers are from each other (dashed line)",
@@ -270,6 +332,29 @@ def fig_scores():
     plt.close(fig)
 
 
+def scores_48_finish(fig, n, s, empty):
+    PC.finish(fig, "d4_traces_scores_48.png",
+              f"D4, 2 Dec 2026, both draws ({n} cells): how far each method is from two blind AI tracers,\n"
+              "how far the tracers are from each other (dashed line), and plant marked where both traced none",
+              codes=["grow", "hybrid", "p2v1", "sam3"],
+              notes=["Reference: two AI tracers, each drawing by eye on anonymised crops without seeing any mask, method or species "
+                     "name; checked against hand outlines only on potato plants (log 65.2), never on these species. A distance from "
+                     "the traces is a distance, not an error.",
+                     f"Top left: per cell, method area minus trace area inside the cell outline, its absolute value averaged over all {n} "
+                     "cells. Top right: pixels in both the method's mask and the trace, summed over the cells, divided by pixels in "
+                     f"either, summed. {empty['n']} cells are empty in both traces: they add 0 to the top left panel and nothing to the "
+                     "top right. Bottom: of those empty cells, how many the method marks any plant in, and its total area there.",
+                     "Dashed line: tracer A scored against tracer B in the same way on the same cells, the spread between the two "
+                     "references.",
+                     "The 48 cells are two draws: 36 drawn at random among all the photo's plant cells, and 12 drawn at random among "
+                     "cells classed by eye as holding growing medium, so soil cells are over-represented and these are not "
+                     "photo-wide averages.",
+                     "SAM 3 alone is shown for reference: it is the part the hybrid adds at plant edges, not a method under test here. "
+                     "The pixel forest was trained on potato plants only and run unchanged. mm² from the calibration at table height, "
+                     "not corrected for the 100 mm tray height."])
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     # picked [TRAY:CELL ...]: an explicit cell list instead of the percentile rule (default: PICKED), d4_traces_picked.png
     which = sys.argv[1:] or ["traces", "scores"]
@@ -277,6 +362,11 @@ if __name__ == "__main__":
         cells = [(int(a.split(":")[0]), a.split(":")[1]) for a in which[1:]] or PICKED
         for _, r, _ in fig_traces(cells):
             print(f"tray {r['tray']} cell {r['cell']} {r['code']}")
+        sys.exit()
+    if which[0] == "48":     # 65.14.1: both draws, d4_traces_48.png and d4_traces_scores_48.png
+        for p, r, ratio in fig_traces(pooled=True):
+            print(f"{p}th: {r['code']} draw {r['draw']} tray {r['tray']} cell {r['cell']} ratio {ratio:.3f}")
+        fig_scores(pooled=True)
         sys.exit()
     if "traces" in which:
         for p, r, ratio in fig_traces():
