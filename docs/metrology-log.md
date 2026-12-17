@@ -19724,3 +19724,120 @@ a Pi time. The photos differ in tray count, so the rows are not a ranking.
   hybrid's time is for SAM 3 on selected crops on four trays, not a full photo.
 
 **Interpretation:** pending Aaron's review.
+
+### 65.6 Run time per method, and the pixel forest on log 61's outlines (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Two questions. (i) How long does each mask method take per photo, end to
+end, on the same exp 18 photos on media-server? (ii) How does the pixel forest score on log 61's 56
+outlines with 65.4's statistics, so that it can be set beside grow and the hybrid on that set? Code in
+`experiments/d6-hybrid-repro/compare/`; outputs under `~/temp.nobackup/d6-hybrid-repro/compare/` (not in the
+repo) and the summaries in the code folder. Exp 18 photos, geometry and readings from the reprocess copy
+(`444-reprocess-app`), read only, as 65.4. Plain method names as in the table at the top of section 64.
+
+#### 65.6.1 Timing (i)
+
+**Photos (rule fixed here).** For each of the five days after the mats (7, 8, 9, 10 and 11 Nov 2026, before
+log 61's outline day of 12 Nov), the first exp 18 capture at or after 10:00 UTC (lights on) that has no
+exclusion (no "lights off", "light changing" or "visit" row) and all 12 trays read with a stored outline.
+These are captures 25083, 26523, 27963, 29403 and 30844, each at 10:00:53 UTC; every one has 12 trays,
+228 plant cells (19 per tray) and 12 tag cells.
+
+**What is timed, per photo (wall clock, `time.perf_counter`; for GPU methods after `torch.cuda.synchronize`).**
+1. Decode the JPEG (`cv2.imread`, then RGB), 2. the tray geometry from stored values (log 64 harness
+`geometry.load_trays`: stored outline, stored tag search, stored cells, mm² per px from the stored reading),
+3. the method's mask for all 12 trays, 4. the app's cell rule on every cell (`score.cell_pieces_for`) and
+the area of each cell (px x the tray's mm² per px). The four steps are also timed one by one. Loading a
+model (the SAM 3 checkpoint to the GPU, the forest file) happens once before the photos and is reported
+apart, not counted per photo. Each method runs in its own process. The first photo is run once as a
+warm-up and discarded; then the five photos are timed in date order, once each.
+
+**Methods.**
+- *Grow from leaf cores (the app's mask)*: harness `methods.grow` (`segmentation.grow_trays`, src of this
+  branch, unchanged).
+- *Grow + blue-mat margin 20* and *margin 10*: harness `methods.margin20`, `methods.margin10`.
+- *Hue band threshold*: harness `methods.rule_a`.
+- *Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `runs/plan2/models/p2_v1_interim.joblib`
+  (sha256 617fed41...), threshold 0.4, smallest kept piece 0.5 mm² (`frozen_v1.json`; Aaron's 4 mm² of 64.15.1
+  is not applied), 16 forest jobs, as the 64.13.1 timing; CPU only, the venv Python with the plan 2 library
+  folder.
+- *SAM 3 alone, the D6 study's settings*: `exp18/run_masks.sam3_mask` (65.4): `sam3.pt` revision 3c879f3,
+  Meta's code, fp16 autocast, prompt `plant`, instances above score 0.30, mask threshold 0.50, one crop per
+  plant cell (the cell polygon's box plus 40 px), crop masks OR-ed; all 228 plant cells.
+- *Hybrid*: grow, then SAM 3 as above, then `hybrid_rule.hybrid` with all 12 trays (65.4), timed as one
+  method; nothing is reused from the SAM 3 alone run.
+- Not run: *SAM 2.1 features + pixel forest* and *SAM 2.1 fine-tuned*: their GPU stage runs through #663's
+  worker (`final/gpu_worker.py`), which writes its logs into the #663 run folder and takes its GPU lock; that
+  folder is left untouched. *Colour model per background*, *linear RGB rule*, *pixel forest first version*,
+  *SAM 2.1 colour points* and SAM 3 with log 64.7's own filter settings are not added; their earlier times
+  (64.9.6, 64.13.1) stand, on other photos.
+
+**Conditions recorded before each method.** `nvidia-smi` (GPU memory used, utilisation, compute processes),
+the load average, and the CPU (AMD Ryzen 7 5700X, 8 cores, 16 threads). Threads: the forest's 16 jobs;
+`torch.get_num_threads()` and `cv2.getNumThreads()` as the process reports them; GPU used or not. No other
+job of this session runs during the timing; other users' jobs on the shared machine are not controlled,
+only recorded.
+
+**Reported.** Per method: median and range (lowest to highest) of seconds per photo over the five photos,
+the median of each step, seconds per cell (seconds per photo / 228 plant cells), and peak GPU memory for the
+SAM 3 methods. These are media-server times (x86, RTX 2060 SUPER 8 GB). **No Pi time is measured here**, and
+none of these seconds says how long a method would take on the Pi 5.
+
+#### 65.6.2 The pixel forest on log 61's 56 outlines (ii)
+
+**Leak and the models used.** The frozen forest was trained on these 56 plants: log 61's crops are 56 of
+its 116 training items (64.13). Its in-sample score is not used. Log 64.13.1 scored the forest out of fold
+on them (`final/oof_p2v1.py`, "group6": six folds, one per treatment group, the held group's window
+samples and every log 33 source of the same tray and cell out of training; frozen settings; forest
+`random_state` 663). Those six fold models were not saved: the script discards each after scoring, and only
+the per-plant rows remain (`runs/final/bias18/p2v1_oof_group6.csv`). So the six fold models are fitted
+again with the same code and seeds: `compare/forest_oof.py` imports `oof_p2v1.py`'s sample builder,
+items and settings unchanged and repeats its `fit` and `score` steps (local functions of its `main`, so
+copied line for line), saving each fold's mask of the held plants' trays. Nothing is written to the #663
+run folder.
+
+**Reproduction check first.** Scored with the harness raster of the outlines and `score.score_item`, as
+64.13.1 did, the refitted masks must give each plant the same `method_px` as the saved row (all 56, exact).
+If any plant differs, the difference is reported and the refitted masks are scored anyway, labelled "refit,
+not identical to 64.13.1".
+
+**Scoring, exactly as 65.4 check 1.** Aaron's original ImageJ outlines filled with `mask_rois.fill`, the cell
+rule inside each crop window; pooled IoU, median and mean IoU, median r (10th to 90th percentile), mean
+error and mean absolute error in px and in rig mm². Group breakdown as 65.4: per group n, median r, mean r,
+pooled IoU, d = group mean ln r against the other five with Welch's test and 99.17% range, the verdict
+rule of log 61, ANOVA on ln r, the spread of group median r, and the -C / Fl43 gap with a bootstrap 95%
+range (10 000 resamples within groups, seed 665). Grow and the hybrid are scored again from 65.4's saved
+masks by the same script, as a check: they must equal 65.4's logged figures.
+
+**Secondary, from saved rows only.** 64.13.1's other out-of-fold run ("plant14", 14 folds of 4 plants) is
+summarised from its saved rows (harness raster): pooled IoU (intersection recovered from IoU, mask and
+outline px) and median r. No masks are made for it.
+
+**Caveat.** Out of fold is not clean held out: the forest's settings were chosen by cross-validations in
+which log 61 was a large share of the items (64.11, 64.13). Smallest kept piece 0.5 mm², the frozen value;
+64.15.1 found that 4 mm² changes no exp 18 mask.
+
+#### 65.6.3 Figures (rules fixed here)
+
+Plain method names and a key on every chart, units on the axes, saved to `docs/figures/65/` and to the
+scratch viewer.
+1. `methods_matstep.png`: the mat step per method, trays 4 and 5, log 64.2's design windows, bars with the
+   ±3% pass band shaded and labelled; figures as compiled in 65.5.1 (64.2, 64.5, 64.7, 64.13.1, 65.4).
+2. `methods_outlines.png`: pooled IoU and median area ratio per method on log 61's 56 outlines (grow,
+   hybrid, forest out of fold); separately, the figures logged on log 64.14's 60 plants (mean IoU, the
+   statistic logged there). The two sets are never on one axis; each panel's title names its set.
+3. `methods_groups.png`: median area ratio per treatment group for grow, hybrid and forest on the 56.
+4. `methods_timing.png`: seconds per photo per method, median with range, labelled "media-server (RTX 2060
+   SUPER), not Pi".
+5. `plants_compare.png`: four of the 56 plants. Rule: leave out plants whose outline is under 100 mm² (rig
+   units; tiny plants are a known limitation), then take the plant whose grow area ratio (65.4,
+   `outlines_per_plant.csv`) is nearest the 10th, 40th, 60th and 90th percentile of the rest. One row per
+   plant, left to right: photo crop with Aaron's outline in yellow, Aaron's outline filled, grow, hybrid,
+   forest (out of fold), each mask the pixels the cell rule counts for that plant, with Aaron's outline drawn
+   over it. Each crop is turned (quarter turns, never mirrored) so the direction to the tray's tag (cell A1)
+   points to the bottom left; most crops do not show the tag itself, and the caption says so.
+
+**What this does not cover.** Five photos of one experiment, one machine, one run each; seconds on a shared
+x86 machine, not on the Pi. One day's outlines of one person (log 61); the forest's score is out of fold
+with settings that saw these plants.
+
+**Results:** pending (added in the same commit as the scripts).
