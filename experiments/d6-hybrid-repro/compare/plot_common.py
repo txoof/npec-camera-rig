@@ -10,15 +10,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WT = HERE.parents[2]
 sys.path.insert(0, str(WT / "experiments" / "663-segmentation-plans" / "harness"))
-import names as N  # noqa: E402
+sys.path.insert(0, str(HERE))
+import palette  # noqa: E402  (one colour and one display name per method, every figure)
+N = palette.N
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
 N.METHODS.setdefault("hybrid", ("Hybrid: grown mask + SAM 3 edges",
                                 "The app's grown mask plus SAM 3 ('plant' prompt) pixels added at plant edges, only on trays "
                                 "the rule finds on blue mat; nothing is removed (the D6 study's rule, log 65)."))
-N.COLOR.setdefault("hybrid", "#b8860b")
-N.MARKER.setdefault("hybrid", "D")
 
 SCRATCH = Path("/home/txoof/temp.nobackup/scratch/665-d6-hybrid-repro")
 DOCS = WT / "docs" / "figures" / "65"
