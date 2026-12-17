@@ -20336,3 +20336,11 @@ the trace area and its overlap (IoU) with the trace. Each crop is zoomed to the 
 derived references, one AI tracer's traces; one run, one shared x86 machine for the time.
 
 **Interpretation:** pending review.
+
+### 65.10 Reviewed summary of 65.4 to 65.9 (reviewed 2026-12-17)
+
+Agreed in review on 2026-12-17. It summarises the results logged above and adds no measurement.
+
+On potato plants, the pixel forest (log 64.13) clearly beats grow from leaf cores, the app's current method, on every test in this section: pooled IoU 0.910 against 0.744 and median area ratio 0.993 against 0.774 on the 56 hand outlines of log 61 (65.6, 65.4); a spread of group median ratios of 0.052 against 0.217 (65.6, 65.4). It matches or slightly beats the hybrid: IoU 0.910 against 0.880 on the 56 hand outlines, 0.925 against 0.897 on log 64.14's 60 plants where the forest is held out (65.7), and a near tie on the D6 photo, where the hybrid is slightly ahead (9.58 against 10.24 mm² per pot, IoU 0.900 against 0.890 on the 41 blind traces; 65.9). No significance test was run between the forest and the hybrid, and leads of about 0.03 in IoU are within the spread of repeat hand outlines (0.915). The forest reads the treatment groups most evenly (spread 0.052, against 0.084 for the hybrid); under log 61's group test its -C / Fl43 ratio of 1.026 (0.979 to 1.075) includes no difference, while the hybrid still shows a detected bias for -C and +C (65.4, 65.6).
+
+Limits that stay open: the forest's settings were chosen with the 56 plants of log 61 in view; it reads 2 to 8% high in the exp 18 mat step (65.5), a test whose 0% assumption is itself uncertain because plants were handled (36.2); its Pi time is in 65.8.
