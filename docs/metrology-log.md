@@ -19963,3 +19963,71 @@ out of fold with settings chosen with these 56 plants in view; set B's figures a
 reference, not rerun.
 
 **Interpretation.** Pending Aaron's review.
+
+### 65.7 The hybrid on log 64.14's 60 plants, set B (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Question: how does the D6 study's hybrid (grown mask plus SAM 3 pixels, added
+only, only on trays the rule finds blue; 65, 65.4) score on log 64.14's held-out set ("set B": 60 plants of
+capture 33918, 13 Nov 2026 13:14:53 UTC, 10 per soil group), with exactly the statistics and plant list of
+64.14.2, so that it sits beside the pixel forest, blue margin 20, SAM 3 and the other rows already logged for
+that set? Until now the hybrid had figures only on set A (log 61's 56 hand outlines drawn from scratch, 65.4)
+and the forest only on set B, so the two were never scored on the same outline set (65.5.4).
+
+**Data, all read only.** The photo and its stored geometry from experiment 18's reprocess copy
+(`444-reprocess-app`), by the log 64 harness (`geometry.decode`, `geometry.load_trays`), as 64.14.2. Set B's
+key and outlines from `~/temp.nobackup/segmentation-plans/runs/exp18test/` (`key.csv`, `returned/output/rois/`);
+64.14.2's per-plant rows (`items_<method>.csv`) for the check below. Nothing in that folder or in the #663
+worktree is written.
+
+**Masks.**
+- *Grow*: harness `methods.grow` (`segmentation.grow_trays`, src of this branch, unchanged) on every stored
+  tray of the photo, as `exp18test/score18.py grow` ran it.
+- *SAM 3, the D6 study's settings*: as 65.4 and 65.6 (`exp18/run_masks.sam3_mask`: `sam3.pt` revision 3c879f3,
+  Meta's code, fp16 autocast on the media-server GPU, prompt `plant`, instances with score above 0.30, mask
+  threshold 0.50, one crop per plant cell, the cell polygon's box plus 40 px, crop masks OR-ed), on every plant
+  cell of every stored tray. This is not 64.14.2's SAM 3 row, which used log 64.7's frozen filter settings
+  (`plan4/frozen/frozen_A.json`).
+- *Hybrid*: `hybrid_rule.hybrid` (verified in 65.1 to 0 px) on the photo's RGB, the grown mask, the SAM 3 mask
+  and every stored tray.
+- Each mask is read by the app's cell rule (`score.cell_pieces_for`, as 64.14.2).
+
+**Scoring: 64.14.2's code, unchanged.** The 60 plants are the `draft` items of `key.csv` (the 10 blank twins
+are used only for the swap below), each outline rasterised by `exp18test/score18.outline_items` (the harness
+raster, as 64.14.2; not `mask_rois.fill`), each plant scored by `score.score_item`; the statistics by
+`exp18test/report18.analyse` and `report18.swapped`, imported unchanged from the copy in this branch (identical
+to the #663 worktree's, checked by `diff`). Reported per mask, as 64.14.2's table: pairs of the 15 soil-group
+pairs whose 90% bootstrap interval of the ratio of group mean r lies inside 0.95 to 1.05 (r = mask px /
+outline px; 10,000 resamples by plant within group), the worst pair with its interval (the pair with the most
+extreme interval end), mean IoU, and pairs inside when the 10 twins are scored against their outlines drawn
+from scratch; also mean r and median r (64.14.2's `results.md`, "Per-item summary"). Bootstrap seed 20261215,
+the seed of 64.14.2's table; seed 663 as a check, as 64.14.2. No pass line is set for the hybrid beyond
+64.14's own claim (all 15 pairs inside ±5%).
+
+Scored: grow (as the check below), SAM 3 with the study's settings (the hybrid's input; reported so that the
+hybrid's change can be read against it), and the hybrid.
+
+**Reproduction check, before the hybrid is scored.** Grow through this pipeline must give every one of the 60
+plants the same `method_px` as 64.14.2's `items_grow.csv` (tolerance: exact, 0 plants differ; the code, src and
+geometry are the same as that run, so any difference is a fault). Then 64.14.2's grow row follows (mean IoU
+0.787, median r 0.808, 2 pairs inside, worst -C/Fl43 1.184 (1.123 to 1.254), 1 with the twins swapped), and
+it is recomputed and compared to the third decimal. If any plant differs, the difference is logged here, the
+hybrid is not scored, and the work stops for review.
+
+**Caveat: the reference favours SAM-shaped masks.** 59 of set B's 60 reference outlines began as SAM 3 drafts
+(64.14's plan 4 settings) that the annotator corrected; one (tray 4, cell D1, -C, where SAM 3 found nothing) was
+drawn from scratch. On the 10 plants outlined both ways the hand-corrected SAM 3 draft was 4.7% larger than
+the outline drawn from scratch (64.14.2). Any mask built from SAM 3 pixels, the hybrid included, is flattered by
+this reference in the same way as SAM 3's own 0.955 mean IoU. Set B is the set on which the forest and the
+SAM 2.1 forms are held out (retrained without these 60 plants, 64.14.1); the hybrid has no trained part, and
+its rule was chosen by the D6 study, not on exp 18.
+
+**Figure.** `methods_outlines.png` (65.6.3, figure 2) is redrawn so that set B shows the hybrid's bars in place
+of "not tested on this set"; everything else is kept, and the two sets stay on separate axes. Saved over the
+earlier file in `docs/figures/65/` and the scratch viewer.
+
+**What this does not cover.** One photo, one day, one annotator, all plants on blue mat; nothing on soil. The
+reference starts from a machine draft (above). SAM 3 here is an offline run on the media-server GPU, not a Pi
+run. Tiny, poorly growing plants are a known limitation of every method; misses on them are reported in one
+line.
+
+**Results:** pending (added in the same commit as the scripts).
