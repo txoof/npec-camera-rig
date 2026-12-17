@@ -19575,3 +19575,152 @@ and on 4 it added pixels to cells that still read bare (409 px on tray 3 at 08:3
 tray 4 at 08:52, 08:55 and 08:56 UTC). Those photos are not in any before or after window.
 
 **Interpretation.** Pending Aaron's review.
+
+### 65.5 The hybrid beside log 64's methods on exp 18 (compilation, 2026-12-17)
+
+**Label: development check.** A compilation of figures already logged in 64 to 64.16, 36.1, 36.2 and 65.4.
+No measurement, model or score was run for this section and no logged number is changed. "Grow" is grow
+from leaf cores, the app's mask. "Not tested" means no figure for that method on that test is logged;
+"not logged" means the test was run but the figure is not in this log. Each table is one test on one set;
+figures against different sets are in different tables. Plain method names are as in the table at the top
+of section 64.
+
+#### 65.5.1 The exp 18 mat step, 6 Nov 2026 (log 36's blue mats)
+
+*Design windows of log 64.2 (trays 4 and 5; every photo 08:30 to 08:46 / 08:57 before, 09:14 to 09:27 UTC
+after, "visit" photos included; step = median(after) / median(before) - 1; pass line +-3%).*
+
+| Method | Tray 4 | Tray 5 | Section |
+|---|---|---|---|
+| Grow from leaf cores | -22.6% | -21.9% | 64.2 (reproduced in 65.4) |
+| Hybrid (grown + SAM 3, blue trays only) | -7.6% | -7.5% | 65.4 |
+| Blue margin 20 | not logged | +3.5% | 64.2 (reproduction check, tray 5 only) |
+| Rule A (hue band) | not logged | not logged | 64.2 ran it; figure not in this log |
+| Pixel forest, first version (plan 2 v0) | +2.3% | +6.6% | 64.5 |
+| Pixel forest, plan 2 v1 | +3.7% | +8.3% | 64.13.1, 64.16 |
+| SAM 2.1 features + pixel forest (form 1) | +3.2% | +7.9% | 64.13.1 |
+| SAM 2.1 fine-tuned (form 2) | +4.0% | +2.8% | 64.13.1 |
+| Colour model per background (plan 1) | +19.7% | +25.9% | 64.4 |
+| Linear RGB rule learned from growth (plan 3) | +1550% | +2850% | 64.3 |
+| SAM 3 alone, `plant` prompt | +14.1% | +16.3% | 64.7 |
+| SAM 3 alone, `leaf` prompt | +9.6% | +9.4% | 64.7 |
+| SAM 2.1 off the shelf, colour points | +13.3% | +14.2% | 64.7 |
+
+Leaving out "visit" and "light changing" photos (3 before photos per tray): grow -21.6% / -19.7% and
+hybrid -6.5% / -4.9% (65.4); plan 2 v0 +2.3% / +7.7% (64.5). Within +-3% on both trays: none.
+
+*Log 36.1's single-still version (different design: plant pixels on one mat still, 09:20, against the
+tray's before still, no pass line).* Blue margin 20: tray 5 +1.9%, tray 4 -0.4%, tray 6 -12.3%, tray 3
++16.7%; grow (margin 0, the app): -23.1%, -23.6%, -35.2%, -9.7% (36.1). Hybrid: not tested in this form.
+
+*Per cell, log 36.2's rule (each cell's own before window; median change over the tray's 19 plant cells,
+pooled in brackets; no pass line).*
+
+| Method | Tray 3 | Tray 6 | Tray 4 | Tray 5 | Section |
+|---|---|---|---|---|---|
+| Grow (log 36.2, tray-wide windows) | -15.4% (-14.8%) | -34.1% (-32.8%) | -24.0% (-22.7%) | -20.7% (-22.3%) | 36.2 |
+| Grow (65.4, same rule, own re-run) | -15.3% (-14.8%) | -34.1% (-32.8%) | -23.3% (-22.7%) | -20.7% (-21.9%) | 65.4 |
+| Hybrid | -1.3% (-0.2%) | -20.8% (-19.5%) | -6.4% (-7.5%) | -8.0% (-7.6%) | 65.4 |
+| Every other method | not tested | not tested | not tested | not tested | |
+
+Photo spread before the mats (grow): 3.6, 3.4, 2.6, 3.1% (65.4; 36.2 gave 3.6, 4.6, 2.2, 3.2%). The step
+was found (at least twice the spread) for grow on all four trays and for the hybrid on trays 6, 4 and 5
+(not tray 3). On soil the hybrid equals grow (55 bare photo-trays, 0 px added; 65.4).
+
+#### 65.5.2 Outline checks on exp 18: three different outline sets
+
+*Set A: log 61, Aaron's 56 outlines of 12 Nov 2026 (captures 32285 and 32300, all on blue mat), drawn by
+Aaron blind in ImageJ, no machine draft shown. Cell rule.*
+
+| Method | Pooled IoU | Median r (10th to 90th pct) | Mean abs error mm² | Section |
+|---|---|---|---|---|
+| Grow from leaf cores | 0.744 | 0.774 (0.597 to 0.852) | 56.55 | 65.4 |
+| Hybrid | 0.880 | 0.940 (0.855 to 0.996) | 16.96 | 65.4 |
+| Blue margin 20, pixel forest, SAM 3 alone and the others | no IoU logged on set A | | | 64.11 logs the gap only (next table) |
+
+*Group bias on set A (log 61's test, 56 plants: groups of 9, 9, 10, 10, 8, 10). Gap = (mean mask area of
+-C / of Fl43) / (mean outline area of -C / of Fl43). Intervals are 95% bootstrap ranges; 64.11 and 64.13.1
+seed 663, 65.4 seed 665.*
+
+| Method | -C / Fl43 gap | Spread of group median r | Section |
+|---|---|---|---|
+| Log 61, grow, 60 plants (not the 56) | 1.33 (1.22 to 1.44) | not logged | 61 |
+| Grow from leaf cores | 1.34 (1.338, 1.227 to 1.448 in 65.4) | 0.217 | 64.11, 65.4 |
+| Hybrid | 1.099 (1.043 to 1.156) | 0.084 | 65.4 |
+| Blue margin 20 | 1.05 | not logged | 64.11 |
+| Blue margin 10 | 1.10 (1.04 to 1.16) | not logged | 64.11 |
+| Rule A | 1.12 | not logged | 64.11 |
+| Colour model per background (plan 1) | 1.06 | not logged | 64.11 |
+| SAM 3 alone / SAM 2.1 colour points | 0.94 / 0.95 | not logged | 64.11 |
+| Pixel forest, first version (plan 2 v0), 14 folds | 1.02 | not logged | 64.11 |
+| Pixel forest (v1) / form 1 / form 2, out of fold | 1.03 (0.98 to 1.07) / 1.03 (0.98 to 1.08) / 0.97 (0.91 to 1.03) | not logged | 64.13.1 |
+
+Per group (log 61's test, d = group mean ln r against the other five, as e^d - 1): +C grow +10.8% bias
+detected, hybrid +4.1% bias detected; -C +17.9% and +7.3%, both bias detected; Fl43 -16.3% bias detected
+and -3.6% undecided; Fl55 -5.8% and -2.8%, Gld12 -3.1% and -4.0%, both undecided; Ze96 +2.0% undecided and
+-0.3% ruled out above 10%. ANOVA on ln r: grow F = 7.13 p < 0.0001, hybrid F = 3.68 p = 0.0065 (65.4).
+Other methods: per-group figures not logged.
+
+*Set B: log 64.14's held-out test, 60 plants of capture 33918, 13 Nov 2026 13:14 UTC (10 per soil group).
+Reference: Aaron's corrected SAM 3 drafts (59 plants) and one outline from scratch; 19 of the 60 are also
+log 61 plants. The statistic is the worst of 15 group pairs, ratio of group mean r, 90% bootstrap range,
+pass = every pair inside 0.95 to 1.05; it is not the -C / Fl43 gap of the table above.*
+
+| Method | Pairs inside +-5% (of 15) | Worst pair (90% range) | Mean IoU | Section |
+|---|---|---|---|---|
+| Form 2, SAM 2.1 fine-tuned | 15 | +C/Fl43 1.028 (1.012 to 1.045) | 0.938 | 64.14.2 |
+| Pixel forest v1 | 11 | +C/Fl43 1.051 (1.034 to 1.070) | 0.925 | 64.14.2 |
+| Blue margin 20 | 11 | -C/Fl43 1.044 (1.020 to 1.068) | 0.928 | 64.14.2 |
+| Form 1, SAM 2.1 encoder + forest | 10 | +C/Fl43 1.053 (1.035 to 1.073) | 0.926 | 64.14.2 |
+| SAM 3 alone, `plant` | 10 (15 without the one missed plant) | -C/Ze96 0.895 (0.698 to 1.001) | 0.955 | 64.14.2 |
+| Blue margin 10 | 5 | -C/Fl43 1.089 (1.055 to 1.124) | 0.887 | 64.14.2 |
+| Rule A | 1 | -C/Fl55 1.088 (1.046 to 1.131) | 0.886 | 64.14.2 |
+| Grow from leaf cores | 2 | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 64.14.2 |
+| Hybrid | not tested | not tested | not tested | |
+
+*Set C (not exp 18, for completeness): exp 5, Aaron's 20 held-out outlines drawn from scratch, 4, 5 and
+11 Dec 2026, mixed crops and backgrounds; mean IoU, a plant dropped whole counts 0 (64.9.1, 64.13.1).*
+Grow 0.682; blue margin 20 0.746; rule A 0.675; plan 1 0.732; plan 3 0.684; plan 2 v0 0.724; SAM 3
+`plant` 0.761; pixel forest v1 0.763; form 1 0.766; form 2 0.834; hybrid not tested.
+
+#### 65.5.3 Run time per photo
+
+All on media-server unless stated (AMD Ryzen 7 5700X, 8 cores; RTX 2060 SUPER for the SAM stages). None is
+a Pi time. The photos differ in tray count, so the rows are not a ranking.
+
+| Method | Seconds per photo | Photo | Section |
+|---|---|---|---|
+| Grow, blue margin 20, rule A | 0.2 each | exp 5, 4 to 6 trays | 64.9.6 |
+| Linear RGB rule (plan 3) | 0.9 | exp 5, 4 to 6 trays | 64.9.6 |
+| Colour model per background (plan 1) | 2.4 | exp 5, 4 to 6 trays | 64.9.6 |
+| Pixel forest v0 | 4.9 | exp 5, 4 to 6 trays | 64.9.6 |
+| Pixel forest v1 | 9.8 (5.6 on an exp 5 photo, 6 trays) | exp 18, 12 trays | 64.13.1 |
+| Form 1 / form 2 | 23.3 / 20.4 (GPU stage counted) | exp 18, 12 trays | 64.13.1 |
+| SAM 2.1 off the shelf, colour points | 19.1 (30 on a 7-tray photo in 64.7) | exp 5, trays holding items | 64.9.6, 64.7 |
+| SAM 3 alone | 95.4 (20 to 27 per tray, 5.2 GB peak) | exp 5, trays holding items | 64.9.6 |
+| Hybrid | SAM 3 stage median 54.8 for 76 crops, 5.2 GB GPU peak; grown and rule time not logged | exp 18, 6 Nov, trays 3 to 6 | 65.4 |
+
+#### 65.5.4 Comparability
+
+- *Outline sets.* Set A (12 Nov, Aaron's blind outlines) and set B (13 Nov, corrected SAM 3 drafts) are
+  different photos, days and references; set B's reference favours methods shaped like SAM 3 (64.14.2).
+  The hybrid has figures on set A only, and the pixel forest, form 1, form 2 and SAM 3 only on set B (plus
+  out-of-fold gaps on set A), so the hybrid and the forest are never scored on the same outline set.
+- *Statistics.* 64.11, 64.13.1 and 65.4 use the -C / Fl43 gap with 95% ranges; 64.14.2 uses worst-pair
+  ratios with 90% ranges. Bootstrap seeds differ (663 and 665). The group tests of 65.4 are 56 plants in
+  groups of 8 to 10.
+- *What each method has seen.* Blue margin 20 was picked by eye on the 6 Nov mat photos (36.1), the same
+  photos as the mat step, and 34 of the 56 set A plants are on those trays; its mat and set A figures are
+  not held out. Rule A and plan 1 settings were chosen with log 61 in view (64.11). The out-of-fold set A
+  gaps of the forest and v0 came from models whose settings saw log 61 (64.13.1). The hybrid rule was
+  chosen by the D6 study, not on exp 18 (65.4), but its SAM 3 settings (score 0.30, per-cell crops plus
+  40 px) are the study's and are not the frozen settings of 64.7.
+- *Mat step.* The mat figures for other methods used the same windows and photos as grow (64.2, design
+  windows; 65.4 reproduced grow to 0.1 point). The hybrid ran on tray 3 photos with 3 photo-trays missing
+  (person at the table). The forest rows were scored with the smallest kept patch at 0.5 mm² (64.16).
+  Plants were handled as the mats went down (36.2), so part of any step is real for every method; log 36
+  and 36.2 have no true reference for the step. Log 36.2's grow spreads and 65.4's differ (cell windows).
+- *Time.* Different photos, tray counts and machine load (64.2's seconds were on a shared machine); the
+  hybrid's time is for SAM 3 on selected crops on four trays, not a full photo.
+
+**Interpretation:** pending Aaron's review.
