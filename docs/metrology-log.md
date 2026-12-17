@@ -19380,3 +19380,12 @@ Decision rule outcome: neither go nor stop; Aaron decides. Tracer A marked 9 of 
 **What it does not cover.** 10 crops, two tracers of one model family, one pass each. For exp 5 Aaron saw
 a dashed cell square; the tracers had only "central plant". The exp 5 picks are all one by-eye colour class.
 The blue-mat crops are small plants, where IoU is most sensitive to edge placement.
+
+### 65.3 Note on the reproduction threshold (added 2026-12-17)
+
+The "within 10%" threshold in section 65's reproduction rule is a decision, not a measured tolerance. It
+was chosen when the method was written, to allow for the expected small difference between our SAM 3 code
+path (Meta's code with `sam3.pt`) and the study's (`transformers` 5.22.1 with `model.safetensors`, same
+revision 3c879f3); no measurement set its width. Every result in 65.1 also falls within 5% (largest
+difference +4.4%, our SAM 3 against the colour proxy), so the verdicts do not depend on the choice between
+5% and 10%. The logged numbers in 65.1 are unchanged.
