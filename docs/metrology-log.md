@@ -21300,3 +21300,68 @@ plants may still have been settling. Potato only. The forest's 14 Nov figures (6
 are quoted beside these only as context, not compared. The hybrid's noise on soil is grow's, by its rule.
 
 **Results:** 65.15.1 below.
+
+#### 65.15.1 Results (2026-12-17; development check)
+
+Run `exp18/stability.py` after the method commit (`b90a5f7`), on media-server (app venv, plan 2 libraries,
+forest 16 jobs, CPU); console output `~/temp.nobackup/d6-hybrid-repro/exp18/stability_run.txt` (not in the
+repo); tables `experiments/d6-hybrid-repro/exp18/stability/` (`summary.json`, `bands.csv`, `big_changes.csv`).
+Every photo's JPEG matched 65.4's stored hash, and grow run again matched 65.4's stored areas in every cell (the
+run asserts both). No departure from the method.
+
+**After the mats, 09:14:53 to 09:27:53 UTC: 14 photos, 13 pairs, 988 pair-cells per method** (trays 3 to 6,
+19 plant cells each; no tray moved, none with a warning).
+
+| Band (mm²) | Grow: n, RMS mm² (% of band's mean area) | Hybrid: n, RMS (%) | Forest: n, RMS (%) | Hybrid ÷ grow | Forest ÷ grow |
+|---|---|---|---|---|---|
+| 10 to 20 | 2, 3.08 (15.8%) | none | none | | |
+| 20 to 50 | 164, 2.24 (6.3%) | 82, 8.16 (21.7%) | 48, 2.07 (5.3%) | 3.64 | 0.93 |
+| 50 to 100 | 324, 2.95 (3.8%) | 280, 4.70 (6.0%) | 253, 1.60 (2.1%) | 1.59 | 0.54 |
+| 100 to 200 | 472, 2.47 (1.8%) | 522, 3.44 (2.4%) | 570, 2.17 (1.5%) | 1.39 | 0.88 |
+| 200 to 500 | 26, 2.92 (1.1%) | 104, 2.35 (1.0%) | 117, 2.26 (1.0%) | 0.80 | 0.77 |
+| All cells of 1 mm² and above (the same 988 pair-cells) | 2.62 | 4.32 | 2.04 | 1.65 | 0.78 |
+
+Median absolute change per band: grow 1.28 to 2.50 mm², hybrid 0.97 to 1.57, forest 0.98 to 1.46
+(`bands.csv`). Each method's cells fall in its own bands (the methods read different areas), so band rows
+hold different cells per method; the last row holds the same cells for all three. Grow's 200 to 500 band
+(26) has fewer than 30 pair-cells, so its ratios do not count for T1.
+
+- **T1 by the rule as written: the hybrid FAILS** (20 to 50: 3.64, 50 to 100: 1.59, 100 to 200: 1.39 times
+  grow; 200 to 500: 0.80). **The forest passes** (0.93, 0.54, 0.88; 200 to 500: 0.77).
+- **Changes over 100 mm²:** none, for any method (`big_changes.csv` is empty).
+- **Where the hybrid's changes are.** The 10 largest of its 988 changes give 43% of its sum of squares (grow
+  13%, forest 12%). The largest are tray 6 cell B2 (-35.2, +35.2, +29.7, +28.2 mm²) and tray 6 cell C4 (-27.0,
+  +26.8 mm²); the largest for grow are 11.9 mm² (tray 5 D1) and for the forest 9.0 mm² (tray 5 D4).
+- **Photos where the hybrid adds nothing.** Of 1,064 photo-cells where grow marks plant, the hybrid's area
+  equals grow's in 28. In 6 of the 76 cells (tray 4 D3; tray 6 A2, A5, B2, C4, D4) the hybrid adds pixels in
+  some photos and none in others. Tray 6 B2, in photo order: added, added, added, added, added, none, added,
+  added, none, added, added, none, none, added; C4: added ×5, none ×2, added ×2, none, added ×2, none ×2.
+  Where it adds nothing, its area falls to grow's (B2: 78 against 114 mm² a minute earlier).
+
+**Before the mats (check only), 08:30:53 to 08:32:53 UTC: 3 photos, 2 pairs, 133 pair-cells.** The hybrid
+equals grow in every cell of every photo (check passed). Grow pooled RMS 5.68 mm², forest 3.85 mm² (2 pairs;
+not a measurement, reported for completeness).
+
+![1-minute noise per cell-size band and pooled, grow, the hybrid and the pixel forest on blue mats](figures/65/hybrid_stability.png)
+
+*Figure: RMS of the 1-minute change of a cell's plant area, per band (left; above each bar the RMS in mm², as
+% of the band's mean cell area, and the number of pair-cells) and over all 988 pair-cells, the same for each
+method (right). Grow from leaf cores grey, the hybrid dark gold, the pixel forest red (`compare/palette.py`).
+Made by `exp18/plot_stability.py` from `stability/summary.json`.*
+
+![Tray 6 cell B2 over 14 photos and its masks in 6 consecutive photos](figures/65/hybrid_stability_cell.png)
+
+*Figure (added after the results were seen; not named in the method, and the cell was chosen from the results):
+top, the plant area of tray 6 cell B2 by each method in all 14 photos; below, the photo and each method's
+mask, zoomed to the plant with the same box in every photo, in the 6 consecutive photos where the hybrid's area
+of this cell changes most. This is the hybrid's worst stretch on its worst cell, not a typical one. Made by
+`exp18/plot_stability.py` (the forest's mask for tray 6 recomputed for these 6 photos; grow's and the hybrid's
+from 65.4's saved masks).*
+
+**Interpretation:** pending review.
+
+**What it does not cover.** As the method: 13 minutes of one morning, one experiment (potato), four trays on
+mats laid that morning, 13 photo pairs; bands of a few hundred pair-cells at most, grow's 200 to 500 band 26.
+The forest figures of 64.15 (14 Nov) are another day and are not compared with these. The hybrid's noise on
+soil is grow's by its rule (checked on 2 pairs). Why SAM 3 adds nothing to a cell in some photos was not
+investigated.
