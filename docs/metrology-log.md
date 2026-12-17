@@ -19841,3 +19841,125 @@ x86 machine, not on the Pi. One day's outlines of one person (log 61); the fores
 with settings that saw these plants.
 
 **Results:** pending (added in the same commit as the scripts).
+
+#### 65.6.4 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/compare/` (`forest_oof.py`, then
+`run_timing.sh` with `time_methods.py`, then `score_forest.py` and the `plot_*.py` scripts). Outputs in the
+same folder: `timing/` (one JSON per method and `conditions.txt`), `forest_oof_repro.json`,
+`forest_outlines_summary.txt`, `outlines_per_plant_3methods.csv`; the forest's fold masks are in
+`~/temp.nobackup/d6-hybrid-repro/compare/forest_oof/` (not in the repo). The numbers are logged as they came
+out. Interpretation is **pending Aaron's review**.
+
+**Timing (65.6.1).** Run 12:49 to 13:24 UTC, one process per method in the order of the table, after the
+forest refit below had finished. Before every method `nvidia-smi` showed no compute process and 208 MiB in
+use. The load average read 4.0 to 5.5 before the CPU methods: a decaying average that still held the forest
+refit, which ended seconds before (no other compute job was running); before the hybrid it read 1.0, and
+the GPU utilisation read 81%, the sampled tail of the SAM 3 process that had just exited (no compute process,
+208 MiB). This session's processes ran at nice 5; nothing else competed. CPU: AMD Ryzen 7 5700X, 8 cores,
+16 threads; OpenCV reported 16 threads in every method, torch 8 CPU threads in the SAM 3 methods. Grow,
+the margins, the hue band and the forest ran in the app's venv Python (the forest with the plan 2 library
+folder, 16 jobs); SAM 3 and the hybrid in the SAM environment, on the RTX 2060 SUPER.
+
+| Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | GPU | Peak GPU memory |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores (the app's mask) | 1.08 | 1.06 to 1.11 | 4.7 | 0.305 | 0.006 | 0.503 | 0.277 | – | no | – |
+| Grow + blue-mat margin 20 | 1.09 | 1.07 to 1.10 | 4.8 | 0.300 | 0.002 | 0.496 | 0.285 | – | no | – |
+| Grow + blue-mat margin 10 | 1.11 | 1.07 to 1.14 | 4.9 | 0.299 | 0.002 | 0.523 | 0.288 | – | no | – |
+| Hue band threshold | 1.12 | 1.11 to 1.15 | 4.9 | 0.299 | 0.002 | 0.544 | 0.282 | – | no | – |
+| Pixel forest (frozen 64.13 version) | 10.51 | 10.43 to 10.61 | 46.1 | 0.301 | 0.002 | 9.945 | 0.244 | 0.75 s | no | – |
+| SAM 3 alone (study settings, 228 crops) | 160.92 | 160.78 to 160.94 | 705.8 | 0.296 | 0.002 | 160.363 | 0.272 | 14.87 s | yes | 5,199 MiB |
+| Hybrid (grow + SAM 3 + rule) | 162.05 | 161.95 to 162.20 | 710.7 | 0.294 | 0.002 | 161.498 | 0.251 | 14.39 s | yes | 5,199 MiB |
+
+Step columns are medians in seconds. Seconds per cell = seconds per photo / 228 plant cells. Warm-up runs
+(discarded): 1.14, 1.15, 1.11, 1.15, 10.69, 158.18 and 162.06 s in table order. SAM 3 takes about 0.70 s
+per crop here (65.4: 0.72 s on the 6 Nov photos). These are media-server times; **no Pi time was
+measured**. Not run: SAM 2.1 features + pixel forest and SAM 2.1 fine-tuned (reason in 65.6.1).
+
+**Forest refit (65.6.2).** The six fold models were fitted again (357 s, training samples 767,835,
+753,102, 769,458, 769,600, 759,290 and 768,513 for +C, -C, Fl43, Fl55, Gld12 and Ze96, the -C fold dropping
+log 33 sources p18_2096 and p18_3537 and the Gld12 fold p18_20821, as 64.13.1's log). **Reproduction check:
+all 56 plants have the same `method_px` as 64.13.1's saved out-of-fold rows (0 differ)**, so the masks scored
+below are those of the 64.13.1 out-of-fold models. Check of the scorer: grow and the hybrid, scored again
+from 65.4's masks, give 65.4's logged figures to the last digit. No plant's cell-rule pixels reach outside
+its crop window for any method.
+
+**The three methods on log 61's 56 outlines** (12 Nov, all on blue mat; forest out of fold, leave one
+treatment group out):
+
+| Mask | Pooled IoU | Median IoU | Mean IoU | Median r (10th to 90th pct) | Mean error px | Mean abs error px | Mean error mm² | Mean abs error mm² |
+|---|---|---|---|---|---|---|---|---|
+| Grow | 0.744 | 0.751 | 0.729 | 0.774 (0.597 to 0.852) | -1386 | 1386 | -56.55 | 56.55 |
+| Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
+| Pixel forest, out of fold | 0.910 | 0.906 | 0.904 | 0.993 (0.937 to 1.057) | -23 | 184 | -0.93 | 7.51 |
+
+No plant has an IoU below 0.5 with any of the three. Yardstick, not a target: Aaron's own repeat outlines,
+IoU 0.915 and 4.0% in area per outline.
+
+**Group breakdown, pixel forest out of fold** (log 61's groups and test, as 65.4; grow and hybrid are in 65.4):
+
+| Group | n | Median r | Mean r | Pooled IoU | d (99.17% range) | Welch p | Verdict |
+|---|---|---|---|---|---|---|---|
+| +C | 9 | 1.024 | 1.028 | 0.919 | +3.7% (+0.1 to +7.5) | 0.0070 | bias detected |
+| -C | 9 | 1.004 | 1.015 | 0.909 | +2.1% (-3.3 to +7.7) | 0.2576 | ruled out above 10% |
+| Fl43 | 10 | 0.984 | 0.991 | 0.890 | -1.0% (-8.9 to +7.6) | 0.6961 | ruled out above 10% |
+| Fl55 | 10 | 0.994 | 0.995 | 0.893 | -0.3% (-5.1 to +4.9) | 0.8751 | ruled out above 10% |
+| Gld12 | 8 | 0.972 | 0.962 | 0.915 | -4.0% (-8.4 to +0.5) | 0.0164 | ruled out above 10% |
+| Ze96 | 10 | 0.987 | 0.993 | 0.920 | -0.5% (-3.1 to +2.2) | 0.6090 | ruled out above 10% |
+
+| Across groups | Grow | Hybrid | Pixel forest, out of fold |
+|---|---|---|---|
+| Spread of group median r (highest minus lowest) | 0.217 (-C to Fl43) | 0.084 (-C to Fl43) | 0.052 (+C to Gld12) |
+| ANOVA on ln r | F = 7.13, p < 0.0001 | F = 3.68, p = 0.0065 | F = 1.99, p = 0.096 |
+| -C / Fl43 gap (bootstrap 95% range, seed 665) | 1.338 (1.227 to 1.448) | 1.099 (1.043 to 1.156) | 1.026 (0.979 to 1.075) |
+
+Log 64.13.1 gave the forest's out-of-fold gap as 1.03 (0.98 to 1.07) with seed 663. Secondary, from
+64.13.1's saved "plant14" rows (14 folds of 4 plants, harness raster): pooled IoU 0.911, median IoU 0.907,
+median r 0.993.
+
+**Figures (65.6.3).** Departures from the figure rules, decided while drawing, before the figures were
+shown to anyone: figure 2's set B panels show median r as well as mean IoU, both from 64.14.2's results
+table (`runs/exp18test/results.md`, "Per-item summary"; the forest's 0.962 is also in 64.15.1); figure 5's
+crops are zoomed to the plant and its outline (the same zoom in every panel of a row), so the tray tag is not
+in view in any of them. Plants picked by the rule for figure 5 (55 plants of at least 100 mm²): Fl43, tray 3
+cell A2 (10th percentile); Ze96, tray 3 cell B3 (40th); Fl55, tray 1 cell B4 (60th); +C, tray 4 cell B2 (90th).
+
+![Mat step per method, trays 4 and 5, with the ±3% pass band](figures/65/methods_matstep.png)
+
+*Figure: change in each tray's plant area when the blue mats were laid on 6 Nov 2026 (median after ÷ median
+before − 1, log 64.2's photo windows), one bar per method with a logged figure; grey band the ±3% pass line.
+The linear RGB rule's bars are cut at the edge (+1550% and +2850%). Figures compiled in 65.5.1; no new
+measurement. Made by `compare/plot_matstep.py`.*
+
+![Overlap and area ratio per method on two outline sets](figures/65/methods_outlines.png)
+
+*Figure: top, log 61's 56 outlines drawn from scratch (pooled IoU and median method area ÷ outline area)
+for grow, the hybrid and the pixel forest out of fold; bottom, a different set, log 64.14's 60 plants
+(reference = Aaron's corrected SAM 3 drafts; mean IoU and median ratio from 64.14.2's results table). The two
+sets are on separate axes and are not compared bar to bar. Made by `compare/plot_outlines.py`.*
+
+![Median area ratio per treatment group, grow, hybrid and pixel forest](figures/65/methods_groups.png)
+
+*Figure: median of method area ÷ hand outline area in each of the six soil groups on log 61's 56 plants,
+for grow, the hybrid and the pixel forest out of fold; dashed line = same area. Made by
+`compare/plot_outlines.py`.*
+
+![Seconds per photo per method on media-server](figures/65/methods_timing.png)
+
+*Figure: seconds per photo, end to end, on five exp 18 photos (7 to 11 Nov 2026, 12 trays, 228 plant
+cells each), median (marker) and range (line), log scale; media-server (RTX 2060 SUPER), not the Pi. Made by
+`compare/plot_timing.py` from `compare/timing/`.*
+
+![Four plants: photo, Aaron's outline, grow, hybrid, pixel forest](figures/65/plants_compare.png)
+
+*Figure: four of log 61's plants (rule in 65.6.3), one per row. Left to right: the photo with Aaron's outline
+drawn in yellow; his outline filled white; then the pixels grow, the hybrid and the pixel forest (out of
+fold) count for the plant's cell, white on black, with Aaron's outline as a yellow line. Each crop is zoomed
+to the plant and turned (quarter turns, never mirrored) so the direction to the tray's tag is toward the
+bottom left; the tag itself is not in view. Made by `compare/plot_plants.py`.*
+
+**What this does not cover.** As 65.6. Five photos, one run each, on one shared x86 machine; the forest is
+out of fold with settings chosen with these 56 plants in view; set B's figures are logged ones from another
+reference, not rerun.
+
+**Interpretation.** Pending Aaron's review.
