@@ -20981,3 +20981,53 @@ The forest was trained on potato only.
 
 *Note added 2026-12-17:* the paragraph above says "18 of them with plant in both traces"; the count is 17
 (18 is the number of cells empty in both traces: tracer A left 18 empty, tracer B 19, differing only on D17).
+
+### 65.14 A second draw of 12 D4 cells with growing medium (method written 2026-12-17, before the soil classification and the draw were made; development check)
+
+**Label: development check.** Why: in 65.13's random draw, 18 of the 36 cells are empty in both traces, and
+those are cells with no growing medium (bare tray plastic, some with a white disc), where no plant can grow.
+They test only whether a method marks plant where there is none; they say nothing about outline accuracy.
+The first draw is kept as it is, and its results (65.13.1) stand. A second draw adds 12 cells, 2 per tray,
+chosen only among plant cells that hold growing medium and were not in the first draw, so that more cells can
+hold a plant. Everything not named here is as 65.13: the late photo, 65.11.1's saved masks, the cell polygon
+frame, the units (mm² at table height), the scorer's statistics.
+
+**The soil rule, from the photo only.** Each of the photo's 114 plant cells (six trays, A1 holds the tag) is
+classed once from the clean late photo at full resolution, inside and around its cell outline, before the
+draw: a cell holds soil when growing medium covers most of the cell floor; bare plastic, the white disc, or a
+cell whose only tissue is a leaf crossing from elsewhere over plastic does not. No mask, no mask-derived number
+and no per-cell mask area is opened or computed for this, and none is opened for cells outside the first draw
+until both tracers have finished the second draw. The classing is done by eye by the agent preparing the
+crops (an AI judgement, not a person's); it is saved as `experiments/d6-hybrid-repro/d4/trace/soil_cells.csv`
+(tray, cell, soil yes or no) with a contact picture of every cell and its class, for checking. It is a
+by-eye class, not a measurement.
+
+**The draw.** Seed 666, `random.Random(666)`; trays in order of tag id (8, 9, 11, 12, 25, 51); for each tray,
+its soil cells that were not in the first draw, sorted by name, and `rng.sample(cells, 2)`; then the 12
+shuffled with the same generator and named D37 to D48 in that order (`build_trace_d4.py --draw 2`). A tray
+with fewer than 2 such cells gives what it has, and this is reported.
+
+**Crops and tracers: as 65.13.** Same 64 px margin, same three copies per crop (clean, outline, grid), in a
+separate folder `blind2/`; the key gains the 12 codes and a draw column; the first draw's crops, folders and
+traces are not touched. The same `RULES.md`, unchanged (it names D01 to D36; the brief tells the tracers that
+these crops are D37 to D48). The same two tracers' roles: two fresh Claude Opus 5.5 agents, A in order D37 to
+D48, B in reverse, each given only `blind2/` and `RULES.md`, writing to `tracer-A2/` and `tracer-B2/`.
+
+**Scoring plan (fixed here).** `score_d4_traces.py`, extended to read the draw of each cell from the key.
+Every statistic of 65.13 (per method, SAM 3 alone as a reference row: MAE, bias, median area ratio, against
+tracer A, tracer B and the mean of their areas; pooled and median IoU against A and against B; tracer A against
+tracer B; the counts of empty cells) for three sets: draw 1 (36 cells), draw 2 (12) and pooled (48). Each set
+is also split into
+- *cells with plant in both traces*: the statistics above over these cells only;
+- *cells empty in both traces*: per method, the number of cells in which it marks any plant, and the total
+  and the largest of its areas there in mm²;
+- cells with plant in only one trace are counted, and are in the whole-set rows only.
+Draw 1's whole-set numbers must equal 65.13.1's to the last digit (checked by the scorer run). Outputs to
+`scores-48/`; `scores/` is not touched. No prediction is made and no pass or fail is set.
+
+**What this does not cover.** The pooled set holds more soil cells than the photo does (the second draw is
+soil cells only), so pooled numbers are not a photo-wide average; draw 1 alone is the random sample of the
+photo's plant cells. 12 cells, 2 per tray, are few: draw 2 and its per-tray rows describe these cells, not the
+trays. The soil class is one by-eye pass by an AI, from the photo. Everything 65.13 does not cover holds here.
+
+**Results:** pending.
