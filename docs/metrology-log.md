@@ -19486,3 +19486,92 @@ the media-server GPU, and its seconds are not Pi seconds. Tiny, poorly growing p
 limitation of every method here: misses on them are reported in one line, not pursued. The hybrid rule
 was chosen by the study after looking at D6, not at exp 18, so exp 18 is new data for it; blue margin 20
 (log 36.1) was picked by eye on these same 6 Nov photos and is not rerun here.
+
+#### 65.4 results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/exp18/` (`run_masks.py`, then
+`score_outlines.py` and `score_matstep.py`; their outputs `outlines_summary.txt`,
+`outlines_per_plant.csv`, `matstep_summary.txt` and `matstep_cells.csv` are in the same folder; masks
+in `~/temp.nobackup/d6-hybrid-repro/exp18/masks/`, not in the repo). The numbers are logged as they
+came out. Interpretation is **pending Aaron's review**.
+
+**Runs.** 47 photos (2 of 12 Nov, 45 of 6 Nov), SAM 3 median 54.8 s per 6 Nov photo for 76 crops, peak
+5.2 GB of GPU memory (media-server, not a Pi time). Tray 3 was not found in 3 of the 45 mat photos
+(08:33, 08:38 and 08:39 UTC, a person at the table); those photo-trays are left out. One departure from
+the method: the run first stopped on the 08:33 photo because tray 3 was missing; `run_masks.py` was
+changed to record a missing tray instead of stopping, and the run resumed (no number had been scored).
+
+**Reproduction checks.** Grown, cell rule, unclipped: 56 of 56 plants equal log 61's `grown_px`.
+Outline pixels from `mask_rois.fill` are within 1 px of log 61's `hand_px` (within 5 px of the log 64
+harness's own fill). Mat step 2a, grown: tray 4 -22.6%, tray 5 -21.9%, equal to log 64.2's harness. No
+plant's cell-rule pixels reach outside its crop window.
+
+**Check 1: Aaron's 56 outlines (12 Nov, all on blue mat).** The hybrid changed all 56 plants.
+
+| Mask | Pooled IoU | Median IoU | Mean IoU | Median r (10th to 90th pct) | Mean error px | Mean abs error px | Mean error mm² | Mean abs error mm² |
+|---|---|---|---|---|---|---|---|---|
+| Grown | 0.744 | 0.751 | 0.729 | 0.774 (0.597 to 0.852) | -1386 | 1386 | -56.55 | 56.55 |
+| Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
+
+r = mask px / outline px; error = mask minus outline; mm² = px x the tray's stored mm² per px (rig
+units). Yardstick, not a target: Aaron's own repeat outlines, IoU 0.915 and 4.0% in area per outline.
+No plant has a hybrid IoU below 0.5.
+
+**Group breakdown** (log 61's groups and test; d is the group's mean ln r against the other five,
+reported as e^d - 1, with its 99.17% range):
+
+| Group | n | Grown median r | Grown mean r | Grown pooled IoU | Grown d (99.17% range), verdict | Hybrid median r | Hybrid mean r | Hybrid pooled IoU | Hybrid d (99.17% range), verdict | Log 61 grown d (60 plants) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| +C | 9 | 0.819 | 0.808 | 0.793 | +10.8% (+1.7 to +20.6), bias detected | 0.966 | 0.961 | 0.902 | +4.1% (+0.4 to +7.9), bias detected | +10.5% |
+| -C | 9 | 0.843 | 0.853 | 0.829 | +17.9% (+5.3 to +31.9), bias detected | 0.992 | 0.986 | 0.901 | +7.3% (+1.2 to +13.7), bias detected | +16.3% |
+| Fl43 | 10 | 0.627 | 0.643 | 0.632 | -16.3% (-26.1 to -5.3), bias detected | 0.908 | 0.904 | 0.846 | -3.6% (-11.7 to +5.1), undecided | -16.4% |
+| Fl55 | 10 | 0.765 | 0.711 | 0.704 | -5.8% (-19.7 to +10.5), undecided | 0.937 | 0.910 | 0.855 | -2.8% (-10.2 to +5.3), undecided | -6.0% |
+| Gld12 | 8 | 0.758 | 0.726 | 0.705 | -3.1% (-18.1 to +14.6), undecided | 0.915 | 0.899 | 0.865 | -4.0% (-11.6 to +4.3), undecided | -2.6% |
+| Ze96 | 10 | 0.801 | 0.758 | 0.760 | +2.0% (-11.3 to +17.3), undecided | 0.939 | 0.928 | 0.889 | -0.3% (-5.0 to +4.7), ruled out above 10% | +1.7% |
+
+| Across groups | Grown | Hybrid | Log 61 grown (60) |
+|---|---|---|---|
+| Spread of group median r (highest minus lowest) | 0.217 (-C to Fl43) | 0.084 (-C to Fl43) | – |
+| ANOVA on ln r | F = 7.13, p < 0.0001 | F = 3.68, p = 0.0065 | F = 7.50, p < 0.0001 |
+| -C / Fl43 gap (bootstrap 95% range) | 1.338 (1.227 to 1.448) | 1.099 (1.043 to 1.156) | 1.33 (1.22 to 1.44); log 64.11 grow on these 56: 1.34 |
+
+Welch p for the hybrid: +C 0.0038, -C 0.0024, Fl43 0.20, Fl55 0.29, Gld12 0.14, Ze96 0.88 (grown:
+0.0020, 0.0005, 0.0005, 0.26, 0.55, 0.67).
+
+**Check 2a: the mat step, log 64.2's design** (pass line ±3%; per photo the cell rule summed over the
+tray's 19 plant cells, px):
+
+| Tray | Mask | Photos before / after | Median before px | Median after px | Step | Within ±3% |
+|---|---|---|---|---|---|---|
+| 4 | Grown | 17 / 14 | 49,581 | 38,390 | -22.6% | no |
+| 4 | Hybrid | 17 / 14 | 49,581 | 45,825 | -7.6% | no |
+| 5 | Grown | 28 / 14 | 70,286 | 54,889 | -21.9% | no |
+| 5 | Hybrid | 28 / 14 | 70,286 | 65,019 | -7.5% | no |
+
+Without photos marked "visit" or "light changing" (3 before photos per tray): grown -21.6% and -19.7%,
+hybrid -6.5% and -4.9% (trays 4, 5); none within ±3%.
+
+**Check 2b: the mat step, log 36.2's rule** (each cell's own before window; change in area, after
+against before; no ±3% line; "found" when the pooled change is at least twice the photo spread):
+
+| Tray | Mask | Cells (before photos per cell) | Median change (range) | Pooled | Photo spread | Step found | Log 36.2 grown: median, pooled |
+|---|---|---|---|---|---|---|---|
+| 3 | Grown | 19 (1 to 5) | -15.3% (-46.7 to +2.7) | -14.8% | 3.6% | yes | -15.4%, -14.8% |
+| 3 | Hybrid | 19 (1 to 5) | -1.3% (-30.8 to +11.4) | -0.2% | 3.6% | no | |
+| 6 | Grown | 19 (6 to 13) | -34.1% (-74.1 to -16.8) | -32.8% | 3.4% | yes | -34.1%, -32.8% |
+| 6 | Hybrid | 19 (6 to 13) | -20.8% (-58.7 to -3.5) | -19.5% | 3.4% | yes | |
+| 4 | Grown | 19 (16 to 19) | -23.3% (-43.6 to -7.8) | -22.7% | 2.6% | yes | -24.0%, -22.7% |
+| 4 | Hybrid | 19 (16 to 19) | -6.4% (-26.3 to +5.6) | -7.5% | 2.6% | yes | |
+| 5 | Grown | 19 (24 to 28) | -20.7% (-45.5 to +3.5) | -21.9% | 3.1% | yes | -20.7%, -22.3% |
+| 5 | Hybrid | 19 (24 to 28) | -8.0% (-32.2 to +20.7) | -7.6% | 3.1% | yes | |
+
+The photo spread is the grown mask's (before the mats the two masks are the same, below). Log 36.2's
+spreads (3.6, 4.6, 2.2, 3.2%) came from tray-wide windows; these from each cell's own window.
+
+**On soil.** 55 photo-trays had all 19 plant cells bare (tray 3: 2, tray 4: 18, tray 5: 28, tray 6: 7).
+On every one the rule found the tray not blue and added 0 px; the hybrid equals the grown mask there.
+While the mats went down, 24 photo-trays were partly matted: the rule found the tray blue on 11 of them,
+and on 4 it added pixels to cells that still read bare (409 px on tray 3 at 08:35; 377, 248 and 23 px on
+tray 4 at 08:52, 08:55 and 08:56 UTC). Those photos are not in any before or after window.
+
+**Interpretation.** Pending Aaron's review.
