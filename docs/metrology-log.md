@@ -21252,3 +21252,51 @@ over-represents soil cells (the second draw is soil cells only), so pooled numbe
 average; draw 1 alone is the random sample of the photo's plant cells. Draw 2 is 12 cells, 2 per tray, and the
 pooled per-tray rows rest on 8 cells each. The cell polygon frame and the table-height mm² are as 65.13. The
 forest was trained on potato only.
+
+### 65.15 The hybrid's 1-minute noise on blue mats, beside grow and the pixel forest (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Question: how much does the hybrid's cell area change between photos taken
+about 1 minute apart, with nothing moved? This is the statistic of log 64.15 (the forest's 1-minute noise,
+reported in mm² and as a share of the plant's area), here computed for grow, the hybrid and the pixel forest
+on the same photo pairs.
+
+**Photos.** Experiment 18, the reprocess copy (R444, read only), 6 Nov 2026, trays 3, 4, 5 and 6 on the blue
+mats laid that morning (log 36). The window after the mats, 09:14:53 to 09:27:53 UTC, 14 photos, none with an
+exclusion; their hybrid masks were made for 65.4 (`exp18/run_masks.py`, `~/temp.nobackup/d6-hybrid-repro/
+exp18/masks/`), so SAM 3 is not run again. The window before the mats (08:30 to 09:00 UTC) holds 3 photos
+without an exclusion (08:30:53 to 08:32:53), so 2 pairs; on soil the hybrid adds nothing (65.4: 0 px on 55
+bare photo-trays), so there its noise equals grow's by construction. That window is run only as a check that
+the hybrid equals grow there, not as a measurement of the hybrid. The photos 09:00 to 09:14 (visit, light
+changing) are not used. The D6 study's two repeat photos (09:30 and 10:00 UTC) are 30 minutes apart, not 1
+minute, and are not used.
+
+**Masks per photo.** Grow from leaf cores (`methods.grow`, src unchanged), run again on each photo; its cell
+areas must equal 65.4's stored `grown_px` for every cell (checked, the run stops if not). Hybrid: 65.4's
+stored cell areas (`cells.json`, `hybrid_px`). Pixel forest: plan 2 v1 (`p2_v1_interim.joblib`, threshold
+from `frozen_v1.json`), smallest kept piece **4 mm²** (the setting since 2026-12-16, log 64.15), run on each
+photo. Cell areas by the cell rule (`score.cell_pieces_for`), mm² = px × the tray's stored mm² per px, the
+same for every method.
+
+**Pairs and statistic: as log 64.15, unchanged.** `harness/steadiness.py`: consecutive photos, neither
+excluded, at most 150 s apart; per tray, placed in both photos with none of the bad warnings, and its stored
+centre moved at most 100 px; change = area in the second photo − area in the first, per plant cell; the
+cell's band is set by the mean of the two areas (bands of log 38.1). Per method and band: number of
+pair-cells, root mean square (RMS) of the change in mm², median and 95th percentile of the absolute change,
+and the RMS as a share of the band's mean cell area (the mean of the pair means in that band). Also the RMS
+pooled over cells of 1 mm² and above.
+
+**Verdict rule (fixed here), T1 as read in 64.15.** For each band of 1 mm² and above that has at least 30
+pair-cells, the method's RMS ÷ grow's RMS on the same pairs; a method passes T1 if every such band is at most
+1.10. Reported for the hybrid and for the forest. Every pair-cell with an absolute change over 100 mm² is
+listed by tray and cell, so a cell-switching effect like 64.2.1's can be seen.
+
+**Outputs.** `experiments/d6-hybrid-repro/exp18/stability.py`; results in `exp18/stability/`
+(`bands.csv`, `summary.json`, `big_changes.csv`); figure `docs/figures/65/hybrid_stability.png` (one colour
+per method, `compare/palette.py`).
+
+**What this does not cover.** 13 minutes of one morning, one experiment, four trays, 13 photo pairs: the
+bands rest on a few hundred pair-cells at most. The mats had just been laid and the researcher had just left;
+plants may still have been settling. Potato only. The forest's 14 Nov figures (64.15) are a different day and
+are quoted beside these only as context, not compared. The hybrid's noise on soil is grow's, by its rule.
+
+**Results:** 65.15.1 below.
