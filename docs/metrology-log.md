@@ -20867,4 +20867,77 @@ reaching outside the tray), which every method and trace loses alike. The mm² a
 height (above). The forest was trained on potato only; whatever it does here says nothing about a forest
 trained on these species.
 
-**Results:** pending (added when both tracers have finished and the scorer has run once on their traces).
+**Results:** 65.13.1 below.
+
+#### 65.13.1 Results (2026-12-17; development check)
+
+Both tracers finished all 36 crops (tracer A in order D01 to D36, tracer B in reverse), each from the blind
+crops and `RULES.md` only. Tracer A marked 29 crops clear and 7 uncertain (D03, D07, D13, D17, D23, D24, D25);
+tracer B 27 clear and 9 uncertain (D03, D05, D13, D23, D25, D26, D27, D28, D30). Both tracers name strong
+defocus as the main difficulty: on the larger plants (for example D23 and D25) leaf edges blur over 6 to 10 px,
+not the 3 to 4 px the rules assume, so the middle of the blur is a judgement. Tracer A left 18 crops empty,
+tracer B 19; they differ only on D17, where tracer A traced a leaf tip crossing the outline by 1 to 2 px
+(1.6 mm²). The scorer of 65.13 (`score_d4_traces.py`) was run once on the two sets of traces, on media-server,
+against the late photo's masks of 65.11.1. The tables are its output, unchanged; mm² are at table height (65.13).
+
+**All 36 cells.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 36 | 28.7 | +23.1 | 1.126 | 0.832 | 0.832 | 18 | 0 | 1 |
+| Grow from leaf cores vs tracer B | 36 | 29.8 | +29.1 | 1.145 | 0.823 | 0.840 | 19 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 36 | 28.7 | +26.1 | 1.136 | – | – | 18 | 0 | 1 |
+| Hybrid vs tracer A | 36 | 28.1 | +23.7 | 1.126 | 0.833 | 0.832 | 18 | 0 | 1 |
+| Hybrid vs tracer B | 36 | 29.7 | +29.7 | 1.145 | 0.824 | 0.840 | 19 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 36 | 28.2 | +26.7 | 1.136 | – | – | 18 | 0 | 1 |
+| Pixel forest vs tracer A | 36 | 12.9 | +7.1 | 1.011 | 0.852 | 0.845 | 15 | 3 | 1 |
+| Pixel forest vs tracer B | 36 | 15.6 | +13.1 | 1.056 | 0.849 | 0.861 | 16 | 3 | 0 |
+| Pixel forest vs mean of A and B areas | 36 | 13.2 | +10.1 | 1.029 | – | – | 15 | 3 | 1 |
+| SAM 3 alone (reference row) vs tracer A | 36 | 9.7 | -2.1 | 0.984 | 0.869 | 0.885 | 18 | 0 | 2 |
+| SAM 3 alone (reference row) vs tracer B | 36 | 11.0 | +3.9 | 1.022 | 0.861 | 0.874 | 19 | 0 | 1 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 36 | 8.6 | +0.9 | 0.996 | – | – | 18 | 0 | 2 |
+| Tracer A vs tracer B | 36 | 13.9 | +6.0 | 1.031 | 0.853 | 0.869 | 18 | 1 | 0 |
+
+**The 24 cells both tracers marked clear** (descriptive only).
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 24 | 6.5 | +6.5 | 1.099 | 0.869 | 0.868 | 18 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 24 | 9.0 | +9.0 | 1.155 | 0.843 | 0.841 | 18 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 24 | 7.7 | +7.7 | 1.135 | – | – | 18 | 0 | 0 |
+| Hybrid vs tracer A | 24 | 6.5 | +6.5 | 1.099 | 0.869 | 0.868 | 18 | 0 | 0 |
+| Hybrid vs tracer B | 24 | 9.0 | +9.0 | 1.155 | 0.843 | 0.841 | 18 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 24 | 7.7 | +7.7 | 1.135 | – | – | 18 | 0 | 0 |
+| Pixel forest vs tracer A | 24 | 1.8 | +1.0 | 1.011 | 0.879 | 0.870 | 15 | 3 | 0 |
+| Pixel forest vs tracer B | 24 | 3.5 | +3.5 | 1.052 | 0.865 | 0.860 | 15 | 3 | 0 |
+| Pixel forest vs mean of A and B areas | 24 | 2.3 | +2.2 | 1.034 | – | – | 15 | 3 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 24 | 1.5 | -0.7 | 0.984 | 0.891 | 0.890 | 18 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer B | 24 | 2.2 | +1.8 | 1.034 | 0.880 | 0.880 | 18 | 0 | 0 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 24 | 1.3 | +0.6 | 1.005 | – | – | 18 | 0 | 0 |
+| Tracer A vs tracer B | 24 | 2.5 | +2.5 | 1.034 | 0.885 | 0.881 | 18 | 0 | 0 |
+
+**Per tray: MAE in mm² against the mean of the two tracers' areas** (6 cells each; last column: tracer A against tracer B).
+
+| Tray | Grow from leaf cores | Hybrid | Pixel forest | SAM 3 alone | Tracer A vs B |
+|---|---|---|---|---|---|
+| 8 | 35.6 | 33.7 | 10.3 | 13.1 | 21.4 |
+| 9 | 20.2 | 20.2 | 11.8 | 1.5 | 6.4 |
+| 11 | 0.0 | 0.0 | 1.3 | 0.0 | 0.0 |
+| 12 | 82.1 | 80.7 | 46.9 | 30.3 | 45.4 |
+| 25 | 16.5 | 16.5 | 3.4 | 4.2 | 6.3 |
+| 51 | 18.1 | 18.1 | 5.3 | 2.4 | 4.0 |
+
+Per cell, the hybrid differs from grow from leaf cores in 3 of the 36 cells (D26, D28 and D30, on trays 8 and 12:
++0.6, +8.5 and +12.4 mm²); on the other 33 the two masks are the same inside the outline. The pixel forest marks
+plant in 3 cells that both tracers left empty (D08 0.2 mm², D12 7.9 mm², D16 0.5 mm²). Of the 24 cells both
+tracers marked clear, 18 are empty in both traces, so that table rests on 6 cells with plant. Per-cell areas:
+`experiments/d6-hybrid-repro/d4/trace/results/per_cell.csv`; all statistics: `results/scores.json`; the 72
+traces: `results/tracer-A/` and `results/tracer-B/`. The blind crops and the key are on media-server only
+(`~/temp.nobackup/d6-hybrid-repro/d4/trace/`; the key is rebuilt by `build_trace_d4.py`).
+
+**Interpretation:** pending review.
+
+**What it does not cover.** One photo, 36 cells, 18 of them with plant in both traces. The reference is two AI
+tracers of one model family, checked against hand outlines only on potato (65.2, where they agreed with each
+other at pooled IoU 0.890); here they agree at 0.853, and on these species no person has checked either of them.
+The forest was trained on potato only.
