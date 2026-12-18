@@ -474,6 +474,34 @@ def test_the_readme_explains_every_column_from_the_data_package() -> None:
             assert f"{field['name']}: {' '.join(field['description'].split())}" in readme, field["name"]
 
 
+def test_export_progress_keeps_the_estimate_until_the_actual_size_is_known() -> None:
+    """A later photo's tray readings must not change the estimate for an export already
+    being built. The next export gets a fresh estimate, even for the same experiment."""
+    from datetime import UTC, datetime
+
+    from tests.helpers import table_calibration, table_photo
+
+    table_calibration()
+    experiment_id = captures.start_experiment(captures.create_experiment()["id"])["id"]
+    table_photo(experiment_id, datetime(2026, 10, 2, 10, 0, tzinfo=UTC), {3: "NW"})
+    first = database.create_export(experiment_id, now="2026-10-02T10:01:00+00:00", photos=False)
+    client = _client()
+
+    def data_size(export: dict) -> int:
+        response = client.get(f"/api/exports/{export['id']}")
+        assert response.status_code == 200
+        return response.json()["parts"][0]["bytes"]
+
+    estimate = data_size(first)
+    table_photo(experiment_id, datetime(2026, 10, 2, 10, 2, tzinfo=UTC), {3: "NW"})
+    assert data_size(first) == estimate
+    database.ready_export(first["id"], now="2026-10-02T10:03:00+00:00", photo_parts=0,
+                          file="experiments/test/exports/data_part00.zip", bytes=12345)
+    assert data_size(first) == 12345
+    second = database.create_export(experiment_id, now="2026-10-02T10:04:00+00:00", photos=False)
+    assert data_size(second) > estimate
+
+
 def test_the_expected_sizes_are_the_right_order_of_magnitude() -> None:
     """#65: before exporting, the dialog shows how large the data and the photos will be, so the
     user knows whether it takes minutes or hours. An order of magnitude is enough (Aaron,

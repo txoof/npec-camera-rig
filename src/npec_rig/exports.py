@@ -45,6 +45,7 @@ import unicodedata
 import zipfile
 from collections.abc import Iterator
 from datetime import datetime, timezone
+from functools import lru_cache
 from pathlib import Path
 
 import yaml
@@ -52,6 +53,7 @@ import yaml
 from npec_rig import database, dwell, timelapse, tray_readings
 from npec_rig.calibration_store import calibration_root
 from npec_rig.captures import adopt_quietly, experiments_root
+from npec_rig.settings import db_path
 from npec_rig.validation_store import validations_root
 
 
@@ -202,8 +204,10 @@ def export_with_parts(export_id: int) -> dict:
     sent = database.parts_sent(export_id)
     if export["file"]:
         made = export["bytes"]
+    elif export["data"]:
+        made = _expected_data_bytes(db_path(), export["id"], export["experiment_id"], export["started_at"])
     else:
-        made = _expected_data_bytes(export) if export["data"] else 2_000
+        made = 2_000
     parts = [{"n": 0, "photos": 0, "bytes": made}]
     # The photo parts are listed once the data file is built, from the stored list (#482): reading
     # it is a plain query, not every photo file's size read again each time the page asks (#437).
@@ -623,9 +627,13 @@ def _data_bytes(experiment_id: int, captures: list[dict]) -> int:
     )
 
 
-def _expected_data_bytes(export: dict) -> int:
-    captures = database.captures_for_experiment(export["experiment_id"], until=export["started_at"])
-    return _data_bytes(export["experiment_id"], captures)
+@lru_cache(maxsize=8)
+def _expected_data_bytes(path: Path, export_id: int, experiment_id: int, started_at: str) -> int:
+    """Reuse the estimate while the page asks for progress. Counting every tray and cell
+    again can include newer photos that do not belong to this export. The database path
+    and export id keep builds separate. Cache only the byte count, never the rows."""
+    captures = database.captures_for_experiment(experiment_id, until=started_at)
+    return _data_bytes(experiment_id, captures)
 
 
 def zip_path(export: dict) -> Path:
