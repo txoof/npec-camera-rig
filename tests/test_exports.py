@@ -1237,3 +1237,40 @@ def test_every_line_of_every_csv_names_the_rig_that_made_the_export(monkeypatch:
         assert header[0] == "rig", name
         assert rows, f"{name} has no data lines"
         assert {r["rig"] for r in rows} == {"seam-rig-07"}, name
+
+
+def test_renaming_a_stopped_experiment_keeps_all_zip_parts_in_the_original_folder() -> None:
+    experiment = _stopped_experiment_with_photos(1)
+    client = _client()
+    export = export_built(client, experiment["id"])
+    captures.update_experiment(experiment["id"], name="Renamed long after the export")
+
+    url = f"/api/exports/{export['id']}"
+    assert client.get(url).json()["parts"] == export["parts"]
+    original = export["file"].split("/")[-1].removesuffix("_part00.zip")
+    assert original.startswith("drought_")
+    for part in export["parts"]:
+        n = part["n"]
+        response = client.get(f"{url}/parts/{n}")
+        assert response.status_code == 200
+        assert response.headers["content-disposition"].endswith(f'filename="{original}_part{n:02d}.zip"')
+        assert len(response.content) == part["bytes"]
+        with zipfile.ZipFile(io.BytesIO(response.content)) as zf:
+            assert all(name.startswith(original + "/") for name in zf.namelist())
+
+
+def test_export_records_a_stop_caused_by_starting_another_experiment() -> None:
+    import json
+
+    first = captures.start_experiment(captures.create_experiment(name="Drought")["id"])
+    second = captures.create_experiment(name="Frost")
+    captures.start_experiment(second["id"], stop_running=True)
+
+    _, files = _unzipped(first["id"])
+    record = json.loads(files["experiment.json"])
+    readme = files["README.txt"].decode()
+    assert record["state"] == "stopped"
+    assert record["periods"][0]["ended_at"] in readme
+    assert "PARTIAL EXPORT" not in readme
+    assert "Export of: Drought" in readme
+    assert f"Exported on rig: {socket.gethostname()}" in readme
