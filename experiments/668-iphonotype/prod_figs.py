@@ -21,8 +21,8 @@ for i, (n, r, col, mk) in enumerate(G):
 ax.set_xticks(range(3)); ax.set_xticklabels([f"{n}\n{len(r)} plants" for n, r, c, mk in G], fontsize=12)
 ax.set_ylim(0, top); ax.set_ylabel("Change in seen area against the rest of its tray (%, either direction)", fontsize=13)
 ax.grid(axis="y", alpha=0.3)
-fig.suptitle(f"A Helios trip changes a plant's seen area a little more than leaving the tray alone ({m[1]:.1f}% against {m[0]:.1f}%),\n"
-             f"about as much as moving the tray on the table ({m[2]:.1f}%). The trip was higher on all 9 trip days.", fontsize=17, y=0.98)
+fig.suptitle(f"Picking a tray up and putting it back changes the seen area slightly ({m[1]:.1f}% against {m[0]:.1f}% left alone),\n"
+             f"about as much as moving it on the table ({m[2]:.1f}%). Helios trips are one such move.", fontsize=17, y=0.98)
 fig.text(0.5, 0.01, "Each dot is one plant, measured with the pixel forest in two rig photos about an hour apart; the black bar is the median. Values above the top are drawn at the top.\n"
          "Production rig (chamber D6, potato), 30 Nov to 18 Dec. Stayed put: the same trays at the same clock times on the 2 nearest days without a trip.\n"
          "Leaves move during the day, so even trays left alone change.", ha="center", fontsize=11)
