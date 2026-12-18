@@ -19193,3 +19193,2208 @@ Full tables: `runs/speck/results.md` (not in the repo); code: `speck/`; picture:
 Reading: the forest is ahead of grow on every row except the potato set (log 24), where it is behind (0.846 against 0.874) and reads plants small (median r 0.861); the earlier forest (plan 2 v0) was not (0.891, 0.974), and the cause is not tested. Neither method passes the mat tests: both lose edge pixels on the blue mat, more the smaller the object. The forest needs no graphics card. Aaron (2026-12-16): the segmenter will run on a more powerful computer than the Pi, so Pi time is not a criterion; a desktop with a graphics card is acceptable. The exp 18 IoU row is against outlines that started as SAM 3 drafts (see the exp 18 test result for what that does), and every row is one experiment or one test set. Grow's 1-minute changes over 500 mm² come from one piece on tray 7 that the cell rule gives to cell B4 in some photos and B5 in others (64.2.1, 64.15), not from grow's mask jumping; they are left out of the table.
 
 Before a switch: the potato drop is checked, and running segmentation on a desktop is designed as its own task (photos sent from the rig, areas returned).
+
+## 65. Reproducing the D6 study's mask scores (issue #665, method written 2026-12-17, before any score was computed; development check)
+
+**Question.** A supervisor's study of production photos of 16 Dec 2026 (the "D6 study", iPhonotype)
+reports that adding SAM 3 edge pixels to the rig's grown mask (its "hybrid") lowers the mean absolute
+area difference per pot against its references. This section asks whether those scores come out the same
+when we score the study's own masks, then masks we make ourselves from the same photo. It does not ask
+whether the study's references are right. Every result here is a *development check*.
+
+**Photo.** Production (`d6-daylight`), experiment `2026-11-26_0d21bcf9`, still `2026-12-16/093550_147349.jpg`,
+taken 09:35:50 UTC (10:35:50 Dutch time), 11 trays of 4 x 5, all on blue mats. JPEG SHA-256
+`77a65158a10224f153784f06931b360701240b4373d1f449bd93706c135bb982`, equal to the study's primary photo
+(copied read only, 2026-12-17). Calibration `20261125T132847632943` (SHA-256 `3859cc25...`, equal to the
+calibration hash in the study's rig replay). Before anything else the decoded RGB is checked against the
+study's RGB SHA-256 (`e9af1fd7...`); a difference is reported and its size measured.
+
+**Frame and units: the study's own.** The study scores each pot in its own 60 x 60 mm square, projected
+from its own camera pose onto the tag plane. Its file `primary.npz` holds, for 209 pots, the top left
+corner of a 384 x 384 px window in the native photo and a weight in mm² for every pixel (zero outside the
+square, about 3600 mm² in all). A mask is scored by cutting its 384 x 384 window at that corner and adding
+the weights of its plant pixels. Every mask below, ours included, is scored this way, so the numbers are in
+the study's mm². These are about 4.5% larger than the rig's mm² for the same pixels (the study's scale
+comes from its own 40.3 mm tag estimate and a 60 mm square, not the rig's 59.5 mm cell opening and
+calibration). The study's numbers are compared with themselves, not with the rig's readings.
+
+**References, all derived by the study, none measured.**
+1. *Phone colour proxy*: a green rule on close iPhone stills taken 10 to 85 s after the rig photo,
+   mapped into the same squares (`0935/comparison.csv`, column `reference`). 193 pots (the study's
+   `primary` set).
+2. *Blind traces*: outlines drawn by eye by an AI assistant on 53 anonymised crops of the same rig photo,
+   without seeing any mask (`Native/`; the bit of value 32 in `primary.npz`'s `mask_bits`). The 41 pots chosen by the
+   study's fixed spatial rule (`trace_group` pair or outer) are the main set. The 12 challenge pots are
+   scored and reported separately, never pooled with the 41.
+
+**Masks scored.**
+- *The study's own* (from `primary.npz`'s `mask_bits` and the full-frame PNGs in `0935/masks/`):
+  hand outlines (the rig's grown mask, from the study's replay of commit 2003078), SAM 3, hybrid; fixed 0.10
+  and SAM 2.1 for completeness.
+- *Ours, from the repo*: the grown mask made from the photo by `src/npec_rig` at origin/main
+  (`segmentation.py` is identical to 2003078): tags found with `detect_tags`, trays with the rig's tray
+  finder and the matched calibration, cells with `place_cells`, then `grow_trays` as
+  `tray_readings._segment` calls it. Our tray outlines and cells are compared with those in the study's
+  `0935/rig/result.json`, and our mask with the study's hand-outline mask pixel by pixel (whole frame and per
+  window: pixels that differ, IoU). They should be the same; any difference is explained, not tuned away.
+- *Controls on our grown mask*, none chosen on these references:
+  blue margin 20 (`GROWN_BLUE_MARGIN = 20`, set for the run as in the log 64 harness, `src/` unchanged;
+  the value from log 36.2); a 1 px dilation of the whole-frame grown mask (a radius-1 disk, the 3 x 3
+  cross); and grown area x 1.083 (an area-only control: it adds about as much area as the hybrid and
+  carries no information about where; the factor is from the review of 2026-12-17, applied to the area,
+  not the mask, so it has no IoU).
+- *Our SAM 3*: the official checkpoint (`sam3.pt`, Hugging Face revision 3c879f3, the study's revision)
+  run by Meta's `sam3` code on the media-server GPU, fp16, with the study's settings: text prompt
+  `plant`, instances kept with score above 0.30, mask threshold 0.50, one crop per rig cell (the cell's
+  box plus a 40 px margin), crop masks OR-ed into one whole-frame mask. The study ran the same weights
+  converted for `transformers` 5.22.1 on an Apple GPU, so identical pixels are not expected. Our SAM 3
+  is compared with the study's SAM 3 per window (IoU, pixels each way).
+- *Our hybrid*: the study's rule as its `hybrid.py` and `protocol.md` describe it, rewritten (the
+  downloaded code is read, never run). Rebuild check first: our rule applied to the study's own grown
+  and SAM 3 PNGs must give the study's `hybrid.png` exactly. Then the rule is applied to our grown mask
+  and our SAM 3 mask, with the study's tray and cell geometry.
+
+**Statistics.** Per pot, predicted area minus reference area (both in the study's mm²). Reported:
+MAE (mean absolute difference) and bias (mean difference) over the 193 pots against the colour proxy;
+MAE and bias over the 41 against the traces; pooled IoU against the 41 traces (intersection over union of
+pixels inside the square, summed over the 41 before dividing, as the study does). The same for the 12
+challenge pots, separately. The scorer is written from a reading of the study's `evaluate.py` and
+validated by re-scoring the study's five masks (step 1).
+
+**Reproduction target, written before scoring.** The study's figures:
+
+| Mask | MAE, colour proxy (193) | MAE, blind traces (41) | Pooled IoU, traces (41) |
+|---|---|---|---|
+| Hand outlines (grown) | 53.76 | 26.69 | 0.849 |
+| SAM 3 | 30.00 | 16.24 | 0.898 |
+| Hybrid | 32.32 | 9.26 | 0.900 |
+
+Step 1 (the study's masks, our scorer) must give these to 0.01 mm² and 0.001 IoU; otherwise the scorer
+is wrong and nothing later is scored until it is found. For our own masks, "reproduced" means each MAE
+within 10% of the study's figure and the same order of the three masks on each reference (colour proxy:
+SAM 3, hybrid, hand outlines from best; traces: hybrid, SAM 3, hand outline). IoU is reported beside it, not judged. The
+controls have no target; they are reported against both references.
+
+**What this does not cover.** One photo, one date, one chamber, all trays on blue mats: nothing here says
+anything about soil, where the hybrid leaves the grown mask unchanged. The references are derived, not
+measured: the colour proxy is a green rule on a phone photo (it can include background and miss pale
+tissue) and the traces are one AI tracer's outlines, not a person's or a botanist's. The study chose its
+hybrid rule after an earlier look at D6, so D6 is development data for it. Areas are flat projections at
+tray-top height, in the study's units (about 4.5% larger than the rig's). Reproducing the scores shows
+the study's computation can be repeated; it does not show the hybrid measures plant area better.
+
+### 65.1 Results of steps 1 to 3 (2026-12-17; development check)
+
+Scored 2026-12-17 on media-server with the scripts in `experiments/d6-hybrid-repro/` (each script's docstring says what it
+does; run order `step1_rescore.py`, `make_grown.py`, `rebuild_check.py`, `sam3_d6.py`,
+`score_all.py`). Masks and score files: `~/temp.nobackup/d6-hybrid-repro/work/` on media-server (not in
+the repo). Interpretation is **pending review**; the numbers below are logged as they came out.
+
+**Step 1, the scorer.** Our scorer on the study's five masks gives every MAE, bias, median, 90th
+percentile and pooled IoU in the study's `scores.json` and `native-scores.json` (colour 193, traces 41,
+challenge 12) to within 1.7e-7 mm² (largest difference of all checks), and every per-pot area in
+`0935/comparison.csv` to within 4.3e-7 mm². The windows cut from the study's full-frame PNGs equal the bits
+in `primary.npz` for all five masks. The study's "1 px disk" control is the 3 x 3 cross: a cross
+dilation of its hand-outline windows gives its `growth/summary.json` disk1 figures exactly (colour 34.788,
+traces 13.681); a 3 x 3 square gives 28.676 and 12.147.
+
+**Step 2, our grown mask.** The decoded RGB equals the study's RGB hash (`e9af1fd7...`). `detect_tags`
+finds the same 15 tags (corners within 0.0004 px of the study's), the tray finder the same 11 trays
+(outlines within 0.0001 px), `place_cells` the same cells (within 0.0001 px). Our grown mask has
+1,253,970 px and the same SHA-256 as the study's (`29d1ac0c...`): identical pixel for pixel over the
+whole frame, so identical in all 209 windows (IoU 1.000 in each). Blue margin 20 gives 1,449,835 px
+(+15.6%).
+
+**Step 3, SAM 3 and the hybrid.** Rebuild check: our rewrite of the hybrid rule, on the study's own
+grown and SAM 3 PNGs, gives the study's `hybrid.png` exactly (1,359,367 px, 0 px different; 105,397 px
+added in 164 openings, all 11 trays eligible as blue). Our SAM 3 (Meta code, `sam3.pt`, RTX 2060 SUPER,
+fp16 autocast; the crop boxes and crop RGB hashes equal the study's for all 209 crops): 1,393,350 px
+against the study's 1,406,058 (-0.9%). Median 0.69 s per crop, 144 s for 209 crops, peak 5.2 GB of GPU
+memory (media-server, not a Pi time). Our hybrid (rule on our grown and our SAM 3): 103,185 px added in
+160 openings.
+
+| Mask | MAE colour (193) | study | Bias colour | MAE traces (41) | study | Bias traces | IoU traces (41) | study | MAE challenge (12) | Reproduced |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Study's hand outlines, our scorer | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | (step 1: exact) |
+| Study's SAM 3, our scorer | 30.00 | 30.00 | -21.19 | 16.24 | 16.24 | +7.30 | 0.898 | 0.898 | 11.71 | (step 1: exact) |
+| Study's hybrid, our scorer | 32.32 | 32.32 | -30.85 | 9.26 | 9.26 | -2.06 | 0.900 | 0.900 | 2.73 | (step 1: exact) |
+| Our grown | 53.76 | 53.76 | -53.73 | 26.69 | 26.69 | -26.62 | 0.849 | 0.849 | 8.39 | yes |
+| Our SAM 3 | 31.31 | 30.00 | -23.71 | 15.79 | 16.24 | +3.58 | 0.897 | 0.898 | 6.91 | yes (+4.4%, -2.8%) |
+| Our hybrid | 32.73 | 32.32 | -31.33 | 9.58 | 9.26 | -2.76 | 0.900 | 0.900 | 2.55 | yes (+1.3%, +3.5%) |
+| Our blue margin 20 | 20.21 | – | -11.67 | 18.13 | – | +14.65 | 0.888 | – | 15.49 | no target |
+| Our grown + 1 px (cross) | 34.79 | – | -33.41 | 13.68 | – | -7.77 | 0.877 | – | 6.62 | no target |
+| Our grown area x 1.083 | 33.03 | – | -30.95 | 14.26 | – | -7.69 | – | – | 14.05 | no target |
+
+Units: the study's mm² (about 4.5% larger than the rig's). Bias = mask minus reference. "Reproduced" by
+the rule written above: each MAE within 10% of the study's figure, and the same order of our three masks
+on each reference. Order: colour proxy SAM 3, hybrid, grown (as the study); traces hybrid, SAM 3, grown
+(as the study). The 12 challenge pots are reported only, not judged.
+
+**Agreement of our masks with the study's, per window (inside the study's square).**
+
+| Ours vs the study's | Windows identical (of 209) | IoU median | IoU 10th percentile | IoU lowest | Pooled IoU | Pixels only ours / only the study's |
+|---|---|---|---|---|---|---|
+| Grown vs hand outlines | 209 | 1.000 | 1.000 | 1.000 | 1.000 | 0 / 0 |
+| SAM 3 vs SAM 3 | 40 (all 40 empty in both) | 0.991 | 0.975 | 0.000 | 0.986 | 3,959 / 15,519 |
+| Hybrid vs hybrid | 59 | 0.997 | 0.995 | 0.697 | 0.996 | 1,475 / 3,686 |
+
+Our SAM 3 returns nothing in 5 crops where the study's returned a mask (3-A3, 3-C3, 6-B4, 10-B4, 10-C3;
+623 to 1,967 px in the study's window), and never the other way round. These 5 give the 5 lowest SAM 3
+IoUs (0) and the 4 lowest hybrid IoUs (0.70 to 0.78). On the 41 traced pots our SAM 3 is empty in 10
+windows, the study's in 8.
+
+#### 65.1.1 Correction note on a name (added 2026-12-17, after the code review; the text above is not rewritten)
+
+In section 65's method and in 65.1, "hand outlines" in the rows *Hand outlines (grown)*, *Study's hand outlines,
+our scorer* and *Grown vs hand outlines*, and "the study's hand-outline mask", name **the study's grown mask**:
+the rig's grown mask (grow from leaf cores) from the study's replay of commit `2003078`, which the study files
+under a person's name. It was made by the algorithm, not drawn by a person. Read each of those rows as "the
+study's grown mask". So *Grown vs hand outlines: 209 windows identical, IoU 1.000* says that our grown mask
+equals the study's grown mask, not that grow matches human outlines; and *Hand outlines (grown) MAE 53.76* is
+grow's score against the references. From 65.2 on, "hand outlines" means only outlines drawn by a person (the
+ImageJ outlines of log 61 and log 64.9 in 65.2), as everywhere else in this log.
+
+### 65.2 Tracer pilot: AI-traced outlines against the hand outlines (2026-12-17; development check)
+
+**Why.** The study's placement evidence rests on one AI tracer's outlines, never checked against a person.
+This pilot asks whether AI agents tracing blind can stand in for the hand outlines as a reference.
+
+**Method.** Written in `experiments/d6-hybrid-repro/pilot/METHOD.md` and committed (c57380c) after both
+tracers finished and before any outline was compared with the hand. 10 crops chosen by a fixed rule
+(every k-th in sorted ID order): 5 from the log 61 set (exp 18, blue mat) and 5 from the log 64.9 set
+(exp 5; 4 on soil, 1 on mat), the exact pixels that were hand-outlined, shuffled to codes P01 to P10. Reference:
+the original hand ImageJ outlines (not corrections), even-odd fill. Two tracers, A and B: separate Claude
+Opus 5.5 agents given only the crops, coordinate-tick copies and tracing rules written from the study's
+own; no outlines, names or purpose. Code was allowed only for viewing and drawing their own polygons. Masks:
+union of polygons minus holes, pixel centres. Statistics: IoU and area ratio per crop, pooled IoU (sum of
+intersections over sum of unions). Decision rule fixed in advance: go to all 76 crops if both tracers reach
+pooled IoU of at least 0.90 and median area ratio 0.90 to 1.10; stop if either is below 0.85 or outside 0.80
+to 1.20; otherwise a decision for the project lead. Yardstick: the annotator's own repeat outlines, IoU 0.915 (potato plants on soil,
+not like for like).
+
+**Results** (unchanged output of `score_pilot.py`; per-crop table in `experiments/d6-hybrid-repro/pilot/RESULTS.md`).
+
+| Pair | Pooled IoU | Median IoU | Median area ratio (range) |
+|---|---|---|---|
+| Tracer A vs hand outlines | 0.891 | 0.880 | 0.986 (0.931 to 1.059) |
+| Tracer B vs hand outlines | 0.882 | 0.868 | 0.975 (0.927 to 1.112) |
+| Tracer A vs tracer B | 0.890 | 0.893 | 1.001 (0.950 to 1.046) |
+| A vs hand outlines, 5 blue-mat crops (6,292 to 9,738 px) | 0.866 | 0.866 | 1.018 |
+| B vs hand outlines, 5 blue-mat crops | 0.856 | 0.858 | 1.025 |
+| A vs hand outlines, 4 soil crops (26,719 to 54,861 px) | 0.898 | 0.898 | 0.958 |
+| B vs hand outlines, 4 soil crops | 0.901 | 0.901 | 0.944 |
+
+Decision rule outcome: neither go nor stop; a decision for the project lead. Tracer A marked 9 of 10 crops clear, tracer B 3 of 10.
+
+**Interpretation.** pending review.
+
+**What it does not cover.** 10 crops, two tracers of one model family, one pass each. For exp 5 the annotator saw
+a dashed cell square; the tracers had only "central plant". The exp 5 picks are all one by-eye colour class.
+The blue-mat crops are small plants, where IoU is most sensitive to edge placement.
+
+### 65.3 Note on the reproduction threshold (added 2026-12-17)
+
+The "within 10%" threshold in section 65's reproduction rule is a decision, not a measured tolerance. It
+was chosen when the method was written, to allow for the expected small difference between our SAM 3 code
+path (Meta's code with `sam3.pt`) and the study's (`transformers` 5.22.1 with `model.safetensors`, same
+revision 3c879f3); no measurement set its width. Every result in 65.1 also falls within 5% (largest
+difference +4.4%, our SAM 3 against the colour proxy), so the verdicts do not depend on the choice between
+5% and 10%. The logged numbers in 65.1 are unchanged.
+
+### 65.4 The hybrid on experiment 18: hand outlines and the mat step (method written 2026-12-17, before any exp 18 hybrid number was computed; development check)
+
+**Question.** Sections 65 to 65.3 repeated the D6 study on its own photo. This section tries the study's
+hybrid (the rig's grown mask plus SAM 3 pixels, added only, only on trays the rule finds blue) on
+experiment 18 ("Potato Plants v001", production `ac-testing`), against two things the rig already has:
+the hand outlines (log 61) and the step in plant area when blue mats were laid (log 36, 36.1, 36.2).
+It is a test on a sample of photos, not a Reprocess: no app reprocess is run and no original exp 18 data
+is changed. Every result is a *development check*.
+
+**Data, all read only.** Photos, stored tray outlines, cells, tag searches and readings from experiment
+18's finished reprocess copy (`444-reprocess-app/rig.db` and its stills on media-server, as logs 61 and
+64 used them; the two 12 Nov photos equal those in `helios-411/rigphotos/` by SHA-256). Geometry per
+photo by the log 64 harness (`experiments/663-segmentation-plans/harness/geometry.load_trays`: stored
+outline, stored tag search, stored cell corners, the tray's mm² per px from its stored reading). Nothing
+is copied from `ac-testing` and `d6-daylight` is not used.
+
+**Masks.**
+- *Grown*: `segmentation.grow_trays` on the full photo with that geometry, as `tray_readings._segment`
+  calls it (the harness's `methods.grow`, src at this branch, unchanged). Reproduction checks first: on
+  captures 32285 and 32300 each of the 56 plants' cell-rule pixel count must equal log 61's `grown_px`
+  (`results_60.csv`); on the mat photos, the grown step of check 2 must come out within 2 points of log
+  64.2's harness figures (tray 4 -22.6%, tray 5 -21.9%).
+- *SAM 3*: as section 65 (`sam3_d6.py`'s settings: `sam3.pt` revision 3c879f3, Meta's code, fp16
+  autocast on the media-server GPU, prompt `plant`, instances with score above 0.30, mask threshold 0.50,
+  one crop per plant cell, the cell polygon's box plus 40 px, crop masks OR-ed). Crops are run only for
+  the trays a check needs (12 Nov: trays 2, 5, 6 on capture 32285 and 1, 3, 4, 7 on capture 32300, as
+  log 61; 6 Nov: trays 3, 4, 5, 6). A neighbouring tray's crop margin could have reached a few edge
+  pixels of these trays' openings in the study's all-cells run; that difference is accepted, not measured.
+- *Hybrid*: `hybrid_rule.hybrid` (the rewrite verified in 65.1 to 0 px), on the photo's RGB, the grown
+  mask, the SAM 3 mask and every stored tray of the photo (all trays count for the "inside exactly one
+  tray" condition of the openings).
+- Per plant or cell, both masks are read by the app's cell rule (each 8-connected piece inside the tray
+  outline counted wholly for the cell holding most of it, `harness/score.CellPieces`, asserted equal to
+  `segmentation.measure_cells`).
+
+**Check 1: the 56 hand outlines (log 61).** gb01 to gb56, exp 18, 12 Nov 2026, captures 32285 and 32300,
+all plants on blue mat; the original hand ImageJ outlines (`rois_gb/`, `rois_gb2/`, no corrections),
+crop windows from log 61's `key.csv` and `key2.csv`, filled with `mask_rois.fill` (ImageJ's even-odd,
+pixel-centre rule). The 4 #589 plants of log 61 are on other crops and are not used (as log 64.11).
+Per plant, inside the crop window: the cell rule's pixels for the plant's cell (M) against the outline
+(O): IoU = |M ∩ O| / |M ∪ O|, r = |M| / |O|, area error |M| - |O| in px and in rig mm² (px x the tray's
+mm² per px). Reported for grown and hybrid: pooled IoU (sum of intersections over sum of unions), median
+and mean IoU, median r (10th to 90th percentile), mean area error and mean absolute area error (px and
+mm²), and how many plants the hybrid changed at all. No pass line: the annotator's own repeat outlines (IoU 0.915,
+4.0% per outline in area, logs 24 and 61) are set beside them as a yardstick, not a target.
+
+*Group breakdown (decision, 2026-12-17).* The same 56, split by the six treatment groups as log 61 split
+them (group from log 61's key files: +C, -C, Fl43, Fl55, Gld12, Ze96; 9, 9, 10, 10, 8 and 10 plants).
+Per group, for grown and hybrid: n, median r, mean r, pooled IoU; across groups the spread of group
+median r (largest minus smallest). Log 61's own test, done the same way on both masks: per group d =
+mean ln r in the group minus mean ln r in the other five, Welch t-test, 99.17% range (95% with Bonferroni
+for six groups) reported as e^d - 1, verdict "bias detected" when the range excludes 0, "ruled out above
+10%" when it lies within -10% to +10%, otherwise "undecided"; one-way ANOVA on ln r. And log 61's
+headline gap, -C against Fl43: (mean mask area of -C / mean mask area of Fl43) / (mean outline area of
+-C / mean outline area of Fl43), with a bootstrap 95% range (10 000 resamples within groups, seed 665).
+Set beside log 61's grown figures (60 plants: -C +16.3%, +C +10.5%, Fl43 -16.4%, gap 1.33, 1.22 to 1.44)
+and log 64.11's grow on these 56 (gap 1.34). Groups of 8 to 10 plants are small: the group figures
+describe this sample; they are not a finding about the treatments.
+
+**Check 2: the mat step (log 36), 6 Nov 2026.** The mats were laid tray by tray from 08:11 to 09:02 UTC
+(36). Two readings of the step, both from photos already chosen by earlier sections:
+- *2a, log 64.2's design (with its pass line).* Trays 4 and 5. Before: every photo 08:30:00 to 08:46:59
+  (tray 4) and 08:30:00 to 08:57:59 (tray 5) UTC; after: 09:14:00 to 09:27:59, every tray matted, as
+  `harness/events.D36` (every photo, the rig's "visit" marks included; a second table leaves out photos
+  marked "visit" or "light changing"). Per photo, the cell rule summed over the tray's 19 plant cells;
+  step = median(after) / median(before) - 1. A method handles mats when both steps are within ±3% (log
+  64's M2 line; a decision taken from about the 3% photo-to-photo spread of 36.1, not a measured
+  tolerance).
+- *2b, log 36.2's own rule (reported, no ±3% line).* Trays 3, 4, 5 and 6, each cell's own before window:
+  photos from 08:30 UTC to 2 minutes before that cell's first matted photo, leaving out photos with a
+  glove in the cell and photos excluded as "light changing" (`358-blue-mats/data/cell_timeline.csv` and
+  `code/steps_cell.py`'s rule, unchanged); after: 09:14 to 09:27 UTC; a cell needs at least 1 before and 2
+  after photos. Per cell: mean area (cell-rule px x the tray's mm² per px) before and after, change in
+  percent; per tray the median change over its cells and the pooled change (summed areas); and the photo
+  spread (median over the tray's cells of the sd of a cell's area over its before photos, as % of its
+  mean). Log 36's rule: a change smaller than twice the photo spread is reported as not found. Log 36.2
+  found that the plants were handled as the mats went down (tray 6's A2 to A5 read 21% to 47% low even at
+  blue margin 20) and that tray 3's before window is only 08:30 to 08:33: part of any step is real for the
+  camera, so a step here is not wholly the method's.
+- Photos: every photo from 08:30 to 09:00 and from 09:14 to 09:27 UTC (45 at one a minute), SAM 3 on
+  trays 3 to 6.
+
+*On soil the hybrid must equal the grown mask.* Before the mats the trays are soil, where the rule finds
+the tray not blue and adds nothing, by design. Checked on every photo and tray of check 2 whose 19 plant
+cells all still read bare in `cell_timeline.csv` (blue share at most 0.5): the rule's blue verdict and
+the pixels added are reported; anything but "not blue, 0 px" is a finding. Trays partly matted while the
+mats went down are reported apart (pixels added to cells still on soil), not judged.
+
+**What this does not cover.** One experiment, one chamber, potato plants. Check 1 is one day, all on blue
+mat, one person's outlines, and the 56 plants were outlined for log 61, so they are not a random sample
+of exp 18's cells; nothing on soil is tested against outlines. Check 2 is one morning, plants of one
+size, with handling in the step. SAM 3 does not run on the Pi 5 or the Hailo; this is an offline run on
+the media-server GPU, and its seconds are not Pi seconds. Tiny, poorly growing plants are a known
+limitation of every method here: misses on them are reported in one line, not pursued. The hybrid rule
+was chosen by the study after looking at D6, not at exp 18, so exp 18 is new data for it; blue margin 20
+(log 36.1) was picked by eye on these same 6 Nov photos and is not rerun here.
+
+#### 65.4 results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/exp18/` (`run_masks.py`, then
+`score_outlines.py` and `score_matstep.py`; their outputs `outlines_summary.txt`,
+`outlines_per_plant.csv`, `matstep_summary.txt` and `matstep_cells.csv` are in the same folder; masks
+in `~/temp.nobackup/d6-hybrid-repro/exp18/masks/`, not in the repo). The numbers are logged as they
+came out. Interpretation is **pending review**.
+
+**Runs.** 47 photos (2 of 12 Nov, 45 of 6 Nov), SAM 3 median 54.8 s per 6 Nov photo for 76 crops, peak
+5.2 GB of GPU memory (media-server, not a Pi time). Tray 3 was not found in 3 of the 45 mat photos
+(08:33, 08:38 and 08:39 UTC, a person at the table); those photo-trays are left out. One departure from
+the method: the run first stopped on the 08:33 photo because tray 3 was missing; `run_masks.py` was
+changed to record a missing tray instead of stopping, and the run resumed (no number had been scored).
+
+**Reproduction checks.** Grown, cell rule, unclipped: 56 of 56 plants equal log 61's `grown_px`.
+Outline pixels from `mask_rois.fill` are within 1 px of log 61's `hand_px` (within 5 px of the log 64
+harness's own fill). Mat step 2a, grown: tray 4 -22.6%, tray 5 -21.9%, equal to log 64.2's harness. No
+plant's cell-rule pixels reach outside its crop window.
+
+**Check 1: the 56 hand outlines (12 Nov, all on blue mat).** The hybrid changed all 56 plants.
+
+| Mask | Pooled IoU | Median IoU | Mean IoU | Median r (10th to 90th pct) | Mean error px | Mean abs error px | Mean error mm² | Mean abs error mm² |
+|---|---|---|---|---|---|---|---|---|
+| Grown | 0.744 | 0.751 | 0.729 | 0.774 (0.597 to 0.852) | -1386 | 1386 | -56.55 | 56.55 |
+| Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
+
+r = mask px / outline px; error = mask minus outline; mm² = px x the tray's stored mm² per px (rig
+units). Yardstick, not a target: the annotator's own repeat outlines, IoU 0.915 and 4.0% in area per outline.
+No plant has a hybrid IoU below 0.5.
+
+**Group breakdown** (log 61's groups and test; d is the group's mean ln r against the other five,
+reported as e^d - 1, with its 99.17% range):
+
+| Group | n | Grown median r | Grown mean r | Grown pooled IoU | Grown d (99.17% range), verdict | Hybrid median r | Hybrid mean r | Hybrid pooled IoU | Hybrid d (99.17% range), verdict | Log 61 grown d (60 plants) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| +C | 9 | 0.819 | 0.808 | 0.793 | +10.8% (+1.7 to +20.6), bias detected | 0.966 | 0.961 | 0.902 | +4.1% (+0.4 to +7.9), bias detected | +10.5% |
+| -C | 9 | 0.843 | 0.853 | 0.829 | +17.9% (+5.3 to +31.9), bias detected | 0.992 | 0.986 | 0.901 | +7.3% (+1.2 to +13.7), bias detected | +16.3% |
+| Fl43 | 10 | 0.627 | 0.643 | 0.632 | -16.3% (-26.1 to -5.3), bias detected | 0.908 | 0.904 | 0.846 | -3.6% (-11.7 to +5.1), undecided | -16.4% |
+| Fl55 | 10 | 0.765 | 0.711 | 0.704 | -5.8% (-19.7 to +10.5), undecided | 0.937 | 0.910 | 0.855 | -2.8% (-10.2 to +5.3), undecided | -6.0% |
+| Gld12 | 8 | 0.758 | 0.726 | 0.705 | -3.1% (-18.1 to +14.6), undecided | 0.915 | 0.899 | 0.865 | -4.0% (-11.6 to +4.3), undecided | -2.6% |
+| Ze96 | 10 | 0.801 | 0.758 | 0.760 | +2.0% (-11.3 to +17.3), undecided | 0.939 | 0.928 | 0.889 | -0.3% (-5.0 to +4.7), ruled out above 10% | +1.7% |
+
+| Across groups | Grown | Hybrid | Log 61 grown (60) |
+|---|---|---|---|
+| Spread of group median r (highest minus lowest) | 0.217 (-C to Fl43) | 0.084 (-C to Fl43) | – |
+| ANOVA on ln r | F = 7.13, p < 0.0001 | F = 3.68, p = 0.0065 | F = 7.50, p < 0.0001 |
+| -C / Fl43 gap (bootstrap 95% range) | 1.338 (1.227 to 1.448) | 1.099 (1.043 to 1.156) | 1.33 (1.22 to 1.44); log 64.11 grow on these 56: 1.34 |
+
+Welch p for the hybrid: +C 0.0038, -C 0.0024, Fl43 0.20, Fl55 0.29, Gld12 0.14, Ze96 0.88 (grown:
+0.0020, 0.0005, 0.0005, 0.26, 0.55, 0.67).
+
+**Check 2a: the mat step, log 64.2's design** (pass line ±3%; per photo the cell rule summed over the
+tray's 19 plant cells, px):
+
+| Tray | Mask | Photos before / after | Median before px | Median after px | Step | Within ±3% |
+|---|---|---|---|---|---|---|
+| 4 | Grown | 17 / 14 | 49,581 | 38,390 | -22.6% | no |
+| 4 | Hybrid | 17 / 14 | 49,581 | 45,825 | -7.6% | no |
+| 5 | Grown | 28 / 14 | 70,286 | 54,889 | -21.9% | no |
+| 5 | Hybrid | 28 / 14 | 70,286 | 65,019 | -7.5% | no |
+
+Without photos marked "visit" or "light changing" (3 before photos per tray): grown -21.6% and -19.7%,
+hybrid -6.5% and -4.9% (trays 4, 5); none within ±3%.
+
+**Check 2b: the mat step, log 36.2's rule** (each cell's own before window; change in area, after
+against before; no ±3% line; "found" when the pooled change is at least twice the photo spread):
+
+| Tray | Mask | Cells (before photos per cell) | Median change (range) | Pooled | Photo spread | Step found | Log 36.2 grown: median, pooled |
+|---|---|---|---|---|---|---|---|
+| 3 | Grown | 19 (1 to 5) | -15.3% (-46.7 to +2.7) | -14.8% | 3.6% | yes | -15.4%, -14.8% |
+| 3 | Hybrid | 19 (1 to 5) | -1.3% (-30.8 to +11.4) | -0.2% | 3.6% | no | |
+| 6 | Grown | 19 (6 to 13) | -34.1% (-74.1 to -16.8) | -32.8% | 3.4% | yes | -34.1%, -32.8% |
+| 6 | Hybrid | 19 (6 to 13) | -20.8% (-58.7 to -3.5) | -19.5% | 3.4% | yes | |
+| 4 | Grown | 19 (16 to 19) | -23.3% (-43.6 to -7.8) | -22.7% | 2.6% | yes | -24.0%, -22.7% |
+| 4 | Hybrid | 19 (16 to 19) | -6.4% (-26.3 to +5.6) | -7.5% | 2.6% | yes | |
+| 5 | Grown | 19 (24 to 28) | -20.7% (-45.5 to +3.5) | -21.9% | 3.1% | yes | -20.7%, -22.3% |
+| 5 | Hybrid | 19 (24 to 28) | -8.0% (-32.2 to +20.7) | -7.6% | 3.1% | yes | |
+
+The photo spread is the grown mask's (before the mats the two masks are the same, below). Log 36.2's
+spreads (3.6, 4.6, 2.2, 3.2%) came from tray-wide windows; these from each cell's own window.
+
+**On soil.** 55 photo-trays had all 19 plant cells bare (tray 3: 2, tray 4: 18, tray 5: 28, tray 6: 7).
+On every one the rule found the tray not blue and added 0 px; the hybrid equals the grown mask there.
+While the mats went down, 24 photo-trays were partly matted: the rule found the tray blue on 11 of them,
+and on 4 it added pixels to cells that still read bare (409 px on tray 3 at 08:35; 377, 248 and 23 px on
+tray 4 at 08:52, 08:55 and 08:56 UTC). Those photos are not in any before or after window.
+
+**Interpretation.** pending review.
+
+### 65.5 The hybrid beside log 64's methods on exp 18 (compilation, 2026-12-17)
+
+**Label: development check.** A compilation of figures already logged in 64 to 64.16, 36.1, 36.2 and 65.4.
+No measurement, model or score was run for this section and no logged number is changed. "Grow" is grow
+from leaf cores, the app's mask. "Not tested" means no figure for that method on that test is logged;
+"not logged" means the test was run but the figure is not in this log. Each table is one test on one set;
+figures against different sets are in different tables. Plain method names are as in the table at the top
+of section 64.
+
+#### 65.5.1 The exp 18 mat step, 6 Nov 2026 (log 36's blue mats)
+
+*Design windows of log 64.2 (trays 4 and 5; every photo 08:30 to 08:46 / 08:57 before, 09:14 to 09:27 UTC
+after, "visit" photos included; step = median(after) / median(before) - 1; pass line +-3%).*
+
+| Method | Tray 4 | Tray 5 | Section |
+|---|---|---|---|
+| Grow from leaf cores | -22.6% | -21.9% | 64.2 (reproduced in 65.4) |
+| Hybrid (grown + SAM 3, blue trays only) | -7.6% | -7.5% | 65.4 |
+| Blue margin 20 | not logged | +3.5% | 64.2 (reproduction check, tray 5 only) |
+| Rule A (hue band) | not logged | not logged | 64.2 ran it; figure not in this log |
+| Pixel forest, first version (plan 2 v0) | +2.3% | +6.6% | 64.5 |
+| Pixel forest, plan 2 v1 | +3.7% | +8.3% | 64.13.1, 64.16 |
+| SAM 2.1 features + pixel forest (form 1) | +3.2% | +7.9% | 64.13.1 |
+| SAM 2.1 fine-tuned (form 2) | +4.0% | +2.8% | 64.13.1 |
+| Colour model per background (plan 1) | +19.7% | +25.9% | 64.4 |
+| Linear RGB rule learned from growth (plan 3) | +1550% | +2850% | 64.3 |
+| SAM 3 alone, `plant` prompt | +14.1% | +16.3% | 64.7 |
+| SAM 3 alone, `leaf` prompt | +9.6% | +9.4% | 64.7 |
+| SAM 2.1 off the shelf, colour points | +13.3% | +14.2% | 64.7 |
+
+Leaving out "visit" and "light changing" photos (3 before photos per tray): grow -21.6% / -19.7% and
+hybrid -6.5% / -4.9% (65.4); plan 2 v0 +2.3% / +7.7% (64.5). Within +-3% on both trays: none.
+
+*Log 36.1's single-still version (different design: plant pixels on one mat still, 09:20, against the
+tray's before still, no pass line).* Blue margin 20: tray 5 +1.9%, tray 4 -0.4%, tray 6 -12.3%, tray 3
++16.7%; grow (margin 0, the app): -23.1%, -23.6%, -35.2%, -9.7% (36.1). Hybrid: not tested in this form.
+
+*Per cell, log 36.2's rule (each cell's own before window; median change over the tray's 19 plant cells,
+pooled in brackets; no pass line).*
+
+| Method | Tray 3 | Tray 6 | Tray 4 | Tray 5 | Section |
+|---|---|---|---|---|---|
+| Grow (log 36.2, tray-wide windows) | -15.4% (-14.8%) | -34.1% (-32.8%) | -24.0% (-22.7%) | -20.7% (-22.3%) | 36.2 |
+| Grow (65.4, same rule, own re-run) | -15.3% (-14.8%) | -34.1% (-32.8%) | -23.3% (-22.7%) | -20.7% (-21.9%) | 65.4 |
+| Hybrid | -1.3% (-0.2%) | -20.8% (-19.5%) | -6.4% (-7.5%) | -8.0% (-7.6%) | 65.4 |
+| Every other method | not tested | not tested | not tested | not tested | |
+
+Photo spread before the mats (grow): 3.6, 3.4, 2.6, 3.1% (65.4; 36.2 gave 3.6, 4.6, 2.2, 3.2%). The step
+was found (at least twice the spread) for grow on all four trays and for the hybrid on trays 6, 4 and 5
+(not tray 3). On soil the hybrid equals grow (55 bare photo-trays, 0 px added; 65.4).
+
+#### 65.5.2 Outline checks on exp 18: three different outline sets
+
+*Set A: log 61, the 56 hand outlines of 12 Nov 2026 (captures 32285 and 32300, all on blue mat), drawn
+blind in ImageJ, no machine draft shown. Cell rule.*
+
+| Method | Pooled IoU | Median r (10th to 90th pct) | Mean abs error mm² | Section |
+|---|---|---|---|---|
+| Grow from leaf cores | 0.744 | 0.774 (0.597 to 0.852) | 56.55 | 65.4 |
+| Hybrid | 0.880 | 0.940 (0.855 to 0.996) | 16.96 | 65.4 |
+| Blue margin 20, pixel forest, SAM 3 alone and the others | no IoU logged on set A | | | 64.11 logs the gap only (next table) |
+
+*Group bias on set A (log 61's test, 56 plants: groups of 9, 9, 10, 10, 8, 10). Gap = (mean mask area of
+-C / of Fl43) / (mean outline area of -C / of Fl43). Intervals are 95% bootstrap ranges; 64.11 and 64.13.1
+seed 663, 65.4 seed 665.*
+
+| Method | -C / Fl43 gap | Spread of group median r | Section |
+|---|---|---|---|
+| Log 61, grow, 60 plants (not the 56) | 1.33 (1.22 to 1.44) | not logged | 61 |
+| Grow from leaf cores | 1.34 (1.338, 1.227 to 1.448 in 65.4) | 0.217 | 64.11, 65.4 |
+| Hybrid | 1.099 (1.043 to 1.156) | 0.084 | 65.4 |
+| Blue margin 20 | 1.05 | not logged | 64.11 |
+| Blue margin 10 | 1.10 (1.04 to 1.16) | not logged | 64.11 |
+| Rule A | 1.12 | not logged | 64.11 |
+| Colour model per background (plan 1) | 1.06 | not logged | 64.11 |
+| SAM 3 alone / SAM 2.1 colour points | 0.94 / 0.95 | not logged | 64.11 |
+| Pixel forest, first version (plan 2 v0), 14 folds | 1.02 | not logged | 64.11 |
+| Pixel forest (v1) / form 1 / form 2, out of fold | 1.03 (0.98 to 1.07) / 1.03 (0.98 to 1.08) / 0.97 (0.91 to 1.03) | not logged | 64.13.1 |
+
+Per group (log 61's test, d = group mean ln r against the other five, as e^d - 1): +C grow +10.8% bias
+detected, hybrid +4.1% bias detected; -C +17.9% and +7.3%, both bias detected; Fl43 -16.3% bias detected
+and -3.6% undecided; Fl55 -5.8% and -2.8%, Gld12 -3.1% and -4.0%, both undecided; Ze96 +2.0% undecided and
+-0.3% ruled out above 10%. ANOVA on ln r: grow F = 7.13 p < 0.0001, hybrid F = 3.68 p = 0.0065 (65.4).
+Other methods: per-group figures not logged.
+
+*Set B: log 64.14's held-out test, 60 plants of capture 33918, 13 Nov 2026 13:14 UTC (10 per soil group).
+Reference: hand-corrected SAM 3 drafts (59 plants) and one outline from scratch; 19 of the 60 are also
+log 61 plants. The statistic is the worst of 15 group pairs, ratio of group mean r, 90% bootstrap range,
+pass = every pair inside 0.95 to 1.05; it is not the -C / Fl43 gap of the table above.*
+
+| Method | Pairs inside +-5% (of 15) | Worst pair (90% range) | Mean IoU | Section |
+|---|---|---|---|---|
+| Form 2, SAM 2.1 fine-tuned | 15 | +C/Fl43 1.028 (1.012 to 1.045) | 0.938 | 64.14.2 |
+| Pixel forest v1 | 11 | +C/Fl43 1.051 (1.034 to 1.070) | 0.925 | 64.14.2 |
+| Blue margin 20 | 11 | -C/Fl43 1.044 (1.020 to 1.068) | 0.928 | 64.14.2 |
+| Form 1, SAM 2.1 encoder + forest | 10 | +C/Fl43 1.053 (1.035 to 1.073) | 0.926 | 64.14.2 |
+| SAM 3 alone, `plant` | 10 (15 without the one missed plant) | -C/Ze96 0.895 (0.698 to 1.001) | 0.955 | 64.14.2 |
+| Blue margin 10 | 5 | -C/Fl43 1.089 (1.055 to 1.124) | 0.887 | 64.14.2 |
+| Rule A | 1 | -C/Fl55 1.088 (1.046 to 1.131) | 0.886 | 64.14.2 |
+| Grow from leaf cores | 2 | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 64.14.2 |
+| Hybrid | not tested | not tested | not tested | |
+
+*Set C (not exp 18, for completeness): exp 5, the 20 held-out hand outlines drawn from scratch, 4, 5 and
+11 Dec 2026, mixed crops and backgrounds; mean IoU, a plant dropped whole counts 0 (64.9.1, 64.13.1).*
+Grow 0.682; blue margin 20 0.746; rule A 0.675; plan 1 0.732; plan 3 0.684; plan 2 v0 0.724; SAM 3
+`plant` 0.761; pixel forest v1 0.763; form 1 0.766; form 2 0.834; hybrid not tested.
+
+#### 65.5.3 Run time per photo
+
+All on media-server unless stated (AMD Ryzen 7 5700X, 8 cores; RTX 2060 SUPER for the SAM stages). None is
+a Pi time. The photos differ in tray count, so the rows are not a ranking.
+
+| Method | Seconds per photo | Photo | Section |
+|---|---|---|---|
+| Grow, blue margin 20, rule A | 0.2 each | exp 5, 4 to 6 trays | 64.9.6 |
+| Linear RGB rule (plan 3) | 0.9 | exp 5, 4 to 6 trays | 64.9.6 |
+| Colour model per background (plan 1) | 2.4 | exp 5, 4 to 6 trays | 64.9.6 |
+| Pixel forest v0 | 4.9 | exp 5, 4 to 6 trays | 64.9.6 |
+| Pixel forest v1 | 9.8 (5.6 on an exp 5 photo, 6 trays) | exp 18, 12 trays | 64.13.1 |
+| Form 1 / form 2 | 23.3 / 20.4 (GPU stage counted) | exp 18, 12 trays | 64.13.1 |
+| SAM 2.1 off the shelf, colour points | 19.1 (30 on a 7-tray photo in 64.7) | exp 5, trays holding items | 64.9.6, 64.7 |
+| SAM 3 alone | 95.4 (20 to 27 per tray, 5.2 GB peak) | exp 5, trays holding items | 64.9.6 |
+| Hybrid | SAM 3 stage median 54.8 for 76 crops, 5.2 GB GPU peak; grown and rule time not logged | exp 18, 6 Nov, trays 3 to 6 | 65.4 |
+
+#### 65.5.4 Comparability
+
+- *Outline sets.* Set A (12 Nov, blind hand outlines) and set B (13 Nov, corrected SAM 3 drafts) are
+  different photos, days and references; set B's reference favours methods shaped like SAM 3 (64.14.2).
+  The hybrid has figures on set A only, and the pixel forest, form 1, form 2 and SAM 3 only on set B (plus
+  out-of-fold gaps on set A), so the hybrid and the forest are never scored on the same outline set.
+- *Statistics.* 64.11, 64.13.1 and 65.4 use the -C / Fl43 gap with 95% ranges; 64.14.2 uses worst-pair
+  ratios with 90% ranges. Bootstrap seeds differ (663 and 665). The group tests of 65.4 are 56 plants in
+  groups of 8 to 10.
+- *What each method has seen.* Blue margin 20 was picked by eye on the 6 Nov mat photos (36.1), the same
+  photos as the mat step, and 34 of the 56 set A plants are on those trays; its mat and set A figures are
+  not held out. Rule A and plan 1 settings were chosen with log 61 in view (64.11). The out-of-fold set A
+  gaps of the forest and v0 came from models whose settings saw log 61 (64.13.1). The hybrid rule was
+  chosen by the D6 study, not on exp 18 (65.4), but its SAM 3 settings (score 0.30, per-cell crops plus
+  40 px) are the study's and are not the frozen settings of 64.7.
+- *Mat step.* The mat figures for other methods used the same windows and photos as grow (64.2, design
+  windows; 65.4 reproduced grow to 0.1 point). The hybrid ran on tray 3 photos with 3 photo-trays missing
+  (person at the table). The forest rows were scored with the smallest kept patch at 0.5 mm² (64.16).
+  Plants were handled as the mats went down (36.2), so part of any step is real for every method; log 36
+  and 36.2 have no true reference for the step. Log 36.2's grow spreads and 65.4's differ (cell windows).
+- *Time.* Different photos, tray counts and machine load (64.2's seconds were on a shared machine); the
+  hybrid's time is for SAM 3 on selected crops on four trays, not a full photo.
+
+**Interpretation:** pending review.
+
+### 65.6 Run time per method, and the pixel forest on log 61's outlines (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Two questions. (i) How long does each mask method take per photo, end to
+end, on the same exp 18 photos on media-server? (ii) How does the pixel forest score on log 61's 56
+outlines with 65.4's statistics, so that it can be set beside grow and the hybrid on that set? Code in
+`experiments/d6-hybrid-repro/compare/`; outputs under `~/temp.nobackup/d6-hybrid-repro/compare/` (not in the
+repo) and the summaries in the code folder. Exp 18 photos, geometry and readings from the reprocess copy
+(`444-reprocess-app`), read only, as 65.4. Plain method names as in the table at the top of section 64.
+
+#### 65.6.1 Timing (i)
+
+**Photos (rule fixed here).** For each of the five days after the mats (7, 8, 9, 10 and 11 Nov 2026, before
+log 61's outline day of 12 Nov), the first exp 18 capture at or after 10:00 UTC (lights on) that has no
+exclusion (no "lights off", "light changing" or "visit" row) and all 12 trays read with a stored outline.
+These are captures 25083, 26523, 27963, 29403 and 30844, each at 10:00:53 UTC; every one has 12 trays,
+228 plant cells (19 per tray) and 12 tag cells.
+
+**What is timed, per photo (wall clock, `time.perf_counter`; for GPU methods after `torch.cuda.synchronize`).**
+1. Decode the JPEG (`cv2.imread`, then RGB), 2. the tray geometry from stored values (log 64 harness
+`geometry.load_trays`: stored outline, stored tag search, stored cells, mm² per px from the stored reading),
+3. the method's mask for all 12 trays, 4. the app's cell rule on every cell (`score.cell_pieces_for`) and
+the area of each cell (px x the tray's mm² per px). The four steps are also timed one by one. Loading a
+model (the SAM 3 checkpoint to the GPU, the forest file) happens once before the photos and is reported
+apart, not counted per photo. Each method runs in its own process. The first photo is run once as a
+warm-up and discarded; then the five photos are timed in date order, once each.
+
+**Methods.**
+- *Grow from leaf cores (the app's mask)*: harness `methods.grow` (`segmentation.grow_trays`, src of this
+  branch, unchanged).
+- *Grow + blue-mat margin 20* and *margin 10*: harness `methods.margin20`, `methods.margin10`.
+- *Hue band threshold*: harness `methods.rule_a`.
+- *Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `runs/plan2/models/p2_v1_interim.joblib`
+  (sha256 617fed41...), threshold 0.4, smallest kept piece 0.5 mm² (`frozen_v1.json`; the 4 mm² of 64.15.1
+  is not applied), 16 forest jobs, as the 64.13.1 timing; CPU only, the venv Python with the plan 2 library
+  folder.
+- *SAM 3 alone, the D6 study's settings*: `exp18/run_masks.sam3_mask` (65.4): `sam3.pt` revision 3c879f3,
+  Meta's code, fp16 autocast, prompt `plant`, instances above score 0.30, mask threshold 0.50, one crop per
+  plant cell (the cell polygon's box plus 40 px), crop masks OR-ed; all 228 plant cells.
+- *Hybrid*: grow, then SAM 3 as above, then `hybrid_rule.hybrid` with all 12 trays (65.4), timed as one
+  method; nothing is reused from the SAM 3 alone run.
+- Not run: *SAM 2.1 features + pixel forest* and *SAM 2.1 fine-tuned*: their GPU stage runs through #663's
+  worker (`final/gpu_worker.py`), which writes its logs into the #663 run folder and takes its GPU lock; that
+  folder is left untouched. *Colour model per background*, *linear RGB rule*, *pixel forest first version*,
+  *SAM 2.1 colour points* and SAM 3 with log 64.7's own filter settings are not added; their earlier times
+  (64.9.6, 64.13.1) stand, on other photos.
+
+**Conditions recorded before each method.** `nvidia-smi` (GPU memory used, utilisation, compute processes),
+the load average, and the CPU (AMD Ryzen 7 5700X, 8 cores, 16 threads). Threads: the forest's 16 jobs;
+`torch.get_num_threads()` and `cv2.getNumThreads()` as the process reports them; GPU used or not. No other
+job of this session runs during the timing; other users' jobs on the shared machine are not controlled,
+only recorded.
+
+**Reported.** Per method: median and range (lowest to highest) of seconds per photo over the five photos,
+the median of each step, seconds per cell (seconds per photo / 228 plant cells), and peak GPU memory for the
+SAM 3 methods. These are media-server times (x86, RTX 2060 SUPER 8 GB). **No Pi time is measured here**, and
+none of these seconds says how long a method would take on the Pi 5.
+
+#### 65.6.2 The pixel forest on log 61's 56 outlines (ii)
+
+**Leak and the models used.** The frozen forest was trained on these 56 plants: log 61's crops are 56 of
+its 116 training items (64.13). Its in-sample score is not used. Log 64.13.1 scored the forest out of fold
+on them (`final/oof_p2v1.py`, "group6": six folds, one per treatment group, the held group's window
+samples and every log 33 source of the same tray and cell out of training; frozen settings; forest
+`random_state` 663). Those six fold models were not saved: the script discards each after scoring, and only
+the per-plant rows remain (`runs/final/bias18/p2v1_oof_group6.csv`). So the six fold models are fitted
+again with the same code and seeds: `compare/forest_oof.py` imports `oof_p2v1.py`'s sample builder,
+items and settings unchanged and repeats its `fit` and `score` steps (local functions of its `main`, so
+copied line for line), saving each fold's mask of the held plants' trays. Nothing is written to the #663
+run folder.
+
+**Reproduction check first.** Scored with the harness raster of the outlines and `score.score_item`, as
+64.13.1 did, the refitted masks must give each plant the same `method_px` as the saved row (all 56, exact).
+If any plant differs, the difference is reported and the refitted masks are scored anyway, labelled "refit,
+not identical to 64.13.1".
+
+**Scoring, exactly as 65.4 check 1.** the original hand ImageJ outlines filled with `mask_rois.fill`, the cell
+rule inside each crop window; pooled IoU, median and mean IoU, median r (10th to 90th percentile), mean
+error and mean absolute error in px and in rig mm². Group breakdown as 65.4: per group n, median r, mean r,
+pooled IoU, d = group mean ln r against the other five with Welch's test and 99.17% range, the verdict
+rule of log 61, ANOVA on ln r, the spread of group median r, and the -C / Fl43 gap with a bootstrap 95%
+range (10 000 resamples within groups, seed 665). Grow and the hybrid are scored again from 65.4's saved
+masks by the same script, as a check: they must equal 65.4's logged figures.
+
+**Secondary, from saved rows only.** 64.13.1's other out-of-fold run ("plant14", 14 folds of 4 plants) is
+summarised from its saved rows (harness raster): pooled IoU (intersection recovered from IoU, mask and
+outline px) and median r. No masks are made for it.
+
+**Caveat.** Out of fold is not clean held out: the forest's settings were chosen by cross-validations in
+which log 61 was a large share of the items (64.11, 64.13). Smallest kept piece 0.5 mm², the frozen value;
+64.15.1 found that 4 mm² changes no exp 18 mask.
+
+#### 65.6.3 Figures (rules fixed here)
+
+Plain method names and a key on every chart, units on the axes, saved to `docs/figures/65/` and to the
+scratch viewer.
+1. `methods_matstep.png`: the mat step per method, trays 4 and 5, log 64.2's design windows, bars with the
+   ±3% pass band shaded and labelled; figures as compiled in 65.5.1 (64.2, 64.5, 64.7, 64.13.1, 65.4).
+2. `methods_outlines.png`: pooled IoU and median area ratio per method on log 61's 56 outlines (grow,
+   hybrid, forest out of fold); separately, the figures logged on log 64.14's 60 plants (mean IoU, the
+   statistic logged there). The two sets are never on one axis; each panel's title names its set.
+3. `methods_groups.png`: median area ratio per treatment group for grow, hybrid and forest on the 56.
+4. `methods_timing.png`: seconds per photo per method, median with range, labelled "media-server (RTX 2060
+   SUPER), not Pi".
+5. `plants_compare.png`: four of the 56 plants. Rule: leave out plants whose outline is under 100 mm² (rig
+   units; tiny plants are a known limitation), then take the plant whose grow area ratio (65.4,
+   `outlines_per_plant.csv`) is nearest the 10th, 40th, 60th and 90th percentile of the rest. One row per
+   plant, left to right: photo crop with the hand outline in yellow, the hand outline filled, grow, hybrid,
+   forest (out of fold), each mask the pixels the cell rule counts for that plant, with the hand outline drawn
+   over it. Each crop is turned (quarter turns, never mirrored) so the direction to the tray's tag (cell A1)
+   points to the bottom left; most crops do not show the tag itself, and the caption says so.
+
+**What this does not cover.** Five photos of one experiment, one machine, one run each; seconds on a shared
+x86 machine, not on the Pi. One day's outlines of one person (log 61); the forest's score is out of fold
+with settings that saw these plants.
+
+**Results:** pending (added in the same commit as the scripts).
+
+#### 65.6.4 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/compare/` (`forest_oof.py`, then
+`run_timing.sh` with `time_methods.py`, then `score_forest.py` and the `plot_*.py` scripts). Outputs in the
+same folder: `timing/` (one JSON per method and `conditions.txt`), `forest_oof_repro.json`,
+`forest_outlines_summary.txt`, `outlines_per_plant_3methods.csv`; the forest's fold masks are in
+`~/temp.nobackup/d6-hybrid-repro/compare/forest_oof/` (not in the repo). The numbers are logged as they came
+out. Interpretation is **pending review**.
+
+**Timing (65.6.1).** Run 12:49 to 13:24 UTC, one process per method in the order of the table, after the
+forest refit below had finished. Before every method `nvidia-smi` showed no compute process and 208 MiB in
+use. The load average read 4.0 to 5.5 before the CPU methods: a decaying average that still held the forest
+refit, which ended seconds before (no other compute job was running); before the hybrid it read 1.0, and
+the GPU utilisation read 81%, the sampled tail of the SAM 3 process that had just exited (no compute process,
+208 MiB). This session's processes ran at nice 5; nothing else competed. CPU: AMD Ryzen 7 5700X, 8 cores,
+16 threads; OpenCV reported 16 threads in every method, torch 8 CPU threads in the SAM 3 methods. Grow,
+the margins, the hue band and the forest ran in the app's venv Python (the forest with the plan 2 library
+folder, 16 jobs); SAM 3 and the hybrid in the SAM environment, on the RTX 2060 SUPER.
+
+| Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | GPU | Peak GPU memory |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores (the app's mask) | 1.08 | 1.06 to 1.11 | 4.7 | 0.305 | 0.006 | 0.503 | 0.277 | – | no | – |
+| Grow + blue-mat margin 20 | 1.09 | 1.07 to 1.10 | 4.8 | 0.300 | 0.002 | 0.496 | 0.285 | – | no | – |
+| Grow + blue-mat margin 10 | 1.11 | 1.07 to 1.14 | 4.9 | 0.299 | 0.002 | 0.523 | 0.288 | – | no | – |
+| Hue band threshold | 1.12 | 1.11 to 1.15 | 4.9 | 0.299 | 0.002 | 0.544 | 0.282 | – | no | – |
+| Pixel forest (frozen 64.13 version) | 10.51 | 10.43 to 10.61 | 46.1 | 0.301 | 0.002 | 9.945 | 0.244 | 0.75 s | no | – |
+| SAM 3 alone (study settings, 228 crops) | 160.92 | 160.78 to 160.94 | 705.8 | 0.296 | 0.002 | 160.363 | 0.272 | 14.87 s | yes | 5,199 MiB |
+| Hybrid (grow + SAM 3 + rule) | 162.05 | 161.95 to 162.20 | 710.7 | 0.294 | 0.002 | 161.498 | 0.251 | 14.39 s | yes | 5,199 MiB |
+
+Step columns are medians in seconds. Seconds per cell = seconds per photo / 228 plant cells. Warm-up runs
+(discarded): 1.14, 1.15, 1.11, 1.15, 10.69, 158.18 and 162.06 s in table order. SAM 3 takes about 0.70 s
+per crop here (65.4: 0.72 s on the 6 Nov photos). These are media-server times; **no Pi time was
+measured**. Not run: SAM 2.1 features + pixel forest and SAM 2.1 fine-tuned (reason in 65.6.1).
+
+**Forest refit (65.6.2).** The six fold models were fitted again (357 s, training samples 767,835,
+753,102, 769,458, 769,600, 759,290 and 768,513 for +C, -C, Fl43, Fl55, Gld12 and Ze96, the -C fold dropping
+log 33 sources p18_2096 and p18_3537 and the Gld12 fold p18_20821, as 64.13.1's log). **Reproduction check:
+all 56 plants have the same `method_px` as 64.13.1's saved out-of-fold rows (0 differ)**, so the masks scored
+below are those of the 64.13.1 out-of-fold models. Check of the scorer: grow and the hybrid, scored again
+from 65.4's masks, give 65.4's logged figures to the last digit. No plant's cell-rule pixels reach outside
+its crop window for any method.
+
+**The three methods on log 61's 56 outlines** (12 Nov, all on blue mat; forest out of fold, leave one
+treatment group out):
+
+| Mask | Pooled IoU | Median IoU | Mean IoU | Median r (10th to 90th pct) | Mean error px | Mean abs error px | Mean error mm² | Mean abs error mm² |
+|---|---|---|---|---|---|---|---|---|
+| Grow | 0.744 | 0.751 | 0.729 | 0.774 (0.597 to 0.852) | -1386 | 1386 | -56.55 | 56.55 |
+| Hybrid | 0.880 | 0.881 | 0.871 | 0.940 (0.855 to 0.996) | -393 | 415 | -16.02 | 16.96 |
+| Pixel forest, out of fold | 0.910 | 0.906 | 0.904 | 0.993 (0.937 to 1.057) | -23 | 184 | -0.93 | 7.51 |
+
+No plant has an IoU below 0.5 with any of the three. Yardstick, not a target: the annotator's own repeat outlines,
+IoU 0.915 and 4.0% in area per outline.
+
+**Group breakdown, pixel forest out of fold** (log 61's groups and test, as 65.4; grow and hybrid are in 65.4):
+
+| Group | n | Median r | Mean r | Pooled IoU | d (99.17% range) | Welch p | Verdict |
+|---|---|---|---|---|---|---|---|
+| +C | 9 | 1.024 | 1.028 | 0.919 | +3.7% (+0.1 to +7.5) | 0.0070 | bias detected |
+| -C | 9 | 1.004 | 1.015 | 0.909 | +2.1% (-3.3 to +7.7) | 0.2576 | ruled out above 10% |
+| Fl43 | 10 | 0.984 | 0.991 | 0.890 | -1.0% (-8.9 to +7.6) | 0.6961 | ruled out above 10% |
+| Fl55 | 10 | 0.994 | 0.995 | 0.893 | -0.3% (-5.1 to +4.9) | 0.8751 | ruled out above 10% |
+| Gld12 | 8 | 0.972 | 0.962 | 0.915 | -4.0% (-8.4 to +0.5) | 0.0164 | ruled out above 10% |
+| Ze96 | 10 | 0.987 | 0.993 | 0.920 | -0.5% (-3.1 to +2.2) | 0.6090 | ruled out above 10% |
+
+| Across groups | Grow | Hybrid | Pixel forest, out of fold |
+|---|---|---|---|
+| Spread of group median r (highest minus lowest) | 0.217 (-C to Fl43) | 0.084 (-C to Fl43) | 0.052 (+C to Gld12) |
+| ANOVA on ln r | F = 7.13, p < 0.0001 | F = 3.68, p = 0.0065 | F = 1.99, p = 0.096 |
+| -C / Fl43 gap (bootstrap 95% range, seed 665) | 1.338 (1.227 to 1.448) | 1.099 (1.043 to 1.156) | 1.026 (0.979 to 1.075) |
+
+Log 64.13.1 gave the forest's out-of-fold gap as 1.03 (0.98 to 1.07) with seed 663. Secondary, from
+64.13.1's saved "plant14" rows (14 folds of 4 plants, harness raster): pooled IoU 0.911, median IoU 0.907,
+median r 0.993.
+
+**Figures (65.6.3).** Departures from the figure rules, decided while drawing, before the figures were
+shown to anyone: figure 2's set B panels show median r as well as mean IoU, both from 64.14.2's results
+table (`runs/exp18test/results.md`, "Per-item summary"; the forest's 0.962 is also in 64.15.1); figure 5's
+crops are zoomed to the plant and its outline (the same zoom in every panel of a row), so the tray tag is not
+in view in any of them. Plants picked by the rule for figure 5 (55 plants of at least 100 mm²): Fl43, tray 3
+cell A2 (10th percentile); Ze96, tray 3 cell B3 (40th); Fl55, tray 1 cell B4 (60th); +C, tray 4 cell B2 (90th).
+
+![Mat step per method, trays 4 and 5, with the ±3% pass band](figures/65/methods_matstep.png)
+
+*Figure: change in each tray's plant area when the blue mats were laid on 6 Nov 2026 (median after ÷ median
+before − 1, log 64.2's photo windows), one bar per method with a logged figure; grey band the ±3% pass line.
+The linear RGB rule's bars are cut at the edge (+1550% and +2850%). Figures compiled in 65.5.1; no new
+measurement. Made by `compare/plot_matstep.py`.*
+
+![Overlap and area ratio per method on two outline sets](figures/65/methods_outlines.png)
+
+*Figure: top, log 61's 56 outlines drawn from scratch (pooled IoU and median method area ÷ outline area)
+for grow, the hybrid and the pixel forest out of fold; bottom, a different set, log 64.14's 60 plants
+(reference = hand-corrected SAM 3 drafts; mean IoU and median ratio from 64.14.2's results table). The two
+sets are on separate axes and are not compared bar to bar. Made by `compare/plot_outlines.py`.*
+
+![Median area ratio per treatment group, grow, hybrid and pixel forest](figures/65/methods_groups.png)
+
+*Figure: median of method area ÷ hand outline area in each of the six soil groups on log 61's 56 plants,
+for grow, the hybrid and the pixel forest out of fold; dashed line = same area. Made by
+`compare/plot_outlines.py`.*
+
+![Seconds per photo per method on media-server](figures/65/methods_timing.png)
+
+*Figure: seconds per photo, end to end, on five exp 18 photos (7 to 11 Nov 2026, 12 trays, 228 plant
+cells each), median (marker) and range (line), log scale; media-server (RTX 2060 SUPER), not the Pi. Made by
+`compare/plot_timing.py` from `compare/timing/`.*
+
+![Four plants: photo, the hand outline, grow, hybrid, pixel forest](figures/65/plants_compare.png)
+
+*Figure: four of log 61's plants (rule in 65.6.3), one per row. Left to right: the photo with the hand outline
+drawn in yellow; his outline filled white; then the pixels grow, the hybrid and the pixel forest (out of
+fold) count for the plant's cell, white on black, with the hand outline as a yellow line. Each crop is zoomed
+to the plant and turned (quarter turns, never mirrored) so the direction to the tray's tag is toward the
+bottom left; the tag itself is not in view. Made by `compare/plot_plants.py`.*
+
+**What this does not cover.** As 65.6. Five photos, one run each, on one shared x86 machine; the forest is
+out of fold with settings chosen with these 56 plants in view; set B's figures are logged ones from another
+reference, not rerun.
+
+**Interpretation.** pending review.
+
+### 65.7 The hybrid on log 64.14's 60 plants, set B (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Question: how does the D6 study's hybrid (grown mask plus SAM 3 pixels, added
+only, only on trays the rule finds blue; 65, 65.4) score on log 64.14's held-out set ("set B": 60 plants of
+capture 33918, 13 Nov 2026 13:14:53 UTC, 10 per soil group), with exactly the statistics and plant list of
+64.14.2, so that it sits beside the pixel forest, blue margin 20, SAM 3 and the other rows already logged for
+that set? Until now the hybrid had figures only on set A (log 61's 56 hand outlines drawn from scratch, 65.4)
+and the forest only on set B, so the two were never scored on the same outline set (65.5.4).
+
+**Data, all read only.** The photo and its stored geometry from experiment 18's reprocess copy
+(`444-reprocess-app`), by the log 64 harness (`geometry.decode`, `geometry.load_trays`), as 64.14.2. Set B's
+key and outlines from `~/temp.nobackup/segmentation-plans/runs/exp18test/` (`key.csv`, `returned/output/rois/`);
+64.14.2's per-plant rows (`items_<method>.csv`) for the check below. Nothing in that folder or in the #663
+worktree is written.
+
+**Masks.**
+- *Grow*: harness `methods.grow` (`segmentation.grow_trays`, src of this branch, unchanged) on every stored
+  tray of the photo, as `exp18test/score18.py grow` ran it.
+- *SAM 3, the D6 study's settings*: as 65.4 and 65.6 (`exp18/run_masks.sam3_mask`: `sam3.pt` revision 3c879f3,
+  Meta's code, fp16 autocast on the media-server GPU, prompt `plant`, instances with score above 0.30, mask
+  threshold 0.50, one crop per plant cell, the cell polygon's box plus 40 px, crop masks OR-ed), on every plant
+  cell of every stored tray. This is not 64.14.2's SAM 3 row, which used log 64.7's frozen filter settings
+  (`plan4/frozen/frozen_A.json`).
+- *Hybrid*: `hybrid_rule.hybrid` (verified in 65.1 to 0 px) on the photo's RGB, the grown mask, the SAM 3 mask
+  and every stored tray.
+- Each mask is read by the app's cell rule (`score.cell_pieces_for`, as 64.14.2).
+
+**Scoring: 64.14.2's code, unchanged.** The 60 plants are the `draft` items of `key.csv` (the 10 blank twins
+are used only for the swap below), each outline rasterised by `exp18test/score18.outline_items` (the harness
+raster, as 64.14.2; not `mask_rois.fill`), each plant scored by `score.score_item`; the statistics by
+`exp18test/report18.analyse` and `report18.swapped`, imported unchanged from the copy in this branch (identical
+to the #663 worktree's, checked by `diff`). Reported per mask, as 64.14.2's table: pairs of the 15 soil-group
+pairs whose 90% bootstrap interval of the ratio of group mean r lies inside 0.95 to 1.05 (r = mask px /
+outline px; 10,000 resamples by plant within group), the worst pair with its interval (the pair with the most
+extreme interval end), mean IoU, and pairs inside when the 10 twins are scored against their outlines drawn
+from scratch; also mean r and median r (64.14.2's `results.md`, "Per-item summary"). Bootstrap seed 20261215,
+the seed of 64.14.2's table; seed 663 as a check, as 64.14.2. No pass line is set for the hybrid beyond
+64.14's own claim (all 15 pairs inside ±5%).
+
+Scored: grow (as the check below), SAM 3 with the study's settings (the hybrid's input; reported so that the
+hybrid's change can be read against it), and the hybrid.
+
+**Reproduction check, before the hybrid is scored.** Grow through this pipeline must give every one of the 60
+plants the same `method_px` as 64.14.2's `items_grow.csv` (tolerance: exact, 0 plants differ; the code, src and
+geometry are the same as that run, so any difference is a fault). Then 64.14.2's grow row follows (mean IoU
+0.787, median r 0.808, 2 pairs inside, worst -C/Fl43 1.184 (1.123 to 1.254), 1 with the twins swapped), and
+it is recomputed and compared to the third decimal. If any plant differs, the difference is logged here, the
+hybrid is not scored, and the work stops for review.
+
+**Caveat: the reference favours SAM-shaped masks.** 59 of set B's 60 reference outlines began as SAM 3 drafts
+(64.14's plan 4 settings) that the annotator corrected; one (tray 4, cell D1, -C, where SAM 3 found nothing) was
+drawn from scratch. On the 10 plants outlined both ways the hand-corrected SAM 3 draft was 4.7% larger than
+the outline drawn from scratch (64.14.2). Any mask built from SAM 3 pixels, the hybrid included, is flattered by
+this reference in the same way as SAM 3's own 0.955 mean IoU. Set B is the set on which the forest and the
+SAM 2.1 forms are held out (retrained without these 60 plants, 64.14.1); the hybrid has no trained part, and
+its rule was chosen by the D6 study, not on exp 18.
+
+**Figure.** `methods_outlines.png` (65.6.3, figure 2) is redrawn so that set B shows the hybrid's bars in place
+of "not tested on this set"; everything else is kept, and the two sets stay on separate axes. Saved over the
+earlier file in `docs/figures/65/` and the scratch viewer.
+
+**What this does not cover.** One photo, one day, one annotator, all plants on blue mat; nothing on soil. The
+reference starts from a machine draft (above). SAM 3 here is an offline run on the media-server GPU, not a Pi
+run. Tiny, poorly growing plants are a known limitation of every method; misses on them are reported in one
+line.
+
+#### 65.7 results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/setB/` (`masks_setB.py`, then `score_setB.py`;
+outputs `summary.txt`, `grow_check.csv` and `items_<mask>.csv` in the same folder; masks in
+`~/temp.nobackup/d6-hybrid-repro/setB/masks/`, not in the repo). Before the run `nvidia-smi` showed no compute
+process and 208 MiB in use. The numbers are logged as they came out.
+
+**Run.** Capture 33918 has 8 stored trays (4, 1, 3, 7, 6, 10, 2 and 5) with 152 plant cells. SAM 3 took 104.7 s
+for the 152 crops, peak 5,196 MiB of GPU memory (media-server, not a Pi time). The rule found all 8 trays blue
+and added 106,569 px to the grown mask. SAM 3 found nothing in 32 cells, all on trays 7 and 10; none of them
+holds a set B plant. No plant has an IoU below 0.5 with any of the three masks.
+
+**Reproduction check: passed.** Grow through this pipeline gives all 60 plants the same `method_px` and
+`ref_px` as 64.14.2's `items_grow.csv` (0 differ). Recomputed: mean IoU 0.787, median r 0.808, 2 pairs inside,
+worst -C/Fl43 1.184 (1.123 to 1.254), 1 pair inside with the twins swapped; at seed 663, 2 and 0, as 64.14.2's
+seed check.
+
+**Set B, 64.14.2's statistics** (60 plants; r = mask px / reference outline px; pairs inside = of the 15
+soil-group pairs, those whose 90% bootstrap interval of the ratio of group mean r lies inside 0.95 to 1.05; seed
+20261215; reference = hand-corrected SAM 3 drafts for 59 plants and one outline drawn from scratch). Rows from
+64.14.2 are copied from its table and from `runs/exp18test/results.md`, "Per-item summary" (median r); the last
+three rows are this section's.
+
+| Method | Pairs inside ±5% (of 15) | Worst pair (90% interval) | Mean IoU | 10 plants swapped to from-scratch outlines | Median r | Section |
+|---|---|---|---|---|---|---|
+| Plan 2 variant form 2 (SAM 2.1, last stage trained) | 15, pass | +C/Fl43 1.028 (1.012 to 1.045) | 0.938 | 15 | 0.972 | 64.14.2 |
+| Plan 2 v1 (pixel forest, primary) | 11, fail | +C/Fl43 1.051 (1.034 to 1.070) | 0.925 | 10 | 0.962 | 64.14.2 |
+| Blue margin 20 | 11, fail | -C/Fl43 1.044 (1.020 to 1.068) | 0.928 | 10 | 1.002 | 64.14.2 |
+| Plan 2 variant form 1 (SAM encoder + forest) | 10, fail | +C/Fl43 1.053 (1.035 to 1.073) | 0.926 | 9 | 0.965 | 64.14.2 |
+| SAM 3 plant (log 64.7's frozen settings) | 10, fail | -C/Ze96 0.895 (0.698 to 1.001) | 0.955 | 9 | 1.022 | 64.14.2 |
+| Blue margin 10 | 5, fail | -C/Fl43 1.089 (1.055 to 1.124) | 0.887 | 5 | 0.928 | 64.14.2 |
+| Rule A | 1, fail | -C/Fl55 1.088 (1.046 to 1.131) | 0.886 | 2 | 0.973 | 64.14.2 |
+| Grow from cores | 2, fail | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 1 | 0.808 | 64.14.2 |
+| Grow from cores, recomputed here | 2, fail | -C/Fl43 1.184 (1.123 to 1.254) | 0.787 | 1 | 0.808 | 65.7 |
+| SAM 3, the D6 study's settings (the hybrid's input) | 15, pass | -C/Gld12 1.020 (1.007 to 1.037) | 0.954 | 13 | 0.995 | 65.7 |
+| **Hybrid (grown + SAM 3, blue trays only)** | **6, fail** | **-C/Fl43 1.083 (1.052 to 1.114)** | **0.897** | **5** | **0.929** | 65.7 |
+
+Further figures for this section's masks (`summary.txt`):
+
+| Mask | Mean r | Median r (10th to 90th pct) | Median IoU | -C/Fl43 (90% interval) | Seed 663: pairs inside / swapped | Seed 663 worst pair |
+|---|---|---|---|---|---|---|
+| Grow from cores | 0.799 | 0.808 (0.692 to 0.875) | 0.794 | 1.184 (1.123 to 1.254) | 2 / 0 | -C/Fl43 1.184 (1.123 to 1.254) |
+| SAM 3, the D6 study's settings | 0.998 | 0.995 (0.979 to 1.021) | 0.956 | 1.012 (0.997 to 1.030) | 15 / 13 | -C/Gld12 1.020 (1.007 to 1.037) |
+| Hybrid | 0.920 | 0.929 (0.869 to 0.960) | 0.897 | 1.083 (1.052 to 1.114) | 6 / 5 | -C/Fl43 1.083 (1.053 to 1.115) |
+
+Group mean r (+C, -C, Fl43, Fl55, Gld12, Ze96): grow 0.851, 0.862, 0.728, 0.725, 0.811, 0.814; SAM 3 at the
+study's settings 0.995, 1.010, 0.997, 0.995, 0.989, 1.002; hybrid 0.946, 0.953, 0.881, 0.886, 0.923, 0.929.
+
+The SAM 3 run at the study's settings found the plant in tray 4, cell D1 (-C) that 64.14.2's SAM 3 missed
+(IoU 0.910 with its from-scratch outline; hybrid 0.934). The two SAM 3 rows differ in their filter settings
+(65.5.4), and the reference began as drafts from 64.7's settings.
+
+**Figure.** `methods_outlines.png` (65.6.4) is redrawn by `compare/plot_outlines.py outlines`: set B now shows
+the hybrid's bars (mean IoU 0.897, median r 0.929, from `setB/items_hybrid.csv`) in place of "not tested on this
+set", and the set B note says that the hybrid's SAM 3 uses the study's settings and is flattered by the
+reference like SAM 3. Everything else is kept, and the two sets stay on separate axes. Saved over the earlier
+file in `docs/figures/65/` and the scratch viewer. Wording in this figure changed at the same time (no number
+changed): set A's title reads "56 hand outlines drawn from scratch", the dashed line "annotator's repeat 0.915",
+set B's title "hand-corrected SAM 3 drafts".
+
+**Interpretation:** pending review.
+
+### 65.8 The pixel forest timed on the development Pi's CPU (method written 2026-12-17, before any Pi number of this section was computed; development check)
+
+**Label: development check.** How long does the frozen pixel forest (64.13) take per photo on the development
+Raspberry Pi's CPU, with the app running, compared with the media-server time of 65.6.4 (10.51 s per photo)?
+Grow from leaf cores (the app's mask) is timed in the same runs as a baseline. Code in
+`experiments/d6-hybrid-repro/pi-timing/`; outputs under `~/temp.nobackup/d6-hybrid-repro/pi-timing/` on
+media-server (not in the repo) and the JSON summaries in the code folder.
+
+**Machine.** The development rig `npec-rig-01`: Raspberry Pi 5, 4 cores (Cortex-A76), **8 GB** of memory,
+Debian 13, no accelerator used. **Production's Pi 5 has 4 GB and is not measured**; no 4 GB figure is
+measured here (the memory cap below limits the process's address space only, see *What this does not cover*).
+
+**Photos and scope: 65.6.1 unchanged.** The same five exp 18 captures (25083, 26523, 27963, 29403 and 30844,
+7 to 11 Nov 2026, 10:00:53 UTC; 12 trays, 228 plant cells each). The JPEG files are copied from the reprocess
+copy (`444-reprocess-app`) and their sha256 checked on both machines. The tray geometry is read by the same
+harness code (`geometry.load_trays`) from a cut-down copy of the reprocess `rig.db` holding only the rows it
+reads for these five captures (`capture`, the stored tag search in `capture_analysis`, `tray_reading`,
+`cell_reading`), made by `pi-timing/bundle.py`. Per photo, the same four steps are timed by wall clock
+(`time.perf_counter`), with the code of `compare/time_methods.py`'s `one()` copied line for line: decode the
+JPEG, tray geometry from stored values, the method's mask for all 12 trays, the app's cell rule on every cell
+and each cell's area. Loading the forest file is timed once before the photos, apart. The first photo is run
+once as a warm-up and discarded; then the five photos are timed in date order, once each.
+
+**Methods.** *Grow from leaf cores (the app's mask)*: harness `methods.grow` (src of this branch, unchanged).
+*Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `p2_v1_interim.joblib` (sha256
+617fed41..., checked on the Pi), threshold 0.4, smallest kept piece 0.5 mm², exactly as 65.6.1 except the
+number of forest jobs.
+
+**Two thread settings, each method in its own process, in this order.**
+1. *4 jobs (all cores)*: forest `n_jobs = 4`; OpenCV and the numerical libraries at their defaults (expected 4
+   threads, as reported). Grow, then the forest.
+2. *2 jobs (leaving 2 cores to the app)*: forest `n_jobs = 2`, `cv2.setNumThreads(2)`, `OMP_NUM_THREADS`,
+   `OPENBLAS_NUM_THREADS` and `MKL_NUM_THREADS` = 2. Grow, then the forest.
+
+Media-server ran the forest with 16 jobs on 16 threads (65.6.4); the comparison is machine against machine,
+each as it was run, not the same thread count.
+
+**The app runs throughout.** The `npec-rig` service on the development Pi (app version 7a670cb) is not
+stopped or restarted. Whether an experiment is running (and so whether scheduled photos are taken during the
+runs) is recorded from its API before the first run. Before and after each method: the load averages
+(`uptime`), the busiest processes (`top -b -n 1`, the app's CPU share), the CPU temperature
+(`vcgencmd measure_temp`), the throttling flags (`vcgencmd get_throttled`) and the CPU clock and governor
+(read from `/sys`). A method starts only once the 1-minute load average is below 0.5, after a pause of at
+least 60 s since the previous method; the wait is recorded.
+
+**Memory cap.** Every process is started under `ulimit -v 3500000` (kB, about 3.3 GiB of address space), so
+that the run also says something about a 4 GB Pi. If thread start-up or the forest fails under the cap, the
+cap is raised in steps of 500000 kB, and the value used is logged with the failure. Each process's peak
+resident memory (`getrusage` `ru_maxrss`) is reported.
+
+**Software.** A separate Python venv on the Pi (in a temporary folder, deleted afterwards), with the
+media-server versions of the forest run where ARM wheels exist: numpy 2.5.5, scipy 1.18.1, scikit-learn
+1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless 4.10.0.84, pillow 13.0.0; Python 3.13.5
+(the Pi's) against media-server's 3.12.13. Any version that cannot be installed is replaced by the nearest
+that can, and logged. On media-server grow ran without the plan 2 library folder (numpy 2.5.3, pillow
+12.3.0); on the Pi both methods use the one venv.
+
+**Same work: the masks are checked.** After each timed photo, outside the timed steps, the sha256 of the
+photo's mask (`np.packbits` of the boolean mask, row by row) and the pixels the cell rule counts per tray are
+recorded. The same check script is run on media-server in 65.6's environment (no time taken there) for the
+same photos and methods. Check: for both methods, all five photos give the same hash on both machines, in
+both thread settings, and the total mask pixels equal 65.6.4's saved `mask_px` (`compare/timing/*.json`). If
+a mask differs, the number of differing pixels per photo and per tray is reported, and the times are still
+reported, labelled "masks not identical".
+
+**Reported.** Per thread setting and method: median and range (lowest to highest) of wall-clock seconds per
+photo over the five photos, ms per plant cell (seconds per photo / 228), the median of each step, model load
+time, peak resident memory, the thread counts the process reports (`cv2.getNumThreads()`, the forest's
+`n_jobs`, threadpoolctl), and the conditions above. Ratio Pi / media-server: Pi median over 65.6.4's median
+for the same method (forest 10.51 s, grow 1.08 s), for each thread setting.
+
+**The 60 s budget.** The rig takes a photo about once a minute, so all per-photo work on the rig (tag search,
+tray finding, segmentation, cell areas, writing to `rig.db`) must fit in 60 s in total on production's 4 GB
+Pi 5 with the rest of the app running. For choosing a segmentation method this does not apply: since
+2026-12-14 (#663) Pi run time is not a criterion for that choice, and since 2026-12-16 the planned segmenter
+runs on a more powerful computer, not on the Pi. The Pi seconds are reported beside 60 s; no pass or fail is
+drawn from them.
+
+**Figure.** `methods_timing.png` (65.6.3, figure 4) is redrawn with the Pi rows (grow and forest, both thread
+settings) beside the media-server rows, each row labelled with its machine: "development Pi 5 (8 GB), CPU"
+and "media-server (RTX 2060 SUPER / Ryzen 7 5700X)". Saved over the earlier file in `docs/figures/65/` and the
+scratch viewer.
+
+**What this does not cover.** One Pi, five photos, one run each. Production's 4 GB Pi is not measured: the
+cap limits address space, not resident memory, and on the development Pi the 8 GB leave the page cache and
+the app room that a 4 GB Pi does not. The photos are read once in the warm-up, so the decode step times JPEG
+decoding from the page cache, not reading the SD card. If no experiment is running, the app takes no
+scheduled photos and does no tray readings during the runs, so the load it adds is that of an idle app; a
+running experiment's own per-photo work would compete for the same cores. Only grow and the forest are run on
+the Pi; SAM 3, the hybrid and the SAM 2.1 forms are GPU methods and are not timed here.
+
+**Results:** pending (added in the same commit as the scripts).
+
+#### 65.8.1 Results (2026-12-17; development check)
+
+Run 2026-12-17, 13:40 to 13:53 UTC, on `npec-rig-01` with `experiments/d6-hybrid-repro/pi-timing/`
+(`bundle.py` on media-server, then `run_pi.sh` with `time_pi.py` on the Pi, then `compare_masks.py`). Outputs in
+`pi-timing/results/`: one JSON per method and thread setting, `conditions.txt`, `timing.log`, `pi_env.txt`,
+`masks_check.json`, and `reference/` (media-server's check run). The numbers are logged as they came out.
+
+**Conditions.** App version 7a670cb, `npec-rig` service active throughout and after. No experiment was running
+(experiments 4 and 5 stopped, 1 to 3 purged), so the app took no scheduled photos during the runs. The bundle's
+eight files (rig.db cut-down copy, five photos, forest settings and model) passed their sha256 check on the
+Pi; model sha256 617fed41... Software: every planned version installed as specified (numpy 2.5.5, scipy 1.18.1,
+scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless 4.10.0.84, pillow 13.0.0),
+Python 3.13.5; CPU Cortex-A76 (part 0xd0b), Raspberry Pi 5 Model B Rev 1.1. **Memory cap:** `ulimit -v
+3500000` for every process; no process failed and the cap was not raised. Threads reported: with 4 jobs, OpenCV
+4, OpenMP 4, OpenBLAS 4 (plus one OpenBLAS pool at 1), forest `n_jobs` 4; with 2 jobs, OpenCV 2, OpenMP 2,
+OpenBLAS 2 (plus one at 1), forest `n_jobs` 2.
+
+| Method, setting | Start (UTC) | Wait before | Load (1 min) before | CPU temperature before → after | Throttling flags before / after |
+|---|---|---|---|---|---|
+| Grow, 4 jobs | 13:41:24 | 60 s | 0.24 | 53.8 → 59.8 °C | 0x0 / 0x0 |
+| Pixel forest, 4 jobs | 13:42:42 | 60 s | 0.17 | 54.9 → 71.4 °C | 0x0 / 0x0 |
+| Grow, 2 jobs | 13:48:37 | 130 s | 0.42 | 61.5 → 65.9 °C | 0x0 / 0x0 |
+| Pixel forest, 2 jobs | 13:49:55 | 60 s | 0.43 | 60.9 → 74.7 °C | 0x0 / 0x0 |
+
+CPU clock (governor `ondemand`): 1.5 GHz on all four cores in every "before" reading, 2.4 GHz in every "after"
+reading. After the runs: 66.4 °C, flags 0x0. In the single `top` snapshot taken before and after each method,
+the app's worker process showed 9 to 10% of one core in 4 of the 8 snapshots and 0% in the others; one snapshot
+(after grow, 4 jobs) also showed `kcompactd` at 18% and `tailscaled` at 9%. During the runs this session's
+short ssh checks (a `tail` of the log, or a process check every 10 to 20 s) also ran on the Pi.
+
+**Times** (seconds per photo, five photos, one run each; step columns are medians in seconds):
+
+| Thread setting | Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | Peak resident memory | Pi / media-server (65.6.4 median) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 jobs | Grow from leaf cores (the app's mask) | 2.69 | 2.67 to 2.72 | 11.8 | 0.492 | 0.007 | 1.418 | 0.779 | – | 1,059 MiB | 2.49 (1.08 s) |
+| 4 jobs | Pixel forest (frozen 64.13 version) | 37.47 | 36.38 to 37.55 | 164.3 | 0.496 | 0.007 | 36.171 | 0.785 | 1.17 s | 1,355 MiB | 3.57 (10.51 s) |
+| 2 jobs | Grow from leaf cores (the app's mask) | 2.82 | 2.79 to 2.85 | 12.4 | 0.497 | 0.007 | 1.488 | 0.823 | – | 1,055 MiB | 2.61 (1.08 s) |
+| 2 jobs | Pixel forest (frozen 64.13 version) | 37.91 | 37.78 to 38.00 | 166.3 | 0.479 | 0.007 | 36.597 | 0.821 | 1.22 s | 1,338 MiB | 3.61 (10.51 s) |
+
+Warm-up runs (discarded): 2.73, 36.53, 2.82 and 37.93 s in table order. Media-server's medians are those of
+65.6.4 (forest with 16 jobs on 16 threads). Against the 60 s per-photo budget: the forest's median is 37.5 s
+with 4 jobs and 37.9 s with 2 jobs; grow's is 2.7 s and 2.8 s. These are development Pi (8 GB) times with an idle
+app; **no production (4 GB) time was measured**.
+
+**Same work: masks identical.** For both methods, in both thread settings, all five photos give the same mask
+sha256 as media-server's check run, the same cell-rule pixels in each of the 12 trays, and the same total mask
+pixels as 65.6.4's saved `mask_px` (`results/masks_check.json`). Media-server's check run (`time_pi.py` with 16
+jobs in 65.6's environment; its times are not used) itself reproduced 65.6.4's `mask_px` and `plant_mm2` for all
+five photos, for both methods.
+
+**Figure.** Departures from the figure rule, decided while drawing, before the figure was shown to anyone: a
+dashed line at 60 s, labelled; the machine shown in words in every row label and by the marker (filled
+media-server, hollow Pi); colours from the shared palette of the 65 figures (`compare/palette.py`, commit
+e467d3c).
+
+![Seconds per photo per method on media-server and on the development Pi 5](figures/65/methods_timing.png)
+
+*Figure: seconds per photo, end to end, on five exp 18 photos (7 to 11 Nov 2026, 12 trays, 228 plant cells
+each), median (marker) and range (line), log scale. Filled markers: media-server (RTX 2060 SUPER / Ryzen 7
+5700X), 65.6.4. Hollow markers: development Pi 5 (8 GB), CPU only, with 4 and with 2 jobs, the rig app running
+with no experiment (65.8.1); only grow and the pixel forest were run there. Dashed line: 60 s. Made by
+`compare/plot_timing.py` from `compare/timing/` and `pi-timing/results/`; replaces 65.6's version of the file.*
+
+**What this does not cover.** As 65.8: one development Pi with 8 GB, five photos, one run each, an idle app;
+production's 4 GB Pi is not measured.
+
+**Interpretation:** pending review.
+
+### 65.9 The pixel forest on the D6 photo: a test on species it was not trained on (method written 2026-12-17, before the forest was run on any D6 photo; development check)
+
+**Label: development check.** Question: how does the frozen pixel forest of log 64.13 score on the D6
+study's photo, framed and scored exactly as 65.1 scored the other D6 masks? Code in
+`experiments/d6-hybrid-repro/forest-d6/`; outputs under `~/temp.nobackup/d6-hybrid-repro/forest-d6/` (not in
+the repo).
+
+**What makes this a cross-species test.** The forest was trained only on potato plants: its 116 training
+items (64.13) are exp 18 and exp 5 potato plants (log 61's outlines, log 33 cells and 30 corrected cells).
+The D6 trays hold other species (cucurbits, peas and others), none of which is in any training label. So the
+forest meets a new plant type, a new experiment and a new chamber Pi in one photo. Nothing of the forest is
+changed for D6: no retraining, no new threshold, no new smallest piece, no colour adjustment, no choice of
+trays. The forest is run once on the photo.
+
+**Prediction, written before the run.** The project lead expects the forest to fail on these species.
+Read here as: against the 41 blind traces, the forest's MAE is larger than that of the app's grown mask
+(26.69 study mm², 65.1) and its pooled IoU lower than grown's (0.849). The prediction holds when both are
+true, does not hold when neither is, and is "mixed" otherwise. This reading of "fail" is a decision made here,
+not a measurement. The colour proxy (193 pots) is reported beside it and not judged.
+
+**The forest, frozen as 65.6.** `plan2/p2method.P2` (from `experiments/663-segmentation-plans/`, read only) with
+`runs/plan2/models/p2_v1_interim.joblib` (sha256 617fed41..., checked before the run), threshold 0.4 and
+smallest kept piece 0.5 mm² from `frozen_v1.json`, 16 forest jobs, CPU only, the app's venv Python with the
+plan 2 library folder, as 65.6.1. Per tray: the tray outline minus the tag square x1.6 and the white paper,
+the forest probability at half resolution, bilinear to full size, above 0.4, pieces under 0.5 mm² dropped
+(8-connected); the trays' masks OR-ed into one whole-frame mask.
+
+**Photo and geometry.** The D6 photo and calibration as 65 (JPEG and calibration SHA-256 checked before the
+run; the decoded RGB checked against the study's RGB hash `e9af1fd7...`; decode by `images.decode_full`, as
+65.1). The 11 trays' outlines and cells as `make_grown.py` found them (`work/geometry_ours.json`, which 65.1
+showed equal to the study's within 0.0001 px). Each tray's tag corners from `detect_tags` on the same decode
+(65.1: the same 15 tags as the study's). mm² per px for the smallest-piece rule: the calibration's scale field
+at the centre of the tray outline, squared (in exp 18 runs this came from the stored reading; here there is
+no stored reading).
+
+**Framing and scoring: 65.1's, unchanged.** The whole-frame forest mask is cut into the study's 209 windows
+at `primary.npz`'s corners (`score.Study.chips_from_full`) and scored by `score.Study.score`, so the numbers
+are in the study's mm² (about 4.5% larger than the rig's). Reported: MAE and bias over the 193 colour-proxy
+pots; MAE, bias and pooled IoU over the 41 traced pots; the same for the 12 challenge pots, reported apart and
+never pooled with the 41. Set beside 65.1's rows for our grown, our SAM 3, our hybrid and our blue margin 20.
+Check first: those four masks, scored again from 65.1's saved PNGs by the same script, must give 65.1's logged
+MAE, bias and IoU to the last logged digit.
+
+**Also reported, descriptively (no pass or fail).**
+- *By tray*: for each of the 11 trays, the forest's and grown's MAE and bias against the colour proxy over the
+  tray's primary pots, and against the traces over the tray's traced pots (with n), and the median of forest
+  area ÷ grown area over the tray's primary pots.
+- *Pots the forest leaves empty* (no plant pixel inside the study's square), among the 193 and the 41.
+- *Time for this photo* on media-server (shared machine, AMD Ryzen 7 5700X, 16 threads; not a Pi time): model
+  load once, one warm-up call of the forest on the photo (discarded), then one timed call; decode timed apart.
+  Load average and `nvidia-smi` compute processes recorded before the run.
+
+**Figure (rule fixed here).** `forest_d6.png`: four of the 41 traced pots. Pots whose trace area is under
+100 study mm² are left out (tiny plants are a known limitation for every method); of the rest, the pot whose
+forest area ÷ trace area is nearest the 10th, 40th, 60th and 90th percentile. One row per pot, left to right:
+the photo crop with the blind trace outline drawn, the trace filled, then grown (65.1), hybrid (ours, 65.1)
+and forest, each the mask's pixels inside the study's square, white on black, with the trace outline over it.
+Crops are shown as in the photo (not turned). Plain labels; the outline colour is named in the column header.
+
+**What this does not cover.** One photo, one date, all trays on blue mats; the references are derived (65),
+not measured; the traces are one AI tracer's. The species are those the project lead names for D6; which
+species is in which tray is not used. A forest that fails here says that this forest does not carry over to
+these species; it says nothing about a forest trained on them.
+
+**Results:** pending (added in the same commit as the scripts).
+
+**Correction to 65.9's method (added 2026-12-17, after the method commit, before any score of this section
+was computed).** The method above wrongly says the D6 trays hold other species (cucurbits, peas and others).
+D6 has always grown potato plants (project lead, 2026-12-17). So this is a same-species test: the forest was
+trained on potato plants of exp 18 and exp 5, and the D6 photo holds potato plants too, on a different rig,
+in a different chamber, on a different date. The paragraph "What makes this a cross-species test", the
+prediction and its reading, and the species sentences in "What this does not cover" are withdrawn: there is
+no species-based prediction and no prediction is judged. The forest's MAE and pooled IoU against the 41
+traces are reported beside grown's as computed, without a verdict. Everything else in the method stands
+(nothing of the forest is changed for D6; it is run once). At the time of this note the forest had already
+been run on the photo by the method as written (the mask and its time were made, nothing changed); no score,
+by-tray figure or picture had been computed.
+
+#### 65.9.1 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/forest-d6/` (`run_forest_d6.py`, then
+`score_forest_d6.py`, then `plot_forest_d6.py`). Outputs in the same folder: `run.json` (input hashes, versions,
+times), `scores.json` (every score, the by-tray rows), `per_pot.csv` (each of the 209 pots' areas for every
+mask, the study's mm²); the forest's whole-frame mask is `~/temp.nobackup/d6-hybrid-repro/forest-d6/forest.png`
+(not in the repo). The numbers are logged as they came out. The forest was run after the method commit
+(caecd5d) and before the correction note (8d35c72); the scores were computed after the note.
+
+**Checks.** JPEG, calibration and model sha256 equal the expected values (model 617fed41...); the decoded RGB
+equals the study's RGB hash (`e9af1fd7...`); `detect_tags` found exactly one tag for each of the 11 trays.
+Our grown, SAM 3, hybrid and blue margin 20, scored again from 65.1's saved PNGs by the same script, give
+65.1's logged MAE, bias, pooled IoU and challenge MAE to the last logged digit (all four). The forest's mask
+has 1,365,696 px (grown 1,253,970; our hybrid 1,357,155); the warm-up and timed calls gave the same mask.
+
+| Mask | MAE colour (193) | Bias colour | MAE traces (41) | Bias traces | Pooled IoU traces (41) | MAE challenge (12) | Bias challenge | IoU challenge (12) |
+|---|---|---|---|---|---|---|---|---|
+| Our grown (65.1) | 53.76 | -53.73 | 26.69 | -26.62 | 0.849 | 8.39 | -7.97 | 0.913 |
+| Our SAM 3 (65.1) | 31.31 | -23.71 | 15.79 | +3.58 | 0.897 | 6.91 | -6.19 | 0.922 |
+| Our hybrid (65.1) | 32.73 | -31.33 | 9.58 | -2.76 | 0.900 | 2.55 | -1.20 | 0.929 |
+| Our blue margin 20 (65.1) | 20.21 | -11.67 | 18.13 | +14.65 | 0.888 | 15.49 | +14.60 | 0.914 |
+| Pixel forest (frozen 64.13 version) | 33.80 | -32.35 | 10.24 | -4.66 | 0.890 | 6.94 | +3.08 | 0.920 |
+
+Units: the study's mm² (about 4.5% larger than the rig's). Bias = mask minus reference. The challenge columns
+are the 12 challenge pots, reported apart. Challenge bias and IoU of the 65.1 masks were not in 65.1's table;
+they come from the same scorer run. No verdict is drawn (correction note above).
+
+**Pots left empty** (no plant pixel inside the study's square): the forest 4 of 193 and 0 of 41, the same 4
+pots as grown (1-B5, 1-C4, 2-A5, 19-D5); SAM 3 33 of 193 and 10 of 41. Over the 189 primary pots where grown
+is not empty, the median of forest area ÷ grown area is 1.101. Over the 41 traced pots the median of forest
+area ÷ trace area is 0.981 (lowest 0.434, highest 1.490).
+
+**By tray (descriptive).** MAE and bias in the study's mm².
+
+| Tray | Primary pots | Forest MAE colour | Forest bias colour | Grown MAE colour | Grown bias colour | Traced pots | Forest MAE traces | Forest bias traces | Grown MAE traces | Grown bias traces | Forest IoU traces | Median forest ÷ grown |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 19 | 31.49 | -31.49 | 57.01 | -57.01 | 4 | 13.61 | +0.06 | 38.71 | -38.71 | 0.880 | 1.216 |
+| 2 | 19 | 41.00 | -39.89 | 61.03 | -60.65 | 4 | 12.33 | +1.26 | 23.62 | -23.62 | 0.894 | 1.086 |
+| 3 | 19 | 32.81 | -32.81 | 47.22 | -47.22 | 4 | 9.65 | -9.65 | 23.53 | -23.53 | 0.863 | 1.064 |
+| 4 | 17 | 29.61 | -29.61 | 47.79 | -47.79 | 4 | 7.76 | -3.26 | 17.77 | -17.77 | 0.840 | 1.077 |
+| 5 | 19 | 14.36 | -8.56 | 32.75 | -32.75 | 4 | 6.32 | +6.32 | 11.92 | -11.92 | 0.895 | 1.175 |
+| 6 | 19 | 56.21 | -54.43 | 83.96 | -83.96 | 4 | 15.13 | -15.13 | 54.93 | -54.93 | 0.904 | 1.252 |
+| 7 | 16 | 40.47 | -39.27 | 58.84 | -58.84 | 3 | 11.90 | -2.78 | 24.73 | -23.85 | 0.878 | 1.101 |
+| 10 | 19 | 40.61 | -40.61 | 59.76 | -59.76 | 4 | 16.99 | -16.99 | 35.97 | -35.97 | 0.891 | 1.099 |
+| 19 | 19 | 24.46 | -23.16 | 39.33 | -39.33 | 4 | 6.97 | -3.30 | 16.84 | -16.84 | 0.896 | 1.048 |
+| 21 | 19 | 28.61 | -28.61 | 52.94 | -52.94 | 4 | 4.13 | -1.84 | 19.72 | -19.72 | 0.915 | 1.096 |
+| 27 | 8 | 31.47 | -22.44 | 47.06 | -47.06 | 2 | 6.21 | -6.21 | 23.91 | -23.91 | 0.906 | 1.137 |
+
+Two to four traced pots per tray: the by-tray trace columns rest on very few pots.
+
+**Time for this photo** (media-server, AMD Ryzen 7 5700X, 16 threads, CPU only; not a Pi time). Load average
+0.40 / 1.14 / 1.04 before the run, no GPU compute process; the process ran at nice 5. Model load 0.68 s;
+decode 0.49 s; the forest on the 11 trays (209 plant cells) 10.53 s warm-up (discarded), 10.51 s timed; 16
+forest jobs, OpenCV 16 threads; scikit-learn 1.10.0, numpy 2.5.5, OpenCV 4.10.0.
+
+**Figure (65.9 rule).** 26 of the 41 traced pots have a trace of at least 100 study mm². Pots picked: tray 2
+pot B2 (10th percentile of forest area ÷ trace area), tray 2 pot D1 (40th), tray 1 pot C3 (60th), tray 2
+pot A4 (90th). Departure from the figure rule, decided while drawing and before the figure was shown to
+anyone: each row is zoomed to the plant and its trace (the same zoom across a row), as 65.6.4's figure 5.
+
+![Four D6 pots: photo, blind trace, grow, hybrid, pixel forest](figures/65/forest_d6.png)
+
+*Figure: four of the 41 blind-traced pots on the D6 photo (rule in 65.9), one per row. Left to right: the photo
+with the blind trace outline in yellow; the trace filled white; then the pixels grow from leaf cores (the app's
+mask), the hybrid and the pixel forest mark as plant inside the study's 60 mm square (white on black; dark grey
+is outside the square and not scored), with the trace outline as a yellow line. Below each mask: its area ÷
+the trace area and its overlap (IoU) with the trace. Each crop is zoomed to the plant and not turned. Made by
+`forest-d6/plot_forest_d6.py`.*
+
+**What this does not cover.** As 65.9 and its correction note: one photo, one date, all trays on blue mats;
+derived references, one AI tracer's traces; one run, one shared x86 machine for the time.
+
+**Interpretation:** pending review.
+
+### 65.10 Reviewed summary of 65.4 to 65.9 (reviewed 2026-12-17)
+
+Agreed in review on 2026-12-17. It summarises the results logged above and adds no measurement.
+
+On potato plants, the pixel forest (log 64.13) clearly beats grow from leaf cores, the app's current method, on every test in this section: pooled IoU 0.910 against 0.744 and median area ratio 0.993 against 0.774 on the 56 hand outlines of log 61 (65.6, 65.4); a spread of group median ratios of 0.052 against 0.217 (65.6, 65.4). It matches or slightly beats the hybrid: IoU 0.910 against 0.880 on the 56 hand outlines, 0.925 against 0.897 on log 64.14's 60 plants where the forest is held out (65.7), and a near tie on the D6 photo, where the hybrid is slightly ahead (9.58 against 10.24 mm² per pot, IoU 0.900 against 0.890 on the 41 blind traces; 65.9). No significance test was run between the forest and the hybrid, and leads of about 0.03 in IoU are within the spread of repeat hand outlines (0.915). The forest reads the treatment groups most evenly (spread 0.052, against 0.084 for the hybrid); under log 61's group test its -C / Fl43 ratio of 1.026 (0.979 to 1.075) includes no difference, while the hybrid still shows a detected bias for -C and +C (65.4, 65.6).
+
+Limits that stay open: the forest's settings were chosen with the 56 plants of log 61 in view; it reads 2 to 8% high in the exp 18 mat step (65.5), a test whose 0% assumption is itself uncertain because plants were handled (36.2); its Pi time is in 65.8.
+
+### 65.11 Grow, the hybrid and the pixel forest on the D4 experiment: pictures only, no reference (method written 2026-12-17, before any mask of this section was computed; development check)
+
+**Label: development check.** Question: what do grow from leaf cores (the app's mask), the hybrid (65.1,
+65.4) and the frozen pixel forest (64.13, 65.6, 65.9) mark as plant on photos of a chamber that grows other
+species? This is the forest's first run on species it did not learn from: it was trained only on potato
+plants (exp 18 and exp 5, 64.13), and the D4 experiment holds cucurbits, corn and similar species, none of
+them potato. **No hand outlines or other reference exist for these species, so nothing here is scored**: no
+IoU, no area error, no claim about which method is closer to the plants. The output is the mask pixel totals
+and a figure for a person to judge by eye. Code in `experiments/d6-hybrid-repro/d4/`; inputs and masks under
+`~/temp.nobackup/d6-hybrid-repro/d4/` (not in the repo).
+
+**Data, read only.** Experiment `2026-11-13_f991a199` (development rig `npec-rig-01`, chamber D4; 13 Nov to
+2 Dec 2026; six blue 4 x 5 trays, tag in cell A1). Two photos and the calibration they were taken under,
+copied with `scp` from the rig and checked by SHA-256 on both sides (`d4/inputs/COPY-LOG.md`); no job was
+run on the rig and its rig.db was not read.
+- *Late*: 2 Dec 2026 10:01:15 UTC (`100115_784342.jpg`, sha256 a5908aac...), the last photo of the
+  experiment before the exposure starts to move (10:11 UTC); largest plants.
+- *Mid-way*: 23 Nov 2026 12:00:20 UTC (`120020_897275.jpg`, sha256 252c8247...), the nearest lit day to the
+  experiment's midpoint (22 Nov was dark all day), mid-day.
+- Both: exposure 3377 and 3481 us, gain 1.0, auto-exposure converged, no flags, lens 5.75; calibration
+  `20261113T080210445944` (sha256 a0b8d5d2...), the rig's only calibration since 13 Nov 08:02 UTC.
+
+**Geometry: the app's path for one photo without rig.db, as 65's `make_grown.py`.** Decode at full size
+(`images.decode_full`), tags with `detect_tags`, trays with the rig's tray finder (`find_outlines` on the
+1/4 draft decode, `recut_short_blocks`, `name_trays`) under the calibration, cells with `place_cells`. Each
+found tray must have exactly one tray tag and 20 cells (19 plant cells and the tag cell); a tray that fails
+this is reported and left out, not fixed by hand. mm² per px per tray: the calibration's scale field at the
+centre of the tray outline, squared (as 65.9; not corrected for the 100 mm tray height); it is used only for
+the forest's smallest piece and to choose the figure's cells, never reported as a plant area.
+
+**Masks, nothing changed for D4.**
+- *Grow from leaf cores (the app's mask)*: `segmentation.grow_trays` as `tray_readings._segment` calls it
+  (blue margin 0, `src/` of this branch unchanged), as `make_grown.grow`.
+- *SAM 3*: the D6 study's settings, as 65.4 (`sam3.pt` revision 3c879f3, Meta's code, fp16 autocast on the
+  media-server GPU, prompt `plant`, instances above score 0.30, mask threshold 0.50, one crop per plant cell,
+  the cell polygon's box plus 40 px, crop masks OR-ed), every plant cell of every found tray.
+- *Hybrid*: `hybrid_rule.hybrid` (65.1) on the photo's RGB, the grown mask, the SAM 3 mask and every found
+  tray. Its tray rule adds SAM 3 pixels only on trays it finds blue (at least half of the non-grown opening
+  pixels with blue above red and green). The D4 trays are blue plastic and some cells are empty; the rule is
+  run as written and its verdict per tray is reported. On any tray it finds not blue the hybrid equals the
+  grown mask, and this is said plainly.
+- *Pixel forest, the frozen log 64.13 version*: `plan2/p2method.P2` with `p2_v1_interim.joblib` (sha256
+  617fed41..., checked), threshold 0.4 and smallest kept piece 0.5 mm² from `frozen_v1.json`, 16 jobs, CPU
+  only, as 65.9's `run_forest_d6.py`. No retraining, no new threshold, no colour adjustment, no choice of
+  trays; run once per photo.
+
+**Reported per photo, as computed.** Trays found (and any left out, with the reason); per method the whole
+photo's mask pixel total and the pixels the app's cell rule (`score.cell_pieces_for`) counts over the plant
+cells; the hybrid's blue verdict per tray and the pixels it adds (total and per tray); SAM 3 crops and peak
+GPU memory; run times as media-server times (AMD Ryzen 7 5700X, 16 threads; RTX 2060 SUPER for SAM 3; a
+shared machine, load average and GPU processes recorded before each run). **These are not Pi times**; none
+says how long a method takes on the Pi 5. Any failure is reported, not worked around silently.
+
+**Figure (rule fixed here, before any mask is seen).** `docs/figures/65/d4_methods.png`, the late photo:
+six cells, one per tray, trays taken in order of tray tag id. Only plant cells whose grown area (cell rule,
+mm² as above) is at least 30 mm² are candidates (tiny, poorly growing plants are a known limitation of every
+method). In the 1st, 3rd and 5th tray the cell with the largest grown area (a large plant); in the 2nd, 4th
+and 6th the cell whose grown area is nearest the 25th percentile of that tray's candidates (a small plant).
+A tray with no candidate gives no row. The cells are picked by grow only, before the hybrid or forest mask of
+the photo is looked at. A second figure, `d4_methods_mid.png`, shows the same six cells on the mid-way photo
+(plants may be absent or tiny there). One row per cell, left to right: the photo, then grow, hybrid and pixel
+forest. Each panel is the cell polygon's box plus 30% of its size on each side; mask panels white = pixels the
+cell rule counts for this cell, grey = pixels the method marks as plant but counts elsewhere (another cell,
+or outside the tray outline), black = not plant; the cell's outline drawn as a thin magenta line. No yellow
+reference outline: there is no reference. Each row is turned (quarter or half turns, never mirrored) so the
+direction from the tray's centre to its tag cell (A1) points to the bottom left, as `plants_compare.png`.
+Rows are labelled by tray and cell in words (and the tray's place on the table), with the grown, hybrid and
+forest pixel counts under each mask.
+
+**What this does not cover.** No reference: the figure shows what each method marks, not which is right; a
+reader's judgement by eye is not a measurement. Two photos of one experiment in one chamber; six cells in the
+figure. Species per tray are not recorded here and are not used. The forest was trained on potato only: what
+it does here says nothing about a forest trained on these species. SAM 3 does not run on the Pi 5 or the
+Hailo. Leaves that reach outside the tray outline (corn) are outside every method's count by the cell rule.
+
+**Results:** pending (added in the same commit as the scripts).
+
+#### 65.11.1 Results (2026-12-17; development check)
+
+Run 2026-12-17 on media-server with `experiments/d6-hybrid-repro/d4/` (`run_grown_d4.py`, then
+`run_sam3_hybrid_d4.py`, `run_forest_d4.py`, `summarise_d4.py` and `plot_d4.py`; each docstring gives its
+command). Outputs, not in the repo, in `~/temp.nobackup/d6-hybrid-repro/d4/masks/`: per photo the three masks
+and SAM 3's as PNG, `geometry.json`, `tags.json`, and the run records `grown.json`, `hybrid.json`,
+`forest.json`; for both photos `cells.csv` (every cell's cell-rule pixels per method), `summary.json` and
+`picks.json`. The method was committed (2a647b2) before any mask was computed. The numbers are logged as they
+came out. Interpretation is **pending review**.
+
+**Runs and checks.** On both photos the tray finder found 6 outlines, all 6 named by their tray tag (trays 8,
+9, 11, 12, 25 and 51), each with exactly one tag detection and 20 cells (19 plant cells, the tag in A1): 114
+plant cells per photo, no tray left out. The D4 trays have the same 4 x 5 layout as the potato trays, and the
+cells sit on the openings (checked by eye on an overlay of the late photo, not kept). JPEG, calibration and
+forest model sha256 equal the expected values; the RGB decoded by the SAM 3 and forest runs equals the grow
+run's. The hybrid never removes a grown pixel (asserted). The forest's warm-up and timed calls gave the same
+mask on both photos. mm² per px at the tray centres 0.0409 to 0.0420. One departure: the scripts' shared module
+was first named `common.py`, which clashed with the plan 2 library's `common` when the forest was imported; it
+was renamed `d4common.py` (no code changed) and the forest run repeated. No mask had been made by the failed
+start.
+
+**The hybrid's blue rule.** On both photos the rule found trays 8, 9, 11 and 12 blue and trays 25 and 51 not
+blue. The D4 trays are blue plastic and stand on the white table; no blue mat is in either photo. On trays 25 and 51 the hybrid is the grown mask, pixel for pixel.
+
+| Photo | Tray (place on the table, as seen in the photo) | Blue | Pixels added by the hybrid |
+|---|---|---|---|
+| Late, 2 Dec | 8 (third from left, upper) | yes | 538 |
+| Late, 2 Dec | 9 (far right, lower) | yes | 2,354 |
+| Late, 2 Dec | 11 (third from left, lower) | yes | 5 |
+| Late, 2 Dec | 12 (far right, upper) | yes | 752 |
+| Late, 2 Dec | 25 (second from left) | no | 0 |
+| Late, 2 Dec | 51 (far left) | no | 0 |
+| Mid-way, 23 Nov | 8 | yes | 861 |
+| Mid-way, 23 Nov | 9 | yes | 181 |
+| Mid-way, 23 Nov | 11 | yes | 45 |
+| Mid-way, 23 Nov | 12 | yes | 6 |
+| Mid-way, 23 Nov | 25 | no | 0 |
+| Mid-way, 23 Nov | 51 | no | 0 |
+
+**Mask pixel totals.** Whole photo: every pixel of the mask; cell rule: the pixels the app's cell rule counts
+over the 114 plant cells; cells: plant cells with at least one counted pixel. SAM 3 alone, for reference: 875,740
+px (late) and 245,455 px (mid-way).
+
+| Photo | Method | Whole photo px | Cell rule px | Cells with plant (of 114) |
+|---|---|---|---|---|
+| Late, 2 Dec 10:01 UTC | Grow from leaf cores | 973,106 | 971,228 | 50 |
+| Late, 2 Dec 10:01 UTC | Hybrid | 976,755 (+3,649) | 974,877 | 49 |
+| Late, 2 Dec 10:01 UTC | Pixel forest | 929,484 | 927,376 | 55 |
+| Mid-way, 23 Nov 12:00 UTC | Grow from leaf cores | 320,792 | 320,767 | 41 |
+| Mid-way, 23 Nov 12:00 UTC | Hybrid | 321,885 (+1,093) | 321,860 | 41 |
+| Mid-way, 23 Nov 12:00 UTC | Pixel forest | 301,887 | 301,852 | 53 |
+
+The forest's cell-rule total is 95.5% of grow's on the late photo and 94.1% on the mid-way photo. Cells where
+the forest counts plant and grow counts none: 7 (late) and 12 (mid-way); the other way round: 2 and 0. The
+hybrid changed the count of 16 cells (late) and 7 (mid-way); on the late photo it has one cell with plant
+fewer than grow: tray 9 cell C4, whose 17 px grown piece was joined by added pixels to a larger piece counted
+for a neighbouring cell.
+
+Cell-rule px per tray:
+
+| Photo | Method | Tray 8 | Tray 9 | Tray 11 | Tray 12 | Tray 25 | Tray 51 |
+|---|---|---|---|---|---|---|---|
+| Late | Grow | 249,247 | 220,635 | 99,968 | 263,406 | 58,783 | 79,189 |
+| Late | Hybrid | 249,785 | 222,989 | 99,973 | 264,158 | 58,783 | 79,189 |
+| Late | Pixel forest | 234,838 | 218,870 | 95,333 | 255,485 | 53,540 | 69,310 |
+| Mid-way | Grow | 93,583 | 44,413 | 62,186 | 99,725 | 7,944 | 12,916 |
+| Mid-way | Hybrid | 94,444 | 44,594 | 62,231 | 99,731 | 7,944 | 12,916 |
+| Mid-way | Pixel forest | 89,855 | 41,096 | 59,284 | 93,336 | 7,211 | 11,070 |
+
+**Run times** (media-server, AMD Ryzen 7 5700X, 16 threads; SAM 3 on the RTX 2060 SUPER; one run each, load
+average 0.1 to 0.8 before each run, no other GPU process; the SAM 3 and forest runs at nice 5). **Not Pi
+times.**
+
+| Step | Late | Mid-way |
+|---|---|---|
+| Decode (full size) | 0.48 s | 0.34 s |
+| Tags (`detect_tags`) | 2.86 s | 1.99 s |
+| Trays and cells | 0.16 s | 0.15 s |
+| Grow from leaf cores | 0.22 s | 0.21 s |
+| SAM 3, 114 crops (median per crop) | 78.1 s (0.68 s) | 79.3 s (0.70 s) |
+| Hybrid rule | 0.27 s | 0.25 s |
+| Pixel forest (warm-up discarded / timed) | 5.81 / 5.97 s | 5.51 / 5.50 s |
+
+Model loads, once per run: SAM 3 11.5 s, forest 0.7 s. SAM 3 peak GPU memory 5.2 GB. So per photo, after
+decode, tags and trays: grow 0.2 s, hybrid about 79 s (grow + SAM 3 + rule), forest about 6 s. Versions:
+torch 2.10.0+cu128, scikit-learn 1.10.0, numpy 2.5.5, OpenCV 4.10.0 (16 threads); SAM 3 checkpoint sha256
+9999e234....
+
+**Figure (65.11 rule).** Candidates per tray on the late photo (grow at least 30 mm²): tray 8 9, tray 9 6,
+tray 11 3, tray 12 7, tray 25 10, tray 51 14. Cells picked: tray 8 cell D2 (largest, 1,819 mm² of grow), tray
+9 cell D4 (25th percentile, 468 mm²), tray 11 cell A3 (largest, 1,920 mm²), tray 12 cell B4 (25th percentile,
+530 mm²), tray 25 cell A4 (largest, 337 mm²), tray 51 cell B1 (25th percentile, 188 mm²). Every tray's tag is
+toward the bottom left in the photo, so no row is turned. On the mid-way photo, tray 8 cell D2 holds one leaf:
+grow and the hybrid count 0 px for the cell, because the leaf's piece is joined to a stem that reaches into
+another cell and the whole piece is counted there (grey); the forest's mask has a gap between leaf and stem,
+and it counts 4,948 px for the cell. Departure from the figure rule, decided while drawing and before the
+figure was shown to anyone: the count under each mask is given in px and in mm² (the rule said px), and under
+the hybrid the tray's blue verdict is written.
+
+![Six D4 cells on 2 Dec: photo, grow, hybrid, pixel forest](figures/65/d4_methods.png)
+
+*Figure: six cells of the D4 experiment on the late photo (2 Dec 2026 10:01 UTC), one per tray, chosen by the
+65.11 rule from the grow mask only. Left to right: the photo with the cell outline in magenta; then the pixels
+grow from leaf cores (the app's mask), the hybrid and the pixel forest mark as plant: white = counted for this
+cell by the app's cell rule, grey = marked as plant but counted for another cell or outside the tray, black =
+not plant. No reference outline: none exists for these species. Below each mask: its counted pixels and mm²,
+and under the hybrid whether its rule found the tray blue. Made by `d4/plot_d4.py` from `d4/summarise_d4.py`'s
+crops; masks in `~/temp.nobackup/d6-hybrid-repro/d4/masks/`.*
+
+![The same six D4 cells on 23 Nov](figures/65/d4_methods_mid.png)
+
+*Figure: the same six cells on the mid-way photo (23 Nov 2026 12:00 UTC), drawn the same way. Several cells
+hold only a seedling or nothing for grow on this date. Same scripts and data folder as above.*
+
+**What this does not cover.** As 65.11: no reference, so no accuracy; two photos, one experiment, six cells in
+the figures; one run on one shared x86 machine for the times.
+
+**Interpretation:** pending review.
+
+### 65.12 The pixel forest timed on a 4 GB Raspberry Pi 5 (method written 2026-12-17 14:18 UTC, before any 4 GB number of this section was computed; development check)
+
+**Label: development check.** 65.8.1 timed the frozen pixel forest (64.13) and grow from leaf cores on the
+development Pi 5, which has 8 GB of memory, and said that no 4 GB figure was measured. Production's Pi 5 has
+4 GB. This section repeats 65.8's method on a Pi 5 with 4 GB, so that its numbers compare directly with
+65.8.1's (forest 37.5 s per photo with 4 jobs and 37.9 s with 2 jobs, grow 2.69 s with 4 jobs).
+
+**Machine.** The controller `testpi-02`: Raspberry Pi 5 Model B Rev 1.1, 4 cores, **4 GB** of memory (4049 MiB
+total as `free -m` reports it, 2047 MiB swap), Debian, Python 3.13.5, no accelerator used. It is the device the
+agent sessions, worktrees and unit tests run on, not a rig: it has no camera and does not run the rig app.
+Production (`d6-daylight`) is not measured and not contacted; the controller is the same Pi 5 model with the
+same memory size.
+
+**What is the same as 65.8.** Everything that sets the work done and the clock:
+- The same bundle, byte for byte: the folder `pi-timing/bundle/` built by `pi-timing/bundle.py` for 65.8 (the
+  code of the branch as it was then, the cut-down reprocess `rig.db`, the five exp 18 photos 25083, 26523,
+  27963, 29403 and 30844 of 7 to 11 Nov 2026 at 10:00:53 UTC, 12 trays and 228 plant cells each, and the forest
+  files `frozen_v1.json` and `p2_v1_interim.joblib`, sha256 617fed41...). It is copied to the controller and
+  its `SHA256SUMS` checked there before any run.
+- The same timing script, `time_pi.py`, unchanged: per photo the four steps of 65.6.1 (decode, stored tray
+  geometry, the mask for all 12 trays, the cell rule and the cell areas) timed end to end by wall clock; the
+  forest file's load timed once, apart; the first photo run once as a warm-up and discarded, then the five
+  photos in date order, once each.
+- The same four runs, each in its own process, in the same order: grow with 4 jobs, forest with 4 jobs, grow
+  with 2 jobs, forest with 2 jobs (2 jobs: forest `n_jobs = 2`, `cv2.setNumThreads(2)`, and `OMP_NUM_THREADS`,
+  `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` = 2).
+- The same memory cap: every process started under `ulimit -v 3500000` (kB). If thread start-up or the forest
+  fails under it, the cap is raised in steps of 500000 kB and the value used is logged with the failure. Peak
+  resident memory per process from `getrusage` `ru_maxrss`.
+- The same software versions as 65.8.1, installed into a private venv in `~/timing-665-4gb/` on the controller
+  (numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless
+  4.10.0.84, pillow 13.0.0). Any version that cannot be installed is replaced by the nearest that can, and
+  logged.
+- The same mask check: after each timed photo, outside the clock, the sha256 of the packed mask and the pixels
+  the cell rule counts per tray, compared by `compare_masks.py` with media-server's reference run of 65.8 (the
+  same files 65.8.1 compared against) and with 65.6.4's saved `mask_px`. If a mask differs, the differing pixels
+  are counted and the times are still reported, labelled "masks not identical".
+
+**What differs from 65.8, and why.**
+- *No rig app.* The controller does not run the rig app, so there is no app load; instead, the controller is
+  shared, and other agent sessions, editors and unit-test runs may use its cores and memory during the runs.
+- *Load rule.* 65.8 waited at least 60 s after the previous method and then until the 1-minute load average was
+  below 0.5 (at most 15 min). Here: at least 60 s after the previous method, then, if the 1-minute load average
+  is above 1.0, a check every 60 s for up to 10 minutes; if it never drops to 1.0 or below, the method runs
+  anyway and this is said. The wait is recorded.
+- *Load record.* Before and after each method, as in 65.8: `uptime`, CPU temperature and throttling flags
+  (`vcgencmd`), CPU clock and governor, `top` snapshot, `free -m`. Added: the 10 busiest processes by
+  `ps -eo pcpu,rss,comm --sort=-pcpu`, a count of processes using more than 10% of a core in one `top -b -n 2`
+  sample (second iteration) other than this run's own, and `vmstat 5` sampled throughout each method (to show
+  swap use and CPU taken by others while the clock runs). The kernel log is checked after the runs for the OOM
+  killer, where readable without sudo.
+- *Who reads the result.* The same session's short checks (a `tail` of the log every minute or so) also run on
+  the controller during the runs.
+
+**Reported.** As 65.8: per thread setting and method, median and range (lowest to highest) of seconds per photo
+over the five photos, ms per plant cell (seconds per photo / 228), the median of each step, model load time,
+peak resident memory, thread counts the process reports; and beside each, 65.8.1's number for the 8 GB Pi
+(ratio 4 GB / 8 GB). Whether the masks are identical to media-server's, pixel for pixel. The load record.
+Whether any process hit the memory cap, was killed, or exited non-zero. Against the 60 s per-photo budget the
+seconds are reported beside 60 s; as in 65.8, no pass or fail is drawn (#663, 2026-12-14).
+
+**Outputs.** Run in `~/timing-665-4gb/` on the controller (left in place: the bundle, the venv, the run script,
+the outputs). The run script (`run_4gb.sh`, 65.8's `run_pi.sh` with the load rule and record above), the four
+JSON files, `conditions.txt`, `timing.log`, `vmstat_*.txt`, `pi_env.txt` and `masks_check.json` are copied back
+to `~/temp.nobackup/d6-hybrid-repro/pi4gb-timing/` on media-server (not in the repo). `run_4gb.sh` and
+`compare_masks_4gb.py` are also in `experiments/d6-hybrid-repro/pi-timing/`.
+
+**What this does not cover.** One 4 GB Pi 5, five photos, one run each. It is not production: production runs
+the rig app (camera, scheduler, tray readings) and the controller does not, so the app's own memory and CPU are
+not in these numbers; the controller's other users are, in amounts recorded but not controlled. The memory cap
+limits address space, not resident memory. The photos are read in the warm-up, so decode times JPEG decoding
+from the page cache, not reading the SD card. Only grow and the forest are run; GPU methods are not timed.
+
+**Results:** 65.12.1.
+
+#### 65.12.1 Results (2026-12-17; development check)
+
+Run 2026-12-17, 14:19 to 14:32 UTC, on `testpi-02` in `~/timing-665-4gb/` with 65.8's bundle (`time_pi.py`
+unchanged) and `run_4gb.sh`, then `compare_masks_4gb.py` on media-server (65.8's `compare_masks.py` with only its
+output path and the path to 65.6.4's files changed). Outputs in `~/temp.nobackup/d6-hybrid-repro/pi4gb-timing/out/`:
+one JSON per method and thread setting, `conditions.txt`, `timing.log`, `vmstat_<method>_j<jobs>.txt`,
+`pi_env.txt`, `kernel_oom_check.txt`, the 4-job masks in `masks/`; and `masks_check.json` beside it. The numbers
+are logged as they came out.
+
+**Conditions.** Raspberry Pi 5 Model B Rev 1.1, CPU Cortex-A76 (part 0xd0b), 4 cores, `MemTotal` 4146304 kB
+(4049 MiB), swap 2047 MiB, Debian 13.7, kernel 6.18.50+rpt-rpi-2712. The bundle's eight data files passed their
+sha256 check on the controller; model sha256 617fed41... Software: every planned version installed as specified
+(numpy 2.5.5, scipy 1.18.1, scikit-learn 1.10.0, joblib 1.6.0, threadpoolctl 3.8.0, opencv-python-headless
+4.10.0.84, pillow 13.0.0; `pip freeze` identical to 65.8.1's `pi_env.txt`), Python 3.13.5. **Memory cap:**
+`ulimit -v 3500000` for every process; all four processes exited with status 0, none failed under the cap, and
+the cap was not raised. The kernel log (`dmesg`, readable; `journalctl -k` since 14:19 UTC) holds no OOM-killer
+line. Threads reported: with 4 jobs, OpenCV 4, forest `n_jobs` 4, OpenMP 4 (forest), OpenBLAS 4 (two pools at 4
+for the forest, one for grow) plus one pool at 1; with 2 jobs, OpenCV 2, forest `n_jobs` 2, OpenMP 2 (forest),
+OpenBLAS 2 (two pools at 2 for the forest, one for grow) plus one pool at 1.
+
+**Load record.** At the start: 1 logged-in user, 3 `claude` processes (other sessions, idle in the records
+below), no rig app. Before every method the 1-minute load average was at or below 1.0, so no method waited
+beyond the 60 s pause. In every `top` sample before and after a method, no process other than `top` used more
+than 10% of a core (count 0 in all 8 samples); one sample (after the forest, 4 jobs) showed the kernel's
+`kcompactd3` at 10.0%. The busiest processes by `ps` (lifetime average) were at 1.1% of a core or less. During
+the runs this session made two short ssh checks on the controller (14:23:08 and 14:28:40 UTC, during the forest
+with 4 jobs and with 2 jobs), not one a minute as the method said.
+
+| Method, setting | Start (UTC) | Wait before | Load (1 min) before → after | CPU temperature before → after | Mean CPU busy during (vmstat, user + system) | Swap during (vmstat) |
+|---|---|---|---|---|---|---|
+| Grow, 4 jobs | 14:20:04 | 60 s | 0.30 → 0.70 | 43.9 → 52.7 °C | 39.7% (3 samples) | 0 kB/s in, at most 38 kB/s out; used 94864 → 95056 kB |
+| Pixel forest, 4 jobs | 14:21:28 | 60 s | 0.24 → 2.57 | 45.0 → 76.3 °C | 68.6% (48 samples) | 0 kB/s in, at most 61 kB/s out; used 95056 → 95360 kB |
+| Grow, 2 jobs | 14:26:36 | 60 s | 0.94 → 0.98 | 56.0 → 64.2 °C | 30.0% (3 samples) | none; used 95360 kB |
+| Pixel forest, 2 jobs | 14:27:59 | 60 s | 0.33 → 1.49 | 53.8 → 75.2 °C | 40.7% (47 samples) | none; used 95360 kB |
+
+Memory before and after each method (`free -m`): used 872 to 1003 MiB, available 3046 to 3176 MiB. The vmstat
+samples are every 5 s, the first (since-boot average) left out; "busy" is over all 4 cores. The load before grow
+with 2 jobs (0.94) is mostly the forest run that ended 63 s earlier. CPU clock (governor `ondemand`): 1.5 GHz in
+every "before" reading, 2.4 GHz in every "after" reading. **Throttling flags: `0xe0000` in every reading,
+before and after every method.** Those are the "has occurred since boot" bits (frequency capping, throttling and
+the soft temperature limit at some time in the 27 days since the controller booted), already set before the
+first run; the "now" bits were 0 in every reading. Whether any capping happened during a run is not recorded
+(65.8.1's development Pi read `0x0` throughout).
+
+**Times** (seconds per photo, five photos, one run each; step columns are medians in seconds):
+
+| Thread setting | Method | Seconds per photo, median | Range (5 photos) | ms per plant cell | Decode | Geometry | Mask, 12 trays | Cell rule and areas | Model load (once) | Peak resident memory | 65.8.1 (8 GB Pi) median | 4 GB / 8 GB | 4 GB Pi / media-server (65.6.4 median) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 4 jobs | Grow from leaf cores (the app's mask) | 2.91 | 2.87 to 2.95 | 12.8 | 0.597 | 0.012 | 1.479 | 0.811 | – | 1,064 MiB | 2.69 | 1.08 | 2.69 (1.08 s) |
+| 4 jobs | Pixel forest (frozen 64.13 version) | 40.37 | 38.95 to 40.50 | 177.1 | 0.562 | 0.007 | 38.984 | 0.824 | 1.77 s | 1,349 MiB | 37.47 | 1.08 | 3.84 (10.51 s) |
+| 2 jobs | Grow from leaf cores (the app's mask) | 2.78 | 2.78 to 2.90 | 12.2 | 0.524 | 0.006 | 1.463 | 0.811 | – | 1,061 MiB | 2.82 | 0.99 | 2.57 (1.08 s) |
+| 2 jobs | Pixel forest (frozen 64.13 version) | 39.11 | 38.54 to 39.14 | 171.5 | 0.504 | 0.007 | 37.735 | 0.850 | 1.45 s | 1,329 MiB | 37.91 | 1.03 | 3.72 (10.51 s) |
+
+Per photo, in date order (25083, 26523, 27963, 29403, 30844), seconds: grow 4 jobs 2.882, 2.952, 2.870, 2.907,
+2.935; forest 4 jobs 38.946, 39.634, 40.373, 40.496, 40.483; grow 2 jobs 2.776, 2.904, 2.777, 2.801, 2.780;
+forest 2 jobs 38.537, 39.027, 39.133, 39.108, 39.137. Warm-up runs (discarded): 2.99, 39.24, 2.84 and 38.46 s in
+table order. Against the 60 s per-photo budget: the forest's median is 40.4 s with 4 jobs and 39.1 s with 2 jobs;
+grow's is 2.9 s and 2.8 s. These are times on a 4 GB Pi 5 with no rig app running; **production was not
+measured**.
+
+**Same work: masks identical.** For both methods, in both thread settings, all five photos give the same mask
+sha256 as media-server's check run of 65.8, the same cell-rule pixels in each of the 12 trays, and the same total
+mask pixels as 65.6.4's saved `mask_px` (`masks_check.json`). The ten saved 4-job masks were also compared
+directly with media-server's saved masks: 0 differing pixels in each.
+
+**What this does not cover.** As 65.12: one 4 GB Pi 5 that is not a rig, five photos, one run each, no rig app
+running, the controller's other users recorded but not controlled; throttling during a run not known (flags set
+before the runs); production not measured.
+
+**Interpretation:** pending review.
+
+### 65.13 Grow, the hybrid and the pixel forest on the D4 late photo against two blind AI tracers (method written 2026-12-17, before any trace existed; development check)
+
+**Label: development check.** Question: inside 36 cells of the D4 late photo (65.11), how far do grow from
+leaf cores (the app's mask), the hybrid and the frozen pixel forest differ from blind outlines drawn by two
+AI tracers, and how far do the two tracers differ from each other? 65.11 had no reference for these species;
+this section adds one of the kind used for D6 (65.9) and tried in the pilot (65.2). Code in
+`experiments/d6-hybrid-repro/d4/trace/`; crops, key and traces under `~/temp.nobackup/d6-hybrid-repro/d4/trace/`
+(not in the repo).
+
+**What the reference is, and is not.** The reference is AI blind traces, not hand outlines. The tracers were
+checked against hand outlines only once, on potato plants (65.2: pooled IoU 0.891 and 0.882 against the hand
+outlines, 0.890 between the two tracers, on 10 crops), and never on the D4 species. How close a tracer comes
+to these plants is not known. A method's distance from the traces is a distance from the traces, not an error.
+
+**Photo, masks and geometry: 65.11's, unchanged.** The late photo only (2 Dec 2026 10:01:15 UTC,
+`100115_784342.jpg`, sha256 a5908aac..., checked), decoded as `images.decode_full`. The six trays (8, 9, 11,
+12, 25, 51) and their cells from 65.11.1's `geometry.json`. The masks are 65.11.1's saved whole-frame PNGs
+(`~/temp.nobackup/d6-hybrid-repro/d4/masks/late/`): grow, the hybrid, the pixel forest, and SAM 3 alone,
+which is reported for reference beside them as in 65.11.1. Nothing is run again. On trays 25 and 51 the
+hybrid is the grown mask pixel for pixel (65.11.1), so there the two give the same numbers by construction.
+
+**The 36 cells.** Six per tray, drawn at random among each tray's 19 plant cells (A1 holds the tag): seed
+665, `random.Random(665)`; trays in order of tag id; for each tray its plant cells sorted by name and
+`rng.sample(cells, 6)`; then the 36 shuffled with the same generator and named D01 to D36 in that order
+(`build_trace_d4.py`; the procedure was written in the script before it was run). The draw reads only the
+tray geometry (tags and the tray finder); no mask of any method is opened, so the sample does not favour what
+any method sees. Cells that turn out empty stay in. Drawn:
+
+| Tray | Cells |
+|---|---|
+| 8 | D3, B4, D5, D1, B2, A5 |
+| 9 | D2, B5, A4, C5, C2, D1 |
+| 11 | B5, B2, B3, A5, C3, C5 |
+| 12 | B1, D2, D4, C3, D3, B4 |
+| 25 | C1, B1, B2, B5, A4, D1 |
+| 51 | D1, A3, D4, C5, D2, C1 |
+
+**Crops.** Each crop is the cell polygon's bounding box (floor of the minimum, ceiling of the maximum, in
+full-frame pixels) plus a fixed margin of **64 px** (about 13 mm) on each side, at native resolution, not
+turned: 420 to 432 px square. The margin shows the tracer the cell walls and the leaves around the cell; the
+pilot's tick numbers, which overdraw a band of about 30 px at the edge, fall in the margin, not in the cell.
+Three copies per crop, PNG without metadata: `Dnn.png` (clean), `Dnn_outline.png` (the cell polygon drawn as
+a thin magenta line, one pixel wide) and `Dnn_grid.png` (the outline copy with ticks and numbers every 32 px
+at the four edges, 55% opacity, as the pilot's grid copies). The key (`key/key.csv`: code, tray, cell, crop
+origin and size, the tray's mm² per px, the cell polygon in crop and in full-frame coordinates) is kept apart
+from the crops; the committed `manifest.csv` lists every PNG with its sha256.
+
+**Tracers.** Two, A and B, each a separate Claude Opus 5.5 agent started fresh, as in 65.2 and 65.9. Each is
+given only the folder of crops and the tracing rules (`RULES.md`, committed beside the scripts): no masks, no
+method names, no species names, no key, no purpose and no scores. Code is allowed only to enlarge, raise
+contrast and draw their own polygons for checking; no colour rule, edge detector or model picks pixels. As in
+the pilot, B is to work in reverse order. Each traces every crop once.
+
+**Tracing rules** (adapted from the pilot's). Trace every piece of living plant tissue inside the cell
+outline, whichever plant it belongs to, leaves reaching in from neighbouring cells included; a polygon may run
+past the outline where a leaf crosses it; overlap once; holes for visible background gaps of about 2 px or
+more; the edge at the middle of the blur; exclude growing medium, tray plastic, the table, labels, discs,
+tags, shadows, moss, algae, specks and dead brown or yellow tissue; an empty cell gives an empty list.
+Deliverable: one JSON per crop in crop pixel coordinates, polygons with holes allowed and a "clear" or
+"uncertain" flag, the pilot's format. The pilot's rule "the central plant only" is replaced by "all tissue
+inside the outline", because that is what the scoring frame counts.
+
+**Scoring frame (fixed here, before any trace exists).** `score_d4_traces.py`.
+- *Cell*: inside the app's cell polygon for that cell, rendered by pixel centres (even-odd rule), in the
+  crop frame.
+- *A method's pixels*: all its mask pixels inside the polygon. This is not the app's cell rule (65.11.1's
+  attribution of whole pieces to one cell): a leaf from a neighbouring cell counts where it lies.
+- *A trace's pixels*: the union of its outer polygons minus the union of its holes, pixel centres (the
+  pilot's rendering), then only the pixels inside the polygon.
+- *Units*: mm² = px x the tray's mm² per px, the calibration's scale field at the centre of the tray outline,
+  squared (0.0409 to 0.0420 mm² per px), as 65.11.1. This is the table plane: the trays' top is about 100 mm
+  above the table, so every absolute area here is larger than the plant's area at the tray top (about 0.145%
+  per mm of height, PLAN.md *Per-slot area uncertainty*; roughly 15% at 100 mm, not measured for these trays).
+  Every method and both traces carry the same factor, so IoU and area ratios are unaffected and differences
+  scale with it. The areas are the rig's mm², not the D6 study's.
+
+**Statistics, as 65.9 and 65.2.** For each method (grow, hybrid, pixel forest; SAM 3 alone for reference)
+against tracer A, against tracer B, and against the mean of A's and B's areas:
+- per cell, the area difference in mm² (method minus reference); over the 36 cells its mean absolute value
+  (MAE) and mean (bias);
+- the median area ratio method ÷ reference over the cells whose reference area is above 0 (with that n);
+- per cell IoU, and pooled IoU (sum of intersections over sum of unions over the 36 cells), against A and
+  against B; median per-cell IoU over the cells where the pair is not both empty (with that n). IoU against
+  the mean of two traces is not defined and is not reported.
+
+Tracer A against tracer B with the same statistics (A minus B). A per-tray breakdown (six cells each) of all
+of the above. Counted and reported for every pair: cells where both are empty (these have area difference 0
+and stay in the MAE and bias with n = 36; they have no IoU), cells where only the reference is empty, and
+cells where only the method (or tracer A) is empty. Each tracer's count of "clear" and "uncertain", and the
+same statistics over the cells both tracers marked clear, descriptive only. No prediction is made and no
+pass or fail is set.
+
+**Checks before tracing (2026-12-17).** The crops were built and four grid copies looked at for the outline's
+place. The edge of the grown mask was drawn over two crops (D23, D30) to check that mask and crop pixels line
+up (they do; not kept). The scorer was run once on dummy traces only (a full-crop polygon, an empty list, a
+100 x 100 px square with a 50 x 50 px hole), outside the tracer folders: the square with its hole gave
+7,500 px, the full-crop trace gave the cell polygon's pixels (84,100 to 86,548 px, 3,528 to 3,552 mm²), an
+empty trace against an empty trace counted as both empty. That run printed each method's pixels inside each
+of the 36 cells; no trace existed, so nothing was compared with a trace. The crop folder (`blind/`, PNGs
+only) and `RULES.md` hold nothing from the masks, the key or the scorer (checked by file list, PNG chunks
+and a word search of the rules).
+
+**What this does not cover.** One photo, one date, one experiment, 36 cells (six per tray, so the per-tray
+rows rest on six cells each). The reference is two AI tracers of one model family, one pass each, checked
+against hand outlines only on 10 potato crops (65.2) and never on these species; agreement between A and B
+says how alike they trace, not that either is right. Many drawn cells may be empty or hold only seedlings or
+leaves from a neighbour; IoU is most sensitive to edge placement on small plants. Species per tray are not
+recorded or used. The cell polygon frame leaves out tissue outside the cells (between cells, and leaves
+reaching outside the tray), which every method and trace loses alike. The mm² are at table height, not tray
+height (above). The forest was trained on potato only; whatever it does here says nothing about a forest
+trained on these species.
+
+**Results:** 65.13.1 below.
+
+#### 65.13.1 Results (2026-12-17; development check)
+
+Both tracers finished all 36 crops (tracer A in order D01 to D36, tracer B in reverse), each from the blind
+crops and `RULES.md` only. Tracer A marked 29 crops clear and 7 uncertain (D03, D07, D13, D17, D23, D24, D25);
+tracer B 27 clear and 9 uncertain (D03, D05, D13, D23, D25, D26, D27, D28, D30). Both tracers name strong
+defocus as the main difficulty: on the larger plants (for example D23 and D25) leaf edges blur over 6 to 10 px,
+not the 3 to 4 px the rules assume, so the middle of the blur is a judgement. Tracer A left 18 crops empty,
+tracer B 19; they differ only on D17, where tracer A traced a leaf tip crossing the outline by 1 to 2 px
+(1.6 mm²). The scorer of 65.13 (`score_d4_traces.py`) was run once on the two sets of traces, on media-server,
+against the late photo's masks of 65.11.1. The tables are its output, unchanged; mm² are at table height (65.13).
+
+**All 36 cells.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 36 | 28.7 | +23.1 | 1.126 | 0.832 | 0.832 | 18 | 0 | 1 |
+| Grow from leaf cores vs tracer B | 36 | 29.8 | +29.1 | 1.145 | 0.823 | 0.840 | 19 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 36 | 28.7 | +26.1 | 1.136 | – | – | 18 | 0 | 1 |
+| Hybrid vs tracer A | 36 | 28.1 | +23.7 | 1.126 | 0.833 | 0.832 | 18 | 0 | 1 |
+| Hybrid vs tracer B | 36 | 29.7 | +29.7 | 1.145 | 0.824 | 0.840 | 19 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 36 | 28.2 | +26.7 | 1.136 | – | – | 18 | 0 | 1 |
+| Pixel forest vs tracer A | 36 | 12.9 | +7.1 | 1.011 | 0.852 | 0.845 | 15 | 3 | 1 |
+| Pixel forest vs tracer B | 36 | 15.6 | +13.1 | 1.056 | 0.849 | 0.861 | 16 | 3 | 0 |
+| Pixel forest vs mean of A and B areas | 36 | 13.2 | +10.1 | 1.029 | – | – | 15 | 3 | 1 |
+| SAM 3 alone (reference row) vs tracer A | 36 | 9.7 | -2.1 | 0.984 | 0.869 | 0.885 | 18 | 0 | 2 |
+| SAM 3 alone (reference row) vs tracer B | 36 | 11.0 | +3.9 | 1.022 | 0.861 | 0.874 | 19 | 0 | 1 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 36 | 8.6 | +0.9 | 0.996 | – | – | 18 | 0 | 2 |
+| Tracer A vs tracer B | 36 | 13.9 | +6.0 | 1.031 | 0.853 | 0.869 | 18 | 1 | 0 |
+
+**The 24 cells both tracers marked clear** (descriptive only).
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 24 | 6.5 | +6.5 | 1.099 | 0.869 | 0.868 | 18 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 24 | 9.0 | +9.0 | 1.155 | 0.843 | 0.841 | 18 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 24 | 7.7 | +7.7 | 1.135 | – | – | 18 | 0 | 0 |
+| Hybrid vs tracer A | 24 | 6.5 | +6.5 | 1.099 | 0.869 | 0.868 | 18 | 0 | 0 |
+| Hybrid vs tracer B | 24 | 9.0 | +9.0 | 1.155 | 0.843 | 0.841 | 18 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 24 | 7.7 | +7.7 | 1.135 | – | – | 18 | 0 | 0 |
+| Pixel forest vs tracer A | 24 | 1.8 | +1.0 | 1.011 | 0.879 | 0.870 | 15 | 3 | 0 |
+| Pixel forest vs tracer B | 24 | 3.5 | +3.5 | 1.052 | 0.865 | 0.860 | 15 | 3 | 0 |
+| Pixel forest vs mean of A and B areas | 24 | 2.3 | +2.2 | 1.034 | – | – | 15 | 3 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 24 | 1.5 | -0.7 | 0.984 | 0.891 | 0.890 | 18 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer B | 24 | 2.2 | +1.8 | 1.034 | 0.880 | 0.880 | 18 | 0 | 0 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 24 | 1.3 | +0.6 | 1.005 | – | – | 18 | 0 | 0 |
+| Tracer A vs tracer B | 24 | 2.5 | +2.5 | 1.034 | 0.885 | 0.881 | 18 | 0 | 0 |
+
+**Per tray: MAE in mm² against the mean of the two tracers' areas** (6 cells each; last column: tracer A against tracer B).
+
+| Tray | Grow from leaf cores | Hybrid | Pixel forest | SAM 3 alone | Tracer A vs B |
+|---|---|---|---|---|---|
+| 8 | 35.6 | 33.7 | 10.3 | 13.1 | 21.4 |
+| 9 | 20.2 | 20.2 | 11.8 | 1.5 | 6.4 |
+| 11 | 0.0 | 0.0 | 1.3 | 0.0 | 0.0 |
+| 12 | 82.1 | 80.7 | 46.9 | 30.3 | 45.4 |
+| 25 | 16.5 | 16.5 | 3.4 | 4.2 | 6.3 |
+| 51 | 18.1 | 18.1 | 5.3 | 2.4 | 4.0 |
+
+Per cell, the hybrid differs from grow from leaf cores in 3 of the 36 cells (D26, D28 and D30, on trays 8 and 12:
++0.6, +8.5 and +12.4 mm²); on the other 33 the two masks are the same inside the outline. The pixel forest marks
+plant in 3 cells that both tracers left empty (D08 0.2 mm², D12 7.9 mm², D16 0.5 mm²). Of the 24 cells both
+tracers marked clear, 18 are empty in both traces, so that table rests on 6 cells with plant. Per-cell areas:
+`experiments/d6-hybrid-repro/d4/trace/results/per_cell.csv`; all statistics: `results/scores.json`; the 72
+traces: `results/tracer-A/` and `results/tracer-B/`. The blind crops and the key are on media-server only
+(`~/temp.nobackup/d6-hybrid-repro/d4/trace/`; the key is rebuilt by `build_trace_d4.py`).
+
+**Figures (added 2026-12-17).** Drawn after the results above, from the same files; no new measurement. Both
+made by `experiments/d6-hybrid-repro/d4/trace/plot_traces.py` (`<matplotlib venv>/bin/python -B plot_traces.py`),
+which renders the traces with `score_d4_traces.py`'s own functions and checks every rendered pixel count
+against `results/per_cell.csv`; the bar values are read from `results/scores.json`. Rule for the cells of the
+first figure, as 65.9's figure: of the 17 cells with plant in both traces, the ones whose pixel forest area ÷
+mean of the two trace areas (inside the cell outline) is nearest the 10th, 40th, 60th and 90th percentile.
+Picked: tray 25 cell A4 (10th, D20), tray 25 cell D1 (40th, D10), tray 51 cell C5 (60th, D01), tray 9 cell C5
+(90th, D05).
+
+![Four D4 cells: photo, tracer A, tracer B, grow, hybrid, pixel forest](figures/65/d4_traces.png)
+
+*Figure: four of the 36 blind-traced D4 cells on the late photo (2 Dec 2026 10:01 UTC), one per row. Left to
+right: the photo with the cell outline in magenta; tracer A's and tracer B's outlines filled white, with their
+areas; then the pixels grow from leaf cores (the app's mask), the hybrid and the pixel forest mark as plant
+inside the cell outline (white on black; dark grey is outside the outline and not scored), with tracer A's
+outline as a solid yellow line and tracer B's as a dashed yellow line. Below each mask: its area ÷ the mean of
+the two trace areas and its overlap (IoU) with each trace. Each row is turned so the tray's tag is toward the
+bottom left (no turn was needed: every tray's tag already points there) and zoomed to the plant. mm² at table
+height. Crops and masks: `~/temp.nobackup/d6-hybrid-repro/d4/` on media-server.*
+
+![MAE and pooled IoU of each method against tracer A and tracer B](figures/65/d4_traces_scores.png)
+
+*Figure: the "All 36 cells" table above as bars. Left: mean absolute area difference per cell in mm²; right:
+pooled IoU; for grow from leaf cores, the hybrid, the pixel forest and SAM 3 alone (reference row), each
+against tracer A (solid bar) and tracer B (hatched, lighter bar). Dashed line: tracer A against tracer B
+(13.9 mm², pooled IoU 0.853). Data: `results/scores.json`.*
+
+Added 2026-12-17: a second version of the first figure with six cells picked by eye from a contact sheet of
+all 114 plant cells of the photo, after the scores were known, to show the range of plant types; not a random
+or rule-based sample (`plot_traces.py picked`).
+
+![Six D4 cells picked by eye: photo, tracer A, tracer B, grow, hybrid, pixel forest](figures/65/d4_traces_picked.png)
+
+*Figure: six of the 36 traced D4 cells, picked by eye, one per row: tray 51 C5, tray 8 A5, tray 8 B4, tray 25 C1
+(empty in both traces), tray 12 B4, tray 9 C5. Columns, colours, lines and labels as the figure above; on the
+empty-cell row each mask's area in mm² stands in for the ratio and IoU, which are not defined there.*
+
+**Interpretation:** pending review.
+
+**What it does not cover.** One photo, 36 cells, 18 of them with plant in both traces. The reference is two AI
+tracers of one model family, checked against hand outlines only on potato (65.2, where they agreed with each
+other at pooled IoU 0.890); here they agree at 0.853, and on these species no person has checked either of them.
+The forest was trained on potato only.
+
+*Note added 2026-12-17:* the paragraph above says "18 of them with plant in both traces"; the count is 17
+(18 is the number of cells empty in both traces: tracer A left 18 empty, tracer B 19, differing only on D17).
+
+### 65.14 A second draw of 12 D4 cells with growing medium (method written 2026-12-17, before the soil classification and the draw were made; development check)
+
+**Label: development check.** Why: in 65.13's random draw, 18 of the 36 cells are empty in both traces, and
+those are cells with no growing medium (bare tray plastic, some with a white disc), where no plant can grow.
+They test only whether a method marks plant where there is none; they say nothing about outline accuracy.
+The first draw is kept as it is, and its results (65.13.1) stand. A second draw adds 12 cells, 2 per tray,
+chosen only among plant cells that hold growing medium and were not in the first draw, so that more cells can
+hold a plant. Everything not named here is as 65.13: the late photo, 65.11.1's saved masks, the cell polygon
+frame, the units (mm² at table height), the scorer's statistics.
+
+**The soil rule, from the photo only.** Each of the photo's 114 plant cells (six trays, A1 holds the tag) is
+classed once from the clean late photo at full resolution, inside and around its cell outline, before the
+draw: a cell holds soil when growing medium covers most of the cell floor; bare plastic, the white disc, or a
+cell whose only tissue is a leaf crossing from elsewhere over plastic does not. No mask, no mask-derived number
+and no per-cell mask area is opened or computed for this, and none is opened for cells outside the first draw
+until both tracers have finished the second draw. The classing is done by eye by the agent preparing the
+crops (an AI judgement, not a person's); it is saved as `experiments/d6-hybrid-repro/d4/trace/soil_cells.csv`
+(tray, cell, soil yes or no) with a contact picture of every cell and its class, for checking. It is a
+by-eye class, not a measurement.
+
+**The draw.** Seed 666, `random.Random(666)`; trays in order of tag id (8, 9, 11, 12, 25, 51); for each tray,
+its soil cells that were not in the first draw, sorted by name, and `rng.sample(cells, 2)`; then the 12
+shuffled with the same generator and named D37 to D48 in that order (`build_trace_d4.py --draw 2`). A tray
+with fewer than 2 such cells gives what it has, and this is reported.
+
+**Crops and tracers: as 65.13.** Same 64 px margin, same three copies per crop (clean, outline, grid), in a
+separate folder `blind2/`; the key gains the 12 codes and a draw column; the first draw's crops, folders and
+traces are not touched. The same `RULES.md`, unchanged (it names D01 to D36; the brief tells the tracers that
+these crops are D37 to D48). The same two tracers' roles: two fresh Claude Opus 5.5 agents, A in order D37 to
+D48, B in reverse, each given only `blind2/` and `RULES.md`, writing to `tracer-A2/` and `tracer-B2/`.
+
+**Scoring plan (fixed here).** `score_d4_traces.py`, extended to read the draw of each cell from the key.
+Every statistic of 65.13 (per method, SAM 3 alone as a reference row: MAE, bias, median area ratio, against
+tracer A, tracer B and the mean of their areas; pooled and median IoU against A and against B; tracer A against
+tracer B; the counts of empty cells) for three sets: draw 1 (36 cells), draw 2 (12) and pooled (48). Each set
+is also split into
+- *cells with plant in both traces*: the statistics above over these cells only;
+- *cells empty in both traces*: per method, the number of cells in which it marks any plant, and the total
+  and the largest of its areas there in mm²;
+- cells with plant in only one trace are counted, and are in the whole-set rows only.
+Draw 1's whole-set numbers must equal 65.13.1's to the last digit (checked by the scorer run). Outputs to
+`scores-48/`; `scores/` is not touched. No prediction is made and no pass or fail is set.
+
+**What this does not cover.** The pooled set holds more soil cells than the photo does (the second draw is
+soil cells only), so pooled numbers are not a photo-wide average; draw 1 alone is the random sample of the
+photo's plant cells. 12 cells, 2 per tray, are few: draw 2 and its per-tray rows describe these cells, not the
+trays. The soil class is one by-eye pass by an AI, from the photo. Everything 65.13 does not cover holds here.
+
+**Results:** 65.14.1 below.
+
+**Soil classing and draw (2026-12-17, after the method commit, before any trace of the second draw).** All
+114 plant cells were classed from the clean photo (contact sheets of each tray's 19 cells, cell box plus
+20 px); no mask file was opened. Classed soil: tray 8 9 of 19, tray 9 9, tray 11 9, tray 12 9, tray 25 10,
+tray 51 14; 60 of 114 in all (`soil_cells.csv`). Untraced soil cells to draw from: tray 8 6, tray 9 7,
+tray 11 5, tray 12 5, tray 25 6, tray 51 11, so every tray gave 2. Drawn (`build_trace_d4.py --draw 2`,
+`key/draw2.json`):
+
+| Tray | Cells |
+|---|---|
+| 8 | C5, D4 |
+| 9 | B4, B2 |
+| 11 | D4, A3 |
+| 12 | C5, B2 |
+| 25 | A2, D5 |
+| 51 | A5, B5 |
+
+Crops 420 to 432 px square, as the first draw; `blind2/` holds only the 36 PNGs (no metadata chunks), and
+`manifest.csv` gains their 36 sha256 rows. The first draw's crops, key rows and traces are unchanged (the draw 1
+key rows checked equal before and after; the code of the first draw reproduces its `draw.json`). Checks of the
+extended scorer: run on the first draw's real traces with `--draws 1`, it gives 65.13.1's `scores.json` and
+`per_cell.csv` exactly; run on dummy traces for both draws against dummy masks (all zero, all one, and one
+100 x 100 px block), it gives the expected counts and areas. No real mask was opened for a cell of the second
+draw.
+
+*Note added 2026-12-17:* the "Why" paragraph above says the 18 cells empty in both traces in the first draw
+are cells with no growing medium. By the soil classing they are not all: 13 of the 18 hold no growing medium,
+and 5 hold growing medium but no plant (tray 9 D2, tray 11 A5, B2, C3 and C5). Of the first draw's 36 cells,
+16 are classed no soil and 20 soil. The second draw's rule does not depend on this, and a soil cell of the
+second draw may also turn out empty.
+
+#### 65.14.1 Results (2026-12-17; development check)
+
+Both tracers finished the 12 crops of the second draw (tracer A in order D37 to D48, tracer B in reverse), each
+from `blind2/` and `RULES.md` only. Counts per tracer, from the traces (empty = no traced pixel inside the cell
+outline):
+
+| Tracer | Crops | Clear | Uncertain | Empty inside the cell outline | Marked uncertain |
+|---|---|---|---|---|---|
+| A | 12 | 6 | 6 | 1 (D41) | D38, D40, D42, D44, D45, D47 |
+| B | 12 | 6 | 6 | 1 (D41) | D38, D40, D42, D44, D45, D47 |
+
+Both tracers marked the same six crops uncertain: five for defocus (leaf edges blurred over about 8 to 10 px,
+leaves blurring into each other), and D42 for dark tissue or shadow at the cell edge. They differ most on D42
+(tray 9 B4, 189.0 against 103.6 mm²): tracer A traced a dark purple stem from a neighbouring plant lying across
+the soil (its dark end possibly shadow), tracer B only two leaf tips reaching in at the cell edge (their notes in
+the trace files). D41 (tray 12 C5) is a soil cell that both left empty.
+
+The extended scorer (`score_d4_traces.py`, 65.14) was run once on all 48 cells, on media-server, against the late
+photo's masks of 65.11.1. Draw 1's whole-set numbers, per-tray numbers, both-clear numbers, confidence counts and
+per-cell rows are equal to 65.13.1's (`results/scores.json`, `results/per_cell.csv`), checked by comparing the
+files. The tables below are generated from its `scores.json` by `log_tables_48.py`, not retyped; mm² are at table
+height (65.13).
+
+How the cells split: draw 1, 17 with plant in both traces, 18 empty in both, 1 with plant in only one (D17); draw 2, 11 with plant in both traces, 1 empty in both, 0 with plant in only one; pooled, 28 with plant in both traces, 19 empty in both, 1 with plant in only one (D17).
+
+**Draw 2, all 12 cells.** (Draw 1's whole-set table is 65.13.1's "All 36 cells", unchanged.)
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 12 | 73.1 | +55.9 | 1.115 | 0.851 | 0.796 | 1 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 12 | 84.3 | +84.3 | 1.192 | 0.854 | 0.794 | 1 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 12 | 76.5 | +70.1 | 1.182 | – | – | 1 | 0 | 0 |
+| Hybrid vs tracer A | 12 | 72.6 | +56.5 | 1.115 | 0.852 | 0.796 | 1 | 0 | 0 |
+| Hybrid vs tracer B | 12 | 84.8 | +84.8 | 1.192 | 0.854 | 0.794 | 1 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 12 | 76.1 | +70.6 | 1.182 | – | – | 1 | 0 | 0 |
+| Pixel forest vs tracer A | 12 | 38.7 | +7.3 | 1.030 | 0.869 | 0.858 | 1 | 0 | 0 |
+| Pixel forest vs tracer B | 12 | 35.7 | +35.7 | 1.048 | 0.882 | 0.832 | 1 | 0 | 0 |
+| Pixel forest vs mean of A and B areas | 12 | 32.2 | +21.5 | 1.055 | – | – | 1 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 12 | 25.6 | -16.1 | 1.009 | 0.872 | 0.876 | 1 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer B | 12 | 23.1 | +12.3 | 1.015 | 0.880 | 0.841 | 1 | 0 | 0 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 12 | 23.9 | -1.9 | 1.038 | – | – | 1 | 0 | 0 |
+| Tracer A vs tracer B | 12 | 31.8 | +28.3 | 1.036 | 0.860 | 0.857 | 1 | 0 | 0 |
+
+**Pooled, all 48 cells.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 48 | 39.8 | +31.3 | 1.115 | 0.842 | 0.832 | 19 | 0 | 1 |
+| Grow from leaf cores vs tracer B | 48 | 43.4 | +42.9 | 1.157 | 0.839 | 0.826 | 20 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 48 | 40.7 | +37.1 | 1.145 | – | – | 19 | 0 | 1 |
+| Hybrid vs tracer A | 48 | 39.3 | +31.9 | 1.115 | 0.843 | 0.832 | 19 | 0 | 1 |
+| Hybrid vs tracer B | 48 | 43.5 | +43.5 | 1.157 | 0.839 | 0.826 | 20 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 48 | 40.2 | +37.7 | 1.145 | – | – | 19 | 0 | 1 |
+| Pixel forest vs tracer A | 48 | 19.3 | +7.1 | 1.018 | 0.861 | 0.850 | 16 | 3 | 1 |
+| Pixel forest vs tracer B | 48 | 20.6 | +18.7 | 1.052 | 0.866 | 0.852 | 17 | 3 | 0 |
+| Pixel forest vs mean of A and B areas | 48 | 17.9 | +12.9 | 1.039 | – | – | 16 | 3 | 1 |
+| SAM 3 alone (reference row) vs tracer A | 48 | 13.7 | -5.6 | 1.001 | 0.870 | 0.884 | 19 | 0 | 2 |
+| SAM 3 alone (reference row) vs tracer B | 48 | 14.0 | +6.0 | 1.018 | 0.871 | 0.867 | 20 | 0 | 1 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 48 | 12.4 | +0.2 | 1.006 | – | – | 19 | 0 | 2 |
+| Tracer A vs tracer B | 48 | 18.4 | +11.6 | 1.034 | 0.857 | 0.866 | 19 | 1 | 0 |
+
+**Cells with plant in both traces: draw 1.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 17 | 60.7 | +49.0 | 1.141 | 0.832 | 0.833 | 0 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 17 | 63.1 | +61.6 | 1.145 | 0.823 | 0.840 | 0 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 17 | 60.8 | +55.3 | 1.145 | – | – | 0 | 0 | 0 |
+| Hybrid vs tracer A | 17 | 59.5 | +50.2 | 1.141 | 0.834 | 0.833 | 0 | 0 | 0 |
+| Hybrid vs tracer B | 17 | 62.8 | +62.8 | 1.145 | 0.824 | 0.840 | 0 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 17 | 59.6 | +56.5 | 1.145 | – | – | 0 | 0 | 0 |
+| Pixel forest vs tracer A | 17 | 26.7 | +14.6 | 1.018 | 0.853 | 0.862 | 0 | 0 | 0 |
+| Pixel forest vs tracer B | 17 | 32.4 | +27.2 | 1.056 | 0.850 | 0.868 | 0 | 0 | 0 |
+| Pixel forest vs mean of A and B areas | 17 | 27.3 | +20.9 | 1.036 | – | – | 0 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 17 | 20.4 | -4.3 | 0.993 | 0.869 | 0.885 | 0 | 0 | 1 |
+| SAM 3 alone (reference row) vs tracer B | 17 | 23.3 | +8.3 | 1.022 | 0.861 | 0.874 | 0 | 0 | 1 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 17 | 18.1 | +2.0 | 1.000 | – | – | 0 | 0 | 1 |
+| Tracer A vs tracer B | 17 | 29.4 | +12.6 | 1.031 | 0.853 | 0.872 | 0 | 0 | 0 |
+
+**Cells with plant in both traces: draw 2.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 11 | 79.8 | +61.0 | 1.115 | 0.851 | 0.796 | 0 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 11 | 91.9 | +91.9 | 1.192 | 0.854 | 0.794 | 0 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 11 | 83.5 | +76.5 | 1.182 | – | – | 0 | 0 | 0 |
+| Hybrid vs tracer A | 11 | 79.2 | +61.6 | 1.115 | 0.852 | 0.796 | 0 | 0 | 0 |
+| Hybrid vs tracer B | 11 | 92.5 | +92.5 | 1.192 | 0.854 | 0.794 | 0 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 11 | 83.0 | +77.1 | 1.182 | – | – | 0 | 0 | 0 |
+| Pixel forest vs tracer A | 11 | 42.2 | +8.0 | 1.030 | 0.869 | 0.858 | 0 | 0 | 0 |
+| Pixel forest vs tracer B | 11 | 38.9 | +38.9 | 1.048 | 0.882 | 0.832 | 0 | 0 | 0 |
+| Pixel forest vs mean of A and B areas | 11 | 35.1 | +23.5 | 1.055 | – | – | 0 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 11 | 28.0 | -17.5 | 1.009 | 0.872 | 0.876 | 0 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer B | 11 | 25.2 | +13.4 | 1.015 | 0.880 | 0.841 | 0 | 0 | 0 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 11 | 26.1 | -2.1 | 1.038 | – | – | 0 | 0 | 0 |
+| Tracer A vs tracer B | 11 | 34.7 | +30.9 | 1.036 | 0.860 | 0.857 | 0 | 0 | 0 |
+
+**Cells with plant in both traces: pooled.**
+
+| Pair | Cells | MAE mm² | Bias mm² | Median area ratio | Pooled IoU | Median IoU | Both empty | Only reference empty | Only this one empty |
+|---|---|---|---|---|---|---|---|---|---|
+| Grow from leaf cores vs tracer A | 28 | 68.2 | +53.7 | 1.128 | 0.842 | 0.832 | 0 | 0 | 0 |
+| Grow from leaf cores vs tracer B | 28 | 74.5 | +73.5 | 1.157 | 0.839 | 0.826 | 0 | 0 | 0 |
+| Grow from leaf cores vs mean of A and B areas | 28 | 69.7 | +63.6 | 1.146 | – | – | 0 | 0 | 0 |
+| Hybrid vs tracer A | 28 | 67.2 | +54.7 | 1.128 | 0.843 | 0.832 | 0 | 0 | 0 |
+| Hybrid vs tracer B | 28 | 74.5 | +74.5 | 1.157 | 0.839 | 0.826 | 0 | 0 | 0 |
+| Hybrid vs mean of A and B areas | 28 | 68.8 | +64.6 | 1.146 | – | – | 0 | 0 | 0 |
+| Pixel forest vs tracer A | 28 | 32.8 | +12.0 | 1.024 | 0.862 | 0.860 | 0 | 0 | 0 |
+| Pixel forest vs tracer B | 28 | 35.0 | +31.8 | 1.052 | 0.867 | 0.861 | 0 | 0 | 0 |
+| Pixel forest vs mean of A and B areas | 28 | 30.4 | +21.9 | 1.041 | – | – | 0 | 0 | 0 |
+| SAM 3 alone (reference row) vs tracer A | 28 | 23.3 | -9.5 | 1.004 | 0.870 | 0.884 | 0 | 0 | 1 |
+| SAM 3 alone (reference row) vs tracer B | 28 | 24.0 | +10.3 | 1.018 | 0.871 | 0.867 | 0 | 0 | 1 |
+| SAM 3 alone (reference row) vs mean of A and B areas | 28 | 21.3 | +0.4 | 1.009 | – | – | 0 | 0 | 1 |
+| Tracer A vs tracer B | 28 | 31.5 | +19.8 | 1.034 | 0.857 | 0.868 | 0 | 0 | 0 |
+
+**Cells empty in both traces.** Per method, the number of these cells in which it marks any plant inside the
+cell outline, and its total and largest area there.
+
+| Set | Cells empty in both traces | Method | Cells it marks any plant in | Total mm² | Largest mm² (cell) |
+|---|---|---|---|---|---|
+| Draw 1 (36 cells) | 18 | Grow from leaf cores | 0 | 0.0 | – |
+| Draw 1 (36 cells) | 18 | Hybrid | 0 | 0.0 | – |
+| Draw 1 (36 cells) | 18 | Pixel forest | 3 | 8.7 | 7.9 (D12, tray 11 B5) |
+| Draw 1 (36 cells) | 18 | SAM 3 alone (reference row) | 0 | 0.0 | – |
+| Draw 2 (12 cells) | 1 | Grow from leaf cores | 0 | 0.0 | – |
+| Draw 2 (12 cells) | 1 | Hybrid | 0 | 0.0 | – |
+| Draw 2 (12 cells) | 1 | Pixel forest | 0 | 0.0 | – |
+| Draw 2 (12 cells) | 1 | SAM 3 alone (reference row) | 0 | 0.0 | – |
+| Pooled (48 cells) | 19 | Grow from leaf cores | 0 | 0.0 | – |
+| Pooled (48 cells) | 19 | Hybrid | 0 | 0.0 | – |
+| Pooled (48 cells) | 19 | Pixel forest | 3 | 8.7 | 7.9 (D12, tray 11 B5) |
+| Pooled (48 cells) | 19 | SAM 3 alone (reference row) | 0 | 0.0 | – |
+
+**Pooled, per tray: MAE in mm² against the mean of the two tracers' areas** (8 cells each, 6 from draw 1 and 2
+from draw 2; last column: tracer A against tracer B).
+
+| Tray | Cells | Grow from leaf cores | Hybrid | Pixel forest | SAM 3 alone | Tracer A vs B |
+|---|---|---|---|---|---|---|
+| 8 | 8 | 54.2 | 52.8 | 17.6 | 13.3 | 19.3 |
+| 9 | 8 | 27.3 | 26.5 | 15.4 | 8.5 | 18.0 |
+| 11 | 8 | 14.7 | 14.7 | 6.8 | 19.4 | 22.9 |
+| 12 | 8 | 100.2 | 99.1 | 54.5 | 23.0 | 34.1 |
+| 25 | 8 | 20.6 | 20.6 | 4.3 | 7.3 | 10.6 |
+| 51 | 8 | 27.2 | 27.2 | 9.1 | 3.1 | 5.3 |
+
+The per-tray rows of each draw, and the statistics over the cells both tracers marked clear (descriptive only),
+are in `scores.json` and not repeated here. Per-cell areas: `experiments/d6-hybrid-repro/d4/trace/results-48/per_cell.csv`;
+all statistics: `results-48/scores.json`; the 24 traces of the second draw: `results/tracer-A2/` and
+`results/tracer-B2/` (draw 1's in `results/tracer-A/` and `results/tracer-B/`). The blind crops (`blind2/`) and
+the key are on media-server only (`~/temp.nobackup/d6-hybrid-repro/d4/trace/`; the key is rebuilt by
+`build_trace_d4.py --draw 2`), and so is the scorer's printed output (`score48_run.txt` there).
+
+**Figures (added 2026-12-17).** Drawn after the results above, from the same files; no new measurement. Both made
+by `experiments/d6-hybrid-repro/d4/trace/plot_traces.py` (`<matplotlib venv>/bin/python -B plot_traces.py 48`),
+which renders the traces with `score_d4_traces.py`'s own functions and checks every rendered pixel count
+against `results-48/per_cell.csv`; the bar values are read from `results-48/scores.json`. Rule for the cells of
+the first figure, as 65.13.1's: of the 28 pooled cells with plant in both traces, the ones whose pixel forest area ÷
+mean of the two trace areas (inside the cell outline) is nearest the 10th, 40th, 60th and 90th percentile.
+Picked: tray 11 cell D4 (10th, D38, draw 2), tray 25 cell B5 (40th, D18, draw 1), tray 51 cell D4 (60th, D31,
+draw 1), tray 12 cell C3 (90th, D23, draw 1).
+
+![Four of the 48 D4 cells: photo, tracer A, tracer B, grow, hybrid, pixel forest](figures/65/d4_traces_48.png)
+
+*Figure: four of the 48 blind-traced D4 cells (both draws) on the late photo (2 Dec 2026 10:01 UTC), one per row,
+chosen by the percentile rule above. Columns, colours, lines and labels as 65.13.1's first figure: the photo with
+the cell outline in magenta; tracer A's and tracer B's outlines filled white, with their areas; the pixels grow
+from leaf cores, the hybrid and the pixel forest mark as plant inside the cell outline (dark grey outside, not
+scored), with tracer A's outline solid yellow and tracer B's dashed yellow; below each mask its area ÷ the mean
+trace area and its IoU with each trace. The notes say which draw each row comes from. No row needed turning.
+mm² at table height.*
+
+![MAE, pooled IoU and plant in empty cells, pooled 48 cells](figures/65/d4_traces_scores_48.png)
+
+*Figure: the "Pooled, all 48 cells" table and the pooled rows of the empty-cells table above as bars. Top left:
+mean absolute area difference per cell in mm²; top right: pooled IoU; for grow from leaf cores, the hybrid, the
+pixel forest and SAM 3 alone (reference row), each against tracer A (solid bar) and tracer B (hatched, lighter
+bar), with tracer A against tracer B as a dashed line (18.4 mm², pooled IoU 0.857). Bottom: of the 19 cells
+empty in both traces, the number in which each method marks any plant, with its total and largest area there.
+Data: `results-48/scores.json`.*
+
+**Interpretation:** pending review.
+
+**What it does not cover.** One photo, one date, one experiment. The soil class that chose the second draw is
+one by-eye pass by an AI, from the photo, not checked by a person. The reference is two AI tracers of one model
+family, one pass each, checked against hand outlines only on potato (65.2) and never by a person on these
+species; agreement between them says how alike they trace, not that either is right. The pooled set
+over-represents soil cells (the second draw is soil cells only), so pooled numbers are not a photo-wide
+average; draw 1 alone is the random sample of the photo's plant cells. Draw 2 is 12 cells, 2 per tray, and the
+pooled per-tray rows rest on 8 cells each. The cell polygon frame and the table-height mm² are as 65.13. The
+forest was trained on potato only.
+
+### 65.15 The hybrid's 1-minute noise on blue mats, beside grow and the pixel forest (method written 2026-12-17, before any number of this section was computed; development check)
+
+**Label: development check.** Question: how much does the hybrid's cell area change between photos taken
+about 1 minute apart, with nothing moved? This is the statistic of log 64.15 (the forest's 1-minute noise,
+reported in mm² and as a share of the plant's area), here computed for grow, the hybrid and the pixel forest
+on the same photo pairs.
+
+**Photos.** Experiment 18, the reprocess copy (R444, read only), 6 Nov 2026, trays 3, 4, 5 and 6 on the blue
+mats laid that morning (log 36). The window after the mats, 09:14:53 to 09:27:53 UTC, 14 photos, none with an
+exclusion; their hybrid masks were made for 65.4 (`exp18/run_masks.py`, `~/temp.nobackup/d6-hybrid-repro/
+exp18/masks/`), so SAM 3 is not run again. The window before the mats (08:30 to 09:00 UTC) holds 3 photos
+without an exclusion (08:30:53 to 08:32:53), so 2 pairs; on soil the hybrid adds nothing (65.4: 0 px on 55
+bare photo-trays), so there its noise equals grow's by construction. That window is run only as a check that
+the hybrid equals grow there, not as a measurement of the hybrid. The photos 09:00 to 09:14 (visit, light
+changing) are not used. The D6 study's two repeat photos (09:30 and 10:00 UTC) are 30 minutes apart, not 1
+minute, and are not used.
+
+**Masks per photo.** Grow from leaf cores (`methods.grow`, src unchanged), run again on each photo; its cell
+areas must equal 65.4's stored `grown_px` for every cell (checked, the run stops if not). Hybrid: 65.4's
+stored cell areas (`cells.json`, `hybrid_px`). Pixel forest: plan 2 v1 (`p2_v1_interim.joblib`, threshold
+from `frozen_v1.json`), smallest kept piece **4 mm²** (the setting since 2026-12-16, log 64.15), run on each
+photo. Cell areas by the cell rule (`score.cell_pieces_for`), mm² = px × the tray's stored mm² per px, the
+same for every method.
+
+**Pairs and statistic: as log 64.15, unchanged.** `harness/steadiness.py`: consecutive photos, neither
+excluded, at most 150 s apart; per tray, placed in both photos with none of the bad warnings, and its stored
+centre moved at most 100 px; change = area in the second photo − area in the first, per plant cell; the
+cell's band is set by the mean of the two areas (bands of log 38.1). Per method and band: number of
+pair-cells, root mean square (RMS) of the change in mm², median and 95th percentile of the absolute change,
+and the RMS as a share of the band's mean cell area (the mean of the pair means in that band). Also the RMS
+pooled over cells of 1 mm² and above.
+
+**Verdict rule (fixed here), T1 as read in 64.15.** For each band of 1 mm² and above that has at least 30
+pair-cells, the method's RMS ÷ grow's RMS on the same pairs; a method passes T1 if every such band is at most
+1.10. Reported for the hybrid and for the forest. Every pair-cell with an absolute change over 100 mm² is
+listed by tray and cell, so a cell-switching effect like 64.2.1's can be seen.
+
+**Outputs.** `experiments/d6-hybrid-repro/exp18/stability.py`; results in `exp18/stability/`
+(`bands.csv`, `summary.json`, `big_changes.csv`); figure `docs/figures/65/hybrid_stability.png` (one colour
+per method, `compare/palette.py`).
+
+**What this does not cover.** 13 minutes of one morning, one experiment, four trays, 13 photo pairs: the
+bands rest on a few hundred pair-cells at most. The mats had just been laid and the researcher had just left;
+plants may still have been settling. Potato only. The forest's 14 Nov figures (64.15) are a different day and
+are quoted beside these only as context, not compared. The hybrid's noise on soil is grow's, by its rule.
+
+**Results:** 65.15.1 below.
+
+#### 65.15.1 Results (2026-12-17; development check)
+
+Run `exp18/stability.py` after the method commit (`b90a5f7`), on media-server (app venv, plan 2 libraries,
+forest 16 jobs, CPU); console output `~/temp.nobackup/d6-hybrid-repro/exp18/stability_run.txt` (not in the
+repo); tables `experiments/d6-hybrid-repro/exp18/stability/` (`summary.json`, `bands.csv`, `big_changes.csv`).
+Every photo's JPEG matched 65.4's stored hash, and grow run again matched 65.4's stored areas in every cell (the
+run asserts both). No departure from the method.
+
+**After the mats, 09:14:53 to 09:27:53 UTC: 14 photos, 13 pairs, 988 pair-cells per method** (trays 3 to 6,
+19 plant cells each; no tray moved, none with a warning).
+
+| Band (mm²) | Grow: n, RMS mm² (% of band's mean area) | Hybrid: n, RMS (%) | Forest: n, RMS (%) | Hybrid ÷ grow | Forest ÷ grow |
+|---|---|---|---|---|---|
+| 10 to 20 | 2, 3.08 (15.8%) | none | none | | |
+| 20 to 50 | 164, 2.24 (6.3%) | 82, 8.16 (21.7%) | 48, 2.07 (5.3%) | 3.64 | 0.93 |
+| 50 to 100 | 324, 2.95 (3.8%) | 280, 4.70 (6.0%) | 253, 1.60 (2.1%) | 1.59 | 0.54 |
+| 100 to 200 | 472, 2.47 (1.8%) | 522, 3.44 (2.4%) | 570, 2.17 (1.5%) | 1.39 | 0.88 |
+| 200 to 500 | 26, 2.92 (1.1%) | 104, 2.35 (1.0%) | 117, 2.26 (1.0%) | 0.80 | 0.77 |
+| All cells of 1 mm² and above (the same 988 pair-cells) | 2.62 | 4.32 | 2.04 | 1.65 | 0.78 |
+
+Median absolute change per band: grow 1.28 to 2.50 mm², hybrid 0.97 to 1.57, forest 0.98 to 1.46
+(`bands.csv`). Each method's cells fall in its own bands (the methods read different areas), so band rows
+hold different cells per method; the last row holds the same cells for all three. Grow's 200 to 500 band
+(26) has fewer than 30 pair-cells, so its ratios do not count for T1.
+
+- **T1 by the rule as written: the hybrid FAILS** (20 to 50: 3.64, 50 to 100: 1.59, 100 to 200: 1.39 times
+  grow; 200 to 500: 0.80). **The forest passes** (0.93, 0.54, 0.88; 200 to 500: 0.77).
+- **Changes over 100 mm²:** none, for any method (`big_changes.csv` is empty).
+- **Where the hybrid's changes are.** The 10 largest of its 988 changes give 43% of its sum of squares (grow
+  13%, forest 12%). The largest are tray 6 cell B2 (-35.2, +35.2, +29.7, +28.2 mm²) and tray 6 cell C4 (-27.0,
+  +26.8 mm²); the largest for grow are 11.9 mm² (tray 5 D1) and for the forest 9.0 mm² (tray 5 D4).
+- **Photos where the hybrid adds nothing.** Of 1,064 photo-cells where grow marks plant, the hybrid's area
+  equals grow's in 28. In 6 of the 76 cells (tray 4 D3; tray 6 A2, A5, B2, C4, D4) the hybrid adds pixels in
+  some photos and none in others. Tray 6 B2, in photo order: added, added, added, added, added, none, added,
+  added, none, added, added, none, none, added; C4: added ×5, none ×2, added ×2, none, added ×2, none ×2.
+  Where it adds nothing, its area falls to grow's (B2: 78 against 114 mm² a minute earlier).
+
+**Before the mats (check only), 08:30:53 to 08:32:53 UTC: 3 photos, 2 pairs, 133 pair-cells.** The hybrid
+equals grow in every cell of every photo (check passed). Grow pooled RMS 5.68 mm², forest 3.85 mm² (2 pairs;
+not a measurement, reported for completeness).
+
+![1-minute noise per cell-size band and pooled, grow, the hybrid and the pixel forest on blue mats](figures/65/hybrid_stability.png)
+
+*Figure: RMS of the 1-minute change of a cell's plant area, per band (left; above each bar the RMS in mm², as
+% of the band's mean cell area, and the number of pair-cells) and over all 988 pair-cells, the same for each
+method (right). Grow from leaf cores grey, the hybrid dark gold, the pixel forest red (`compare/palette.py`).
+Made by `exp18/plot_stability.py` from `stability/summary.json`.*
+
+![Tray 6 cell B2 over 14 photos and its masks in 6 consecutive photos](figures/65/hybrid_stability_cell.png)
+
+*Figure (added after the results were seen; not named in the method, and the cell was chosen from the results):
+top, the plant area of tray 6 cell B2 by each method in all 14 photos; below, the photo and each method's
+mask, zoomed to the plant with the same box in every photo, in the 6 consecutive photos where the hybrid's area
+of this cell changes most. This is the hybrid's worst stretch on its worst cell, not a typical one. Made by
+`exp18/plot_stability.py` (the forest's mask for tray 6 recomputed for these 6 photos; grow's and the hybrid's
+from 65.4's saved masks).*
+
+**Interpretation:** pending review.
+
+**What it does not cover.** As the method: 13 minutes of one morning, one experiment (potato), four trays on
+mats laid that morning, 13 photo pairs; bands of a few hundred pair-cells at most, grow's 200 to 500 band 26.
+The forest figures of 64.15 (14 Nov) are another day and are not compared with these. The hybrid's noise on
+soil is grow's by its rule (checked on 2 pairs). Why SAM 3 adds nothing to a cell in some photos was not
+investigated.
+
+### 65.16 Scorecard of grow, the hybrid and the pixel forest (compilation, 2026-12-17)
+
+A compilation of results logged above, for sharing; it adds no measurement. Made by
+`experiments/d6-hybrid-repro/compare/plot_scorecard.py`: the D4 and 1-minute numbers are read from
+`d4/trace/results-48/scores.json` and `exp18/stability/summary.json`; the rest are copied from 65.4, 65.5.1,
+65.6 and 65.7 (pooled IoU on the 56 hand outlines 0.744 / 0.880 / 0.910; mean IoU on set B 0.787 / 0.897 /
+0.925; spread of group median ratio 0.217 / 0.084 / 0.052; mat step tray 4 and 5 -22.6 / -21.9%, -7.6 / -7.5%,
++3.7 / +8.3%), checked against the log text.
+
+![Grow, the hybrid and the pixel forest on six tests](figures/65/methods_scorecard.png)
+
+*Figure: six panels, grow from leaf cores grey, the hybrid dark gold, the pixel forest red: (1) pooled IoU on
+the 56 hand outlines; (2) mean IoU on set B's 60 plants; (3) spread of the soil groups' median area ratio;
+(4) the mat step on trays 4 and 5, grey band ±3%; (5) D4, mean absolute area difference per cell from tracer A
+and tracer B (48 cells), dashed line the tracers against each other; (6) pooled 1-minute RMS on blue mats
+(65.15.1). The notes give the sources, the run times and the references. Interpretation of panels 5 and 6:
+pending review.*
+
+**For the PMI presentation and the portfolio (decision, 2026-12-17).** This scorecard figure
+(`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
+and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
