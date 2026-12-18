@@ -991,3 +991,32 @@ def test_ffmpeg_failing_after_a_frame_is_stopped_and_its_part_file_removed(exper
     # Stopped and waited for by the time the failure is reported: not running, not a zombie.
     with pytest.raises(ProcessLookupError):
         os.kill(int(pid_file.read_text()), 0)
+
+
+def test_movie_selection_keeps_the_chosen_tray_and_other_trays_map_positions(experiment):
+    from tests.helpers import TABLE_STEM
+
+    _slot_grid_table()
+    hour = timedelta(hours=1)
+    for i, slot in enumerate(["North 2", "South 5"]):
+        _photo(experiment, START + i * hour, calibration=TABLE_STEM, centre=_place(slot),
+               others=((7, _place("North 5"), None), (8, _place("South 4"), None, "NE")))
+    request = dict(tray_id=4, start=START, end=START + 2 * hour, per_hour=1)
+    first, second = timelapse.choose_frames(experiment, compact=True, **request)["frames"]
+
+    assert [first["slot"], second["slot"]] == ["North 2", "South 5"]
+    assert second["previous_slot"] == "North 2"
+    assert second["since_move"] == 0
+    assert second["previous_place"] == ((1, 0), 0)
+    for frame in (first, second):
+        assert "readings" not in frame
+        assert frame["tray"]["tray_id"] == 4 and len(frame["tray"]["cells"]) == 4
+        mapped = {t["tray_id"]: t for t in frame["map_trays"]}
+        assert set(mapped) == {4, 7, 8}
+        assert mapped[4]["video"]
+        assert mapped[7]["place"] == (4, 0)
+        assert mapped[8]["place"] == (3, 1)
+        assert mapped[8]["turn"] == 180
+    # Other callers still get the whole reading by default.
+    full = timelapse.choose_frames(experiment, **request)["frames"]
+    assert len(full[0]["readings"]["trays"]) == 3

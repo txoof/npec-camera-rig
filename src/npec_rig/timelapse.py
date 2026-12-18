@@ -202,6 +202,21 @@ def _turn(tray: dict) -> int | None:
     return {(True, False): 0, (True, True): 90, (False, True): 180, (False, False): 270}[(west, north)]
 
 
+def _map_positions(readings: dict, slots: list[dict] | None) -> list:
+    """Keep only the position and turn needed to draw each tray on the frame's map."""
+    places = _slot_places(slots)
+    if places is None:
+        return []
+    positions = []
+    for tray in readings["trays"]:
+        if tray["tray_id"] is None or tray["placement"] != "placed" or tray["not_counted"]:
+            continue
+        centre = tray["centre_px"]
+        positions.append((tray["tray_id"], nearest_slot(*centre, slots)[0],
+                          _grid_place(centre, slots, places), _turn(tray)))
+    return positions
+
+
 def _smooth(frames: list[dict], tray_id: int) -> None:
     """Give each frame `map_trays`: every tray seen in its photo, in its place on the table's grid
     (`_grid_place`) found from the tray's own centre in that photo, a slot's place or between places
@@ -215,20 +230,12 @@ def _smooth(frames: list[dict], tray_id: int) -> None:
     last: dict[int, str | None] = {}
     for i, frame in enumerate(frames):
         frame["map_trays"] = []
-        places = _slot_places(frame["slots"])
-        if places is None:
-            continue
-        for t in frame["readings"]["trays"]:
-            tid = t["tray_id"]
-            if tid is None or t["placement"] != "placed" or t["not_counted"]:
-                continue
-            # A stay is the run of frames in one nearest slot, the rule the frame's "Slot:" text uses
-            # (`_slots_over_time`), not whether the tray lies inside the slot's box: a tray at the edge of
-            # its box, in and out by the noise of the reading, has not moved.
-            slot, place = nearest_slot(*t["centre_px"], frame["slots"])[0], _grid_place(t["centre_px"], frame["slots"], places)
+        positions = frame.pop("map_positions")
+        for tid, slot, place, turn in positions:
+            # Use the nearest slot for a stay even when the centre moves just outside its box.
             if tid not in stays or slot != last[tid]:
                 stays.setdefault(tid, []).append([])
-            stays[tid][-1].append((i, place, _turn(t)))
+            stays[tid][-1].append((i, place, turn))
             last[tid] = slot
     for tid, runs in stays.items():
         for k, run in enumerate(runs):
@@ -242,7 +249,7 @@ def _smooth(frames: list[dict], tray_id: int) -> None:
 
 
 def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: datetime, per_hour: int,
-                  mask: str | None = None, cell: str | None = None) -> dict:
+                  mask: str | None = None, cell: str | None = None, compact: bool = False) -> dict:
     """The photos of tray `tray_id` that become frames, from `start` up to `end`: in each step of
     the clock (`per_hour` steps an hour), the first photo with a usable tray (`usable_tray`) and,
     with `mask` (a key of MASK_KINDS), that mask saved: a photo read before grow from leaf cores
@@ -250,7 +257,8 @@ def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: dat
     `frames`: one dict per frame, oldest first, with the photo's `capture` row, its `readings` and
     the `tray`, its calibration's `slots`, the tray's `slot` and `previous_slot` (`_slots_over_time`)
     and `gap_minutes`, the lit time skipped just before it. `skipped`: the steps that had photos but none usable, not counting steps with the
-    lights off in every photo."""
+    lights off in every photo. The encoder asks for `compact` frames: keep the chosen tray
+    and map positions but drop the full `readings` for the other trays."""
     if per_hour not in PER_HOUR:
         raise ValueError(f"per_hour must be one of {PER_HOUR}")
     captures = {c["id"]: c for c in database.captures_for_experiment(experiment_id)}
@@ -284,8 +292,13 @@ def choose_frames(experiment_id: int, *, tray_id: int, start: datetime, end: dat
                 slot, previous = slots.get(capture["id"], (None, None))
                 if capture["calibration"] not in layouts:
                     layouts[capture["calibration"]] = slot_layout(capture["calibration"])
-                frames.append({"capture": capture, "readings": readings, "tray": tray, "slots": layouts[capture["calibration"]],
-                               "slot": slot, "previous_slot": previous, "gap_minutes": gap * 60 // per_hour})
+                layout = layouts[capture["calibration"]]
+                frame = {"capture": capture, "tray": tray, "slots": layout,
+                         "slot": slot, "previous_slot": previous, "gap_minutes": gap * 60 // per_hour,
+                         "map_positions": _map_positions(readings, layout)}
+                if not compact:
+                    frame["readings"] = readings
+                frames.append(frame)
                 gap = 0
                 break
             dark = dark and readings is not None and readings["exclusion"] == "lights off"
@@ -924,7 +937,7 @@ def _make(request: dict, folder: str) -> None:
             chosen = choose_frames(
                 request["experiment_id"], tray_id=tray_id, start=datetime.fromisoformat(request["start"]),
                 end=datetime.fromisoformat(request["end"]), per_hour=request["per_hour"],
-                mask=mask, cell=request.get("cell"))
+                mask=mask, cell=request.get("cell"), compact=True)
             frames, skipped = chosen["frames"], skipped + chosen["skipped"]
             unreadable = _once(unreadable, chosen["unreadable"])
             if not frames:
@@ -934,6 +947,7 @@ def _make(request: dict, folder: str) -> None:
             target = out / f"tray-{tray_id}.part"
             drawn, left_out = _encode(experiment, frames, request, mask, target, lambda i, bad: _write_progress(
                 out, {**state, "done": i, "unreadable": len(_once(unreadable, bad)), "unreadable_photos": _once(unreadable, bad)}))
+            del frames, chosen  # release this tray before choosing the next one
             unreadable = _once(unreadable, left_out)
             if drawn:  # a tray none of whose photos could be read is left out
                 made.append((tray_id, target, drawn))
