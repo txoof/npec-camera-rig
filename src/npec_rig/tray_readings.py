@@ -271,10 +271,10 @@ def _read_photo(path: str, *, reuse_mask: bool, unless_measured: bool, held_on_l
         recount = blocker is None
         if blocker is not None and not (photo_file(path) or Path()).is_file():
             raise NotReprocessed(f"{path}: the photo is gone and its saved masks cannot be counted again: {blocker}")
-    calibration, measures, cells, grown, new_masks = (
-        _measures(path, record["calibration"], outlined, recount, tags, record, saved, strict=reuse_mask)
-        if outlined else (None, [], [], [], None))
     size = _photo_size(path) if outlined else None
+    calibration, measures, cells, grown, new_masks = (
+        _measures(path, record["calibration"], outlined, recount, tags, record, saved, strict=reuse_mask, size=size)
+        if outlined else (None, [], [], [], None))
     # No area now, whether or not any tray was outlined (review of #334): a saved area is kept.
     _refuse_worse(path, saved, status, areas_lost=not measures)
     measured = dict(zip(map(id, outlined), measures, strict=True)) if measures else {}
@@ -493,6 +493,7 @@ def _saved_by_this_segmenter(saved: dict | None) -> bool:
 def _measures(
     path: str, photo_calibration: str, placed: list[TrayPlacement], recount: bool = False,
     tags: list[TagDetection] = (), record: dict | None = None, saved: dict | None = None, strict: bool = False,
+    size: tuple[int, int] | None = None,
 ) -> tuple[str | None, list[segmentation.PlantMeasure], list, list, tuple | None]:
     """The calibration used, each placed tray's plant measure, each one's cells with their plant
     by both methods and each 2 x 2 tray's A1 bearing (`_measured_cells`), and each tray's plant by
@@ -515,15 +516,22 @@ def _measures(
             try:
                 mask = segmentation.load_mask(path)
                 grown = segmentation.load_mask(path, segmentation.GROWN_MASK)
-            except Exception as exc:  # a truncated or corrupt mask file
+                # A readable PNG of another size silently clips the outlines, even to zero
+                # area. Both masks must match each other and the original if still present.
+                if mask is None or grown is None:
+                    raise ValueError("a saved mask is missing")
+                if mask.shape != grown.shape or (size is not None and mask.shape[::-1] != size):
+                    raise ValueError("saved mask dimensions disagree with the photo or each other")
+            except Exception as exc:  # a truncated, missing or mismatched mask file
                 if rig_db_locked(exc) or not (photo_file(path) or Path()).is_file():
                     raise
-                logger.exception("A saved mask of %s cannot be read: growing the photo again", path)
+                logger.exception("Cannot reuse the saved masks of %s: growing the photo again", path)
+                mask = grown = None  # drop any full-size mask before decoding the photo
                 recount = False
         if recount:
             levels = _saved_levels(saved, placed)
-            if mask is None or grown is None or any(level is None or level[1] is None for level in levels):
-                raise NotReprocessed(f"{path}: a saved mask or the saved levels are missing")
+            if any(level is None or level[1] is None for level in levels):
+                raise NotReprocessed(f"{path}: the saved levels are missing")
         else:
             mask, grown, levels = _segment(path, placed, tags, scale_field, strict=strict)
         # A tray with no cutoff (its box lay outside the photo) has no grown area (#483).

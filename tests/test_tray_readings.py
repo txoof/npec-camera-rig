@@ -1804,6 +1804,37 @@ def test_reprocess_grows_the_photo_again_when_a_saved_mask_cannot_be_read(monkey
     assert tray["area_mm2"] is not None
 
 
+def test_reprocess_keeps_the_saved_reading_when_the_masks_have_different_sizes_and_the_photo_is_gone(monkeypatch) -> None:
+    # A perfectly readable PNG of another size used to overwrite the grown area with zero.
+    _soil_tray_scene(monkeypatch)
+    path = _photo()
+    tray_readings.read_photo(path)
+    captures.photo_file(path).unlink()
+    before = _saved(path)
+    segmentation.save_mask(path, np.zeros((40, 50), dtype=bool), segmentation.GROWN_MASK)
+
+    with pytest.raises(tray_readings.NotReprocessed, match="dimensions"):
+        tray_readings.read_photo(path, reuse_mask=True)
+
+    assert _saved(path) == before
+
+
+def test_reprocess_regrows_both_masks_when_they_match_each_other_but_not_the_photo(monkeypatch) -> None:
+    _soil_tray_scene(monkeypatch)
+    path = _photo()
+    tray_readings.read_photo(path)
+    for kind in ("", segmentation.GROWN_MASK):
+        segmentation.save_mask(path, np.zeros((40, 50), dtype=bool), kind)
+
+    [tray] = tray_readings.read_photo(path, reuse_mask=True)["trays"]
+
+    assert tray["area_mm2"] == pytest.approx(900, rel=0.02)
+    assert tray["grown_area_mm2"] == pytest.approx(1156, rel=0.01)
+    for kind in ("", segmentation.GROWN_MASK):
+        with Image.open(segmentation.mask_file(path, kind)) as image:
+            assert image.size == (2000, 2200)
+
+
 def test_reprocess_does_not_count_a_reading_saved_with_its_cells_not_worked_out(monkeypatch) -> None:
     """A tray saved with "cells not worked out" has no cells to count again: with the photo gone
     nothing is saved (#483, fifth review)."""
