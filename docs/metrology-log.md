@@ -21543,7 +21543,13 @@ Helios itself changes anything beyond what moving a tray on the table does.
   higher after, median +23.4 %; neither scale nor table spot explains it).
 - *Apparent mat changes come from viewing angle.* Before the trip tray 1 stood on one side of the
   camera, after it on the opposite side. The camera then looks into each cell from opposite angles,
-  so the pot walls hide different edges of the mat. The visible differences in the blue mat at the
+  so the pot walls hide different edges of the mat. The recorded positions (from the tray's tag and
+  outline, `experiments/round3-helios/tray_positions.csv` and `tray_moves.csv`): before, capture 23610 at
+  09:27:53 UTC (10:27 local), the tray's centre at (6835, 4898) px, lower right of the picture,
+  2672 px from the picture centre; after, capture 23664 at 10:21:53 UTC (11:21 local), at
+  (6872, 2218) px, upper right of the picture, 2616 px from the centre, turned half a turn (tag
+  heading 89.9° before, 269.4° after). The tray moved 549 mm across the picture and was out for
+  54 minutes. Its distance from the picture centre stayed almost the same. The visible differences in the blue mat at the
   cell edges come from this angle, not from the mat moving. Mat-overlap numbers in this setup
   therefore cannot show mat movement when a tray changes sides of the camera.
 
