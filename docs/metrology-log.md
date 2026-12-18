@@ -21598,4 +21598,15 @@ Nothing was written or run on the production rig. Experiment "Preliminary test p
 - Figure: [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): the
   change in seen area per plant for the three groups.
 
+**Figures marked for the UU AI group presentation (2026-12-18).** Chosen on review of every figure of this section; the others are kept in the log only.
+
+- [figures/66/66_tag_table_map_6nov.png](figures/66/66_tag_table_map_6nov.png): tag size error by position on the table, 6 Nov (rig before and after, Helios).
+- [figures/66/66_tag_table_map_12nov.png](figures/66/66_tag_table_map_12nov.png): the same on 12 Nov; the pattern holds on a second day.
+- [figures/66/66_tag_error_vs_centre.png](figures/66/66_tag_error_vs_centre.png): tag area error against distance from the photo centre, both dates in one panel.
+- [figures/66/66_tag_before_helios_after.png](figures/66/66_tag_before_helios_after.png): tag side length per tray, rig before, Helios and rig after, both dates; readings near the centre are ringed.
+- [figures/66/66_tag_crops.png](figures/66/66_tag_crops.png): tray 4's tag cropped from rig before, Helios and rig after, with a table-position diagram under each. By eye the near-centre crop is no softer; what changes is the size reading (about 3.5 % small near the middle, within 0.6 % further out).
+- [figures/66/66_plants_masks.png](figures/66/66_plants_masks.png): three plants, rig before, Helios and rig after, same orientation; both systems find and outline the plants reliably.
+- [figures/35.6/disturbance_tray1_D3_D5.jpg](figures/35.6/disturbance_tray1_D3_D5.jpg): tray 1, cells D3 and D5, 6 Nov, before and after; soil moved during the trip. The differences at the edges of the mat come from the tray's angle to the camera (opposite sides of the camera before and after), not from the mat moving.
+- [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): production rig, change in seen plant area. Picking a tray up and putting it back changes the seen area slightly (6.9 % against 4.1 % left alone), about as much as moving it on the table (7.3 %). Helios trips are one such move; the data cannot separate a Helios trip from any other lift and return.
+
 **Results: pending.**
