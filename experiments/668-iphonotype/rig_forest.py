@@ -3,7 +3,15 @@ Model: runs/plan2/models/p2_v1_interim.joblib (the frozen #666 forest), threshol
 (runs/plan2/frozen_v1.json), cells by npec_rig.segmentation.measure_cells (the app's cell rule), scale = the
 calibration saved with each capture (ScaleField, as the app), tag scale beside (39.95 mm calliper tag).
    rig_forest.py pairs | noise [N_NEAREST]
-Writes plants/rig_areas.csv (long schema), plants/masks/<capture>.npz (packed, compressed), plants/rig_forest.log.
+Writes plants/rig_areas_<mode>.csv (long schema), plants/masks/<capture>.npz (packed, compressed), plants/rig_forest.log.
+"pairs" (2026-12-18, review fix): before-photos from round3-helios/bracket.json, after-photo = the one stable photo per date in
+after_photos.csv (after_photo.py), for all 7 trays; it also writes plants/bracket_single_after.json (bracket.json with
+after_id, after_at, after_path replaced; out_minutes unchanged), which plant_areas.py and the other plant scripts read.
+Order of the chain: after_photo.py (writes after_photos.csv), tag_compare.py, rig_forest.py pairs, rig_forest.py noise,
+plant_areas.py, flag_disturbance.py, flag_small.py, then the figure scripts. Not rerun end to end in the review fix:
+only the logic of single_after_bracket() was checked (module not imported: joblib missing in the tool environment), and it reproduces the existing bracket_single_after.json exactly. (tag_compare.py
+opens after_photos.csv when imported and after_photo.py imports tag_compare, so the very first creation of
+after_photos.csv needs that csv to exist; the first-run file is kept in the data folder.)
 Run with PYTHONPATH=<wt>/src:<plan2 pylib>."""
 import csv, json, math, os, sqlite3, sys, time
 from datetime import datetime, timedelta
@@ -103,10 +111,24 @@ def noise_captures(before_id, tray_tags, nearest=None):
     return ids[:nearest] if nearest else ids
 
 
+AFTER_CSV = f"{HOME}/temp.nobackup/npec-668-data/after_photos.csv"
+
+
+def single_after_bracket():
+    """bracket.json with the one stable after-photo per date (after_photos.csv); written to plants/bracket_single_after.json."""
+    after = {a["date"]: a for a in csv.DictReader(open(AFTER_CSV))}
+    out = []
+    for b in json.load(open(BRACKET)):
+        a = after[b["date"]]
+        out.append(dict(b, after_id=int(a["capture_id"]), after_at=a["time_utc"], after_path=a["photo_path"]))
+    json.dump(out, open(f"{OUT}/bracket_single_after.json", "w"), indent=1)
+    return out
+
+
 def main():
     mode = sys.argv[1]
     nearest = int(sys.argv[2]) if len(sys.argv) > 2 else None
-    br = json.load(open(BRACKET))
+    br = single_after_bracket()
     fn = model()
     path = f"{OUT}/rig_areas_{mode}.csv"
     done = set()
@@ -115,10 +137,7 @@ def main():
     w = csv.DictWriter(open(path, "a", newline=""), FIELDS)
     if not done: w.writeheader()
     jobs = {}
-    if mode == "after":      # one after-photo per date for every tray (after_photos.csv, Aaron)
-        for a in csv.DictReader(open(f"{HOME}/temp.nobackup/npec-668-data/after_photos.csv")):
-            jobs[(int(a["capture_id"]), "after")] = set(range(1, 8))
-    elif mode == "pairs":
+    if mode == "pairs":
         for b in br:
             for k, role in (("before_id", "before"), ("after_id", "after")):
                 jobs.setdefault((b[k], role), set()).add(b["tray_tag"])
@@ -128,7 +147,7 @@ def main():
                 jobs.setdefault((cid, "noise"), set()).add(b["tray_tag"])
     for (cap, role), tags in sorted(jobs.items(), key=lambda kv: kv[0][0]):
         if str(cap) in done: continue
-        rows, info = run_photo(fn, cap, role, tags, save_mask=(mode in ("pairs", "after")))
+        rows, info = run_photo(fn, cap, role, tags, save_mask=(mode == "pairs"))
         w.writerows(rows); w.writerow  # noqa
         print(cap, role, sorted(tags), info, flush=True)
         sys.stdout.flush()

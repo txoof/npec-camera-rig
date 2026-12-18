@@ -57,8 +57,11 @@ if __name__ == "__main__":
     for t in sorted({k[0] for k in keys}):
         kk = [k for k in keys if k[0] == t]
         sv = stat([f["0935"][k] for k in kk], [R["0935"][k][0] for k in kk]); md.append(f"- tray tag {t}: {sv['med']:+.3f} (n={sv['n']})")
-    ap = {r["camera_aperture"] for r in csv.DictReader(open(f"{H}/iphonotype-site/Evidence/0935/comparison.csv"))}
-    md.append("iPhonotype camera_aperture column values (first 3): " + ", ".join(sorted(ap)[:3]))
+    apd = {}
+    for r in csv.DictReader(open(f"{H}/iphonotype-site/Evidence/0935/comparison.csv")):
+        t, c = r["name"].split("-"); apd[(int(t), c)] = float(r["camera_aperture"])
+    apv = np.array([apd[k] for k in keys])  # numeric, only the positions used
+    md.append(f"iPhonotype camera_aperture over the {len(apv)} positions used (mm2, numeric): min {apv.min():.1f}, median {np.median(apv):.1f}, max {apv.max():.1f}")
     import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
     import palette as PL
     fig, ax = plt.subplots(figsize=(16, 9), dpi=110)
