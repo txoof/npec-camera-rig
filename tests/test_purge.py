@@ -262,7 +262,8 @@ def test_purge_blocks_on_a_photo_captured_after_the_export() -> None:
     assert detail["count"] == 1
 
 
-def test_purge_blocks_when_a_photo_missing_at_build_has_since_appeared() -> None:
+@pytest.mark.parametrize("restored", [(".jpg",), (".json",), (".jpg", ".json")])
+def test_purge_blocks_when_a_photo_missing_at_build_has_since_appeared(restored) -> None:
     """A photo whose file could not be found when the export was built is not covered, even once
     the file is there again: there is no record it was ever verifiably sent (#482)."""
     experiment = _stopped(photos=2)
@@ -279,8 +280,9 @@ def test_purge_blocks_when_a_photo_missing_at_build_has_since_appeared() -> None
     # the route below, is the one this test is about).
     assert exports.purge_status(experiment["id"])["blocked"] is None
 
-    stem.with_suffix(".jpg").write_bytes(saved_jpg)
-    stem.with_suffix(".json").write_bytes(saved_json)
+    saved = {".jpg": saved_jpg, ".json": saved_json}
+    for suffix in restored:
+        stem.with_suffix(suffix).write_bytes(saved[suffix])
 
     from fastapi.testclient import TestClient
 
@@ -293,6 +295,10 @@ def test_purge_blocks_when_a_photo_missing_at_build_has_since_appeared() -> None
     detail = refused.json()["detail"]
     assert detail["reason"] == "photos_added"
     assert detail["count"] == 1
+    for suffix in restored:
+        assert stem.with_suffix(suffix).read_bytes() == saved[suffix]
+    listed = client.get("/api/experiments").json()
+    assert listed[0]["complete_export"] is None
     assert export["id"]  # the export itself is otherwise unaffected
 
 

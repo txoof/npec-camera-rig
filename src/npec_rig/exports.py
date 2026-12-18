@@ -454,16 +454,27 @@ def purge_status(experiment_id: int) -> dict:
     covered = set(coverage["sent_capture_ids"])
     experiment = database.get_experiment(experiment_id)
     folder = experiments_root() / experiment["folder"]
+    # If both files were missing, either one may have returned. Excuse a capture
+    # only when every file marked missing is still absent at the time of this check.
+    absent, unverified = set(), set()
     for missing in coverage["missing_at_build"]:
-        if not (folder / missing["name"]).exists():
-            # Still missing: there is nothing on the rig this export failed to cover.
-            covered.add(missing["capture_id"])
+        try:
+            (folder / missing["name"]).lstat()
+        except FileNotFoundError:
+            absent.add(missing["capture_id"])
+        except OSError:
+            # An unreadable location cannot establish that the file is absent.
+            unverified.add(missing["capture_id"])
+        else:
+            unverified.add(missing["capture_id"])
+    covered.update(absent - unverified)
     uncovered = all_ids - covered
     if uncovered:
         count = len(uncovered)
         return {"export": export, "blocked": {
             "reason": PHOTOS_ADDED, "count": count,
-            "message": f"{count} photos were added after this export: export again",
+            "message": (f"{count} {'photo is' if count == 1 else 'photos are'} outside the parts sent in full. "
+                        "Download any remaining parts or export again."),
         }}
     return {"export": export, "blocked": None, "covered_capture_ids": covered}
 
