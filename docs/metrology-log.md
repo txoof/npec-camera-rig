@@ -21553,4 +21553,49 @@ Helios itself changes anything beyond what moving a tray on the table does.
   cell edges come from this angle, not from the mat moving. Mat-overlap numbers in this setup
   therefore cannot show mat movement when a tray changes sides of the camera.
 
+**Result (2026-12-18): Helios trips that return to the same spot (production), as computed.**
+Reference comparison. Source: a read-only copy of the production rig's `rig.db` (taken 18 December
+17:47 UTC) and 66 of its stills, kept on media-server in `~/temp.nobackup/npec-668-data/prod/`.
+Nothing was written or run on the production rig. Experiment "Preliminary test parent lines"
+(potato, chamber D6), started 26 November, one photo every 300 s. Scripts `prod_events.py`,
+`prod_plan.py`, `prod_trips.py` and `prod_figs.py` in `experiments/668-iphonotype/`.
+- *Events.* 76 tray-trips on 9 days (30 November to 18 December): each tray was absent 60 to 130
+  minutes and came back a median 13 mm (at most 49 mm) from where it stood. 62 short absences
+  (5 to 20 minutes) are not trips. 19 trips after which the tray came back more than 50 mm away are
+  left out. There were no shuffles: the rig's tray layout table holds one suggested layout
+  (8 December), cancelled, and no tray moved more than 100 mm between stills apart from one-still
+  placement flips. The shuffle group below is therefore experiment 18's 70 recorded table moves: a
+  different experiment, with other plants and dates.
+- *Photos.* Trip: the last lit, non-excluded still before the tray left and the first still after it
+  was back and stable (76 pairs). Stayed put: the same tray at the same clock times (UTC) on the 2
+  nearest days with no absence or move, nearest still within ±240 s, tray moved at most 2.5 mm
+  (149 pairs). Pixel forest p2v1, frozen, not trained on this experiment; the rig's own scale from its
+  calibration of 25 November. Cell A1 left out. Plants of at least 1 mm² in both photos.
+- *Medians per plant.*
+
+  | Group | Plants | Change in seen area against the rest of its tray | Outline overlap | Centre shift (mm) |
+  |---|---|---|---|---|
+  | Stayed put | 2541 | 4.1 % | 0.79 | 0.36 |
+  | Helios trip, back to the same spot | 1287 | 6.9 % | 0.43 | 1.76 |
+  | Shuffled on the table (experiment 18) | 1320 | 7.3 % | 0.22 | 4.12 |
+
+  Median signed change, after against before: stayed put +4.2 %, trip +3.4 %. Median tray movement
+  between the photos: stayed put 0.19 mm, trip 13.2 mm.
+- *By day*, change in seen area, trip against stayed put: 30 Nov 10.6 % / 6.5 %; 2 Dec 8.8 / 5.8;
+  4 Dec 10.6 / 5.9; 7 Dec 10.1 / 4.9; 9 Dec 6.7 / 3.8; 11 Dec 5.0 / 3.3; 14 Dec 8.4 / 5.5 (56 plants);
+  16 Dec 6.6 / 3.0 (25 plants); 18 Dec 2.2 / 1.3. The trip is higher on all 9 days.
+- *Centre shift and outline overlap* are measured in each photo's own cell frame and have the
+  alignment limits described above; they are kept as computed and are not evidence that plants moved.
+  On 9 December the outline overlap was about 0 on 7 of 10 trays (tiny plants; the cell grid fell
+  differently on the pots).
+- *What this means.* Trays left in place changed by 4.1 %: leaves move over hours and the plants are
+  small (median 30 mm²). A Helios trip that returns the tray to the same spot changed the seen area by
+  about 2.8 points more (6.9 %), on every one of the 9 days. That is about the size of a shuffle on the
+  table (7.3 %), but those numbers come from a different experiment. This comparison does not separate
+  handling (leaves and soil disturbed) from the tray coming back up to 49 mm off its spot.
+- *What it does not cover.* No Helios images of these trays (none exist for December), so no
+  comparison with Helios's own area. The plants' real area is not known. One rig, one experiment.
+- Figure: [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): the
+  change in seen area per plant for the three groups.
+
 **Results: pending.**
