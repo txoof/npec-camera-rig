@@ -363,6 +363,7 @@ shutdown and the camera is not closed.
 | web-lens | `routes/lens.py` (the lens correction chosen in Setup: the installed lens models and the one in use, #599), `tests/web/test_lens_routes.py` |
 | web-tab-colour | `routes/tab_colour.py` (the colour of the leaf in the browser tab, chosen in Setup, and the icon drawn in it, #617), `tests/web/test_tab_colour_routes.py` |
 | web-about | `about.py` (the facts the About page shows, read when asked), `routes/about.py`, `templates/about.html` (the About page from the (i) button at the foot of the rail, later also manuals and links, #390) |
+| web-guide | `routes/guide.py`, `templates/guide.html`, `tests/web/test_guide_routes.py` (the operator guide page at `/guide`, rendered from `docs/operator-guide.md` on the rig, opened at its section by the link at the foot of every About page, #140) |
 | web-data | `routes/data.py`, `templates/data.html`, `static/data-export.js`, `static/cell-crops.js`, `tests/web/test_data_routes.py`, `tests/web/test_cell_crops_routes.py` (the Data page from the Data tab on the rail: time lapse videos, exports, and the Cell crops tab, #64, #586) |
 | images | `images.py`, `text_render.py` |
 | timelapse | `timelapse.py` (time lapse videos: which photos become frames, each frame drawn upright with its label, the video made in a child process and kept until downloaded, #64) |
