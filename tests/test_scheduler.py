@@ -968,6 +968,30 @@ def test_a_manual_photo_saved_while_rig_db_was_locked_has_its_row_after_the_expe
     assert _photos(experiment["id"]) == 2
 
 
+def test_switching_experiments_mid_photo_cannot_put_a_still_in_the_new_experiment() -> None:
+    camera = HeldBackend()
+    CameraManager.set_instance(CameraManager(camera))
+    first = captures.start_experiment(captures.create_experiment(interval_s=INTERVAL_S)["id"])
+    second = captures.create_experiment()
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        camera.wait_for_a_still_to_begin()
+        captures.start_experiment(second["id"], stop_running=True)
+        camera.let_the_still_finish()
+        _wait_for(lambda: database.schedule_progress(first["id"], first["schedule_since"])["last_slot"])
+    finally:
+        camera.let_everything_through()
+        runner.stop(timeout_s=5)
+    assert database.captures_for_experiment(second["id"]) == []
+    assert database.captures_for_experiment(first["id"]) == []
+    photo, = captures.list_recent_captures()
+    assert photo["path"].startswith("rig/") and photo["record"]["experiment_id"] is None
+    assert photo["experiment"] is None
+    reasons = database.schedule_progress(first["id"], first["schedule_since"])["missed_reasons"]
+    assert reasons["experiment stopped during the photo"] == 1
+
+
 def test_after_a_restart_slots_whose_photos_were_saved_before_it_are_counted_taken() -> None:
     """#489: photos saved while rig.db was locked have their slots only in memory. After a
     restart those slots were counted "the app was not running", though the photos exist. Now

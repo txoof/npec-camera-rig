@@ -536,6 +536,45 @@ def test_a_photo_taken_with_no_calibration_says_so_in_its_info_file(
     assert on_disk["calibration"] is None
 
 
+@pytest.mark.parametrize("change", ["start", "resume", "interval"])
+def test_a_manual_photo_stays_with_its_original_period_or_goes_to_the_rig(change, tmp_path, monkeypatch):
+    from npec_rig import database
+    from npec_rig.camera import SyntheticBackend
+
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    experiment_id = captures.create_experiment()["id"]
+    owner = None if change == "start" else captures.start_experiment(experiment_id)
+
+    class ChangeDuringPhoto(SyntheticBackend):
+        def capture_full_res(self):
+            if change == "interval":
+                captures.update_experiment(experiment_id, interval_s=120)
+            else:
+                if change == "resume":
+                    captures.stop_experiment(experiment_id)
+                captures.start_experiment(experiment_id)
+            return super().capture_full_res()
+
+    CameraManager.set_instance(CameraManager(ChangeDuringPhoto(width=64, height=48)))
+    _, saved = take_photo("capture", expected_owner=owner)
+    row = database.captures_by_path([saved["path"]])[saved["path"]]
+    if change == "interval":
+        assert saved["experiment"]["id"] == row["experiment_id"] == experiment_id
+    else:
+        assert saved["path"].startswith("rig/")
+        assert saved["experiment"] is None and row["experiment_id"] is None
+
+
+def test_switching_experiments_closes_the_first_folders_record(tmp_path, monkeypatch) -> None:
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    first = captures.start_experiment(captures.create_experiment()["id"])
+    second = captures.start_experiment(captures.create_experiment()["id"], stop_running=True)
+    file = captures.experiments_root() / first["folder"] / "experiment.json"
+    archived = json.loads(file.read_text())
+    assert archived["state"] == "stopped"
+    assert archived["periods"][-1]["ended_at"] == second["periods"][-1]["started_at"]
+
+
 def _a_photo_taken_with_rig_db_locked_at_its_owner_lookup(monkeypatch, tmp_path, purpose: str):
     """Take a `purpose` photo while a lock, readers included, is up from the moment the photo asks
     who owns it (`LockingBackend`). Returns what `take_photo` raised, or its record, the running
