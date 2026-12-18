@@ -21398,3 +21398,85 @@ pending review.*
 **For the PMI presentation and the portfolio (decision, 2026-12-17).** This scorecard figure
 (`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
 and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
+
+
+## 66. The rig and Helios on the same plants and the same printed tags, experiment 18 (issue #668, method written 2026-12-18, before any number was computed; reference comparison)
+
+**Question.** The chamber rig (Arducam 64MP, top-down) and the Helios scanner photographed the same 7 trays
+of experiment 18 (D6, potato) on 6 Nov and 12 Nov 2026, one before and one after the tray went to the
+scanner. Neither instrument is truth (35.20). This section asks how far each reads from the one value we
+measured with callipers, and how far they read from each other on the same plants. It is a *reference
+comparison*. Research only: nothing in `src/` changes, so no deployed behaviour changes. No result exists yet.
+
+**66.1 Sources and instruments.**
+- Rig photos: the experiment's stills (read only copy of the 444 reprocess data) and the 7 bracket photos in
+  `helios-411/rigphotos/`. Scale from the rig's own calibration of the table (`rig.db`, mm² per pixel at the
+  tag's position). All rig times are UTC.
+- Helios export `ME_2026_000_Wout` (14 scans: 7 trays x 2 dates; per scan an original, a fish-eye corrected and a
+  masked image of 4112 x 3006 px). Plant areas are Helios's own, as delivered (`Rgb_Morpho_Plant.xlsx`, AREA_MM):
+  excess green (4G − 3B − R) threshold 0.05, median filter 10, smallest object 2000 px (about 21 mm²), objects
+  on the border cropped. Helios file times are UTC+1.
+- Calliper: the 40 mm tray tag measures 39.95 mm (1,596 mm²), NEIKO callipers, trusted to 0.1 mm.
+- Rig plant masks: the pixel forest (random forest on pixel features, #666), frozen, no retraining (decided
+  before the run), threshold 0.4, specks under 0.5 mm² removed, cells by the app's rule.
+- Cell A1 holds the tray tag, not a plant. It is left out of every plant comparison. Helios reports a nonzero
+  area for A1 (for example 566.8 mm² on tray 2688, 6 Nov); those figures are listed as a finding.
+
+**66.2 Training overlap.** The frozen pixel forest was trained on 56 plants from the 12 Nov before-photos
+(captures 32285 and 32300; 61, 64.13). The 12 Nov rig numbers are therefore in-sample and are not a test of
+the model. The 6 Nov photos are out of sample: younger plants, other table positions.
+
+**66.3 Pairing.** Each rig photo is paired with the scan of the same tray by `round3-helios/bracket.json`:
+the before-photo is the last photo with the tray's tag present, the after-photo the first photo where the tag
+is back, as in 35.1; the tray is then at Helios between them. Events: blue mats laid 6 Nov about 08:10 UTC;
+trays 1 to 3 harvested 16 Nov about 14:30 UTC, trays 4 to 7 on 23 Nov about 13:35 UTC. A plant that moved or
+grew between the two photos shows up as a difference between before and after.
+
+**66.4 Two Helios scales, everywhere.** Helios's own pixel size (0.1036 x 0.1034 mm per pixel, about 9.66 px/mm)
+and the tray-tag scale from that image (9.52 to 9.58 px/mm, 35.1). They differ by about 1% in length, 2.3% in
+area. Every table carries both; every figure draws the Helios scale as a filled marker and the tag scale as a
+hollow marker in the same panel; a quoted number gives both ("X% on Helios's scale, Y% on the tag scale"). On
+the tag itself the tag scale is circular and is reported as px/mm only.
+
+**66.5 Output A: the tray tag by position on the chamber table.** The tag is measured 14 times (7 trays x 2
+dates) by the rig before, Helios (both scales) and the rig after. Statistic: side length (mean of the 4 edges)
+and polygon area from the detected corners, converted with each instrument's own scale, as a percentage of
+39.95 mm and 1,596 mm². Declared figures: (a) a map of the chamber table with each tag at its position,
+coloured by % error from the calliper for each instrument, and % error against distance from the rig image
+centre; (b) for each tag, the before, Helios and after values against the calliper line, with the calliper's
+±0.1 mm drawn as a band. The rig's repeat spread is taken from its lit, non-excluded photos in the 30 min
+before each before-photo. Helios has 14 scans and no repeats, so its spread is from the 14 tags themselves.
+
+**66.6 Output C: per-plant area.** 19 cells per tray (A1 excluded), 7 trays x 2 dates. Rig: the pixel forest
+on the before and after photos, on the rig's calibration scale (tag scale beside). Helios: AREA_MM as delivered
+(and AREA_PX on the tag scale beside), mapped to rig cells. Each tool uses its own cell outline (Helios's fixed
+polygons with border cropping; the rig's app rule). A same-cell check then applies one common outline to both.
+Statistic: rig ÷ Helios − 1 per plant, the median and spread per tray and date, by plant size. Secondary, not
+primary: rule A (35.18) and the app's grow from leaf cores. Plants of the 12 Nov rig photos are marked
+in-sample (66.2).
+
+**66.7 Flags (noise-based, decided before the run).**
+- Disturbance: per plant, noise is the spread of its rig area over the consecutive photos in the 30 min
+  before it went to Helios (undisturbed; method 65.15). A plant is flagged when its before to after change
+  exceeds that noise. Flagged plants are reported with and without.
+- Blue mats: blue hue mask per cell in the tray's tag frame, before against after; area change and overlap
+  (IoU). The noise floor is two consecutive photos before the move. Every flagged cell is checked by eye on a
+  before and after picture.
+- Small plants: cells where one source finds at least 1 mm² and the other none, binned by size, both ways.
+- Height: not measured (none recorded at the 16 Nov harvest, and Helios gives no point cloud for plants this
+  short). Reported as unmeasured. The figure shows reference lines for a mean leaf height of 10, 20 and 30 mm
+  at 0.145% per mm: +1.45%, +2.9%, +4.35% in area. These are a sensitivity, not an estimate.
+
+**66.8 Limits.** The calliper reading is for flat printed tags at tag height, not for plants. 14 tags is a small
+sample for any trend by position. The pixel forest is trained on potato under this chamber's light; Helios's
+threshold is its delivered setting. Rig and Helios differ in view (top-down, lens at the table centre against a
+scanner), so some difference is parallax of leaves above the tray top. The tray tag is detected by the same
+corner finder for both rig photos; Helios's corners come from the same detector on its images. No instrument
+is called correct by this section.
+
+**66.9 iPhonotype, deferred.** The 15 to 16 Dec plants of the iPhonotype study have no Helios scan, so they are
+not in this comparison. A slot is kept: a third source with the role *iphon*, its 1920 x 1440 top stills read
+on the tag scale and its per-plant height from the depth files, which would also supply the missing height.
+It is filled when scans of those plants exist.
+
+**Results: pending.**
