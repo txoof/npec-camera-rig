@@ -21479,4 +21479,60 @@ not in this comparison. A slot is kept: a third source with the role *iphon*, it
 on the tag scale and its per-plant height from the depth files, which would also supply the missing height.
 It is filled when scans of those plants exist.
 
+**Added before the run (2026-12-18): a comparison with no trip.** Plants change position and measured
+area between the rig photo before Helios and the one after, 30 to 55 minutes apart. To separate the
+trip from time of day and the plants' own movement, the same plants are measured on days with no
+Helios trip, over the same clock times. For 12 Nov: 9, 10 and 11 Nov, 10:01 to 10:46 UTC. For
+6 Nov: 3, 4 and 5 Nov (bare soil, no mats yet) and 7, 8 and 9 Nov (mats), 09:27 to 10:21 UTC.
+On each day the lit, non-excluded still nearest each clock time is used if it lies within ±240 s
+(photos were taken every minute); otherwise that day and tray are reported as missing. Per plant:
+area after ÷ before, the same tray-relative change as on the trip day, the overlap of the before and
+after plant outlines, and the shift of the outline centre in mm, all in the tray-tag frame. The
+trip-day values are set against the range of the no-trip days. Label: reference comparison.
+
+**Added before the run (2026-12-18): trays moved on the table without a trip.** On no-trip days
+the trays did not move (centre shift under 1 mm), so any error that depends on table position
+cancels there but not on trip days, when trays came back 540 to 980 mm away. To separate the new
+table position from the handling of the trip, the same measurements are repeated on tray moves
+in experiment 18 that were not Helios trips: a tray's stored centre moving more than 100 mm
+between two stills, on any day except 6 and 12 Nov (Helios) and the harvest days (16 and 23 Nov).
+For each move: the last lit, non-excluded still before the tray left and the first still after
+it is back and stable (the rule used for the Helios after-photo). Per plant, in the tray-tag
+frame: centre shift in mm, before/after outline overlap, area change against the rest of its tray.
+For trip days and moves alike, the centre shift is also set against the cell's distance from the
+tray tag: an error from the new table position grows with that distance, handling does not need to.
+
+**Added before the run (2026-12-18): Helios trips that return to the same spot (production).** In
+experiment 18 a Helios trip also moved the tray to a new table position, so handling and position
+were mixed. In the experiment now running on the production rig (chamber D6) trays go to Helios and
+come back to the same spot. From that rig's own records, read only: a Helios trip is a tray absent
+from the stills for a while and back within 50 mm of where it stood; a shuffle is a recorded move to
+a new position more than 100 mm away; trays that stay put over the same clock times are the third
+group. Photos: the last lit, non-excluded still before the tray left and the first still after it
+is back and stable; for trays that stayed, the stills nearest the same clock times (within ±240 s).
+Per plant, in the tray-tag frame: centre shift in mm, before/after outline overlap, change in seen
+area against the rest of its tray. The question: does a Helios trip change the seen area more than a
+shuffle on the table, and more than staying put? Helios's own images are not used. The pixel forest
+was not trained on any plant of this experiment. Label: reference comparison.
+
+**Interim finding (2026-12-18), before the production run.** No result so far shows that a trip to
+Helios itself changes anything beyond what moving a tray on the table does.
+- *Tags.* Helios reads the 39.95 mm tray tag 2.40 % small in area on its corrected image (SD 0.47 %,
+  14 tags), on every tray. That is Helios's own scale, not an effect of the trip.
+- *Seen plant area, rig before and after the trip.* The median rose 6.8 % (6 Nov) and 2.0 % (12 Nov).
+  The trays also came back to new table positions, where the rig's reading of the same tag differs
+  by up to 3.5 % (central low reading). Against the rest of its own tray, which removes the shared
+  position effect, a plant's seen area changed by a median of 7.4 % over a Helios trip and 7.3 % over
+  a shuffle on the table without a trip (70 recorded moves), against 2.3 % for trays left in place over
+  the same clock times.
+- *Plant and mat movement.* The centre-shift numbers (5.9 mm trip, 4.1 mm shuffle, 0.34 mm in place)
+  and every mat-overlap number depend on lining up crops in the tray-tag frame. Inspection of the
+  crops showed that alignment is not good enough (the crop window falls differently between photos;
+  plants and staples count as holes in the mat), so these numbers are not evidence that plants or
+  mats moved. The mat-overlap figures are kept as computed and marked unreliable.
+- *What can be said.* Moving a tray, by any means, changes how the rig sees its plants. There is no
+  evidence that a Helios trip changes the measured plant area more than moving the tray on the table.
+  The production run (trays returned to the same spot) is the test that separates Helios handling
+  from a change of table position.
+
 **Results: pending.**
