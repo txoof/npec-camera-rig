@@ -21653,7 +21653,7 @@ export holds none: the `.xsel` files carry only the outlines and the scale, `Ana
 only the plant rule, and the images (PNG) no EXIF, only a default 96 dpi tag. The tray outline is not
 a good enough ruler (in rig photos its long side already reads 2 % longer than the tape measure,
 `reference/trays.md`), and the flat 20 mm square's hand outlines read 2.5 % to 6.2 % large on both
-cameras (35.x above), larger than the effect. The cause stays open; no result here depends on it,
+cameras (35.2 and 35.8), larger than the effect. The cause stays open; no result here depends on it,
 since every comparison is given on both Helios's own scale and the tag's scale. The camera's height
 above the tray, if the Helios operators can supply it, would settle it.
 
