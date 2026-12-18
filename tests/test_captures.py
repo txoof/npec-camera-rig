@@ -508,6 +508,43 @@ def test_a_photo_taken_with_auto_exposure_off_is_saved_as_idle() -> None:
     assert row["ae_state"] == "idle"
 
 
+@pytest.mark.parametrize("fault", [
+    "only-info", "empty-jpeg", "truncated-jpeg", "other-owner", "negative", "fractional", "huge",
+    "early", "wrong-due", "copy", "boolean-owner", "valid",
+])
+def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, monkeypatch, tmp_path):
+    from npec_rig import database
+
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    since = "2026-10-25T12:00:00+00:00"
+    due = "2026-10-25T12:01:00+00:00"
+    new = database.create_experiment(uuid="camera", created_at=since, interval_s=60)
+    experiment = database.start_experiment(new["id"], now=since, folder="camera")
+    _, saved = take_photo("capture")
+    original = captures.photo_file(saved["path"])
+    folder = captures.experiments_root() / "camera" / "stills" / "2026-10-25"
+    folder.mkdir(exist_ok=True)
+    image = folder / ("._copy.jpg" if fault == "copy" else "120103_000000.jpg")
+    if fault != "only-info":
+        content = {"empty-jpeg": b"", "truncated-jpeg": b"\xff\xd8truncated"}
+        image.write_bytes(content.get(fault, original.read_bytes()))
+    record = json.loads(original.with_suffix(".json").read_text())
+    record["timestamp"] = since if fault == "early" else "2026-10-25T12:01:03+00:00"
+    if fault == "other-owner":
+        record["experiment"]["uuid"] = "elsewhere"
+    if fault == "boolean-owner":
+        record["experiment"]["id"] = True
+    record["schedule"] = {
+        "since": since,
+        "due_at": since if fault == "wrong-due" else due,
+        "slot": {"huge": 10**12, "negative": -2, "fractional": 1.5}.get(fault, 1),
+    }
+    image.with_suffix(".json").write_text(json.dumps(record))
+
+    found = captures.scheduled_slots_on_disk(experiment, since, from_day="2026-10-25")
+    assert found == ({1: due} if fault == "valid" else {})
+
+
 def test_a_photos_info_file_names_the_calibration_it_was_taken_under(
     monkeypatch: pytest.MonkeyPatch, tmp_path
 ) -> None:

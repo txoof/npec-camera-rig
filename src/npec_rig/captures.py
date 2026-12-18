@@ -461,21 +461,55 @@ def adopt_quietly(experiment_id: int | None = None) -> None:
         logger.exception("Could not add the photos without a row to rig.db; trying again later")
 
 
-def scheduled_slots_on_disk(experiment: dict, since: str, from_day: str) -> dict[int, str]:
-    """The slots that the info files of `experiment`'s photos name, `{slot: due time}`, for the
-    schedule that started at `since`, read from the day folders `from_day` (YYYY-MM-DD) on. An
-    info file that cannot be read is left out (#489)."""
+def scheduled_slots_on_disk(
+    experiment: dict, since: str, from_day: str, *, after_slot: int = 0
+) -> dict[int, str]:
+    """Recover scheduled slots after a restart (#489). A lone info file or an
+    impossible slot must never postpone the next exposure or allocate a huge gap."""
+    from datetime import timedelta
+
     named: dict[int, str] = {}
+    start = datetime.fromisoformat(since)
     stills = experiments_root() / experiment["folder"] / "stills"
-    if not stills.is_dir():
+    if not stills.is_dir() or stills.is_symlink() or stills.parent.is_symlink():
         return named
-    for day in sorted(d for d in stills.iterdir() if d.is_dir() and d.name >= from_day):
+    for day in stills.iterdir():
+        if day.name < from_day or day.is_symlink() or not day.is_dir():
+            continue
         for sidecar in day.glob("*.json"):
             try:
-                schedule = json.loads(sidecar.read_text()).get("schedule")
-                if isinstance(schedule, dict) and schedule["since"] == since:
-                    named[int(schedule["slot"])] = schedule["due_at"]
-            except (ValueError, KeyError, TypeError, AttributeError, OSError):
+                if sidecar.is_symlink() or not sidecar.is_file():
+                    continue
+                if not re.fullmatch(r"\d{6}_\d{6}", sidecar.stem) or _taken_at_from_name(sidecar) is None:
+                    continue
+                record = json.loads(sidecar.read_text())
+                schedule = record.get("schedule")
+                if not isinstance(schedule, dict) or schedule["since"] != since:
+                    continue
+                slot = schedule["slot"]
+                if type(slot) is not int or slot <= after_slot:
+                    continue
+                due = start + timedelta(seconds=slot * experiment["interval_s"])
+                if schedule["due_at"] != due.isoformat() or due > datetime.fromisoformat(record["timestamp"]):
+                    continue
+                owner = record["experiment"]
+                if record["purpose"] != "capture" or type(owner["id"]) is not int or owner["id"] != experiment["id"]:
+                    continue
+                if any(key in owner and owner[key] != experiment[key] for key in ("uuid", "folder")):
+                    continue
+                # Check both JPEG markers without decoding a full-size image.
+                # This catches interrupted writes, not arbitrary pixel corruption.
+                jpeg = sidecar.with_suffix(".jpg")
+                if jpeg.is_symlink() or not jpeg.is_file():
+                    continue
+                with jpeg.open("rb") as stream:
+                    if stream.read(2) != b"\xff\xd8":
+                        continue
+                    stream.seek(-2, os.SEEK_END)
+                    if stream.read(2) != b"\xff\xd9":
+                        continue
+                named[slot] = due.isoformat()
+            except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError):
                 continue
     return named
 

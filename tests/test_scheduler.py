@@ -386,6 +386,33 @@ def test_a_scheduled_photo_whose_owner_lookup_meets_a_locked_rig_db_stays_in_its
     assert list(captures.photos_root().rglob("*.jpg")) == []
 
 
+def test_a_future_record_cannot_skip_the_photo_due_on_restart() -> None:
+    start = datetime.now(UTC) - timedelta(minutes=75)
+    since = start.isoformat()
+    experiment = database.create_experiment(uuid="future", created_at=since, interval_s=3600)
+    database.start_experiment(experiment["id"], now=since, folder="future")
+    # The dates and JPEG agree but the claimed slot will not be due for hours.
+    due = (start + timedelta(hours=5)).isoformat()
+    _, saved = captures.take_photo("capture")
+    original = captures.photo_file(saved["path"])
+    record = json.loads(original.with_suffix(".json").read_text())
+    record["schedule"] = {"since": since, "slot": 5, "due_at": due}
+    record["timestamp"] = due
+    foreign = original.with_name("170101_000000.jpg")
+    foreign.write_bytes(original.read_bytes())
+    foreign.with_suffix(".json").write_text(json.dumps(record))
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["last_slot"])
+    finally:
+        runner.stop(timeout_s=5)
+    progress = database.schedule_progress(experiment["id"], since)
+    assert progress["last_slot"] == progress["photos_taken"] == 1
+    assert progress["photos_missed"] == 0
+
+
 def test_after_a_restart_the_schedule_resumes_and_counts_the_photos_missed_while_down() -> None:
     # Started while the app is down: no lifespan, so no scheduler runs.
     client = TestClient(app)

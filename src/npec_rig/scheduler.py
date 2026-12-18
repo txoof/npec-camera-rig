@@ -170,9 +170,12 @@ class Scheduler:
             self._last_unwritten_slot(experiment["id"], sched["since"]),
         )
         named = captures.scheduled_slots_on_disk(
-            experiment, sched["since"], from_day=_due_at(sched, last_slot).date().isoformat()
+            experiment, sched["since"], from_day=_due_at(sched, last_slot).date().isoformat(), after_slot=last_slot,
         )
-        named = {slot: due for slot, due in named.items() if slot > last_slot}
+        # Even a record with internally matching dates cannot establish that a future
+        # slot has been taken. Limit the gap we materialise to time actually elapsed.
+        current_slot = _current_slot(sched, datetime.now(UTC))
+        named = {slot: due for slot, due in named.items() if slot <= current_slot}
         if not named:
             return
         self._unwritten.append((experiment["id"], sched["since"], [
