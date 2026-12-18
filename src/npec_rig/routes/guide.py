@@ -11,7 +11,6 @@ from pathlib import Path
 
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
-from markdown_it import MarkdownIt
 
 from npec_rig.routes.shared import templates
 
@@ -28,6 +27,10 @@ def _heading_id(title: str) -> str:
 
 def _render(text: str) -> tuple[str, str]:
     """The guide's title (its first-level heading) and the rest as HTML, headings with ids."""
+    # Imported here, not at the top: app.py imports every route, so a rig updated without
+    # installing the new package would otherwise not start at all, for the sake of one help page.
+    from markdown_it import MarkdownIt
+
     md = MarkdownIt("commonmark", {"html": False})
     tokens = md.parse(text)
     title, body, seen = "", [], {}
@@ -56,7 +59,16 @@ def guide_page(request: Request) -> HTMLResponse:
     try:
         title, html = _render(GUIDE_PATH.read_text(encoding="utf-8"))
     except OSError:
-        return templates.TemplateResponse(
-            request, "guide.html", {"title": "Operator guide", "html": None}, status_code=404
+        return _no_guide(request, "docs/operator-guide.md is missing from this rig's checkout.", 404)
+    except ImportError:
+        return _no_guide(
+            request, "This rig lacks the markdown-it-py package: run the app update again.", 503
         )
     return templates.TemplateResponse(request, "guide.html", {"title": title, "html": html})
+
+
+def _no_guide(request: Request, reason: str, status_code: int) -> HTMLResponse:
+    return templates.TemplateResponse(
+        request, "guide.html", {"title": "Operator guide", "html": None, "reason": reason},
+        status_code=status_code,
+    )

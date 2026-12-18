@@ -23,7 +23,7 @@
 
 {% block content %}
 {%- if html is none %}
-<p class="lead">The operator guide is not on this rig: <code>docs/operator-guide.md</code> is missing from its checkout.</p>
+<p class="lead">The operator guide cannot be shown: {{ reason }}</p>
 {%- else %}
 <article class="operator-guide">
   <p class="lead">From <code>docs/operator-guide.md</code> on this rig.</p>
