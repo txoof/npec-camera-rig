@@ -136,6 +136,13 @@ def test_tag_map_needs_four_corner_tags(
 # lock state and real `detect_tags` results.
 
 
+def test_calibration_readiness_warns_when_checks_or_confirmation_are_unavailable():
+    page = TestClient(app).get("/setup/calibration").text
+    assert 'id="ready-corners" aria-live="polite"' in page
+    assert "Cannot check corner tags" in page
+    assert "Check Calibration history before running again." in page
+
+
 def test_calibration_readiness_reports_not_ready_with_no_lock_and_no_corner_tags(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
