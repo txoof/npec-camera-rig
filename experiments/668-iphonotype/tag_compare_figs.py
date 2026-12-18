@@ -28,6 +28,7 @@ SCRATCH = HOME / "scratch/668-iphonotype"
 APP = HOME / "444-reprocess-app"
 HELIOS = HOME / "helios-658/export/ME_2026_000_Wout/RGB2/Measurement"
 CAL_MM, CAL_MM2 = 39.95, 1596.0
+CENTRE = (4576.0, 3472.0)
 BAND_MM = 0.1
 DATES = [("2026-11-06", "6 Nov"), ("2026-11-12", "12 Nov")]
 RIGC, HELC, CALC = COLOR["pixel_forest"], COLOR["exg_helios"], COLOR["calliper"]
@@ -158,68 +159,123 @@ def fig_map(date, dlab, fname):
 
 # ---- 2. before -> Helios -> after ----
 def fig_bha():
-    fig, axes = plt.subplots(2, 2, figsize=(17, 9), sharey="row")
-    for j, (date, dlab) in enumerate(DATES):
-        for i, (what, unit, cal, band) in enumerate((("area_mm2", "tag area, mm\u00b2", CAL_MM2, 2 * CAL_MM * BAND_MM),
-                                                     ("side_mm", "tag side length, mm", CAL_MM, BAND_MM))):
-            ax = axes[i, j]
-            ax.axhspan(cal - band, cal + band, color=CALC, alpha=0.18, lw=0)
-            ax.axhline(cal, color=CALC, lw=1.2)
-            for t in range(1, 8):
-                xs = {"before": t * 4 - 1, "helios": t * 4, "after": t * 4 + 1}
-                b, h, ho, a = (get(t, date, "before"), get(t, date, "helios", "FishEyeCorrected"),
-                               get(t, date, "helios", "Original"), get(t, date, "after"))
-                ax.plot([xs["before"], xs["helios"], xs["after"]], [b[what], h[what], a[what]], color="#bbbbbb", lw=1, zorder=1)
-                for role, r in (("before", b), ("after", a)):
-                    sd = r["repeat_sd"] if what == "area_mm2" else r["repeat_sd_side_mm"]
-                    ax.errorbar(xs[role], r[what], yerr=sd, color=RIGC, marker=ROLE_MARKER[role], ms=8, capsize=3, lw=1.2,
-                                zorder=3)
-                ax.plot(xs["helios"], h[what], marker="D", ms=7, color=HELC, ls="none", zorder=3)
-                ax.plot(xs["helios"] + 0.0, ho[what], marker="D", ms=6, color=HELO, ls="none", zorder=2)
-                ax.text(t * 4, ax.get_ylim()[0], "", ha="center")
-            ax.set_xticks([t * 4 for t in range(1, 8)])
-            ax.set_xticklabels([f"tray {t}" for t in range(1, 8)])
-            ax.set_ylabel(unit)
-            ax.set_title(f"{dlab} 2026: {unit.split(',')[0]} of the same tag, before Helios, in Helios, after Helios", fontsize=10.5)
-            ax.grid(axis="y", alpha=0.3)
+    fig, axes = plt.subplots(1, 2, figsize=(16, 9), sharey=True)
+    for ax, (date, dlab) in zip(axes, DATES):
+        ax.axhspan(CAL_MM - BAND_MM, CAL_MM + BAND_MM, color=CALC, alpha=0.18, lw=0)
+        ax.axhline(CAL_MM, color=CALC, lw=1.5)
+        for t in range(1, 8):
+            xs = {"before": t * 4 - 1, "helios": t * 4, "after": t * 4 + 1}
+            b, h, ho, a = (get(t, date, "before"), get(t, date, "helios", "FishEyeCorrected"),
+                           get(t, date, "helios", "Original"), get(t, date, "after"))
+            ax.plot([xs["before"], xs["helios"], xs["after"]], [b["side_mm"], h["side_mm"], a["side_mm"]], color="#bbbbbb", lw=1, zorder=1)
+            for role, r in (("before", b), ("after", a)):
+                ax.errorbar(xs[role], r["side_mm"], yerr=r["repeat_sd_side_mm"], color=RIGC, marker=ROLE_MARKER[role], ms=11,
+                            capsize=3, lw=1.5, zorder=3)
+                if r["r_from_centre_px"] < 1000:
+                    ax.plot(xs[role], r["side_mm"], marker="o", ms=22, mfc="none", mec="black", mew=2, ls="none", zorder=4)
+            ax.plot(xs["helios"], h["side_mm"], marker="D", ms=11, color=HELC, ls="none", zorder=3)
+            ax.plot(xs["helios"], ho["side_mm"], marker="D", ms=10, color=HELO, ls="none", zorder=2)
+        ax.set_xticks([t * 4 for t in range(1, 8)])
+        ax.set_xticklabels([f"tray {t}" for t in range(1, 8)], fontsize=13)
+        ax.tick_params(axis="y", labelsize=12)
+        ax.set_title(f"{dlab} 2026", fontsize=15)
+        ax.grid(axis="y", alpha=0.3)
+        ax.set_ylim(38.85, 40.55)
+    axes[0].set_ylabel("tag side length, mm (callipers 39.95 mm)", fontsize=13)
     handles = key_handles() + [
-        Line2D([], [], marker="D", color=HELO, ls="none", ms=7, label="Helios, uncorrected (fisheye) image"),
-        Line2D([], [], color=CALC, lw=1.2, label="callipers: 39.95 mm, 1,596 mm\u00b2"),
+        Line2D([], [], marker="D", color=HELO, ls="none", ms=10, label="Helios, uncorrected (fisheye) image"),
+        Line2D([], [], color=CALC, lw=1.5, label="callipers: 39.95 mm"),
         Patch(color=CALC, alpha=0.18, label="calliper reading \u00b10.1 mm"),
-        Line2D([], [], color=RIGC, marker="|", ls="none", ms=10, label="rig: \u00b11 standard deviation of repeat photos (30 min before the before photo)")]
-    fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=9, frameon=False, bbox_to_anchor=(0.5, -0.06))
-    fig.suptitle("Tray tag size, left to right: rig before Helios, Helios, rig after Helios (each instrument's own scale)", fontsize=13)
-    fig.tight_layout()
-    save(fig, "66_tag_before_helios_after.png")
+        Line2D([], [], color=RIGC, marker="|", ls="none", ms=12, label="rig: \u00b11 standard deviation of repeat photos"),
+        Line2D([], [], marker="o", mfc="none", mec="black", mew=2, ls="none", ms=16,
+               label="tag near the middle of the rig photo: reads short (see table map)")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=11.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.suptitle("Helios reads the tag about 0.5 mm short every time; the rig reads short only near the middle of its photo", fontsize=17, y=0.97)
+    fig.subplots_adjust(left=0.06, right=0.99, top=0.88, bottom=0.2, wspace=0.05)
+    fig.savefig(FIGDIR / "66_tag_before_helios_after.png", dpi=120)
+    shutil.copy(FIGDIR / "66_tag_before_helios_after.png", SCRATCH / "66_tag_before_helios_after.png")
+    plt.close(fig)
+    print("wrote 66_tag_before_helios_after.png")
 
 
 # ---- 3. error vs distance from centre ----
 def fig_centre():
-    fig, axes = plt.subplots(1, 2, figsize=(15, 6.2), sharey=True)
-    sds = [100 * r["repeat_sd"] / CAL_MM2 for r in rows if r["role"] == "before" and r["repeat_sd"]]
-    for ax, (date, dlab) in zip(axes, DATES):
-        ax.axhline(0, color=CALC, lw=1.2)
-        ax.axhspan(-np.mean(sds), np.mean(sds), color=RIGC, alpha=0.12, lw=0)
+    DARK, LIGHT = "#d62728", "#f0a0a0"
+    shade = {"2026-11-06": DARK, "2026-11-12": LIGHT}
+    fig, ax = plt.subplots(figsize=(16, 9))
+    ax.axhline(0, color=CALC, lw=1.5)
+    sd = np.mean([100 * r["repeat_sd"] / CAL_MM2 for r in rows if r["role"] == "before" and r["repeat_sd"]])
+    ax.axhspan(-sd, sd, color=RIGC, alpha=0.12, lw=0)
+    ax.set_xlim(0, 3700)
+    ax.set_ylim(-4.6, 3.3)
+    pts = []
+    for date, dlab in DATES:
         for role in ("before", "after"):
-            pts = [get(t, date, role) for t in range(1, 8)]
-            ax.plot([p["r_from_centre_px"] for p in pts], [p["area_err_pct"] for p in pts], marker=ROLE_MARKER[role],
-                    ms=9, color=RIGC, ls="none")
-            for t, p in zip(range(1, 8), pts):
-                ax.annotate(f"tray {t}", (p["r_from_centre_px"], p["area_err_pct"]), textcoords="offset points",
-                            xytext=(6, 4), fontsize=8, color="#444444")
-        ax.set_xlabel("distance of the tag from the centre of the rig photo, pixels (photo is 9,152 x 6,944)")
-        ax.set_title(f"{dlab} 2026", fontsize=11)
-        ax.grid(alpha=0.3)
-    axes[0].set_ylabel("tag area error against callipers, %")
-    handles = [Line2D([], [], marker="o", color=RIGC, ls="none", label="Rig, before Helios"),
-               Line2D([], [], marker="s", color=RIGC, ls="none", label="Rig, after Helios"),
-               Line2D([], [], color=CALC, lw=1.2, label="callipers: 0 % error"),
-               Patch(color=RIGC, alpha=0.12, label="\u00b11 standard deviation of rig repeat photos (mean over trays)")]
-    axes[1].legend(handles=handles, fontsize=9, loc="lower right")
-    fig.suptitle("Chamber rig: tray tag area error against distance from the photo centre (7 tags per marker; rig's own calibration scale)",
-                 fontsize=12)
-    fig.tight_layout()
-    save(fig, "66_tag_error_vs_centre.png")
+            for t in range(1, 8):
+                p = get(t, date, role)
+                pts.append((p["r_from_centre_px"], p["area_err_pct"], f"tray {t}, {dlab}", role, date))
+                ax.plot(p["r_from_centre_px"], p["area_err_pct"], marker=ROLE_MARKER[role], ms=13, color=shade[date],
+                        mec="#7a1010", mew=1, ls="none", zorder=3)
+    ax.set_xlabel("distance of the tag from the centre of the rig photo, pixels (photo is 9,152 x 6,944)", fontsize=13)
+    ax.set_ylabel("tag area error against callipers, %", fontsize=13)
+    ax.tick_params(labelsize=12)
+    ax.grid(alpha=0.3)
+    fig.subplots_adjust(left=0.07, right=0.985, top=0.86, bottom=0.2)
+    fig.canvas.draw()
+    rend = fig.canvas.get_renderer()
+    marks = []
+    for x, y, *_ in pts:
+        c = ax.transData.transform((x, y))
+        marks.append((c[0] - 12, c[1] - 12, c[0] + 12, c[1] + 12))
+    axbb = ax.get_window_extent()
+    placed = []
+
+    def hit(bx, others):
+        return any(not (bx[2] < o[0] or bx[0] > o[2] or bx[3] < o[1] or bx[1] > o[3]) for o in others)
+
+    order = sorted(range(len(pts)), key=lambda i: pts[i][0])
+    for i in order:
+        x, y, text = pts[i][:3]
+        c = ax.transData.transform((x, y))
+        t = ax.annotate(text, (x, y), fontsize=10)
+        bb = t.get_window_extent(rend)
+        t.remove()
+        w, h = bb.width + 6, bb.height + 6
+        best = None
+        for dist in (40, 55, 75, 100, 130, 165, 205, 250, 300):
+            for ang in (90, 270, 0, 180, 45, 135, 225, 315, 60, 120, 240, 300, 20, 160, 200, 340):
+                dx, dy = dist * math.cos(math.radians(ang)), dist * math.sin(math.radians(ang))
+                bx = (c[0] + dx - w / 2, c[1] + dy - h / 2, c[0] + dx + w / 2, c[1] + dy + h / 2)
+                if bx[0] < axbb.x0 or bx[2] > axbb.x1 or bx[1] < axbb.y0 or bx[3] > axbb.y1:
+                    continue
+                if not hit(bx, placed + marks):
+                    best = (dx, dy, bx)
+                    break
+            if best:
+                break
+        if best is None:
+            print("WARNING not placed", text)
+            best = (0, 30, (c[0] - w / 2, c[1] + 30 - h / 2, c[0] + w / 2, c[1] + 30 + h / 2))
+        placed.append(best[2])
+        ax.annotate(text, (x, y), xytext=(best[0], best[1]), textcoords="offset pixels", fontsize=10, ha="center", va="center",
+                    bbox=dict(boxstyle="round,pad=0.2", fc="white", ec="#888888", lw=0.6),
+                    arrowprops=dict(arrowstyle="-", color="#888888", lw=0.7, shrinkA=0, shrinkB=7), zorder=2)
+    handles = [Line2D([], [], marker="o", color=DARK, mec="#7a1010", ls="none", ms=12, label="photo before Helios, 6 Nov (dark red)"),
+               Line2D([], [], marker="s", color=DARK, mec="#7a1010", ls="none", ms=12, label="photo after Helios, 6 Nov (dark red)"),
+               Line2D([], [], marker="o", color=LIGHT, mec="#7a1010", ls="none", ms=12, label="photo before Helios, 12 Nov (light red)"),
+               Line2D([], [], marker="s", color=LIGHT, mec="#7a1010", ls="none", ms=12, label="photo after Helios, 12 Nov (light red)"),
+               Line2D([], [], color=CALC, lw=1.5, label="callipers: 0 % error"),
+               Patch(color=RIGC, alpha=0.12, label="\u00b11 standard deviation of repeat photos of one tag (0.17 %)")]
+    fig.legend(handles=handles, loc="lower center", ncol=3, fontsize=11.5, frameon=False, bbox_to_anchor=(0.5, 0.0))
+    fig.suptitle("The rig reads the printed tag about 3.5 % small near the photo centre and close to right away from it",
+                 fontsize=18, y=0.965)
+    ax.set_title("Tray tag area against callipers, chamber rig, 7 trays x before and after Helios x 2 dates (28 readings)", fontsize=12)
+    FIGDIR.mkdir(parents=True, exist_ok=True)
+    SCRATCH.mkdir(parents=True, exist_ok=True)
+    fig.savefig(FIGDIR / "66_tag_error_vs_centre.png", dpi=120)
+    shutil.copy(FIGDIR / "66_tag_error_vs_centre.png", SCRATCH / "66_tag_error_vs_centre.png")
+    plt.close(fig)
+    print("wrote 66_tag_error_vs_centre.png")
 
 
 # ---- 4. crops ----
@@ -233,6 +289,7 @@ def crop(img, corners, px_per_mm_native):
     centre = c.mean(axis=0)
     up = (c[0] + c[1]) / 2 - centre  # tag top edge midpoint
     ang = math.degrees(math.atan2(up[0], -up[1]))  # clockwise from image up
+    ang = round(ang / 90) * 90  # whole turns only: any small tray tilt stays visible
     scale = PXMM / px_per_mm_native
     src = img
     if scale < 1:
@@ -243,49 +300,79 @@ def crop(img, corners, px_per_mm_native):
     M[0, 2] += TAGPOS[0] * PXMM - centre[0]
     M[1, 2] += TAGPOS[1] * PXMM - centre[1]
     n = int(OUTMM * PXMM)
-    return cv2.warpAffine(src, M, (n, n), flags=cv2.INTER_LINEAR, borderValue=(255, 255, 255))
+    return cv2.warpAffine(src, M, (n, n), flags=cv2.INTER_LINEAR, borderValue=(255, 255, 255)), ang
 
 
 def fig_crops():
+    import sqlite3
+    from matplotlib.patches import Polygon
+    db = sqlite3.connect(f"file:{APP / 'rig.db'}?mode=ro", uri=True)
     cache = json.loads((HOME / "npec-668-data/tags/detections_cache.json").read_text())
-    date = "2026-11-12"
-    trays = sorted(range(1, 8), key=lambda t: get(t, date, "before")["r_from_centre_px"])
-    pick = [trays[0], trays[3], trays[-1]]
-    fig, axes = plt.subplots(3, 3, figsize=(12.5, 12.8))
-    for i, t in enumerate(pick):
+    bracket = json.loads((HERE.parent / "round3-helios/bracket.json").read_text())
+    after = {r["date"]: r for r in csv.DictReader(open(HOME / "npec-668-data/after_photos.csv"))}
+    to_mm = table_tools(next(r["calibration"] for r in rows if r["calibration"]))
+    sw, sh = float(rows[0]["table_span_w_mm"]), float(rows[0]["table_span_h_mm"])
+    centre_mm = to_mm(*CENTRE)
+    T = 4
+    fig = plt.figure(figsize=(16, 9))
+    gs = fig.add_gridspec(4, 3, height_ratios=[4.6, 1.5, 4.6, 1.5], hspace=0.3, wspace=0.0, left=0.0, right=1.0, top=0.86, bottom=0.035)
+    for k, (date, dlab) in enumerate(DATES):
         for j, role in enumerate(("before", "helios", "after")):
-            ax = axes[i, j]
+            ax = fig.add_subplot(gs[2 * k, j])
             ax.axis("off")
             if role == "helios":
-                h = get(t, date, "helios", "FishEyeCorrected")
+                h = get(T, date, "helios", "FishEyeCorrected")
                 sc = next(r for r in csv.DictReader(open(HOME / "npec-668-data/s1/helios_scale.csv"))
-                          if r["tray_tag"] == str(t) and r["date"] == date and r["image_variant"] == "FishEyeCorrected")
-                n = 2687 + t
-                f = next(HELIOS.glob(f"*{date}*Tray_{n}_RGB2_FishEyeCorrected.png"))
+                          if r["tray_tag"] == str(T) and r["date"] == date and r["image_variant"] == "FishEyeCorrected")
+                f = next(HELIOS.glob(f"*{date}*Tray_{2687 + T}_RGB2_FishEyeCorrected.png"))
                 img = cv2.imread(str(f))
                 corners = [list(map(float, p.split(","))) for p in sc["corners"].split(";")]
                 ppm = float(sc["tag_side_px"]) / CAL_MM
-                title = f"Helios: {ppm:.2f} px/mm"
+                title = f"Helios\n{ppm:.2f} px/mm, area error {h['area_err_pct']:+.1f} %".replace("-", "\u2212")
             else:
-                r = get(t, date, role)
+                r = get(T, date, role)
                 img = cv2.imread(str(APP / (r["photo"] + ".jpg")))
-                corners = cache[r["photo"]][str(t)]
+                corners = cache[r["photo"]][str(T)]
                 ppm = r["tag_px_per_mm"]
-                title = f"Rig {'before' if role == 'before' else 'after'} Helios: {ppm:.2f} px/mm"
-            out = crop(img, corners, ppm)
+                title = f"rig {role} Helios\n{ppm:.2f} px/mm, area error {r['area_err_pct']:+.1f} %".replace("-", "\u2212")
+            out, ang = crop(img, corners, ppm)
+            print(date, role, "turn", ang, f"{ppm:.2f}")
             ax.imshow(cv2.cvtColor(out, cv2.COLOR_BGR2RGB))
-            ax.set_title(f"tray {t}, 12 Nov\n{title}", fontsize=10)
-            # 20 mm scale bar
+            ax.set_title(f"{dlab}: {title}", fontsize=15, fontweight="bold", pad=6)
             n = out.shape[0]
             ax.plot([n - 20 - 20 * PXMM, n - 20], [n - 25, n - 25], color="#ffd400", lw=4)
-            ax.text(n - 20 - 10 * PXMM, n - 38, "20 mm", color="#ffd400", ha="center", fontsize=9,
-                    bbox=dict(fc="black", ec="none", alpha=0.5, pad=1))
+            ax.text(n - 20 - 10 * PXMM, n - 38, "20 mm", color="#ffd400", ha="center", fontsize=10, bbox=dict(fc="black", ec="none", alpha=0.5, pad=1))
             ax.set_xlim(0, n); ax.set_ylim(n, 0)
-    fig.suptitle("The same printed tag at the same size (100 mm square, shown at 6 px/mm), rig and Helios, tag bottom-left\n"
-                 "rows: tag nearest the rig photo centre, middle, farthest; px/mm is the tag's own pixels per calliper mm (39.95 mm)",
-                 fontsize=12)
-    fig.tight_layout()
-    save(fig, "66_tag_crops.png")
+            dx = fig.add_subplot(gs[2 * k + 1, j])
+            if role == "helios":
+                dx.axis("off")
+                dx.text(0.5, 0.5, "Helios scanner:\nevery tray at the same spot", ha="center", va="center", fontsize=15, transform=dx.transAxes)
+                continue
+            dx.set_aspect("equal")
+            dx.add_patch(Rectangle((0, 0), sw, sh, fill=False, ec="#444444", lw=1.2))
+            for t in range(1, 8):
+                bk = next(x for x in bracket if x["date"] == date and x["tray_tag"] == t)
+                cap = bk["before_id"] if role == "before" else int(after[date]["capture_id"])
+                o = db.execute("select outline from tray_reading where capture_id=? and tray_id=?", (cap, t)).fetchone()
+                if o is None:
+                    continue
+                q = np.array([to_mm(*p) for p in json.loads(o[0])])
+                dx.add_patch(Polygon(q, fc="#555555" if t == T else "#e4e4e4", ec="#aaaaaa", lw=0.6))
+            dx.plot(*centre_mm, marker="o", color=RIGC, ms=7, mec="black")
+            dx.set_xlim(-30, sw + 30); dx.set_ylim(sh + 30, -30)
+            dx.set_xticks([]); dx.set_yticks([])
+            for sp in dx.spines.values():
+                sp.set_visible(False)
+    fig.text(0.5, 0.008, "Small diagrams: the chamber table seen from above in that rig photo. Dark grey = tray 4, light grey = the other trays, red dot = centre of the rig photo. Crops: whole turns only, tag at lower left.", ha="center", fontsize=11.5)
+    fig.suptitle(CROPS_TITLE, fontsize=16, y=0.985)
+    fig.savefig(FIGDIR / "66_tag_crops.png", dpi=120)
+    shutil.copy(FIGDIR / "66_tag_crops.png", SCRATCH / "66_tag_crops.png")
+    plt.close(fig)
+    print("wrote 66_tag_crops.png")
+
+
+CROPS_TITLE = ("Tray 4's tag reads 3.5 % small near the middle of the rig photo (6 Nov, after) and within 0.6 % further out;\n"
+               "the crop near the middle looks no softer than the ones further out. Helios has twice the pixels per mm (9.5 against 4.9).")
 
 
 if __name__ == "__main__":
