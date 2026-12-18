@@ -21602,15 +21602,49 @@ Nothing was written or run on the production rig. Experiment "Preliminary test p
 iPhonotype's D6 report (https://iphonotype.com/D6/evidence.html, behind a passcode; local copy on
 media-server) gives, per tray position, a plant area worked out from phone stills taken 10 to 85 s
 after the production rig's photo of 16 December 09:35:50 UTC: the column "reference", the area seen
-from above at the tag plane. Its other area columns (aaron, fixed, sam21, sam3, hybrid) come from
-masks drawn on the rig's own photo, so they are not iPhonotype measurements; "aaron" is used only to
-check that cell names match. The rig photo is copied read only from the production rig. The frozen
+from above at the tag plane. Its other area columns (a leaf-core mask, a fixed threshold, two SAM versions and a hybrid) come
+from masks drawn on the rig's own photo, so they are not iPhonotype measurements; the leaf-core
+mask column is used only to check that cell names match. (Wording changed 2026-12-18, before any
+result: the column names were replaced by descriptions.) The rig photo is copied read only from the production rig. The frozen
 pixel forest (p2v1, threshold 0.4, pieces under 0.5 mm² removed, the app's cell rule, the rig's own
 scale) is run on it. Positions used: those the report counts (expected 193 of 209: 11 empty pots in
 tray 27, 5 positions only partly in the phone's view). Per plant: pixel forest divided by reference,
 minus 1; median and middle half, overall and per tray. Repeat on the rig photo of 10:00:50 UTC
 against the report's later table. iPhonotype's apertures are 60 mm squares; the rig's cells may differ
 in size, and this is reported. No Helios scans exist for this date. Label: reference comparison.
+
+**Result (2026-12-18): rig pixel forest against iPhonotype, 16 December, as computed.** Reference
+comparison. Rig photo of 16 December 09:35:50 UTC (capture 5740 in the production `rig.db`), copied
+read only with its sidecar to `~/temp.nobackup/npec-668-data/prod/` on media-server; repeat on the photo
+of 10:00:50 UTC (capture 5745). Script `experiments/668-iphonotype/iphonotype_0935.py`; per-plant
+table `~/temp.nobackup/npec-668-data/iphonotype/forest_vs_reference.csv`.
+- *Positions.* 193 on each photo, as the report counts them; the pixel forest gave a value for all.
+- *Cell names match.* Spearman correlation between the pixel forest and the report's leaf-core mask
+  column (the same rig photo): 0.995.
+- *Pixel forest against iPhonotype's reference area* (pixel forest / reference - 1): median -14.3 %,
+  middle half -21.5 % to -10.0 %, 193 plants. Repeat at 10:00:50 UTC: median -14.6 %, middle half
+  -22.0 % to -9.8 %.
+- For context, the report's own leaf-core mask on the rig photo against the same reference: median
+  -19.9 %, middle half -35.2 % to -13.1 %.
+- *Per tray median* (tray tag, plants): 1 -18.0 % (19); 2 -13.6 % (19); 3 -21.5 % (19); 4 -13.2 % (17);
+  5 -6.9 % (19); 6 -21.1 % (19); 7 -16.1 % (16); 10 -17.0 % (19); 19 -12.4 % (19); 21 -11.6 % (19);
+  27 -2.8 % (8).
+- *Cell size.* The size of the rig's cells against iPhonotype's 60 mm squares was not found. The
+  report's aperture column is about 2400 (units not stated).
+- *The two methods measure differently.* The rig sees each plant once, from straight above, from
+  about 1.5 m. iPhonotype sweeps a phone over the table: several cameras, lidar depth, close views
+  from many angles, combined in a reconstruction. Views from the side can reach leaf edges and
+  overlapping leaves that one view from above does not. The gap above is the difference between the
+  two methods, not the error of either; iPhonotype is not the plants' real area. The report itself
+  states that changing the outline definition changes its result much more than other choices.
+- *What this means.* On these plants the rig reads about a seventh smaller than iPhonotype. The gap
+  is close to proportional to plant size (figure), so it behaves like a difference in scale or in
+  where a leaf's edge is drawn, not like missed plants. Its cause is not known.
+- *What it does not cover.* One date, one chamber, 193 young potato plants; no Helios scans for this
+  date; iPhonotype's reference is used as its report gives it, its method not checked here.
+- Figure: [figures/66/66_iphonotype_forest_vs_reference.png](figures/66/66_iphonotype_forest_vs_reference.png):
+  pixel forest area against iPhonotype's reference area, one dot per plant, with the line of equal
+  area.
 
 **Figures marked for the UU AI group presentation (2026-12-18).** Chosen on review of every figure of this section; the others are kept in the log only.
 
