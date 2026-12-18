@@ -21646,6 +21646,17 @@ table `~/temp.nobackup/npec-668-data/iphonotype/forest_vs_reference.csv`.
   pixel forest area against iPhonotype's reference area, one dot per plant, with the line of equal
   area.
 
+**Note (2026-12-18): why Helios reads the tray tag 2.40 % small is not known.** One candidate is
+height: the tag lies below the tray rim, farther from the camera than the plane Helios's own scale
+(0.1036 mm/px) may be set for. Testing it needs the Helios camera's distance to the tray, and the
+export holds none: the `.xsel` files carry only the outlines and the scale, `AnalysisParameters.xml`
+only the plant rule, and the images (PNG) no EXIF, only a default 96 dpi tag. The tray outline is not
+a good enough ruler (in rig photos its long side already reads 2 % longer than the tape measure,
+`reference/trays.md`), and the flat 20 mm square's hand outlines read 2.5 % to 6.2 % large on both
+cameras (35.x above), larger than the effect. The cause stays open; no result here depends on it,
+since every comparison is given on both Helios's own scale and the tag's scale. The camera's height
+above the tray, if the Helios operators can supply it, would settle it.
+
 **Figures marked for the UU AI group presentation (2026-12-18).** Chosen on review of every figure of this section; the others are kept in the log only.
 
 - [figures/66/66_tag_table_map_6nov.png](figures/66/66_tag_table_map_6nov.png): tag size error by position on the table, 6 Nov (rig before and after, Helios).
