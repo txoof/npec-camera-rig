@@ -21535,4 +21535,16 @@ Helios itself changes anything beyond what moving a tray on the table does.
   The production run (trays returned to the same spot) is the test that separates Helios handling
   from a change of table position.
 
+**Added 2026-12-18 from inspection of the photos (35.6 figures).**
+- *Soil moved during the trip.* In tray 1 on 6 Nov, cells D3 and D5 show soil moved around between
+  the rig photo before Helios and the one after (by inspection of
+  [figures/35.6/disturbance_tray1_D3_D5.jpg](figures/35.6/disturbance_tray1_D3_D5.jpg)). This is direct
+  evidence of handling. The same tray showed the largest step in measured area (35.6: 18 of 19 cells
+  higher after, median +23.4 %; neither scale nor table spot explains it).
+- *Apparent mat changes come from viewing angle.* Before the trip tray 1 stood on one side of the
+  camera, after it on the opposite side. The camera then looks into each cell from opposite angles,
+  so the pot walls hide different edges of the mat. The visible differences in the blue mat at the
+  cell edges come from this angle, not from the mat moving. Mat-overlap numbers in this setup
+  therefore cannot show mat movement when a tray changes sides of the camera.
+
 **Results: pending.**
