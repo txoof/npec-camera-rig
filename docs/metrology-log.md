@@ -21598,6 +21598,20 @@ Nothing was written or run on the production rig. Experiment "Preliminary test p
 - Figure: [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): the
   change in seen area per plant for the three groups.
 
+**Added before the run (2026-12-18): rig pixel forest against iPhonotype, 16 December (production).**
+iPhonotype's D6 report (https://iphonotype.com/D6/evidence.html, behind a passcode; local copy on
+media-server) gives, per tray position, a plant area worked out from phone stills taken 10 to 85 s
+after the production rig's photo of 16 December 09:35:50 UTC: the column "reference", the area seen
+from above at the tag plane. Its other area columns (aaron, fixed, sam21, sam3, hybrid) come from
+masks drawn on the rig's own photo, so they are not iPhonotype measurements; "aaron" is used only to
+check that cell names match. The rig photo is copied read only from the production rig. The frozen
+pixel forest (p2v1, threshold 0.4, pieces under 0.5 mm² removed, the app's cell rule, the rig's own
+scale) is run on it. Positions used: those the report counts (expected 193 of 209: 11 empty pots in
+tray 27, 5 positions only partly in the phone's view). Per plant: pixel forest divided by reference,
+minus 1; median and middle half, overall and per tray. Repeat on the rig photo of 10:00:50 UTC
+against the report's later table. iPhonotype's apertures are 60 mm squares; the rig's cells may differ
+in size, and this is reported. No Helios scans exist for this date. Label: reference comparison.
+
 **Figures marked for the UU AI group presentation (2026-12-18).** Chosen on review of every figure of this section; the others are kept in the log only.
 
 - [figures/66/66_tag_table_map_6nov.png](figures/66/66_tag_table_map_6nov.png): tag size error by position on the table, 6 Nov (rig before and after, Helios).
