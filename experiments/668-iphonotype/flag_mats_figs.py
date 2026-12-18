@@ -14,6 +14,7 @@ FIG.mkdir(parents=True, exist_ok=True); SCR.mkdir(parents=True, exist_ok=True)
 rows = list(csv.DictReader(open(OUT / 'mat_flags.csv')))
 floor = json.load(open(OUT / 'floor.json'))['floor']
 move = {(r['date'], int(r['tray']), r['cell']): r for r in rows if r['kind'] == 'move'}
+SHORT = {'square': 'square', 'empty_pot': 'empty pot'}
 DATES = ['2026-11-06', '2026-11-12']
 DNAME = {'2026-11-06': '6 Nov', '2026-11-12': '12 Nov'}
 COLS, ROWS = 'ABCD', '12345'
@@ -41,6 +42,10 @@ for ri, d in enumerate(DATES):
                     ax.add_patch(Rectangle((x, y), 1, 1, fc='#dddddd', ec='white', lw=1))
                     ax.text(x + .5, y + .5, 'tag', ha='center', va='center', fontsize=9, color='#333')
                     continue
+                if rec['cell_content'] in SHORT:
+                    ax.add_patch(Rectangle((x, y), 1, 1, fc='#dddddd', ec='white', lw=1, hatch='//'))
+                    ax.text(x + .5, y + .5, SHORT[rec['cell_content']] + (f"\n{float(rec['iou']):.2f}" if rec['iou'] else ''), ha='center', va='center', fontsize=7.5, color='#333')
+                    continue
                 v = float(rec['iou']) if rec['iou'] != '' else np.nan
                 col = cmap(np.clip((v - 0.2) / 0.8, 0, 1)) if v == v else '#ffffff'
                 ax.add_patch(Rectangle((x, y), 1, 1, fc=col, ec='white', lw=1))
@@ -59,8 +64,8 @@ sm = plt.cm.ScalarMappable(cmap=cmap, norm=plt.Normalize(0.2, 1.0))
 cb = fig.colorbar(sm, ax=axs, orientation='horizontal', fraction=0.035, pad=0.12, aspect=50)
 cb.set_label('Overlap of the blue-mat area, before and after the trip to Helios (IoU: 1 = identical, 0 = no overlap; values below 0.2 shown as the darkest colour)')
 fig.suptitle('Did the blue mats move between the rig photo before Helios and the photo after? Each tray cell, 6 Nov (top) and 12 Nov (bottom)', fontsize=12, y=0.97)
-fig.text(0.5, -0.07, f'Red box and * = flagged: overlap below {floor:.3f}, the lowest overlap found between two undisturbed photos taken one minute apart just before the before-photo '
-         f'(266 cell comparisons). "tag" = cell A1, holds the tray tag (not compared). Columns A to D, rows 1 to 5; each tray in its own frame.',
+fig.text(0.5, -0.07, f'Red box and * = flagged plant cell: overlap below {floor:.3f}, the lowest overlap found between two undisturbed photos taken one minute apart just before the before-photo '
+         f'(240 plant-cell comparisons). Grey hatched = tray 7 flat square or empty pot, not plants, not flagged (value shown). "tag" = cell A1, holds the tray tag (not compared). Columns A to D, rows 1 to 5; each tray in its own frame.',
          ha='center', fontsize=8.5, wrap=True)
 save(fig, '66_mats_change_map.png')
 
@@ -92,8 +97,8 @@ for i, (d, t, cell) in enumerate(shown):
     ax.axis('off')
     ax.set_title(f'tray {t}, {DNAME[d]}\ncell {cell}\noverlap {float(rec["iou"]):.2f}\nmat {rec["mat_mm2_first"]}\u2192{rec["mat_mm2_second"]} mm\u00b2', fontsize=7.5, loc='left')
 omit = len(flagged) - len(shown)
-fig.suptitle(f'Cells where the blue mat changed more than between undisturbed photos: before the trip to Helios (left), after (right), yellow line = mat outline\n'
-             f'{len(shown)} flagged cells shown, {omit} omitted (cap {CAP}). Each cell is shown in the tray\'s own frame, same way up in both pictures; small map marks the cell (red), A1 = tag.',
+fig.suptitle(f'Plant cells where the blue mat overlap fell below the lowest overlap between undisturbed photos: before the trip to Helios (left), after (right), yellow line = mat outline\n'
+             f'{len(shown)} of {len(flagged)} flagged plant cells shown (the lowest overlaps), {omit} omitted (cap {CAP}). Each cell is shown in the tray\'s own frame, same way up in both pictures; small map marks the cell (red), A1 = tag.',
              fontsize=10, y=0.97)
 save(fig, '66_mats_flagged.png')
 print('flagged', len(flagged), 'shown', len(shown))

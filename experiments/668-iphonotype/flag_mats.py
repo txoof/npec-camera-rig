@@ -122,17 +122,33 @@ for b in jobs:
                              first_capture=c1, second_capture=c2, mat_mm2_first=round(m1, 1), mat_mm2_second=round(m2, 1),
                              delta_mm2=round(m2 - m1, 1), iou=iou, tag_cell=int(cell == 'A1')))
 
-plant = [r for r in rows if not r['tag_cell']]
+PLANT7 = {'A2', 'B1', 'B2', 'C1', 'C2', 'D1'}   # tray 7: plants (coordinator correction); D5 empty pot; other cells flat squares
+
+
+def content(r):
+    if r['cell'] == 'A1':
+        return 'tag'
+    if r['tray'] != 7:
+        return 'plant'
+    return 'plant' if r['cell'] in PLANT7 else ('empty_pot' if r['cell'] == 'D5' else 'square')
+
+
+for r in rows:
+    r['cell_content'] = content(r)
+plant = [r for r in rows if r['cell_content'] == 'plant']
 noise_iou = [r['iou'] for r in plant if r['kind'] == 'noise' and not math.isnan(r['iou'])]
-floor = min(noise_iou)
+floor = min(noise_iou)   # plant cells only, all trays
+floor_all = min(float(r['iou']) for r in rows if r['kind'] == 'noise' and not r['tag_cell'] and not math.isnan(r['iou']))
 for r in rows:
     r['noise_floor_iou'] = round(floor, 4)
-    r['flag'] = int(r['kind'] == 'move' and not r['tag_cell'] and not math.isnan(r['iou']) and r['iou'] < floor)
+    ok = r['kind'] == 'move' and not math.isnan(r['iou'])
+    r['flag'] = int(ok and r['cell_content'] == 'plant' and r['iou'] < floor)          # plant cells, plant-only floor
+    r['flag_before_correction'] = int(ok and not r['tag_cell'] and r['iou'] < floor_all)  # earlier rule: all non-tag cells, floor from all cells
     r['iou'] = '' if math.isnan(r['iou']) else round(r['iou'], 4)
 with open(OUT / 'mat_flags.csv', 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0]))
     w.writeheader(); w.writerows(rows)
-json.dump({str(k): v for k, v in {'floor': floor, 'n_noise': len(noise_iou)}.items()}, open(OUT / 'floor.json', 'w'))
+json.dump({str(k): v for k, v in {'floor': floor, 'floor_all_cells': floor_all, 'n_noise': len(noise_iou)}.items()}, open(OUT / 'floor.json', 'w'))
 print('noise floor (lowest IoU)', floor, 'n noise cells', len(noise_iou))
 
 # keep warped images of flagged cells and every move cell for the figures

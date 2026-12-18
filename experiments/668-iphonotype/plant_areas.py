@@ -24,6 +24,7 @@ def read(p): return list(csv.DictReader(open(p)))
 
 # Tray 7 holds 12 flat squares of known area (round3-helios/flat_targets.csv; log 24.4, 35); they are not plants.
 SQUARES = {(r["date"], r["cell"]): r for r in read(os.path.join(HERE, "..", "round3-helios", "flat_targets.csv"))}
+def is_empty_pot(tray, cell): return int(tray) == 7 and cell == "D5"   # no plant in the pot (Aaron, 2026-12-18)
 def is_square(date, tray, cell): return int(tray) == 7 and (date, cell) in SQUARES
 
 
@@ -62,7 +63,7 @@ def common_cell(rig, hel):
             resid = np.hypot(*(A @ M - dst).T)
             ppm_h = hel[(date, tray, "A2", "tag")]
             for n in names:
-                if n == "A1" or is_square(date, tray, n): continue
+                if n == "A1" or is_square(date, tray, n) or is_empty_pot(tray, n): continue
                 rc = cells[n]; hc = np.c_[rc, np.ones(4)] @ M
                 def count(mask, poly):
                     x0, y0 = np.floor(poly.min(0)).astype(int); x1, y1 = np.ceil(poly.max(0)).astype(int) + 1
@@ -84,7 +85,7 @@ def common_cell(rig, hel):
 
 def main():
     rig, hel = load_long()
-    rows, a1, squares = [], [], []
+    rows, a1, squares, empty = [], [], [], []
     cores = {(r["date"], int(r["tray"]), r["cell"]): r for r in read(CORES)}
     for b in BR:
         tray, date = b["tray_tag"], b["date"]
@@ -111,10 +112,13 @@ def main():
             if is_square(date, tray, cell):
                 row["known_mm2"] = SQUARES[(date, cell)]["known_mm2"]; row["size_class_mm"] = SQUARES[(date, cell)]["size_class_mm"]
                 squares.append(row); continue
+            if is_empty_pot(tray, cell):
+                row["flag_empty_pot"] = "empty_pot_excluded"; empty.append(row); continue
             (a1 if cell == "A1" else rows).append(row)
     keys = list(rows[0])
     for name, data in (("plant_areas.csv", rows), ("a1_areas.csv", a1)):
         w = csv.DictWriter(open(f"{D}/plants/{name}", "w", newline=""), keys); w.writeheader(); w.writerows(data)
+    w = csv.DictWriter(open(f"{D}/plants/empty_pot_areas.csv", "w", newline=""), list(empty[0])); w.writeheader(); w.writerows(empty)
     w = csv.DictWriter(open(f"{D}/plants/squares_areas.csv", "w", newline=""), list(squares[0])); w.writeheader(); w.writerows(squares)
     sc = common_cell(rig, hel)
     w = csv.DictWriter(open(f"{D}/plants/same_cell.csv", "w", newline=""), list(sc[0])); w.writeheader(); w.writerows(sc)
