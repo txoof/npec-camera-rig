@@ -250,23 +250,64 @@ def two_roots(monkeypatch: pytest.MonkeyPatch, tmp_path):
     _put_photo(stills / "2026-10-14", "120000_000000")
 
 
-@pytest.mark.parametrize("data", [b"\xff", b"[]", b"null", b'{"path":"other","url":"other","key":"other"}'])
-def test_bad_metadata_cannot_redirect_a_gallery_entry_or_break_the_page(two_roots, data):
+@pytest.mark.parametrize("data", [
+    b"\xff", b"[]", b"null", b'{"flags":"x"}', b'{"path":"other","url":"other","key":"other"}',
+])
+def test_bad_metadata_cannot_redirect_a_gallery_entry_or_break_the_page(two_roots, data) -> None:
     path = photos_root() / "2026-10-15" / "010000_000000.json"
     path.write_bytes(data)
     newest = list_recent_captures(limit=1)[0]
     assert newest["path"] == "rig/2026-10-15/010000_000000"
+    assert "flags" not in newest
     assert newest["key"] == "2026-10-15T010000_000000"
     assert newest["url"] == "/photos/2026-10-15/010000_000000.jpg"
 
 
-def test_gallery_only_lists_rig_named_files_without_nested_links(two_roots, tmp_path) -> None:
+def test_gallery_skips_an_unreadable_day_and_lists_the_other_days(two_roots, caplog) -> None:
+    day = photos_root() / "2026-10-14"
+    mode = day.stat().st_mode
+    day.chmod(0)
+    try:
+        try:
+            list(day.iterdir())
+        except PermissionError:
+            pass
+        else:
+            pytest.skip("This account can read a directory with mode 000")
+        assert len(list_recent_captures()) == 4
+        assert sum(hour["count"] for hour in captures.capture_hours()) == 4
+        assert str(day) in caplog.text
+    finally:
+        day.chmod(mode)
+
+
+@pytest.mark.parametrize("linked", ["experiment", "stills", "day", "jpeg", "info"])
+def test_gallery_and_lookup_follow_a_moved_file_inside_the_archive(two_roots, linked) -> None:
     root = captures.experiments_root()
     owner = root / "2026-10-14_abcd1234"
-    (root / "alias").symlink_to(owner, target_is_directory=True)
+    day = owner / "stills" / "2026-10-14"
+    jpeg = day / "120000_000000.jpg"
+    info = jpeg.with_suffix(".json")
+    info.write_text('{"notice":"original"}')
+    source = {"experiment": owner, "stills": owner / "stills", "day": day, "jpeg": jpeg, "info": info}[linked]
+    moved = source.rename(root / ".moved")
+    source.symlink_to(moved, target_is_directory=moved.is_dir())
+    assert captures.photo_file("experiments/2026-10-14_abcd1234/stills/2026-10-14/120000_000000") == jpeg
+    assert list_recent_captures()[1]["notice"] == "original"
+    assert sum(hour["count"] for hour in captures.capture_hours()) == 7
+
+
+def test_gallery_ignores_copies_nonfiles_and_links_outside_the_archive(two_roots, tmp_path) -> None:
+    root = captures.experiments_root()
+    owner = root / "2026-10-14_abcd1234"
+    outside = tmp_path / "outside"
+    _put_photo(outside / "stills" / "2026-10-14", "120000_000000")
+    (root / "alias").symlink_to(outside, target_is_directory=True)
     (photos_root() / "2026-10-16").symlink_to(owner / "stills" / "2026-10-14", target_is_directory=True)
     day_dir = photos_root() / "2026-10-15"
-    (day_dir / "120000_000000.jpg").symlink_to(day_dir / "010000_000000.jpg")
+    (day_dir / "120000_000000.jpg").symlink_to(owner / "stills" / "2026-10-14" / "120000_000000.jpg")
+    (day_dir / "010000_000000 2.jpg").write_bytes(b"copy")
+    (day_dir / "250000_000000.jpg").write_bytes(b"impossible time")
     (day_dir / "._010000_000000.jpg").write_bytes(b"resource fork")
     (day_dir / "030000_000000.jpg").mkdir()
     sidecar = tmp_path / "outside.json"
