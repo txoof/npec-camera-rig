@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import math
 import sqlite3
+from collections import Counter
 from dataclasses import dataclass
 from typing import NamedTuple
 
@@ -394,7 +395,7 @@ def check_layout(
 
 
 class LayoutUnreadableError(RuntimeError):
-    """A photo whose trays cannot be read: no calibration, or the photo is gone."""
+    """A photo whose trays cannot be identified or placed reliably."""
 
 
 def photo_layout(
@@ -431,8 +432,18 @@ def photo_layout(
         image.draft("RGB", (image.size[0] // FINDER_FACTOR, image.size[1] // FINDER_FACTOR))
         small = np.asarray(image.convert("RGB"))
     scale = artifact.scale_field
-    tags = {d.tag_id: d for d in photo_tags.photo_tags_for(path) if d.tag_id in TRAY_ID_RANGE}
-    trays = [t for t in name_trays(find_outlines(small, scale, width / small.shape[1]), list(tags.values()))
+    detections = [d for d in photo_tags.photo_tags_for(path) if d.tag_id in TRAY_ID_RANGE]
+    # The last sighting of a repeated ID might be in the suggested place. That cannot
+    # confirm which tray is there. Check before indexing the detections by tray ID.
+    counts = Counter(d.tag_id for d in detections)
+    repeated = sorted(tag_id for tag_id, count in counts.items() if count > 1)
+    if repeated:
+        raise LayoutUnreadableError(
+            f"duplicate tray IDs ({', '.join(map(str, repeated))}). "
+            "Remove spare prints, use a unique ID on each tray and retry with a new photo"
+        )
+    tags = {d.tag_id: d for d in detections}
+    trays = [t for t in name_trays(find_outlines(small, scale, width / small.shape[1]), detections)
              if t.tray_id is not None]
     centres = {t.tray_id: tuple(t.centre) for t in trays}
     ppm = float(np.median([scale.px_per_mm(*c) for c in centres.values()])) if centres else 1.0
