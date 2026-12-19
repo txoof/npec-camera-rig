@@ -222,9 +222,9 @@
     {{ ui.button("Download parts", id="ex-parts", attrs={"hidden": true}) }}
   </div>
   <p id="ex-message" role="status"></p>
-  <p>An export holds the experiment's data, its photos or both. Large exports download in parts,
-    prepared on the rig while they download. To delete the experiment from the rig later (Purge,
-    on the Experiments page), first export it with Data and Photos both ticked and download every part.</p>
+  <p>Sent means the rig finished sending a part. Check that the file is on your computer.</p>
+  <p>Before Purge, stop the experiment, wait for readings to finish and export Data and Photos together.
+    Download every part. Check README.txt in part 00 for missing files and verify your copies.</p>
   {%- endif %}
 </div>
 </div>
@@ -301,8 +301,8 @@
     shown beside it.</p>
   <p>The photos download in parts of up to 1 GB each, so a part that fails can be downloaded again
     on its own. Unzip all parts into one folder.</p>
-  <p>To delete the experiment from the rig later (Purge, on the Experiments page), first export it
-    with Data and Photos both ticked, and download every part.</p>
+  <p>Keep the originals until you have checked all the files. A photo missing from the rig
+    when it exported cannot be recovered by downloading the same part again.</p>
 {%- endcall %}
 </template>
 <template id="help-cc">

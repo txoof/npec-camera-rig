@@ -778,17 +778,21 @@ def first_a1_reading(experiment_id: int | None, tray_id: int) -> dict | None:
 
 def first_outline_reading(experiment_id: int | None, tray_id: int) -> dict | None:
     """The earliest photo of experiment `experiment_id`, by `taken_at`, whose stored reading of
-    tray `tray_id` has an outline, whichever photos were read first: its `path` and `outline_px`,
+    tray `tray_id` has its own outline and unique tag: its `path` and `outline_px`,
     so where its tag lay on the tray then can be worked out again (#391). Unlike `first_a1_reading`,
     not only a photo that set a 2 x 2 bearing: a 4 x 5 tray's A1 is never stored as one. None when
-    no photo of the experiment has an outline for this tray yet, or the photo is in no experiment."""
+    there is no unambiguous reading yet, or the photo is in no experiment. A second sighting
+    of this ID anywhere in a photo rules it out even if only one sighting has an outline."""
     if experiment_id is None:
         return None
     with _connect() as conn:
         row = conn.execute(
             "SELECT capture.path, tray_reading.outline FROM tray_reading JOIN capture ON capture.id = tray_reading.capture_id"
             " WHERE capture.experiment_id = ? AND tray_reading.tray_id = ? AND tray_reading.outline IS NOT NULL"
-            " ORDER BY capture.taken_at LIMIT 1",
+            " AND tray_reading.placement = 'placed'"
+            " AND NOT EXISTS (SELECT 1 FROM tray_reading AS other WHERE other.capture_id = tray_reading.capture_id"
+            " AND other.tray_id = tray_reading.tray_id AND other.id != tray_reading.id)"
+            " ORDER BY capture.taken_at, capture.id LIMIT 1",
             (experiment_id, tray_id),
         ).fetchone()
     return None if row is None else {"path": row[0], "outline_px": json.loads(row[1])}

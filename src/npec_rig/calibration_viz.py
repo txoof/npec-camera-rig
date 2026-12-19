@@ -39,7 +39,7 @@ def render_level_overlay(
     (see `tripwire.corner_level_readings`) -- for an installer levelling the rig by hand, reading
     the real photo rather than a rotation-in-degrees number. Downscaled first, then drawn on.
 
-    `readings` may be empty (fewer than 2 corner tags currently detected) -- drawn as a plain
+    `readings` may be empty (fewer than two corner tags or repeated IDs) -- drawn as a plain
     frame with a caption saying so, not an error, since "can't judge yet" is itself useful
     feedback while an installer is still getting tags into frame.
     """
@@ -62,7 +62,7 @@ def render_level_overlay(
     font = max(0.8, 0.0014 * width)
     if not readings:
         draw_text(
-            img, "need at least 2 corner tags in frame to judge levelling",
+            img, "Show 2+ corners, no repeats.",
             (20, int(45 * font)), font, (0, 0, 0), stroke_width=2,
         )
         return img
