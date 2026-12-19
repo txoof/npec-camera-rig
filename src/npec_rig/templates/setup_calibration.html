@@ -4,22 +4,7 @@
 {% set nav_active = "setup" %}
 {% block title_suffix %}: Calibration{% endblock %}
 
-{% block head_extra %}
-<script src="/static/validation-status.js"></script>
-<style>
-  /* Six step labels do not fit between Back and Next on the smaller chamber displays.
-     The heading names the active step, and every button keeps its accessible name. */
-  .steps { --slop: 4px; }
-  .wizard-step .chip, .wizard-step .btn { white-space: normal; overflow-wrap: anywhere; }
-  @media (min-width: 701px) and (max-width: 1180px) {
-    .step-btn .lbl { display: none; }
-    .step-nav { padding-inline: 8px; }
-  }
-  @media (max-width: 760px) {
-    .work-head .btn-back .lbl, .work-head .help-btn .lbl { display: none; }
-  }
-</style>
-{% endblock %}
+{% block head_extra %}<script src="/static/validation-status.js"></script>{% endblock %}
 
 {#- The wizard frame (mockup 7, #136): the head names the step and holds its About button; the steps bar under it stays put while the step scrolls. -#}
 {% block breadcrumb %}
