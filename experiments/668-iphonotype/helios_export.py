@@ -15,7 +15,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'round3-helios'))
 import helios_grid as hg  # noqa: E402  (frozen Helios tag settings, TAG_MM, grid placement)
 
 NS = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
-STEM = re.compile(r'^138_(\d+)_(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2}-\d{2})_PS_Tray_(\d+)$')
+STEM = re.compile(r'^\d+_(\d+)_(\d{4}-\d{2}-\d{2})_(\d{2}-\d{2}-\d{2})_PS_Tray_(\d+)$')
 HELIOS_UTC_OFFSET_H = 1          # file times are UTC+1 (PLAN.md, log 35.1)
 MM_TOL_REL = 1e-6                # AREA_MM vs AREA_PX*psx*psy: relative tolerance
 MAP_TOL_FRAC = 0.35              # nearest grid centre must be within this fraction of the pitch
@@ -81,14 +81,17 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--export', required=True)
     ap.add_argument('--out', required=True)
+    ap.add_argument('--date', default=None, help='only this measuring date, YYYY-MM-DD (three-way, #668)')
     a = ap.parse_args()
     root = os.path.join(a.export, 'RGB2')
     ana, meas = os.path.join(root, 'Analysis'), os.path.join(root, 'Measurement')
     os.makedirs(a.out, exist_ok=True)
 
     morpho = read_xlsx(os.path.join(ana, 'Rgb_Morpho_Plant.xlsx'))
-    colour = read_xlsx(os.path.join(ana, 'Rgb_Color_Plant.xlsx'))
+    cpath = os.path.join(ana, 'Rgb_Color_Plant.xlsx')
+    colour = read_xlsx(cpath) if os.path.exists(cpath) else []   # the December export has no colour table
     by_key = {}
+    morpho = [r for r in morpho if r.get('Round Order') is not None]   # the December sheet has blank rows below the data
     for r in morpho:
         by_key[(int(r['Round Order']), r['Tray ID'], r['Position'])] = r
     print(f'morpho rows {len(morpho)}, colour rows {len(colour)}')
@@ -98,6 +101,8 @@ def main():
         stem = os.path.basename(p).split('_RGB2_')[0]
         m = STEM.match(stem)
         rnd, date, hms, tray = int(m[1]), m[2], m[3], m[4]
+        if a.date and date != a.date:
+            continue
         local = dt.datetime.strptime(f'{date} {hms}', '%Y-%m-%d %H-%M-%S')
         scans.append(dict(stem=stem, round=rnd, date=date, helios_tray=tray, local=local,
                           utc=local - dt.timedelta(hours=HELIOS_UTC_OFFSET_H)))
@@ -122,6 +127,12 @@ def main():
                 check_rows.append(dict(scan=scan_id, position=pos, status='fail', note='no xlsx row'))
                 continue
             apx, amm = row['AREA_PX'], row['AREA_MM']
+            if not isinstance(apx, float) or apx != apx:      # 'NaN' text: Helios found no object (three-way, #668)
+                check_rows.append(dict(
+                    scan=scan_id, position=pos, mask_px_in_tray_polygon=n_in, area_px_xlsx='NaN', diff_px='',
+                    px_ok='', status='nan_row_mask_empty' if n_in == 0 else 'fail',
+                    note='plant_info=' + str(row.get('Plant Info'))))
+                continue
             d_px = n_in - apx
             exp_mm = apx * psx * psy
             rel = abs(exp_mm - amm) / amm if amm else (0.0 if exp_mm == 0 else 1.0)
@@ -191,6 +202,8 @@ def main():
             row = by_key.get((s['round'], f'PS_Tray_{tray}', pos))
             if row is None:
                 continue
+            nan_row = not isinstance(row['AREA_PX'], float) or row['AREA_PX'] != row['AREA_PX']
+            no_pot = str(row.get('Plant Info')) == 'Reanalyse generated plant'
             m = cellof.get(pos, {})
             cell = m.get('cell', '')
             flags = []
@@ -198,14 +211,19 @@ def main():
                 flags.append('tag_cell_excluded')
             if m.get('uncertain'):
                 flags.append('map_uncertain')
-            if row['AREA_PX'] == 0:
+            if nan_row:
+                flags.append('helios_nan')
+                if no_pot:
+                    flags.append('no_pot')      # position with no pot: left out
+            elif row['AREA_PX'] == 0:
                 flags.append('zero_area')
+            apx_row = 0 if nan_row else row['AREA_PX']   # a planted NaN counts as 0 only after the mask there is checked to be empty
             for src, mm2px in (('own', psx * psy), ('tag', 1 / ppm_tag ** 2)):
                 area_rows.append(dict(
                     source='helios', method='exg_helios', scale_source=src, date=s['date'],
                     view_id=f'helios_{scan_id}', view_time_utc=s['utc'].strftime('%Y-%m-%dT%H:%M:%S+00:00'),
-                    role='helios', tray_tag=tag, cell=cell, area_px=int(row['AREA_PX']),
-                    mm2_per_px=f'{mm2px:.8g}', area_mm2=f'{row["AREA_PX"] * mm2px:.4f}',
+                    role='helios', tray_tag=tag, cell=cell, area_px=int(apx_row),
+                    mm2_per_px=f'{mm2px:.8g}', area_mm2=f'{apx_row * mm2px:.4f}',
                     flags=';'.join(flags), helios_pos=pos))
 
     def write(name, rows):
@@ -224,7 +242,7 @@ def main():
     write('helios_areas.csv', area_rows)
     ok = sum(r['status'] == 'pass' for r in check_rows)
     print(f'scans {len(scans)}; checks pass {ok}/{len(check_rows)}; '
-          f'px ok {sum(r.get("px_ok", 0) for r in check_rows)}, mm ok {sum(r.get("mm_ok", 0) for r in check_rows)}')
+          f'px ok {sum(r.get("px_ok", 0) or 0 for r in check_rows)}, mm ok {sum(r.get("mm_ok", 0) or 0 for r in check_rows)}')
     print(f'map uncertain rows {sum(r["uncertain"] for r in map_rows)}, '
           f'identity rows {sum(r.get("identity", 0) for r in map_rows)}')
     ppm = [r['tag_px_per_mm'] for r in scale_rows if 'tag_px_per_mm' in r]
