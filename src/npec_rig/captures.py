@@ -510,6 +510,43 @@ def _taken_at_from_name(sidecar: Path) -> str | None:
     return taken.replace(tzinfo=timezone.utc).isoformat()
 
 
+def _in_archive(path: Path, root: Path) -> bool:
+    """Match the file server's boundary, including when a configured root is a link."""
+    try:
+        if path.resolve().is_relative_to(root.resolve()):
+            return True
+    except RuntimeError:  # symlink loop on Python 3.11 and 3.12
+        pass
+    logger.warning("Skipping a link outside the photo archive or in a loop: %s", path)
+    return False
+
+
+class _PhotoFiles:
+    """One rig name and its JPEG and info file. A JPEG can be viewed without a usable
+    info file. Rebuilding a database row from it requires both files."""
+
+    def __init__(self, path: str) -> None:
+        match = _PHOTO_PATH.fullmatch(path)
+        if match is None:
+            raise ValueError(f"not a photo path: {path!r}")
+        self.root = photos_root() if match[1] == "rig" else experiments_root()
+        self.jpeg = self.root / (path.split("/", 1)[1] + ".jpg")
+        self.info = self.jpeg.with_suffix(".json")
+        if _taken_at_from_name(self.info) is None:
+            raise ValueError(f"not a photo time: {path!r}")
+
+    def has_jpeg(self) -> bool:
+        return self.jpeg.is_file() and _in_archive(self.jpeg, self.root)
+
+    def read_info(self) -> dict:
+        if not self.info.is_file() or not _in_archive(self.info, self.root):
+            raise FileNotFoundError(self.info)
+        record = json.loads(self.info.read_text())
+        if not isinstance(record, dict):
+            raise ValueError("invalid photo info file")
+        return record
+
+
 def _calibration_of(record: dict) -> str | None:
     """The calibration a photo was measured with, from its info file: written there since #488.
     An older info file only names its validation session, and that session names the calibration
@@ -622,6 +659,35 @@ def _save_photo(image: np.ndarray, metadata: dict, experiment: dict | None = Non
     }
 
 
+def _gallery_children(folder: Path, archive: Path, *, photos: str | None = None) -> list[Path]:
+    """Subfolders, or JPEGs under the given photo prefix. One unreadable folder
+    must not hide the rest of the Gallery."""
+    found = []
+    try:
+        if not _in_archive(folder, archive):
+            return []
+        with os.scandir(folder) as entries:
+            for entry in entries:
+                try:
+                    if photos is None:
+                        if entry.is_dir():
+                            found.append(Path(entry.path))
+                    elif entry.name.endswith(".jpg") and entry.is_file():
+                        files = _PhotoFiles(f"{photos}/{folder.name}/{entry.name[:-4]}")
+                        # The folder was checked above. Only a link can leave it.
+                        if not entry.is_symlink() or files.has_jpeg():
+                            found.append(files.jpeg)
+                except ValueError:
+                    continue  # a copy or a resource fork
+                except OSError:
+                    logger.warning("Skipping unreadable Gallery entry %s", entry.path, exc_info=True)
+    except FileNotFoundError:
+        pass  # no photos yet, or purged since the previous page
+    except OSError:
+        logger.warning("Skipping unreadable Gallery folder %s", folder, exc_info=True)
+    return found
+
+
 def _photo_roots(experiment_id: int | None = None) -> list[tuple[Path, str, str]]:
     """Every folder of day folders: `(folder, path prefix, url prefix)`, rig first. With
     `experiment_id`, only that experiment's stills (none before its first start); LookupError
@@ -633,10 +699,9 @@ def _photo_roots(experiment_id: int | None = None) -> list[tuple[Path, str, str]
         stills = f"{folder}/stills"
         return [(experiments_root() / stills, f"experiments/{stills}", f"/experiment-files/{stills}")]
     roots = [(photos_root(), "rig", "/photos")]
-    if experiments_root().exists():
-        for folder in sorted(p for p in experiments_root().iterdir() if p.is_dir()):
-            stills = f"{folder.name}/stills"
-            roots.append((folder / "stills", f"experiments/{stills}", f"/experiment-files/{stills}"))
+    for folder in sorted(_gallery_children(experiments_root(), experiments_root())):
+        stills = f"{folder.name}/stills"
+        roots.append((folder / "stills", f"experiments/{stills}", f"/experiment-files/{stills}"))
     return roots
 
 
@@ -655,13 +720,12 @@ def list_recent_captures(
     the next page back in time."""
     found: list[tuple[str, str, Path, str, str]] = []
     for root, path_prefix, url_prefix in _photo_roots(experiment_id):
-        if not root.exists():
-            continue
+        archive = photos_root() if path_prefix == "rig" else experiments_root()
         newest: list[tuple[str, str, Path, str, str]] = []
-        for day_dir in sorted((p for p in root.iterdir() if p.is_dir()), reverse=True):
+        for day_dir in sorted(_gallery_children(root, archive), reverse=True):
             if before is not None and day_dir.name > before[:10]:
                 continue
-            for jpeg_path in sorted(day_dir.glob("*.jpg"), reverse=True):
+            for jpeg_path in sorted(_gallery_children(day_dir, archive, photos=path_prefix), reverse=True):
                 if before is not None and f"{day_dir.name}T{jpeg_path.stem}" >= before:
                     continue
                 newest.append((day_dir.name, jpeg_path.stem, jpeg_path, path_prefix, url_prefix))
@@ -672,21 +736,25 @@ def list_recent_captures(
 
     entries: list[dict] = []
     for day, stem, jpeg_path, path_prefix, url_prefix in found[:limit]:
-        json_path = jpeg_path.with_suffix(".json")
-        record: dict = {}
-        if json_path.exists():
-            try:
-                record = json.loads(json_path.read_text())
-            except json.JSONDecodeError:
-                logger.warning("Corrupt sidecar JSON, skipping metadata: %s", json_path)
+        files = _PhotoFiles(f"{path_prefix}/{day}/{stem}")
+        record = {}
+        try:
+            info = files.read_info()
+            if not isinstance(info.get("flags", []), list):
+                raise ValueError("invalid photo flags")
+            record = info
+        except FileNotFoundError:
+            pass
+        except (ValueError, OSError, RecursionError):
+            logger.warning("Skipping unreadable info file %s", files.info)
         entries.append(
             {
+                **record,
                 "date": day,
                 "filename": jpeg_path.name,
                 "url": f"{url_prefix}/{day}/{jpeg_path.name}",
                 "path": f"{path_prefix}/{day}/{stem}",
                 "key": f"{day}T{stem}",
-                **record,
             }
         )
     return _with_database_rows(entries)
@@ -700,10 +768,9 @@ def capture_hours(experiment_id: int | None = None) -> list[dict]:
     counts: dict[str, int] = {}
     first: dict[str, tuple[str, str]] = {}  # hour: (stem, path) of its earliest photo
     for root, path_prefix, _url_prefix in _photo_roots(experiment_id):
-        if not root.exists():
-            continue
-        for day_dir in (p for p in root.iterdir() if p.is_dir()):
-            for jpeg_path in day_dir.glob("*.jpg"):
+        archive = photos_root() if path_prefix == "rig" else experiments_root()
+        for day_dir in _gallery_children(root, archive):
+            for jpeg_path in _gallery_children(day_dir, archive, photos=path_prefix):
                 stem = jpeg_path.stem
                 hour = f"{day_dir.name}T{stem[:2]}"
                 counts[hour] = counts.get(hour, 0) + 1
@@ -717,15 +784,8 @@ def capture_hours(experiment_id: int | None = None) -> list[dict]:
 def photo_file(path: str) -> Path | None:
     """The JPEG for a gallery `path` (as list_recent_captures gives it), or None if there is no
     such photo. Raises ValueError for anything not shaped like a gallery path."""
-    match = _PHOTO_PATH.match(path)
-    if match is None:
-        raise ValueError(f"not a photo path: {path!r}")
-    prefix, day, stem = match.groups()
-    for root, path_prefix, _url_prefix in _photo_roots():
-        if path_prefix == prefix:
-            jpeg_path = root / day / f"{stem}.jpg"
-            return jpeg_path if jpeg_path.exists() else None
-    return None
+    files = _PhotoFiles(path)
+    return files.jpeg if files.has_jpeg() else None
 
 
 def _with_database_rows(entries: list[dict]) -> list[dict]:
