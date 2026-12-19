@@ -21440,3 +21440,378 @@ pending review.*
 **For the PMI presentation and the portfolio (decision, 2026-12-17).** This scorecard figure
 (`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
 and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
+
+
+## 66. The rig and Helios on the same plants and the same printed tags, experiment 18 (issue #668, method written 2026-12-18, before any number was computed; reference comparison)
+
+**Question.** The chamber rig (Arducam 64MP, top-down) and the Helios scanner photographed the same 7 trays
+of experiment 18 (D6, potato) on 6 Nov and 12 Nov 2026, one before and one after the tray went to the
+scanner. Neither instrument is truth (35.20). This section asks how far each reads from the one value we
+measured with callipers, and how far they read from each other on the same plants. It is a *reference
+comparison*. Research only: nothing in `src/` changes, so no deployed behaviour changes. No result exists yet.
+
+*Note (2026-12-18):* results are now in the subsections of this section: tag size, plant area
+against Helios, trips and shuffles on the production rig, and the comparison with iPhonotype. The
+sentence above was true when the method was written, before any number was computed, and is kept.
+
+**66.1 Sources and instruments.**
+- Rig photos: the experiment's stills (read only copy of the 444 reprocess data) and the 7 bracket photos in
+  `helios-411/rigphotos/`. Scale from the rig's own calibration of the table (`rig.db`, mm² per pixel at the
+  tag's position). All rig times are UTC.
+- Helios export `ME_2026_000_Wout` (14 scans: 7 trays x 2 dates; per scan an original, a fish-eye corrected and a
+  masked image of 4112 x 3006 px). Plant areas are Helios's own, as delivered (`Rgb_Morpho_Plant.xlsx`, AREA_MM):
+  excess green (4G − 3B − R) threshold 0.05, median filter 10, smallest object 2000 px (about 21 mm²), objects
+  on the border cropped. Helios file times are UTC+1.
+- Calliper: the 40 mm tray tag measures 39.95 mm (1,596 mm²), NEIKO callipers, trusted to 0.1 mm.
+- Rig plant masks: the pixel forest (random forest on pixel features, #666), frozen, no retraining (decided
+  before the run), threshold 0.4, specks under 0.5 mm² removed, cells by the app's rule.
+- Cell A1 holds the tray tag, not a plant. It is left out of every plant comparison. Helios reports a nonzero
+  area for A1 (for example 566.8 mm² on tray 2688, 6 Nov); those figures are listed as a finding.
+
+**66.2 Training overlap.** The frozen pixel forest was trained on 56 plants from the 12 Nov before-photos
+(captures 32285 and 32300; 61, 64.13). The 12 Nov rig numbers are therefore in-sample and are not a test of
+the model. The 6 Nov photos are out of sample: younger plants, other table positions.
+
+**66.3 Pairing.** Each rig photo is paired with the scan of the same tray by `round3-helios/bracket.json`:
+the before-photo is the last photo with the tray's tag present, the after-photo the first photo where the tag
+is back, as in 35.1; the tray is then at Helios between them. Events: blue mats laid 6 Nov about 08:10 UTC;
+trays 1 to 3 harvested 16 Nov about 14:30 UTC, trays 4 to 7 on 23 Nov about 13:35 UTC. A plant that moved or
+grew between the two photos shows up as a difference between before and after.
+
+*Correction (2026-12-18, code review):* the after-photo was not "the first photo where the tag is
+back" for each tray. That rule was run first and its results are kept (`*_firstrun.csv`). During the
+work one stable after-photo per date was chosen instead, for every tray, once the trays had stopped
+moving: the first lit, non-excluded still in which all 7 trays are back and no tray moves more than
+5 mm to the next still (`after_photos.csv`, `after_photo.py`; `bracket_single_after.json` holds the
+pairing used). That is capture 23664 (6 Nov, 10:21:53 UTC) and capture 32330 (12 Nov, 10:46:53 UTC).
+The decision was made during the work, after the first run, because trays that had just come back
+were still being moved. The before-photo rule is unchanged. Every plant result below that uses an
+after-photo (the tag, plant, mat and no-trip comparisons) uses the single photo per date unless it
+says first run.
+
+**66.4 Two Helios scales, everywhere.** Helios's own pixel size (0.1036 x 0.1034 mm per pixel, about 9.66 px/mm)
+and the tray-tag scale from that image (9.52 to 9.58 px/mm, 35.1). They differ by about 1% in length, 2.3% in
+area. Every table carries both; every figure draws the Helios scale as a filled marker and the tag scale as a
+hollow marker in the same panel; a quoted number gives both ("X% on Helios's scale, Y% on the tag scale"). On
+the tag itself the tag scale is circular and is reported as px/mm only.
+
+**66.5 Output A: the tray tag by position on the chamber table.** The tag is measured 14 times (7 trays x 2
+dates) by the rig before, Helios (both scales) and the rig after. Statistic: side length (mean of the 4 edges)
+and polygon area from the detected corners, converted with each instrument's own scale, as a percentage of
+39.95 mm and 1,596 mm². Declared figures: (a) a map of the chamber table with each tag at its position,
+coloured by % error from the calliper for each instrument, and % error against distance from the rig image
+centre; (b) for each tag, the before, Helios and after values against the calliper line, with the calliper's
+±0.1 mm drawn as a band. The rig's repeat spread is taken from its lit, non-excluded photos in the 30 min
+before each before-photo. Helios has 14 scans and no repeats, so its spread is from the 14 tags themselves.
+
+**66.6 Output C: per-plant area.** 19 cells per tray (A1 excluded), 7 trays x 2 dates. Rig: the pixel forest
+on the before and after photos, on the rig's calibration scale (tag scale beside). Helios: AREA_MM as delivered
+(and AREA_PX on the tag scale beside), mapped to rig cells. Each tool uses its own cell outline (Helios's fixed
+polygons with border cropping; the rig's app rule). A same-cell check then applies one common outline to both.
+Statistic: rig ÷ Helios − 1 per plant, the median and spread per tray and date, by plant size. Secondary, not
+primary: rule A (35.18) and the app's grow from leaf cores. Plants of the 12 Nov rig photos are marked
+in-sample (66.2).
+
+**66.7 Flags (noise-based, decided before the run).**
+- Disturbance: per plant, noise is the spread of its rig area over the consecutive photos in the 30 min
+  before it went to Helios (undisturbed; method 65.15). A plant is flagged when its before to after change
+  exceeds that noise. Flagged plants are reported with and without.
+- Blue mats: blue hue mask per cell in the tray's tag frame, before against after; area change and overlap
+  (IoU). The noise floor is two consecutive photos before the move. Every flagged cell is checked by eye on a
+  before and after picture.
+- Small plants: cells where one source finds at least 1 mm² and the other none, binned by size, both ways.
+- Height: not measured (none recorded at the 16 Nov harvest, and Helios gives no point cloud for plants this
+  short). Reported as unmeasured. The figure shows reference lines for a mean leaf height of 10, 20 and 30 mm
+  at 0.145% per mm: +1.45%, +2.9%, +4.35% in area. These are a sensitivity, not an estimate.
+
+**66.8 Limits.** The calliper reading is for flat printed tags at tag height, not for plants. 14 tags is a small
+sample for any trend by position. The pixel forest is trained on potato under this chamber's light; Helios's
+threshold is its delivered setting. Rig and Helios differ in view (top-down, lens at the table centre against a
+scanner), so some difference is parallax of leaves above the tray top. The tray tag is detected by the same
+corner finder for both rig photos; Helios's corners come from the same detector on its images. No instrument
+is called correct by this section.
+
+**66.9 iPhonotype, deferred.** The 15 to 16 Dec plants of the iPhonotype study have no Helios scan, so they are
+not in this comparison. A slot is kept: a third source with the role *iphon*, its 1920 x 1440 top stills read
+on the tag scale and its per-plant height from the depth files, which would also supply the missing height.
+It is filled when scans of those plants exist.
+
+**Added before the run (2026-12-18): a comparison with no trip.** Plants change position and measured
+area between the rig photo before Helios and the one after, 30 to 55 minutes apart. To separate the
+trip from time of day and the plants' own movement, the same plants are measured on days with no
+Helios trip, over the same clock times. For 12 Nov: 9, 10 and 11 Nov, 10:01 to 10:46 UTC. For
+6 Nov: 3, 4 and 5 Nov (bare soil, no mats yet) and 7, 8 and 9 Nov (mats), 09:27 to 10:21 UTC.
+On each day the lit, non-excluded still nearest each clock time is used if it lies within ±240 s
+(photos were taken every minute); otherwise that day and tray are reported as missing. Per plant:
+area after ÷ before, the same tray-relative change as on the trip day, the overlap of the before and
+after plant outlines, and the shift of the outline centre in mm, all in the tray-tag frame. The
+trip-day values are set against the range of the no-trip days. Label: reference comparison.
+
+**Added before the run (2026-12-18): trays moved on the table without a trip.** On no-trip days
+the trays did not move (centre shift under 1 mm), so any error that depends on table position
+cancels there but not on trip days, when trays came back 540 to 980 mm away. To separate the new
+table position from the handling of the trip, the same measurements are repeated on tray moves
+in experiment 18 that were not Helios trips: a tray's stored centre moving more than 100 mm
+between two stills, on any day except 6 and 12 Nov (Helios) and the harvest days (16 and 23 Nov).
+For each move: the last lit, non-excluded still before the tray left and the first still after
+it is back and stable (the rule used for the Helios after-photo). Per plant, in the tray-tag
+frame: centre shift in mm, before/after outline overlap, area change against the rest of its tray.
+For trip days and moves alike, the centre shift is also set against the cell's distance from the
+tray tag: an error from the new table position grows with that distance, handling does not need to.
+
+**Added before the run (2026-12-18): Helios trips that return to the same spot (production).** In
+experiment 18 a Helios trip also moved the tray to a new table position, so handling and position
+were mixed. In the experiment now running on the production rig (chamber D6) trays go to Helios and
+come back to the same spot. From that rig's own records, read only: a Helios trip is a tray absent
+from the stills for a while and back within 50 mm of where it stood; a shuffle is a recorded move to
+a new position more than 100 mm away; trays that stay put over the same clock times are the third
+group. Photos: the last lit, non-excluded still before the tray left and the first still after it
+is back and stable; for trays that stayed, the stills nearest the same clock times (within ±240 s).
+Per plant, in the tray-tag frame: centre shift in mm, before/after outline overlap, change in seen
+area against the rest of its tray. The question: does a Helios trip change the seen area more than a
+shuffle on the table, and more than staying put? Helios's own images are not used. The pixel forest
+was not trained on any plant of this experiment. Label: reference comparison.
+
+**Interim finding (2026-12-18), before the production run.** No result so far shows that a trip to
+Helios itself changes anything beyond what moving a tray on the table does.
+- *Tags.* Helios reads the 39.95 mm tray tag 2.40 % small in area on its corrected image (SD 0.47 %,
+  14 tags), on every tray. That is Helios's own scale, not an effect of the trip.
+  *Correction (2026-12-18, code review, from `tags/tag_compare.csv`):* the interim finding below says
+  the rig's reading of the same tag "differs by up to 3.5 %" between the new table positions. The
+  rig's reading of the tag is up to 3.5 % small near the middle of the photo (tray 4, 6 Nov, after:
+  -3.50 %; tray 7, 12 Nov, after: -3.74 %). The largest before-to-after difference for one tray is
+  4.4 percentage points (tray 2, 6 Nov: -3.48 % before, +0.90 % after); next 4.0 points (tray 4,
+  6 Nov: +0.49 % before, -3.50 % after), then 3.6 (tray 7, 12 Nov) and 3.4 (tray 3, 6 Nov). The
+  figure "up to 3.5 %" should read "up to 4.4 points".
+- *Seen plant area, rig before and after the trip.* The median rose 6.8 % (6 Nov) and 2.0 % (12 Nov).
+  The trays also came back to new table positions, where the rig's reading of the same tag differs
+  by up to 3.5 % (central low reading). Against the rest of its own tray, which removes the shared
+  position effect, a plant's seen area changed by a median of 7.4 % over a Helios trip and 7.3 % over
+  a shuffle on the table without a trip (70 recorded moves), against 2.3 % for trays left in place over
+  the same clock times.
+- *Plant and mat movement.* The centre-shift numbers (5.9 mm trip, 4.1 mm shuffle, 0.34 mm in place)
+  and every mat-overlap number depend on lining up crops in the tray-tag frame. Inspection of the
+  crops showed that alignment is not good enough (the crop window falls differently between photos;
+  plants and staples count as holes in the mat), so these numbers are not evidence that plants or
+  mats moved. The mat-overlap figures are kept as computed and marked unreliable.
+- *What can be said.* Moving a tray, by any means, changes how the rig sees its plants. There is no
+  evidence that a Helios trip changes the measured plant area more than moving the tray on the table.
+  The production run (trays returned to the same spot) is the test that separates Helios handling
+  from a change of table position.
+
+**Added 2026-12-18 from inspection of the photos (35.6 figures).**
+- *Soil moved during the trip.* In tray 1 on 6 Nov, cells D3 and D5 show soil moved around between
+  the rig photo before Helios and the one after (by inspection of
+  [figures/35.6/disturbance_tray1_D3_D5.jpg](figures/35.6/disturbance_tray1_D3_D5.jpg)). This is direct
+  evidence of handling. The same tray showed the largest step in measured area (35.6: 18 of 19 cells
+  higher after, median +23.4 %; neither scale nor table spot explains it).
+- *Apparent mat changes come from viewing angle.* Before the trip tray 1 stood on one side of the
+  camera, after it on the opposite side. The camera then looks into each cell from opposite angles,
+  so the pot walls hide different edges of the mat. The recorded positions (from the tray's tag and
+  outline, `experiments/round3-helios/tray_positions.csv` and `tray_moves.csv`): before, capture 23610 at
+  09:27:53 UTC (10:27 local), the tray's centre at (6835, 4898) px, lower right of the picture,
+  2672 px from the picture centre; after, capture 23664 at 10:21:53 UTC (11:21 local), at
+  (6872, 2218) px, upper right of the picture, 2616 px from the centre, turned half a turn (tag
+  heading 89.9° before, 269.4° after). The tray moved 549 mm across the picture and was out for
+  54 minutes. Its distance from the picture centre stayed almost the same. The visible differences in the blue mat at the
+  cell edges come from this angle, not from the mat moving. Mat-overlap numbers in this setup
+  therefore cannot show mat movement when a tray changes sides of the camera.
+
+**Result (2026-12-18): Helios trips that return to the same spot (production), as computed.**
+Reference comparison. Source: a read-only copy of the production rig's `rig.db` (taken 18 December
+17:47 UTC) and 66 of its stills, kept on media-server in `~/temp.nobackup/npec-668-data/prod/`.
+Nothing was written or run on the production rig. Experiment "Preliminary test parent lines"
+(potato, chamber D6), started 26 November, one photo every 300 s. Scripts `prod_events.py`,
+`prod_plan.py`, `prod_trips.py` and `prod_figs.py` in `experiments/668-iphonotype/`.
+- *Events.* 76 tray-trips on 9 days (30 November to 18 December): each tray was absent 60 to 130
+  minutes and came back a median 13 mm (at most 49 mm) from where it stood. 62 short absences
+  (5 to 20 minutes) are not trips. 19 trips after which the tray came back more than 50 mm away are
+  left out. There were no shuffles: the rig's tray layout table holds one suggested layout
+  (8 December), cancelled, and no tray moved more than 100 mm between stills apart from one-still
+  placement flips. The shuffle group below is therefore experiment 18's 70 recorded table moves: a
+  different experiment, with other plants and dates.
+  *Correction (2026-12-18, code review, rerun of the event count from `prod/events.csv`, made by
+  `prod_events.py`):* there are 60 short absences, not 62 (the 62 is not reproduced
+  by the current file). There were shuffles: 6 events of a tray moving more than 100 mm between
+  two lit stills and staying at the new place at the next still (so none is a one-still flip), all on
+  tray positions 19 and 27. They are tray 27 on 27 Nov (216 mm), 30 Nov (199 mm) and 5 Dec (193, 191 and
+  193 mm, at 08:40, 17:45 and 22:10 UTC), and tray 19 on 30 Nov (223 mm, at 12:20 UTC). On 30 Nov the
+  two trays' before and after stills are 35 minutes apart in each case; tray 27 on 5 Dec stays at one
+  place about 9 hours between the 08:45 and 17:45 moves. Effect on the table below: none. No trip
+  pair and no stayed-put pair of tray 19 or 27 overlaps the time between the before and after still of
+  any of the 6 events (checked pair by pair in `prod/pairs.csv`), so the 76 trips, 149 stayed-put pairs
+  and every figure in the table are as computed. The statement that the shuffle group is only
+  experiment 18's 70 moves stands for the table, but the production rig does hold 6 shuffles of its
+  own; they were not analysed as a group.
+- *Photos.* Trip: the last lit, non-excluded still before the tray left and the first still after it
+  was back and stable (76 pairs). Stayed put: the same tray at the same clock times (UTC) on the 2
+  nearest days with no absence or move, nearest still within ±240 s, tray moved at most 2.5 mm
+  (149 pairs). Pixel forest p2v1, frozen, not trained on this experiment; the rig's own scale from its
+  calibration of 25 November. Cell A1 left out. Plants of at least 1 mm² in both photos.
+- *Medians per plant.*
+
+  | Group | Plants | Change in seen area against the rest of its tray | Outline overlap | Centre shift (mm) |
+  |---|---|---|---|---|
+  | Stayed put | 2541 | 4.1 % | 0.79 | 0.36 |
+  | Helios trip, back to the same spot | 1287 | 6.9 % | 0.43 | 1.76 |
+  | Shuffled on the table (experiment 18) | 1320 | 7.3 % | 0.22 | 4.12 |
+
+  Median signed change, after against before: stayed put +4.2 %, trip +3.4 %. Median tray movement
+  between the photos: stayed put 0.19 mm, trip 13.2 mm.
+- *By day*, change in seen area, trip against stayed put: 30 Nov 10.6 % / 6.5 %; 2 Dec 8.8 / 5.8;
+  4 Dec 10.6 / 5.9; 7 Dec 10.1 / 4.9; 9 Dec 6.7 / 3.8; 11 Dec 5.0 / 3.3; 14 Dec 8.4 / 5.5 (56 plants);
+  16 Dec 6.6 / 3.0 (25 plants); 18 Dec 2.2 / 1.3. The trip is higher on all 9 days.
+- *Centre shift and outline overlap* are measured in each photo's own cell frame and have the
+  alignment limits described above; they are kept as computed and are not evidence that plants moved.
+  On 9 December the outline overlap was about 0 on 7 of 10 trays (tiny plants; the cell grid fell
+  differently on the pots).
+- *What this means.* Trays left in place changed by 4.1 %: leaves move over hours and the plants are
+  small (median 30 mm²). A Helios trip that returns the tray to the same spot changed the seen area by
+  about 2.8 points more (6.9 %), on every one of the 9 days. That is about the size of a shuffle on the
+  table (7.3 %), but those numbers come from a different experiment. This comparison does not separate
+  handling (leaves and soil disturbed) from the tray coming back up to 49 mm off its spot.
+- *What it does not cover.* No Helios images of these trays (none exist for December), so no
+  comparison with Helios's own area. The plants' real area is not known. One rig, one experiment.
+- Figure: [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): the
+  change in seen area per plant for the three groups.
+
+**Added before the run (2026-12-18): rig pixel forest against iPhonotype, 16 December (production).**
+iPhonotype's D6 report (https://iphonotype.com/D6/evidence.html, behind a passcode; local copy on
+media-server) gives, per tray position, a plant area worked out from phone stills taken 10 to 85 s
+after the production rig's photo of 16 December 09:35:50 UTC: the column "reference", the area seen
+from above at the tag plane. Its other area columns (a leaf-core mask, a fixed threshold, two SAM versions and a hybrid) come
+from masks drawn on the rig's own photo, so they are not iPhonotype measurements; the leaf-core
+mask column is used only to check that cell names match. (Wording changed 2026-12-18, before any
+result: the column names were replaced by descriptions.) The rig photo is copied read only from the production rig. The frozen
+pixel forest (p2v1, threshold 0.4, pieces under 0.5 mm² removed, the app's cell rule, the rig's own
+scale) is run on it. Positions used: those the report counts (expected 193 of 209: 11 empty pots in
+tray 27, 5 positions only partly in the phone's view). Per plant: pixel forest divided by reference,
+minus 1; median and middle half, overall and per tray. Repeat on the rig photo of 10:00:50 UTC
+against the report's later table. iPhonotype's apertures are 60 mm squares; the rig's cells may differ
+in size, and this is reported. No Helios scans exist for this date. Label: reference comparison.
+
+**Result (2026-12-18): rig pixel forest against iPhonotype, 16 December, as computed.** Reference
+comparison. Rig photo of 16 December 09:35:50 UTC (capture 5740 in the production `rig.db`), copied
+read only with its sidecar to `~/temp.nobackup/npec-668-data/prod/` on media-server; repeat on the photo
+of 10:00:50 UTC (capture 5745). Script `experiments/668-iphonotype/iphonotype_0935.py`; per-plant
+table `~/temp.nobackup/npec-668-data/iphonotype/forest_vs_reference.csv`.
+- *Positions.* 193 on each photo, as the report counts them; the pixel forest gave a value for all.
+- *Cell names match.* Spearman correlation between the pixel forest and the report's leaf-core mask
+  column (the same rig photo): 0.995.
+- *Pixel forest against iPhonotype's reference area* (pixel forest / reference - 1): median -14.3 %,
+  middle half -21.5 % to -10.0 %, 193 plants. Repeat at 10:00:50 UTC: median -14.6 %, middle half
+  -22.0 % to -9.8 %.
+- For context, the report's own leaf-core mask on the rig photo against the same reference: median
+  -19.9 %, middle half -35.2 % to -13.1 %.
+- *Per tray median* (tray tag, plants): 1 -18.0 % (19); 2 -13.6 % (19); 3 -21.5 % (19); 4 -13.2 % (17);
+  5 -6.9 % (19); 6 -21.1 % (19); 7 -16.1 % (16); 10 -17.0 % (19); 19 -12.4 % (19); 21 -11.6 % (19);
+  27 -2.8 % (8).
+- *Cell size.* The size of the rig's cells against iPhonotype's 60 mm squares was not found. The
+  report's aperture column is about 2400 (units not stated).
+  *Correction (2026-12-18):* the script sorted the aperture column as text over every row of the
+  report's table and printed the first three values, which gave the figure above. Taken as numbers over
+  the 193 positions used (code review; `iphonotype_0935.py` now does this), the `camera_aperture`
+  column runs from 3592.8 to 3604.3 (median 3600.0), in mm². That is a 60 mm square (60.0 mm side from
+  the median), matching iPhonotype's stated 60 mm squares. The rig's own cell is 59.5 mm (the cell
+  square read from the rig photo, 66.6 plant stage).
+- *The two methods measure differently.* The rig sees each plant once, from straight above, from
+  about 1.5 m. iPhonotype sweeps a phone over the table: several cameras, lidar depth, close views
+  from many angles, combined in a reconstruction. Views from the side can reach leaf edges and
+  overlapping leaves that one view from above does not. The gap above is the difference between the
+  two methods, not the error of either; iPhonotype is not the plants' real area. The report itself
+  states that changing the outline definition changes its result much more than other choices.
+- *What this means.* On these plants the rig reads about a seventh smaller than iPhonotype. The gap
+  is close to proportional to plant size (figure), so it behaves like a difference in scale or in
+  where a leaf's edge is drawn, not like missed plants. Its cause is not known.
+- *What it does not cover.* One date, one chamber, 193 young potato plants; no Helios scans for this
+  date; iPhonotype's reference is used as its report gives it, its method not checked here.
+- Figure: [figures/66/66_iphonotype_forest_vs_reference.png](figures/66/66_iphonotype_forest_vs_reference.png):
+  pixel forest area against iPhonotype's reference area, one dot per plant, with the line of equal
+  area.
+
+**Note (2026-12-18): why Helios reads the tray tag 2.40 % small is not known.** One candidate is
+height: the tag lies below the tray rim, farther from the camera than the plane Helios's own scale
+(0.1036 mm/px) may be set for. Testing it needs the Helios camera's distance to the tray, and the
+export holds none: the `.xsel` files carry only the outlines and the scale, `AnalysisParameters.xml`
+only the plant rule, and the images (PNG) no EXIF, only a default 96 dpi tag. The tray outline is not
+a good enough ruler (in rig photos its long side already reads 2 % longer than the tape measure,
+`reference/trays.md`), and the flat 20 mm square's hand outlines read 2.5 % to 6.2 % large on both
+cameras (35.2 and 35.8), larger than the effect. The cause stays open; no result here depends on it,
+since every comparison is given on both Helios's own scale and the tag's scale. The camera's height
+above the tray, if the Helios operators can supply it, would settle it.
+
+**Result (2026-12-18): rig plant area against Helios, as computed.** Reference comparison. Source:
+`~/temp.nobackup/npec-668-data/plants/plant_areas.csv` and `gap_summary.csv` on media-server; scripts
+`rig_forest.py`, `plant_areas.py`, `flag_disturbance.py`, `flag_small.py` in `experiments/668-iphonotype/`.
+- *What was compared.* 240 plants: 7 trays x 2 dates x 19 cells (cell A1 holds the tag and is left out), minus
+  the 12 squares of known area in tray 7 and minus the empty pot in tray 7, cell D5 (both dates). Rig:
+  the frozen pixel forest on the rig's own scale (tag scale beside); Helios: its own areas as delivered.
+  The rig's after-photo is the single stable photo per date (see the correction under 66.3). The 12 Nov
+  rig numbers are in-sample for the pixel forest, the 6 Nov numbers are not (66.2).
+- *Median of rig / Helios - 1 per plant* (5th to 95th percentile of the plants in brackets):
+
+  | Comparison | Own scale | Tag scale |
+  |---|---|---|
+  | Rig before the trip against Helios | -6.3 % (-18.9 to +6.3) | -7.9 % (-21.4 to +4.0) |
+  | Rig after the trip against Helios | -2.2 % (-14.7 to +11.5) | -4.6 % (-16.9 to +9.6) |
+  | Rig after against rig before | +4.3 % (-13.8 to +29.3) | +3.7 % (-14.0 to +27.7) |
+
+  "Own scale" is the rig's calibration for the rig and Helios's own pixel size for Helios; "tag
+  scale" is each photo's own tray-tag scale (66.4).
+- *By date* (120 plants each), own scale (tag scale): rig before against Helios, 6 Nov -8.7 % (-8.8 %),
+  12 Nov -4.5 % (-7.3 %); rig after against Helios, -1.4 % (-3.9 %) and -3.0 % (-5.7 %); rig after
+  against rig before, +6.8 % (+6.0 %) and +2.0 % (+3.1 %).
+- *Same-cell check.* With one common cell outline applied to both tools the values differ from the
+  tools' own cells in 0 of 480 values (`plants/same_cell.csv`), so the cell rule does not explain the
+  gap.
+- *Flags.* By the disturbance rule of 66.7, 217 of the 240 plants are flagged (204 changed by more
+  than their own photo-to-photo noise, plus plants where Helios lies outside the before and after
+  range), leaving 23. For those 23: before against Helios -6.1 % (own scale) and -7.3 % (tag scale),
+  after against Helios -5.7 % and -7.1 %, after against before +0.3 % and +0.6 %. The rule flags most
+  plants because the change over 30 to 54 minutes is larger than the one-minute noise, so it does
+  not isolate undisturbed plants.
+- *Cell A1 and the empty pot.* The rig finds 0 mm² in A1 on all 14 tray-dates; Helios finds 377 to
+  643 mm² (own scale), a tag. Tray 7, cell D5 holds no plant; Helios counts 212 mm² on 12 Nov
+  (specks on the pot), the rig a few mm². Both are left out of the 240 and listed in
+  `plants/a1_areas.csv` and `plants/empty_pot_areas.csv`.
+- *Height* was not measured. A mean leaf height of 10, 20 or 30 mm above the tray top would make the
+  rig read +1.45, +2.9 or +4.35 % larger (0.145 % per mm); this is a sensitivity, not an estimate.
+- *What it does not cover.* Neither tool is the plants' real area: the gap is a difference between
+  two methods (top-down photo against a scanner, two segmentations). 7 trays, 2 days, one species
+  (potato), one chamber. The two rig photos of a trip are 30 to 55 minutes apart and the plants and
+  soil were handled in between, so "after against before" mixes growth, leaf movement and handling.
+  The Helios area includes objects of at least about 21 mm² only. The 12 Nov rig numbers are in-sample.
+  Figures are listed below.
+
+**Figures kept in the log only (2026-12-18).** Reviewed and not marked for the presentation. Plant
+and mat figures that rest on lining up cell crops in the tray-tag frame are not evidence that plants
+or mats moved: the alignment is not good enough (see the interim finding).
+- [figures/66/66_plants_before_helios_after.png](figures/66/66_plants_before_helios_after.png): every plant, rig before, Helios and rig after; too dense for a slide, shows some plants reading very differently before and after.
+- [figures/66/66_plants_gap_summary.png](figures/66/66_plants_gap_summary.png): median and spread of the plant gaps per date, one dot per plant, both scales.
+- [figures/66/66_plants_gap_vs_size.png](figures/66/66_plants_gap_vs_size.png): gap against plant size in 5 size groups; no size trend.
+- [figures/66/66_plants_disturbance.png](figures/66/66_plants_disturbance.png): the pre-declared one-minute-noise disturbance rule, which flags most plants; superseded by the no-trip and tray-move comparisons.
+- [figures/66/66_plants_small.png](figures/66/66_plants_small.png): share of small plants found by the other tool; all plants are above 21 mm², so the question cannot be tested here.
+- [figures/66/66_plants_moved_examples.png](figures/66/66_plants_moved_examples.png): six plants whose outline overlap is low between the before and after photo; the centre shifts rest on crop alignment and are not trusted.
+- [figures/66/66_plants_moved_two.png](figures/66/66_plants_moved_two.png): two plants that appear to move about 9 mm; hard to read, soil marks are soil exposed where the mat slid; same alignment caveat.
+- [figures/66/66_plants_change_s1.png](figures/66/66_plants_change_s1.png), [s2](figures/66/66_plants_change_s2.png), [s3](figures/66/66_plants_change_s3.png), [s4](figures/66/66_plants_change_s4.png), [s5](figures/66/66_plants_change_s5.png), [s6](figures/66/66_plants_change_s6.png), [s7](figures/66/66_plants_change_s7.png), [s8](figures/66/66_plants_change_s8.png), [s9](figures/66/66_plants_change_s9.png), [s10](figures/66/66_plants_change_s10.png), [s11](figures/66/66_plants_change_s11.png), [s12](figures/66/66_plants_change_s12.png): the 72 plants whose change in seen area is beyond one standard deviation, 6 per slide, rig before, Helios and rig after in the same orientation.
+- [figures/66/66_mats_change_map.png](figures/66/66_mats_change_map.png), [66_mats_flagged.png](figures/66/66_mats_flagged.png), [66_mats_iou_below08_s1.png](figures/66/66_mats_iou_below08_s1.png), [66_mats_iou_below08_s2.png](figures/66/66_mats_iou_below08_s2.png), [66_mats_largest_changes.png](figures/66/66_mats_largest_changes.png): the blue-mat overlap measure, per cell and the cells it flags. The measure is not reliable (crop alignment; plants and staples count as holes in the mat); there is no evidence that mats moved.
+- [figures/66/66_no_trip_compare.png](figures/66/66_no_trip_compare.png) and [66_no_trip_examples.png](figures/66/66_no_trip_examples.png): the same plants on days with no Helios trip, against the trip day. The shift numbers rest on the same crop alignment.
+- [figures/66/66_moves_compare.png](figures/66/66_moves_compare.png): trays moved on the table without a trip, against trips; same alignment caveat.
+- [figures/66/66_shift_vs_tag_distance.png](figures/66/66_shift_vs_tag_distance.png): plant centre shift against the cell's distance from the tray tag; same alignment caveat.
+
+**Figures marked for the UU AI group presentation (2026-12-18).** Chosen on review of every figure of this section; the others are kept in the log only.
+
+- [figures/66/66_tag_table_map_6nov.png](figures/66/66_tag_table_map_6nov.png): tag size error by position on the table, 6 Nov (rig before and after, Helios).
+- [figures/66/66_tag_table_map_12nov.png](figures/66/66_tag_table_map_12nov.png): the same on 12 Nov; the pattern holds on a second day.
+- [figures/66/66_tag_error_vs_centre.png](figures/66/66_tag_error_vs_centre.png): tag area error against distance from the photo centre, both dates in one panel.
+- [figures/66/66_tag_before_helios_after.png](figures/66/66_tag_before_helios_after.png): tag side length per tray, rig before, Helios and rig after, both dates; readings near the centre are ringed.
+- [figures/66/66_tag_crops.png](figures/66/66_tag_crops.png): tray 4's tag cropped from rig before, Helios and rig after, with a table-position diagram under each. By eye the near-centre crop is no softer; what changes is the size reading (about 3.5 % small near the middle, within 0.6 % further out).
+- [figures/66/66_plants_masks.png](figures/66/66_plants_masks.png): three plants, rig before, Helios and rig after, same orientation; both systems find and outline the plants reliably.
+- [figures/35.6/disturbance_tray1_D3_D5.jpg](figures/35.6/disturbance_tray1_D3_D5.jpg): tray 1, cells D3 and D5, 6 Nov, before and after; soil moved during the trip. The differences at the edges of the mat come from the tray's angle to the camera (opposite sides of the camera before and after), not from the mat moving.
+- [figures/66/66_prod_trip_vs_shuffle.png](figures/66/66_prod_trip_vs_shuffle.png): production rig, change in seen plant area. Picking a tray up and putting it back changes the seen area slightly (6.9 % against 4.1 % left alone), about as much as moving it on the table (7.3 %). Helios trips are one such move; the data cannot separate a Helios trip from any other lift and return.
+
+**Results: pending.**
+
+*Note (2026-12-18):* results are now in the subsections of this section (the interim finding, the
+production trips, the comparison with iPhonotype, and the rig plant area against Helios). Their
+interpretation is pending review; the line above is kept as written.
