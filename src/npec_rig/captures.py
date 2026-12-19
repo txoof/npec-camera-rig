@@ -194,8 +194,9 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
     belong to an experiment: calibration, validation and tripwire photos stay in rig/, where
     their pages look for them, and no experiment's purge can reach them.
 
-    rig.db is read first, so a Stop pressed during the photo still files it as a rig photo. When
-    that read meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
+    Compare the current period after capture with the one the caller saw before it. If the
+    experiment or period changed while the still was being taken, keep it as a rig photo.
+    When this lookup meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
     nothing the database does may discard it (#481): the photo is filed where the caller read it
     belonged before the photo, because a rig photo cannot be moved into an experiment later. That
     is `expected_owner`, an experiment, or None when none was running. On that path the photo
@@ -206,7 +207,7 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
     if purpose not in _MEASURED_PURPOSES:
         return None
     try:
-        return database.running_experiment()
+        owner = database.running_experiment()
     except (sqlite3.Error, RuntimeError):
         if expected_owner is _NOT_GIVEN:
             raise
@@ -222,6 +223,16 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
             exc_info=True,
         )
         return expected_owner
+    # A Stop followed by a Start while the camera was working still ends that period.
+    # A frame begun on another experiment (or with none running) is a rig photo, never
+    # the first sample of the new one. Changing just the interval keeps the same period.
+    if expected_owner is not _NOT_GIVEN and owner is not None:
+        if expected_owner is None or expected_owner["id"] != owner["id"]:
+            return None
+        # Periods are append-only and ordered by id, even if the clock jumps back.
+        if len(expected_owner["periods"]) != len(owner["periods"]):
+            return None
+    return owner
 
 
 # Starts the flag on a replayed still. It warns a person; validation still counts the round.
@@ -766,6 +777,7 @@ def start_experiment(experiment_id: int, *, stop_running: bool = False) -> dict:
     """Start or resume. The first start makes `experiments/<start date>_<uuid[:8]>/` and refuses
     one that already exists, so two experiments can never share a folder."""
     now = _now()
+    previous = database.running_experiment() if stop_running else None
     experiment = database.get_experiment(experiment_id)
     folder = None
     if experiment["state"] == "set up":
@@ -786,6 +798,16 @@ def start_experiment(experiment_id: int, *, stop_running: bool = False) -> dict:
             (experiments_root() / folder).rmdir()
         raise
     _write_experiment_json(experiment)
+    if previous is not None:
+        # The switch stops the old period in the same transaction. A copy of its
+        # folder must not continue to say it is running.
+        try:
+            stopped = database.get_experiment(previous["id"])
+            if stopped["state"] == "stopped":
+                _write_experiment_json(stopped)
+        except (OSError, sqlite3.Error, RuntimeError, LookupError):
+            # The switch itself already committed. Do not tell the operator it failed.
+            logger.exception("Could not update the stopped experiment's folder record")
     return experiment
 
 
