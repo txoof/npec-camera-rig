@@ -21920,7 +21920,7 @@ above exactly (193 plants, largest difference 0).
   | Rig against Helios (11:15:50, after the trip) | 192 | −9.3 % | −17.7 to −4.1 % | −8.9 % | −17.2 to −3.6 % | 0.993 |
   | Helios against iPhonotype | 189 | −6.2 % (−8.3 to −4.7) | −11.0 to −2.7 % | −2.0 % (−4.0 to 0.0) | −7.1 to +1.9 % | 0.998 |
 
-  On each system's own cell instead of the square the medians move by 0.4 points or less. The rig mask
+  On each system's own cell instead of the square the medians move by 0.5 points or less. The rig mask
   scored in iPhonotype's own mm² reads −10.8 % against it (09:35:50).
 - *By plant size* (own scale, own cell, median): rig against Helios −19.9 % at 10 to 50 mm², −7.5 % above
   500 mm²; rig against iPhonotype −28.1 % and −13.9 %; Helios against iPhonotype −11.5 % and −4.2 %. The rig
@@ -21931,7 +21931,7 @@ above exactly (193 plants, largest difference 0).
   41 / 52 / 25 / 12 / 13 %; its overview photos read much less than its close stills on small plants
   (median −82 % at 10 to 50 mm², −7 % above 500 mm²). Helios: not measured. The rig's own change over the
   clock time between iPhonotype's stills and the Helios scans, on 15 and 17 December: median +3.3 % and
-  +3.7 % for plants of 200 to 500 and over 500 mm², about 0 below 200 mm².
+  +3.7 % for plants of 200 to 500 and over 500 mm², −0.7 to +2.6 % below 200 mm².
 - *Three ways, per plant* (rig photo 09:40:50, thresholds from the noise above): all three agree on 99 of
   187 plants; one system differs from the other two on 41, and that system is the rig on all 41; one pair
   differs on 47. With the rig photo of 10:00:50: 84, 46 (all the rig) and 57. Helios against iPhonotype
