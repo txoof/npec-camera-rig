@@ -1,6 +1,7 @@
 import sqlite3
 import threading
 import time
+from contextlib import closing
 
 import numpy as np
 import pytest
@@ -128,6 +129,32 @@ def test_older_stored_tags_are_not_used_when_the_photograph_is_there(tmp_path, m
     images.store_tag_detections("2026-09-30/000000_000002", [square_detection(300, 10.5, 20.25, 12.0)])
     monkeypatch.setattr(images, "TAG_DETECTOR_VERSION", images.TAG_DETECTOR_VERSION + 1)
     assert images.stored_tag_detections("2026-09-30/000000_000002") is None
+
+
+@pytest.mark.parametrize("present", [True, False])
+def test_an_experiment_still_is_searched_again_after_a_detector_upgrade_only_if_it_exists(
+    tmp_path, monkeypatch, present
+) -> None:
+    from npec_rig import photo_tags
+
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    source = "experiments/2026-10-01_abcd/stills/2026-10-01/000001_000000"
+    if present:
+        file = tmp_path / f"{source}.jpg"
+        file.parent.mkdir(parents=True)
+        Image.new("RGB", (64, 48), "white").save(file)
+    old = [square_detection(5, 12, 12, 10)]
+    images.store_tag_detections(source, old)
+    with closing(sqlite3.connect(settings.db_path())) as db:
+        db.execute("UPDATE capture_analysis SET version = 1 WHERE source = ? AND kind = 'tags'", (source,))
+        db.commit()
+
+    found = [square_detection(75, 12, 12, 10)]
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: found)
+    expected = found if present else old
+    assert photo_tags.photo_tags_for(source) == expected
+    assert images.stored_tag_detections(source) == expected
 
 
 def test_two_requests_for_the_same_photographs_tags_search_it_once(tmp_path) -> None:

@@ -1,6 +1,6 @@
 {# Camera status line (#51), in the site header of every page through base.html. Hidden while the
    camera is fine and no photo is flagged after a camera fault. Reads /camera/health (health.py). #}
-<div id="camera-status" class="camera-status" hidden>
+<div id="camera-status" class="camera-status" role="status" hidden>
   <span class="camera-status-text"></span>
 </div>
 {#- Disk headroom (#307), from the same reading: shown only at 5 days or fewer (Low) and 3 days
@@ -25,7 +25,7 @@
 
   function show(state, message) {
     box.dataset.cameraState = state;
-    text.textContent = message;
+    if (text.textContent !== message) text.textContent = message;
     box.hidden = false;
   }
 
@@ -54,20 +54,44 @@
 
   // One timer: every 10 s, every 1 s while the camera is opening (about 1 s with no camera, up
   // to 30 s with one).
-  async function poll() {
-    const h = await refresh();
-    setTimeout(poll, h && h.state === "opening" ? 1000 : 10000);
+  let timer;
+  let active;
+  function offline() {
+    active?.abort();
+    disk.hidden = true;
+    // The bottom of the rail may be off screen. Keep a lost connection in view
+    // without covering controls, then restore the camera line on recovery.
+    const head = document.querySelector(".head-block");
+    if (head && box.parentElement !== head) head.append(box);
+    show("flagged", "Status unavailable. Check connection. Retrying…");
   }
 
-  async function refresh() {
-    let h;
+  async function poll() {
+    if (active) return;
+    clearTimeout(timer);
+    active = new AbortController();
+    const timeout = setTimeout(() => active?.abort(), 6500);
+    let next = 10000;
     try {
-      const r = await fetch("/camera/health");
-      if (!r.ok) return null;
-      h = await r.json();
-    } catch (e) {
-      return null;
+      const response = await fetch("/camera/health", { cache: "no-store", signal: active.signal });
+      if (!response.ok) throw new Error();
+      const h = await response.json();
+      const states = ["ok", "opening", "no_camera", "restarting", "failed_to_reopen"];
+      if (active.signal.aborted || !states.includes(h.state)
+          || !["ok", "yellow", "red"].includes(h.disk?.level)) throw new Error();
+      refresh(h);
+      if (box.parentElement !== disk.parentElement) disk.before(box);
+      if (h.state === "opening") next = 1000;
+    } catch {
+      offline();
+    } finally {
+      clearTimeout(timeout);
+      active = null;
+      timer = setTimeout(poll, next);
     }
+  }
+
+  function refresh(h) {
     const until = h.last_restart
       ? time(new Date(new Date(h.last_restart.time_utc.replace(/(\.\d{3})\d+/, "$1")).getTime() + h.camera_fault_window_s * 1000).toISOString())
       : null;
@@ -89,9 +113,13 @@
       box.hidden = true;
     }
     showDisk(h.disk);
-    return h;
   }
 
-  poll();
+  window.addEventListener("offline", offline);
+  window.addEventListener("online", poll);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) poll();
+  });
+  document.addEventListener("DOMContentLoaded", poll, { once: true });
 })();
 </script>
