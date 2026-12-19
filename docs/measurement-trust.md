@@ -704,7 +704,8 @@ metrology log backs it.
   caught (metrology log 55, #577).
 
 - **A block of touching trays short of tags is re-cut from its tags (2026-11-27).** Where a block
-  holds fewer tags than outlines, one tray is placed per tag inside that block instead of taking
+  holds fewer tags than outlines, one tray is placed per tag (since 2026-12-19, per 4 x 5 tag only,
+  see the next point) inside that block instead of taking
   the grid cut, each tray required to sit inside the block's own blue. On production photo 319
   that returns eleven trays, one per tray, the odd one within 30 mm of the outline marked by eye.
   Across 69 stills from three rigs it leaves the app's answer unchanged on 63, and on stills using
@@ -714,6 +715,15 @@ metrology log backs it.
   a tray turned sideways, two trays offset at once, a tray offset along its row, or any
   independent measurement of a re-cut tray's edges; the agreement above is with the app, which is
   not truth (metrology log 56.9, #577).
+
+- **Only 4 x 5 tags re-cut a block (2026-12-19).** Only a 4 x 5 tray's tag lies in cell A1; 2 x 2
+  and 1 x 1 tags are bolted to a corner and edge tags lie off the tray (`reference/trays.md`). So
+  only tags with a 4 x 5 ID (1 to 75) place a tray in the re-cut; every tag still counts toward
+  "fewer tags than trays" and still names trays. A short block holding no 4 x 5 tag keeps its grid
+  cut and its warning, so a block can now be warned without being re-cut. A development check on
+  254 stills from three rigs found one outline changed, on a 15 October still with the old edge
+  tags, where it moved from about 60 mm off the tray onto it; no outline moved elsewhere. The 69
+  stills of the result above were not re-run (metrology log 56.11, #677).
 
 ### Cells placed in each tray (round 3, 2026-11-06)
 
