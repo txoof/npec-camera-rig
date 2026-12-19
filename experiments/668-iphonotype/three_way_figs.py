@@ -127,9 +127,9 @@ def f2(sc, name, title, caption_lines, cap):
 
 
 f2("own", "UU_F2_three_scatters_inside_square", "The rig reads the smallest areas and iPhonotype the largest; all three put the plants in the same order", [CAP_DATE, CAP_PHOTO], "F2 [UU]: three scatters inside the 60 mm square, own scale.")
-mt = f2("tag", "UU_F2b_three_scatters_tag_scale", "Set to the same tag size, Helios and iPhonotype nearly agree and the rig stays below both" if (abs(st("H-I", sc="tag")["median"] and float(st("H-I", sc="tag")["median"])) < 0.03 and float(st("R-I", sc="tag")["median"]) < -0.05 and float(st("R-H", sc="tag")["median"]) < -0.05) else "Areas on the tray-tag scale, three systems compared",
+mt = f2("tag", "UU_F2b_three_scatters_tag_scale", "Set to the same tag size, Helios and iPhonotype nearly agree and the rig stays below both" if (abs(float(st("H-I", sc="tag")["median"])) < 0.03 and float(st("R-I", sc="tag")["median"]) < -0.05 and float(st("R-H", sc="tag")["median"]) < -0.05) else "Areas on the tray-tag scale, three systems compared",
         ["Each dot is one plant, 16 December 2026, chamber D6 (potato). Areas inside the same 60 mm square, each converted to mm² from that picture's own tray tag, all set to the same tag size; plants of 10 mm² and above.",
-         "In Helios the tag lies a few mm below the leaves and its camera distance is not known, so its areas may read slightly high.", CAP_PHOTO], "F2b [UU]: three scatters inside the 60 mm square, tray-tag scale.")
+         "In Helios the tag lies below the leaves (about 2 mm below the soil in earlier trays, not measured here) and its camera distance is not known, so its areas may read slightly high.", CAP_PHOTO], "F2b [UU]: three scatters inside the 60 mm square, tray-tag scale.")
 print("F2b medians", mt)
 
 # F3 median per tray: two panels (own cell | inside the 60 mm square); filled = own scale, hollow = tray-tag scale (palette rule)
