@@ -240,9 +240,10 @@ def _making(export_id: int) -> dict | None:
 
 
 def _top(export: dict, experiment: dict | None = None) -> str:
-    """The folder every part unzips into: the experiment's name and folder and the export's time."""
+    """The folder every part unzips into. Before part 0 is built, use the experiment's name
+    and folder and the export's start time. Once published, use the stored part 0 filename
+    so renaming the experiment cannot change the folder or the size of a photo part."""
     if export["file"] and export["file"].endswith("_part00.zip"):
-        # Part 0 fixes the folder and the length of each photo zip, even after a rename.
         return Path(export["file"]).name.removesuffix("_part00.zip")
     if experiment is None:
         experiment = database.get_experiment(export["experiment_id"])
@@ -522,8 +523,8 @@ def _part_zero(
             names.add(name)
 
         if export["data"]:
-            # Use the same record as the folder name and README. The on-disk copy
-            # can still say running after a different experiment stopped this one.
+            # Use the same database record as the README and CSVs, so this export
+            # does not depend on the experiment folder's copy being current.
             whole("experiment.json", json.dumps(experiment, indent=2).encode())
             whole("captures.csv", _captures_csv(captures, experiment["folder"], rig))
             whole("time-in-table-location.csv", _time_in_table_location_csv(experiment["id"], until, rig))

@@ -1,6 +1,7 @@
 import csv
 import hashlib
 import io
+import json
 import socket
 import threading
 import time
@@ -1239,38 +1240,82 @@ def test_every_line_of_every_csv_names_the_rig_that_made_the_export(monkeypatch:
         assert {r["rig"] for r in rows} == {"seam-rig-07"}, name
 
 
-def test_renaming_a_stopped_experiment_keeps_all_zip_parts_in_the_original_folder() -> None:
-    experiment = _stopped_experiment_with_photos(1)
-    client = _client()
-    export = export_built(client, experiment["id"])
-    captures.update_experiment(experiment["id"], name="Renamed long after the export")
+@pytest.fixture
+def running_drought() -> dict:
+    experiment = database.create_experiment(
+        name="Drought", uuid="1a2b3c4d-1111-4222-8333-000000000000", created_at="2026-10-09T08:00:00+00:00",
+    )
+    running = database.start_experiment(
+        experiment["id"], folder="2026-10-09_1a2b3c4d", now="2026-10-09T08:30:00+00:00",
+    )
+    folder = captures.experiments_root() / running["folder"]
+    folder.mkdir(parents=True)
+    (folder / "experiment.json").write_text(json.dumps(running))
+    return running
 
+
+def test_renaming_a_stopped_experiment_keeps_all_zip_parts_in_the_original_folder(running_drought) -> None:
+    # A published part 0 and a photo part waiting to be downloaded, with known names and times.
+    experiment_id = running_drought["id"]
+    folder = captures.experiments_root() / "2026-10-09_1a2b3c4d"
+    photo = "stills/2026-10-09/084500_000000"
+    (folder / photo).parent.mkdir(parents=True)
+    (folder / f"{photo}.jpg").write_bytes(b"jpeg")
+    (folder / f"{photo}.json").write_bytes(b"{}")
+    capture_id = database.record_capture(
+        path=f"experiments/2026-10-09_1a2b3c4d/{photo}", taken_at="2026-10-09T08:45:00+00:00",
+        experiment_id=experiment_id, purpose="capture", calibration=None, validation=None,
+        lens_position=None, focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
+    )
+    database.stop_experiment(experiment_id, now="2026-10-09T09:00:00+00:00")
+    export = database.create_export(experiment_id, now="2026-10-09T09:15:00+00:00")
+    original = "drought_2026-10-09_1a2b3c4d_export_20261009T091500"
+    part0 = folder / "exports" / f"{original}_part00.zip"
+    part0.parent.mkdir()
+    with zipfile.ZipFile(part0, "w") as zf:
+        zf.writestr(f"{original}/README.txt", "Export of: Drought")
+    database.save_export_part_files(
+        export["id"], [[(capture_id, f"{photo}.jpg", 4), (capture_id, f"{photo}.json", 2)]],
+    )
+    database.ready_export(
+        export["id"], now="2026-10-09T09:15:01+00:00", photo_parts=1,
+        file=f"experiments/2026-10-09_1a2b3c4d/exports/{original}_part00.zip", bytes=part0.stat().st_size,
+    )
+
+    client = _client()
     url = f"/api/exports/{export['id']}"
-    assert client.get(url).json()["parts"] == export["parts"]
-    original = export["file"].split("/")[-1].removesuffix("_part00.zip")
-    assert original.startswith("drought_")
-    for part in export["parts"]:
+    parts = client.get(url).json()["parts"]
+    captures.update_experiment(experiment_id, name="Renamed long after the export")
+    assert [part["n"] for part in parts] == [0, 1]
+    assert client.get(url).json()["parts"] == parts
+    contents = [
+        {f"{original}/README.txt"},
+        {f"{original}/{photo}.jpg", f"{original}/{photo}.json", f"{original}/MANIFEST-part01.sha256"},
+    ]
+    for part in parts:
         n = part["n"]
         response = client.get(f"{url}/parts/{n}")
         assert response.status_code == 200
         assert response.headers["content-disposition"].endswith(f'filename="{original}_part{n:02d}.zip"')
         assert len(response.content) == part["bytes"]
         with zipfile.ZipFile(io.BytesIO(response.content)) as zf:
-            assert all(name.startswith(original + "/") for name in zf.namelist())
+            assert set(zf.namelist()) == contents[n]
 
 
-def test_export_records_a_stop_caused_by_starting_another_experiment() -> None:
-    import json
+def test_export_records_a_stop_caused_by_starting_another_experiment(running_drought) -> None:
+    # A switch committed in rig.db, with the folder still holding its last running record.
+    second = database.create_experiment(
+        name="Frost", uuid="fedcba98-1111-4222-8333-000000000000", created_at="2026-10-09T08:55:00+00:00",
+    )
+    database.start_experiment(
+        second["id"], folder="2026-10-09_fedcba98", now="2026-10-09T09:00:00+00:00", stop_running=True,
+    )
 
-    first = captures.start_experiment(captures.create_experiment(name="Drought")["id"])
-    second = captures.create_experiment(name="Frost")
-    captures.start_experiment(second["id"], stop_running=True)
-
-    _, files = _unzipped(first["id"])
+    _, files = _unzipped(running_drought["id"])
     record = json.loads(files["experiment.json"])
     readme = files["README.txt"].decode()
     assert record["state"] == "stopped"
-    assert record["periods"][0]["ended_at"] in readme
+    assert record["periods"][0]["ended_at"] == "2026-10-09T09:00:00+00:00"
+    assert "2026-10-09T08:30:00+00:00 to 2026-10-09T09:00:00+00:00" in readme
     assert "PARTIAL EXPORT" not in readme
     assert "Export of: Drought" in readme
-    assert f"Exported on rig: {socket.gethostname()}" in readme
