@@ -36,86 +36,145 @@ def pairs_xy(pair):
     return np.array([float(r["A"]) for r in P]), np.array([float(r["B"]) for r in P]), P
 
 
-# F1 each plant, each system / median of three, against size
+# ---- UU figures for slides: 16 x 9 in, 120 dpi, title 22 pt, panel titles 18, axis labels 16, ticks 14, caption 14; plain words, no symbols
+from matplotlib.ticker import FixedLocator, FixedFormatter, NullLocator
+from matplotlib.lines import Line2D
+from matplotlib.patches import Patch
+plt.rcParams.update({"font.size": 14, "axes.titlesize": 18, "axes.labelsize": 16, "xtick.labelsize": 14, "ytick.labelsize": 14, "legend.fontsize": 14, "figure.dpi": 120})
+SYS = {"R": "rig", "H": "Helios", "I": "iPhonotype"}
+CAP_DATE = "Each dot is one plant, 16 December 2026, chamber D6 (potato). Areas are inside the same 60 mm square, each system's own scale; plants of 10 mm² and above."
+CAP_PHOTO = "Rig photos at 09:40:50 UTC (against iPhonotype) and 10:00:50 UTC (against Helios)."
+
+
+def slide(nrows=1, ncols=1, **kw):
+    fig, axs = plt.subplots(nrows, ncols, figsize=(16, 9), dpi=120, **kw)
+    return fig, axs
+
+
+def finish(fig, name, title, cap, caption_lines, top=0.86, bottom=0.25, left=0.07, right=0.98, wspace=0.28, key_handles=None, key_ncol=3):
+    import textwrap
+    cl = [w for l in caption_lines for w in textwrap.wrap(l, 118)]
+    fig.suptitle(textwrap.fill(title, 78), fontsize=22, y=0.985)
+    cap_top = 0.012 + 0.031 * len(cl)
+    fig.text(0.5, 0.012, "\n".join(cl), fontsize=14, ha="center", va="bottom")
+    key_top = cap_top
+    if key_handles:
+        rows = -(-len(key_handles) // key_ncol)
+        fig.legend(handles=key_handles, loc="lower center", ncol=key_ncol, fontsize=14, frameon=False, bbox_to_anchor=(0.5, cap_top + 0.005))
+        key_top = cap_top + 0.005 + 0.036 * rows
+    fig.subplots_adjust(top=top, bottom=max(key_top + 0.11, 0.2), left=left, right=right, wspace=wspace)
+    save(fig, name, cap)
+
+
+def logticks(ax, axis="both"):
+    t = [10, 30, 100, 300, 1000]
+    for a in ((ax.xaxis, ax.yaxis) if axis == "both" else (ax.xaxis,)):
+        a.set_major_locator(FixedLocator(t)); a.set_major_formatter(FixedFormatter([str(x) for x in t])); a.set_minor_locator(NullLocator())
+
+
+def lowhigh(x):
+    x = float(x) * 100
+    return f"{abs(x):.0f}% {'lower' if x < 0 else 'higher'}"
+
+
+def half(q1, q3):
+    a, b = float(q1) * 100, float(q3) * 100
+    if a < 0 and b < 0: return f"{abs(b):.0f}% to {abs(a):.0f}% lower"
+    if a > 0 and b > 0: return f"{a:.0f}% to {b:.0f}% higher"
+    return f"{abs(a):.0f}% lower to {b:.0f}% higher"
+
+
+# F1 each plant, each system compared with the middle value of the three
 lb = [r for r in LAB if r["rig_photo"] == headline and r["label"] in ("all agree", "one differs", "all differ", "one pair differs")]
-fig, ax = plt.subplots(figsize=(16, 9), dpi=100)
+fig, ax = slide()
 sz = np.array([float(r["size"]) for r in lb])
 noise = {r["band_mm2"]: float(r["rig_5min_p95"]) for r in NOI}
 edges = [10, 50, 100, 200, 500, 1500]
 for i in range(5):
     n = noise[BANDS[i + 1]]; ax.fill_between([edges[i], edges[i + 1]], 1 - n, 1 + n, color=COL["R"], alpha=0.10, lw=0)
 for s, mk in (("R", "o"), ("H", "D"), ("I", "^")):
-    ax.scatter(sz, [float(r[f"{s}_over_med"]) for r in lb], s=26, color=COL[s], alpha=0.65, marker=mk, label=NM[s])
-ax.axhline(1, color="k", lw=1); ax.set_xscale("log"); ax.set_ylim(0.4, 1.6)
-ax.set_xlabel("Plant size inside the 60 mm square, mm² (geometric mean of the three systems)"); ax.set_ylabel("Each system's area ÷ median of the three systems")
-rr = [float(r["R_over_med"]) for r in lb]; ii = [float(r["I_over_med"]) for r in lb]
-ax.set_title(f"Per plant, the pixel forest reads below and iPhonotype above the middle value: medians {np.median(rr):.2f} and {np.median(ii):.2f} of the median of the three (n {len(lb)})", fontsize=13)
-ax.legend(title="Shaded: the rig's 5-minute noise (95th percentile) per size band", loc="upper right"); ax.grid(alpha=.3)
-foot(fig, f"Production chamber D6 (potato), 16 Dec 2026. Rig photo {headline[:2]}:{headline[2:]}:50 UTC, Helios scans 10:21 to 10:52 UTC, iPhonotype stills 09:35 to 09:37 UTC. Own scale, inside iPhonotype's 60 mm square. Plants under 10 mm² left out. Growth not corrected.")
-save(fig, "UU_F1_each_plant_over_median_of_three", "F1 [UU]: each plant, each system divided by the median of the three, against plant size.")
+    ax.scatter(sz, [float(r[f"{s}_over_med"]) for r in lb], s=40, color=COL[s], alpha=0.65, marker=mk)
+ax.axhline(1, color="k", lw=1.2); ax.set_xscale("log"); ax.set_ylim(0.4, 1.6); logticks(ax, "x")
+ax.set_xlabel("Plant area, mm² (average of the three systems)"); ax.set_ylabel("Area compared with the middle value\n(1.0 = the middle value of the three systems)")
+rr = np.median([float(r["R_over_med"]) for r in lb]); ii = np.median([float(r["I_over_med"]) for r in lb])
+ax.grid(alpha=.3)
+kh = [Line2D([], [], marker="o", ls="", color=COL["R"], label="Rig (pixel forest)"), Line2D([], [], marker="D", ls="", color=COL["H"], label="Helios"), Line2D([], [], marker="^", ls="", color=COL["I"], label="iPhonotype"),
+      Patch(color=COL["R"], alpha=0.2, label="how much the rig's own areas change between photos 5 minutes apart")]
+finish(fig, "UU_F1_each_plant_over_median_of_three", f"Plant by plant, the rig reads about {abs(rr-1)*100:.0f}% below and iPhonotype about {abs(ii-1)*100:.0f}% above the middle value of the three systems", "F1 [UU]: each plant, each system compared with the middle value of the three, against plant area.",
+       [f"Each dot is one plant ({len(lb)} plants of 10 mm² and above), 16 December 2026, chamber D6 (potato). Areas are inside the same 60 mm square, each system's own scale.", "Rig photo at 09:40:50 UTC, Helios scans 10:21 to 10:52 UTC, iPhonotype photos 09:35 to 09:37 UTC. Plant growth between these times is not corrected."], top=0.88, bottom=0.30, key_handles=kh, key_ncol=2)
 
-# F2 three 1:1 scatters
-fig, axs = plt.subplots(1, 3, figsize=(16, 6), dpi=100)
+# F2 three scatters
+fig, axs = slide(1, 3)
+PT = {"R-I": ("Rig against iPhonotype", "rig", "iPhonotype"), "R-H": ("Rig against Helios", "rig", "Helios"), "H-I": ("Helios against iPhonotype", "Helios", "iPhonotype")}
 for ax, pair in zip(axs, ("R-I", "R-H", "H-I")):
     a, b, _ = pairs_xy(pair); A_, B_ = pair.split("-")
-    ax.scatter(b, a, s=24, color=COL[A_], alpha=.7, label=f"{NM[A_]} (one dot per plant)")
-    m = max(a.max(), b.max()) * 1.1; ax.plot([10, m], [10, m], "k--", lw=1, label="1:1 line")
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(8, m); ax.set_ylim(8, m); ax.set_aspect("equal")
-    r = st(pair); ax.set_xlabel(f"{NM[B_]}, mm²"); ax.set_ylabel(f"{NM[A_]}, mm²"); ax.grid(alpha=.3)
-    ax.set_title(f"{NM[A_]} vs {NM[B_]}: median {pct(r['median'])}, middle half {pct(r['q1'])} to {pct(r['q3'])} (n {r['n']})", fontsize=10); ax.legend(loc="upper left", fontsize=9)
-fig.suptitle("Inside the same 60 mm square, each pair differs by a median of 6 to 16% and keeps the same plant order", fontsize=14)
-foot(fig, "16 Dec 2026, chamber D6 (potato). Own scale. Both axes logarithmic, plants of 10 mm² and above. Rig photos 09:40:50 (against iPhonotype) and 10:00:50 (against Helios) UTC.")
-fig.tight_layout(rect=(0, 0.03, 1, 0.94)); save(fig, "UU_F2_three_scatters_inside_square", "F2 [UU]: three 1:1 scatters inside the 60 mm square, own scale.")
+    ax.scatter(b, a, s=34, color=COL[A_], alpha=.7)
+    ax.plot([8, 1500], [8, 1500], "k--", lw=1.5)
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(8, 1500); ax.set_ylim(8, 1500); ax.set_aspect("equal"); logticks(ax)
+    r = st(pair)
+    ax.set_xlabel(f"Area measured by {PT[pair][2] if B_ != 'R' else 'the rig'} (mm²)", fontsize=14); ax.set_ylabel(f"Area measured by {'the rig' if A_ == 'R' else PT[pair][1]} (mm²)", fontsize=14)
+    ax.set_title(f"{PT[pair][0]}\n{PT[pair][1]} {lowhigh(r['median'])} (median of {r['n']} plants)", fontsize=15)
+    ax.text(0.04, 0.96, "half of the plants:\n" + half(r["q1"], r["q3"]), transform=ax.transAxes, va="top", fontsize=13, bbox=dict(boxstyle="round", fc="white", ec="#888888"))
+    ax.grid(alpha=.3)
+kh = [Line2D([], [], marker="o", ls="", color="#555555", label="one plant"), Line2D([], [], color="k", ls="--", label="same area in both systems")]
+finish(fig, "UU_F2_three_scatters_inside_square", "The rig reads the smallest areas and iPhonotype the largest; all three put the plants in the same order", "F2 [UU]: three scatters inside the 60 mm square.",
+       [CAP_DATE, CAP_PHOTO], top=0.84, bottom=0.22, left=0.06, wspace=0.30, key_handles=kh, key_ncol=2)
 
 # F3 median per tray: two panels (own cell | inside the 60 mm square); filled = own scale, hollow = tray-tag scale (palette rule)
 T = R(f"{OUT}/tray_medians.csv"); TR = [1, 2, 3, 4, 5, 6, 7, 10, 19, 21, 27]
-fig, axs = plt.subplots(1, 2, figsize=(16, 9), dpi=100, sharey=True)
-for ax, (cut, ttl) in zip(axs, (("cell", "Each system's own cell"), ("sq", "Inside iPhonotype's 60 mm square"))):
+fig, axs = slide(1, 2, sharey=True)
+allv = []
+for ax, (cut, ttl) in zip(axs, (("cell", "Each system's own plant cell"), ("sq", "Inside the 60 mm square"))):
     for pair, off in (("R-I", -0.25), ("R-H", 0), ("H-I", 0.25)):
         for sc, fill in (("own", True), ("tag", False)):
-            rr = [r for r in T if r["pair"] == pair and r["cut"] == cut and r["scale"] == sc and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
-            xs = [TR.index(int(r["tray"])) + off + (-0.04 if fill else 0.04) for r in rr]
-            ax.plot(xs, [float(r["median_ratio_minus1"]) * 100 for r in rr], "o", color=COL[pair[0]], markerfacecolor=COL[pair[0]] if fill else "none", markersize=9, markeredgewidth=2,
-                    label=f"{NM[pair[0]]} vs {NM[pair[2]]}, " + ("own scale" if fill else "tray-tag scale"))
-    ax.axhline(0, color="k", lw=1); ax.set_xticks(range(11)); ax.set_xticklabels([f"tray {t}" for t in TR], fontsize=9, rotation=45); ax.set_title(ttl, fontsize=12); ax.grid(alpha=.3)
-axs[0].set_ylabel("Median of (first ÷ second − 1) over the tray's plants, %"); axs[0].set_xlabel("Tray (tag number)"); axs[1].set_xlabel("Tray (tag number)")
-axs[0].legend(ncol=1, fontsize=8, title="Colour = first system of the pair; filled = own scale, hollow = tray-tag scale")
-fig.suptitle("The gap between systems varies by tray, from +5% to −24%, and cutting to the 60 mm square barely moves it", fontsize=13)
-foot(fig, "16 Dec 2026, chamber D6. Rig photos 09:40:50 (against iPhonotype) and 10:00:50 (against Helios) UTC. Plants of 10 mm² and above; tray 27 has 8 pots.")
-fig.tight_layout(rect=(0, 0.03, 1, 0.95)); save(fig, "UU_F3_median_per_tray", "F3 [UU]: median ratio per tray, three pairs; left own cell, right inside the square; filled own scale, hollow tray-tag scale.")
+            rr_ = [r for r in T if r["pair"] == pair and r["cut"] == cut and r["scale"] == sc and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
+            xs = [TR.index(int(r["tray"])) + off + (-0.04 if fill else 0.04) for r in rr_]; ys = [float(r["median_ratio_minus1"]) * 100 for r in rr_]; allv += ys
+            ax.plot(xs, ys, "o", color=COL[pair[0]], markerfacecolor=COL[pair[0]] if fill else "none", markersize=10, markeredgewidth=2)
+    ax.axhline(0, color="k", lw=1.2); ax.set_xticks(range(11)); ax.set_xticklabels([str(t) for t in TR]); ax.set_title(ttl); ax.grid(alpha=.3); ax.set_xlabel("Tray number (tag on the tray)")
+axs[0].set_ylabel("Difference between the two systems (%)\nmedian of the tray's plants")
+kh = [Line2D([], [], marker="o", ls="", color=COL["R"], label="rig against the other"), Line2D([], [], marker="o", ls="", color=COL["H"], label="Helios against iPhonotype"),
+      Line2D([], [], marker="o", ls="", color="#555555", label="filled: each system's own scale"), Line2D([], [], marker="o", ls="", color="#555555", markerfacecolor="none", markeredgewidth=2, label="hollow: scale from the tray's printed tag")]
+finish(fig, "UU_F3_median_per_tray", f"The difference between systems changes from tray to tray, from {max(allv):.0f}% above to {abs(min(allv)):.0f}% below, in both cuts", "F3 [UU]: median difference per tray, own cell and inside the square; filled own scale, hollow tray-tag scale.",
+       ["16 December 2026, chamber D6 (potato). Each dot is the median of one tray's plants (10 mm² and above; tray 27 has 8 plants). Negative = the first-named system reads lower.", "Rig photos at 09:40:50 UTC (against iPhonotype) and 10:00:50 UTC (against Helios). Rig against iPhonotype is drawn left in each group, rig against Helios in the middle."],
+       top=0.83, bottom=0.31, left=0.08, wspace=0.05, key_handles=kh, key_ncol=2)
 
-# F4 category shares (own cell)
+# F4 category shares (own cell), horizontal bars
 cats = ["C1 leaves into neighbouring cells", "C3 rig image centre (< 1500 px)", "C4 iPhonotype leaf colour, top quarter", "C4 Helios share near cutoff, top quarter", "C5 soil share, top quarter", "C7 flagged at 09:35:50", "C2 size 10-50 mm2", "C2 size >500 mm2"]
-short = ["leaves into\nnext cell", "rig image\ncentre", "iPhonotype\nleaf colour", "Helios near\ncutoff", "soil share\ntop quarter", "flagged\n09:35:50", "size\n10-50 mm²", "size\n>500 mm²"]
-fig, axs = plt.subplots(1, 3, figsize=(16, 7), dpi=100, sharey=True)
+words = ["Leaves reach the next cell", "Near the rig image centre", "Leaf colour near iPhonotype's cutoff", "Leaf colour near Helios's cutoff", "Most exposed soil (top quarter)", "Changed since 09:35:50", "Plants of 10 to 50 mm²", "Plants over 500 mm²"]
+fig, axs = slide(1, 3, sharey=True)
+hi_zero = True
 for ax, (pair, ph) in zip(axs, (("R-I", headline), ("R-H", "1000"), ("H-I", ""))):
     rows = {r["category"]: r for r in CAT if r["pair"] == pair and (r["photo"] or "") == ph and r["category"] in cats}
-    x = np.arange(len(cats)); w = 0.38
+    y = np.arange(len(cats)); w = 0.38
     vi = [float(rows[c]["share_beyond_in"]) * 100 if rows[c].get("share_beyond_in") else np.nan for c in cats]; vo = [float(rows[c]["share_beyond_out"]) * 100 if rows[c].get("share_beyond_out") else np.nan for c in cats]
-    ax.bar(x - w / 2, vi, w, color=COL[pair[0]], label="plants in the category"); ax.bar(x + w / 2, vo, w, color="#bbbbbb", label="plants outside it")
-    if pair == "H-I": ax.text(0.5, 0.5, "0 plants beyond noise in any category", transform=ax.transAxes, ha="center", fontsize=12)
-    ax.set_xticks(x); ax.set_xticklabels([t.replace("\n", " ") for t in short], fontsize=8, rotation=35, ha="right"); ax.set_title(f"{NM[pair[0]]} vs {NM[pair[2]]}", fontsize=12); ax.grid(axis="y", alpha=.3); ax.legend(fontsize=9)
-axs[0].set_ylabel("Share of plants whose gap is beyond noise, %")
-fig.suptitle("Share of plants beyond noise, inside and outside each category; Helios against iPhonotype has no plant beyond noise in any category", fontsize=12)
-foot(fig, "16 Dec 2026, chamber D6. Own cell, own scale, plants of 10 mm² and above. Noise: rig 5-minute change, iPhonotype view to view, Helios not measured; gaps with different clock times add the rig's measured change.")
-fig.tight_layout(rect=(0, 0.05, 1, 0.93)); save(fig, "UU_F4_share_beyond_noise_by_category", "F4 [UU]: share of plants beyond the pair threshold, inside vs outside each category, per pair.")
+    if pair == "H-I": hi_zero = all((v == 0 or v != v) for v in vi + vo)
+    ax.barh(y - w / 2, vi, w, color=COL[pair[0]]); ax.barh(y + w / 2, vo, w, color="#bbbbbb")
+    ax.set_yticks(y); ax.set_yticklabels(words); ax.invert_yaxis(); ax.set_xlim(0, 100); ax.set_title(f"{PT[pair][0]}"); ax.grid(axis="x", alpha=.3); ax.set_xlabel("Plants beyond the noise (%)", fontsize=14)
+    if pair == "H-I": ax.text(0.5, 0.5, "no plant differs\nmore than the noise", transform=ax.transAxes, ha="center", fontsize=16)
+kh = [Patch(color="#555555", label="coloured bar: plants in the group named on the left"), Patch(color="#bbbbbb", label="all other plants")]
+t4 = "The rig differs from the other two systems on many plants beyond the noise, most on the largest plants; Helios and iPhonotype never differ beyond it" if hi_zero else "Share of plants that differ by more than the noise, by group"
+finish(fig, "UU_F4_share_beyond_noise_by_category", t4, "F4 [UU]: share of plants beyond noise, in and outside each group, per pair.",
+       ["16 December 2026, chamber D6 (potato). Noise: how much the rig changes between photos 5 minutes apart, and how much iPhonotype changes between its own views; Helios noise was not measured.", "Plants of 10 mm² and above; each system's own plant cell and own scale; the colour of the top bar is the first-named system."],
+       top=0.82, bottom=0.30, left=0.27, wspace=0.12, key_handles=kh, key_ncol=2)
 
-# F9 scorecard table
-SC = R(f"{OUT}/scorecard.csv"); md = open(f"{OUT}/results/three_way.md").read()
-tagline = [l for l in md.split("\n") if l.startswith("| Pixel forest (rig) | ") and "H:" in l][0].split("|")
-fig, ax = plt.subplots(figsize=(16, 6), dpi=100); ax.axis("off")
+# F9 scorecard
+SC = R(f"{OUT}/scorecard.csv")
+fig, ax = slide(); ax.axis("off")
 rows = []
 for r, nm in zip(SC, ("R", "H", "I")):
-    rows.append([r["system"], f"{float(r['median_over_median_of_three']):.2f}  ({float(r['q1']):.2f} to {float(r['q3']):.2f})", r["rank_agreement_others"].replace("R:", "pixel forest ").replace("H:", "Helios ").replace("I:", "iPhonotype ").replace(";", ", "),
-                 f"{r['n_one_differs']} of {r['n_labelled']}", {"R": f"5-minute change, {float(NOI[5]['rig_5min_p95'])*100:.1f} to {float(NOI[1]['rig_5min_p95'])*100:.0f}% by size", "H": "not measured", "I": f"view to view, {min(float(r['iphonotype_view_to_view_p95']) for r in NOI[1:])*100:.0f} to {max(float(r['iphonotype_view_to_view_p95']) for r in NOI[1:])*100:.0f}% by size"}[nm],
-                 {"R": "0.145% per mm", "H": "not known", "I": "up to about 9% at 15 mm"}[nm]])
-t = ax.table(cellText=rows, colLabels=["System", "Median ÷ median of three\n(middle half)", "Rank agreement (Spearman)\nwith the other two", "Plants where it is\nthe one that differs", "Noise", "Height sensitivity"], loc="center", cellLoc="center")
-t.auto_set_font_size(False); t.set_fontsize(11); t.scale(1, 3.2)
+    rk = r["rank_agreement_others"].replace("R:", "rig ").replace("H:", "Helios ").replace("I:", "iPhonotype ").replace(";", "\n")
+    rows.append([{"R": "Rig\n(pixel forest)", "H": "Helios", "I": "iPhonotype"}[nm], f"{float(r['median_over_median_of_three']):.2f}\n(half of plants:\n{float(r['q1']):.2f} to {float(r['q3']):.2f})", rk,
+                 f"{r['n_one_differs']} of {r['n_labelled']}", {"R": f"{float(NOI[5]['rig_5min_p95'])*100:.1f}% to {float(NOI[1]['rig_5min_p95'])*100:.0f}%\n(change over\n5 minutes)", "H": "not measured", "I": f"{min(float(q['iphonotype_view_to_view_p95']) for q in NOI[1:])*100:.0f}% to {max(float(q['iphonotype_view_to_view_p95']) for q in NOI[1:])*100:.0f}%\n(change between\nits views)"}[nm],
+                 {"R": "0.145% per mm", "H": "not known", "I": "up to about 9%\nat 15 mm"}[nm]])
+t = ax.table(cellText=rows, colLabels=["System", "Area compared\nwith the middle\nvalue (1.0 = same)", "Agreement on which\nplants are bigger\n(1.0 = same order)", "Plants where it\nis the odd one out", "Noise, from large\nto small plants", "Area change per\nmm of plant height"], loc="upper center", cellLoc="center", colWidths=[0.14, 0.17, 0.17, 0.16, 0.18, 0.18])
+t.auto_set_font_size(False); t.set_fontsize(14); t.scale(1, 6.3)
 for i, nm in enumerate(("R", "H", "I")): t[(i + 1, 0)].set_facecolor(COL[nm]); t[(i + 1, 0)].get_text().set_color("white")
-ax.set_title(f"Scorecard: the pixel forest is the one that differs on {SC[0]['n_one_differs']} of {SC[0]['n_labelled']} plants; the three agree on plant order (Spearman 0.98 or more)", fontsize=13)
-foot(fig, "16 Dec 2026, chamber D6 (potato). Inside iPhonotype's 60 mm square, own scale, plants of 10 mm² and above; one differs = both of its pair gaps beyond threshold while the other two agree.")
-save(fig, "UU_F9_scorecard", "F9 [UU]: scorecard, one row per system.")
+for j in range(6): t[(0, j)].set_height(0.2)
+finish(fig, "UU_F9_scorecard", f"The three systems agree on which plants are bigger; the rig is the odd one out on {SC[0]['n_one_differs']} of {SC[0]['n_labelled']} plants", "F9 [UU]: scorecard, one row per system.",
+       ["16 December 2026, chamber D6 (potato). Areas inside the same 60 mm square, each system's own scale; plants of 10 mm² and above.", "Odd one out: both of its gaps to the other two are larger than the noise while those two agree with each other. Height is not corrected."], top=0.86, bottom=0.14, left=0.04, right=0.96)
 
+
+plt.rcdefaults()
 # F6 Bland-Altman style
 fig, axs = plt.subplots(1, 3, figsize=(16, 6), dpi=100, sharey=True)
 for ax, pair in zip(axs, ("R-I", "R-H", "H-I")):

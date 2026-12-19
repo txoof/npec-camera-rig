@@ -125,20 +125,21 @@ def main():
                                       ("Helios", h["utc"], hpn, h["ppm"], COL["H"], "outline of Helios's mask")]))
     with open(f"{FIG}/crops_selection.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["sheet", "category", "why", "position", "largest_pair_gap", "size_mm2"])
-        for i, (lab, kind, c, _) in enumerate(panels): w.writerow([i // 6 + 1, lab, kind, c["name"], f"{c['max_gap']:.3f}", c["band"]])
-    n_sheets = math.ceil(len(panels) / 6)
+        for i, (lab, kind, c, _) in enumerate(panels): w.writerow([i // 3 + 1, lab, kind, c["name"], f"{c['max_gap']:.3f}", c["band"]])
+    n_sheets = math.ceil(len(panels) / 3)
     for s in range(n_sheets):
-        part = panels[s * 6:(s + 1) * 6]
-        fig, axs = plt.subplots(len(part), 3, figsize=(12, 3.6 * len(part)), dpi=90)
+        part = panels[s * 3:(s + 1) * 3]
+        fig, axs = plt.subplots(len(part), 3, figsize=(16, 9), dpi=120)
         axs = np.atleast_2d(axs)
         for i, (lab, kind, c, ps) in enumerate(part):
             for j, (nm, tm, im, ppm, colr, note) in enumerate(ps):
                 ax = axs[i, j]; ax.imshow(im); ax.axis("off")
-                bar = 10 * ppm; ax.plot([8, 8 + bar], [im.shape[0] - 10] * 2, color="white", lw=4); ax.text(8, im.shape[0] - 18, "10 mm", color="white", fontsize=8, va="bottom")
-                ax.set_title(f"{nm}, {tm} UTC" + (f"\n{lab}, {kind}, tray {c['name'].split('-')[0]}, cell {c['name'].split('-')[1]}" if j == 1 else ""), fontsize=9, color=colr)
-        fig.suptitle(f"Same 60 mm square, three systems, in time order (sheet {s + 1} of {n_sheets}): tray and cell named in each middle title; the tag cell is at the top of every panel", fontsize=11)
-        fig.text(0.01, 0.005, "16 Dec 2026, chamber D6 (potato). White box = the 60 mm square; coloured line = the mask outline of that system (iPhonotype's masks are not in the downloaded files). Panels turned by whole quarter turns, never mirrored.", fontsize=5.5)
-        fig.tight_layout(rect=(0, 0.02, 1, 0.97)); fig.savefig(f"{FIG}/UU_F5_crops_{s + 1}.png"); plt.close(fig)
+                bar = 10 * ppm; ax.plot([8, 8 + bar], [im.shape[0] - 10] * 2, color="white", lw=4); ax.text(8, im.shape[0] - 18, "10 mm", color="white", fontsize=12, va="bottom")
+                ax.set_title(f"{nm}, {tm} UTC", fontsize=14, color=colr)
+            import textwrap as _tw; axs[i, 0].text(-0.06, 0.5, f"tray {c['name'].split('-')[0]}, cell {c['name'].split('-')[1]}\n" + _tw.fill(lab, 22) + "\n(" + kind + ")", transform=axs[i, 0].transAxes, ha="right", va="center", fontsize=13)
+        fig.suptitle(f"The same 60 mm square seen by three systems, in time order (sheet {s + 1} of {n_sheets})", fontsize=22)
+        import textwrap; fig.text(0.5, 0.012, "\n".join(textwrap.wrap("16 December 2026, chamber D6 (potato). White box: the 60 mm square. Coloured line: the plant outline of that system (iPhonotype's outlines are not available). The tray's tag cell is at the top of every picture. White bar: 10 mm. Pictures are turned in quarter turns only, never mirrored.", 120)), fontsize=14, ha="center", va="bottom")
+        fig.subplots_adjust(top=0.90, bottom=0.16, left=0.19, right=0.99, wspace=0.03, hspace=0.18); fig.savefig(f"{FIG}/UU_F5_crops_{s + 1}.png"); plt.close(fig)
     print("sheets", n_sheets, "panels", len(panels))
     # figure list into results/three_way.md (before the Reading section); rerun-safe
     mdp = f"{OUT}/results/three_way.md"; md = open(mdp).read()
