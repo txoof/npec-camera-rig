@@ -251,6 +251,32 @@ def _read(taken_at: str, tray_ids: list[int], experiment_id: int | None) -> int:
     return capture_id
 
 
+@pytest.mark.parametrize("ambiguity", ["duplicate", "spare outside", "shared outline"])
+def test_a_trays_first_outline_must_identify_the_tray_unambiguously(ambiguity) -> None:
+    # A spare tag or a second tray with the same ID must not set the corner used to
+    # judge every later 4 x 5 cell name (#391), even if the spare has no outline.
+    experiment_id = _experiment()
+    first = _photo("2026-10-21T07:00:00+00:00", experiment_id)
+    outline = [[0, 0], [300, 0], [300, 360], [0, 360]]
+    other = [[510, 0], [810, 0], [810, 360], [510, 360]]
+    tray = {**_tray(5), "outline_px": outline}
+    if ambiguity == "shared outline":
+        tray["placement"] = "two tags in one outline"
+        spare = {**tray, "tray_id": 6}
+    else:
+        spare = {**tray, "outline_px": other if ambiguity == "duplicate" else None}
+    database.record_tray_readings(first, read_at="t", status="read", trays=[tray, spare])
+    assert database.first_outline_reading(experiment_id, 5) is None
+
+    # Valid photos can be read out of capture order.
+    for stamp in ("07:02", "07:01"):
+        photo = _photo(f"2026-10-21T{stamp}:00+00:00", experiment_id)
+        database.record_tray_readings(photo, read_at="t", status="read", trays=[{**_tray(5), "outline_px": other}])
+    assert database.first_outline_reading(experiment_id, 5) == {
+        "path": "rig/2026-10-21T07:01:00+00:00", "outline_px": other,
+    }
+
+
 def test_a_tray_seen_earlier_in_the_experiment_shows_as_not_found_since_it_went_missing() -> None:
     experiment_id = _experiment()
     _read("2026-10-21T07:00:00+00:00", [1, 2], experiment_id)

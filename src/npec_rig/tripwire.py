@@ -27,6 +27,7 @@ guessing."
 
 from __future__ import annotations
 
+from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
@@ -57,11 +58,23 @@ class CornerBaseline:
     corners_by_id: dict[int, Corners]
 
 
+def duplicate_corner_warning(detections: list[TagDetection]) -> str | None:
+    """A mounted corner ID must identify exactly one position. Sheet copies are allowed."""
+    counts = Counter(d.tag_id for d in detections if d.tag_id in CORNER_ID_RANGE)
+    duplicates = sorted(tag_id for tag_id, count in counts.items() if count > 1)
+    if not duplicates:
+        return None
+    ids = ", ".join(str(tag_id) for tag_id in duplicates)
+    return f"Duplicate corner tag ID detected ({ids}). Check for spare copies and try again."
+
+
 def build_corner_baseline(detections: list[TagDetection]) -> CornerBaseline:
     """Baseline from whichever corner tags (`CORNER_ID_RANGE`) are present in `detections`.
 
-    Raises ValueError if none are -- a baseline with zero tags can't detect anything.
+    Raises ValueError if none are present or a corner is ambiguous.
     """
+    if warning := duplicate_corner_warning(detections):
+        raise ValueError(warning)
     corner_detections = {d.tag_id: d.corners for d in detections if d.tag_id in CORNER_ID_RANGE}
     if not corner_detections:
         raise ValueError("no corner tags detected -- can't build a baseline")
@@ -107,6 +120,8 @@ def check_tripwire(
     """Compare `current`'s corner tags against `baseline`. Conservative: any ambiguity fails
     rather than guesses.
     """
+    if warning := duplicate_corner_warning(current):
+        return TripwireResult(verdict="FAIL", messages=(warning,), roll_deg=None, scale_delta_pct=None)
     current_by_id = {d.tag_id: d.corners for d in current}
     missing = sorted(tag_id for tag_id in baseline.corners_by_id if tag_id not in current_by_id)
     if missing:
@@ -203,13 +218,13 @@ def corner_level_readings(
     size difference matters," not two.
 
     Returns one reading per currently-detected corner tag (`CORNER_ID_RANGE`), or an empty list if
-    fewer than 2 are detected -- "different from the mean of the others" needs at least 2 to
+    any ID repeats or fewer than two are seen. A comparison needs at least two unique tags to
     compare. Unlike `check_tripwire`, there is no baseline here, so a corner tag that isn't
     currently detected has no "missing" status to report -- there's nothing to know it's missing
     *from* before any calibration exists.
     """
     corner_detections = [d for d in detections if d.tag_id in CORNER_ID_RANGE]
-    if len(corner_detections) < 2:
+    if len(corner_detections) < 2 or duplicate_corner_warning(corner_detections):
         return []
 
     sides = {d.tag_id: tag_side_px(d.corners) for d in corner_detections}
