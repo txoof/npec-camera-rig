@@ -162,6 +162,8 @@ def test_the_data_page_opens_on_the_export_tab_when_the_address_asks_for_it(expe
 
     assert '<div data-tab-panel="export">' in page
     assert '<div data-tab-panel="timelapse" hidden>' in page
+    assert "Sent means the rig finished sending a part." in page
+    assert "Check README.txt in part 00" in page
     assert 'id="ex-export"' in page  # the experiment's Export button, moved from the Experiments page (#454)
 
 
