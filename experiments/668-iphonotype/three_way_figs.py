@@ -31,8 +31,8 @@ def st(pair, cut="sq", sc="own", mn="4.0", photo=None):
 def foot(fig, t): fig.text(0.01, 0.01, t, fontsize=9, va="bottom")
 
 
-def pairs_xy(pair):
-    P = [r for r in R(f"{OUT}/per_plant.csv") if r["pair"] == pair and r["cut"] == "sq" and r["scale"] == "own" and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
+def pairs_xy(pair, sc="own"):
+    P = [r for r in R(f"{OUT}/per_plant.csv") if r["pair"] == pair and r["cut"] == "sq" and r["scale"] == sc and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
     return np.array([float(r["A"]) for r in P]), np.array([float(r["B"]) for r in P]), P
 
 
@@ -53,7 +53,7 @@ def slide(nrows=1, ncols=1, **kw):
 
 def finish(fig, name, title, cap, caption_lines, top=0.86, bottom=0.25, left=0.07, right=0.98, wspace=0.28, key_handles=None, key_ncol=3):
     import textwrap
-    cl = [w for l in caption_lines for w in textwrap.wrap(l, 118)]
+    cl = [w for l in caption_lines for w in textwrap.wrap(l, 100)]
     fig.suptitle(textwrap.fill(title, 78), fontsize=22, y=0.985)
     cap_top = 0.012 + 0.031 * len(cl)
     fig.text(0.5, 0.012, "\n".join(cl), fontsize=14, ha="center", va="bottom")
@@ -103,22 +103,34 @@ kh = [Line2D([], [], marker="o", ls="", color=COL["R"], label="Rig (pixel forest
 finish(fig, "UU_F1_each_plant_over_median_of_three", f"Plant by plant, the rig reads about {abs(rr-1)*100:.0f}% below and iPhonotype about {abs(ii-1)*100:.0f}% above the middle value of the three systems", "F1 [UU]: each plant, each system compared with the middle value of the three, against plant area.",
        [f"Each dot is one plant ({len(lb)} plants of 10 mm² and above), 16 December 2026, chamber D6 (potato). Areas are inside the same 60 mm square, each system's own scale.", "Rig photo at 09:40:50 UTC, Helios scans 10:21 to 10:52 UTC, iPhonotype photos 09:35 to 09:37 UTC. Plant growth between these times is not corrected."], top=0.88, bottom=0.30, key_handles=kh, key_ncol=2)
 
-# F2 three scatters
-fig, axs = slide(1, 3)
+# F2 three scatters (own scale) and F2b (tray-tag scale): same layout
 PT = {"R-I": ("Rig against iPhonotype", "rig", "iPhonotype"), "R-H": ("Rig against Helios", "rig", "Helios"), "H-I": ("Helios against iPhonotype", "Helios", "iPhonotype")}
-for ax, pair in zip(axs, ("R-I", "R-H", "H-I")):
-    a, b, _ = pairs_xy(pair); A_, B_ = pair.split("-")
-    ax.scatter(b, a, s=34, color=COL[A_], alpha=.7)
-    ax.plot([8, 1500], [8, 1500], "k--", lw=1.5)
-    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(8, 1500); ax.set_ylim(8, 1500); ax.set_aspect("equal"); logticks(ax)
-    r = st(pair)
-    ax.set_xlabel(f"Area measured by {PT[pair][2] if B_ != 'R' else 'the rig'} (mm²)", fontsize=14); ax.set_ylabel(f"Area measured by {'the rig' if A_ == 'R' else PT[pair][1]} (mm²)", fontsize=14)
-    ax.set_title(f"{PT[pair][0]}\n{PT[pair][1]} {lowhigh(r['median'])} (median of {r['n']} plants)", fontsize=15)
-    ax.text(0.04, 0.96, "half of the plants:\n" + half(r["q1"], r["q3"]), transform=ax.transAxes, va="top", fontsize=13, bbox=dict(boxstyle="round", fc="white", ec="#888888"))
-    ax.grid(alpha=.3)
-kh = [Line2D([], [], marker="o", ls="", color="#555555", label="one plant"), Line2D([], [], color="k", ls="--", label="same area in both systems")]
-finish(fig, "UU_F2_three_scatters_inside_square", "The rig reads the smallest areas and iPhonotype the largest; all three put the plants in the same order", "F2 [UU]: three scatters inside the 60 mm square.",
-       [CAP_DATE, CAP_PHOTO], top=0.84, bottom=0.22, left=0.06, wspace=0.30, key_handles=kh, key_ncol=2)
+
+
+def f2(sc, name, title, caption_lines, cap):
+    data = {pair: pairs_xy(pair, sc) for pair in PT}
+    lo = min(min(d[0].min(), d[1].min()) for d in data.values()) * 0.85; hi = max(max(d[0].max(), d[1].max()) for d in data.values()) * 1.15
+    fig, axs = slide(1, 3)
+    for ax, pair in zip(axs, ("R-I", "R-H", "H-I")):
+        a, b, _ = data[pair]; A_, B_ = pair.split("-")
+        ax.scatter(b, a, s=34, color=COL[A_], alpha=.7, clip_on=False)
+        ax.plot([lo, hi], [lo, hi], "k--", lw=1.5)
+        ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(lo, hi); ax.set_ylim(lo, hi); ax.set_aspect("equal"); logticks(ax)
+        r = st(pair, sc=sc)
+        ax.set_xlabel(f"Area measured by {PT[pair][2] if B_ != 'R' else 'the rig'} (mm²)", fontsize=14); ax.set_ylabel(f"Area measured by {'the rig' if A_ == 'R' else PT[pair][1]} (mm²)", fontsize=14)
+        ax.set_title(f"{PT[pair][0]}\n{PT[pair][1]} {lowhigh(r['median'])} (median of {r['n']} plants)", fontsize=15)
+        ax.text(0.04, 0.96, "half of the plants:\n" + half(r["q1"], r["q3"]), transform=ax.transAxes, va="top", fontsize=13, bbox=dict(boxstyle="round", fc="white", ec="#888888"))
+        ax.grid(alpha=.3)
+    kh = [Line2D([], [], marker="o", ls="", color="#555555", label="one plant"), Line2D([], [], color="k", ls="--", label="same area in both systems")]
+    finish(fig, name, title, cap, caption_lines, top=0.84, bottom=0.22, left=0.06, wspace=0.30, key_handles=kh, key_ncol=2)
+    return {p: float(st(p, sc=sc)["median"]) for p in PT}
+
+
+f2("own", "UU_F2_three_scatters_inside_square", "The rig reads the smallest areas and iPhonotype the largest; all three put the plants in the same order", [CAP_DATE, CAP_PHOTO], "F2 [UU]: three scatters inside the 60 mm square, own scale.")
+mt = f2("tag", "UU_F2b_three_scatters_tag_scale", "Set to the same tag size, Helios and iPhonotype nearly agree and the rig stays below both" if (abs(st("H-I", sc="tag")["median"] and float(st("H-I", sc="tag")["median"])) < 0.03 and float(st("R-I", sc="tag")["median"]) < -0.05 and float(st("R-H", sc="tag")["median"]) < -0.05) else "Areas on the tray-tag scale, three systems compared",
+        ["Each dot is one plant, 16 December 2026, chamber D6 (potato). Areas inside the same 60 mm square, each converted to mm² from that picture's own tray tag, all set to the same tag size; plants of 10 mm² and above.",
+         "In Helios the tag lies a few mm below the leaves and its camera distance is not known, so its areas may read slightly high.", CAP_PHOTO], "F2b [UU]: three scatters inside the 60 mm square, tray-tag scale.")
+print("F2b medians", mt)
 
 # F3 median per tray: two panels (own cell | inside the 60 mm square); filled = own scale, hollow = tray-tag scale (palette rule)
 T = R(f"{OUT}/tray_medians.csv"); TR = [1, 2, 3, 4, 5, 6, 7, 10, 19, 21, 27]
