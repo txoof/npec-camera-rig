@@ -473,8 +473,7 @@ def purge_status(experiment_id: int) -> dict:
         count = len(uncovered)
         return {"export": export, "blocked": {
             "reason": PHOTOS_ADDED, "count": count,
-            "message": (f"{count} {'photo is' if count == 1 else 'photos are'} outside the parts sent in full. "
-                        "Download any remaining parts or export again."),
+            "message": database.purge_uncovered_message(count),
         }}
     return {"export": export, "blocked": None, "covered_capture_ids": covered}
 

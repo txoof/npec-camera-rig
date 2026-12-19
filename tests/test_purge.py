@@ -435,22 +435,30 @@ def test_the_delete_itself_refuses_while_an_export_or_a_reprocess_runs(job: str)
     assert (captures.experiments_root() / experiment["folder"]).exists()
 
 
-def test_a_photo_saved_after_the_coverage_check_stops_the_delete() -> None:
+@pytest.mark.parametrize(("extra", "message"), [
+    (1, "1 photo is outside the parts sent in full. Download any remaining parts or export again."),
+    (2, "2 photos are outside the parts sent in full. Download any remaining parts or export again."),
+])
+def test_a_photo_saved_after_the_coverage_check_stops_the_delete(extra: int, message: str) -> None:
     """#490: the check runs before the delete; a photo row that appears in between is in no
     export, so the delete, given the photos the check covered, refuses and removes nothing."""
     experiment = _stopped(photos=1)
-    covered = {row["id"] for row in database.captures_for_experiment(experiment["id"])}
-    captures.start_experiment(experiment["id"])  # the experiment runs again: a photo is saved at Stop
-    _array, _record = captures.take_photo("capture")
-    del _array
+    _exported(experiment)
+    covered = exports.purge_status(experiment["id"])["covered_capture_ids"]
+    captures.start_experiment(experiment["id"])
+    for _ in range(extra):
+        captures.take_photo("capture")
     captures.stop_experiment(experiment["id"])
 
-    with pytest.raises(ExperimentError, match="1 photos were added after this export: export again"):
+    # A fresh check and the last check inside the lock must give the same advice.
+    assert exports.purge_status(experiment["id"])["blocked"]["message"] == message
+    with pytest.raises(ExperimentError) as refused:
         captures.purge_experiment(experiment["id"], confirm="Drought", override_no_export=True, covered_ids=covered)
+    assert str(refused.value) == message
 
     assert database.get_experiment(experiment["id"])["state"] == "stopped"
     assert (captures.experiments_root() / experiment["folder"]).exists()
-    assert len(database.captures_for_experiment(experiment["id"])) == 2
+    assert len(database.captures_for_experiment(experiment["id"])) == 1 + extra
     # Given every photo the check covered, the delete goes ahead.
     everything = {row["id"] for row in database.captures_for_experiment(experiment["id"])}
     purged = captures.purge_experiment(experiment["id"], confirm="Drought", override_no_export=True, covered_ids=everything)
