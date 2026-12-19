@@ -16934,6 +16934,48 @@ and the per-still output (`cmp.jsonl`, `d.jsonl`) is not either. The sheets Aaro
 served from a scratch folder that is not kept; the two that carry the result are in
 `docs/figures/56/`.
 
+### 56.11 Only 4 x 5 tags re-cut a block (added 2026-12-19, #677; 56.9 and 56.10 are not rewritten)
+
+*Development check.* `recut_short_blocks` placed one tray per tag inside a short block, applying
+the cell A1 offset to every tag. Only a 4 x 5 tray's tag lies in cell A1: 2 x 2 and 1 x 1 tags are
+bolted to a corner, and the old 20 mm edge tags and legacy tag 0 lie off the tray
+(`reference/trays.md`). Since #677 only tags with a 4 x 5 ID (1 to 75, `randomization.tray_type`)
+place a tray in the re-cut. Every tag still counts toward "fewer tags than trays" and still names
+trays. A short block holding no 4 x 5 tag keeps its grid cut and its warning, so the statement in
+56.10 that "a block cannot be warned without being re-cut" no longer holds.
+
+*Method.* The app's own path (`find_outlines`, then `recut_short_blocks`, then `name_trays`) was run
+twice on each still, once with main's `tray_placement.py` (175bd33) and once with #677's
+(7479d66), on the same quarter-size decode and the tag detections each rig had stored. A tray
+counts as changed when a corner moves more than 8 full-size px or its name or warnings change.
+No hand outlines exist for these stills, so a changed outline is judged by eye, not scored.
+
+| Stills | Count | With a short block | Trays changed | Warned but not re-cut (main / #677) |
+|---|---|---|---|---|
+| npec-rig-01 experiment 3, 2 x 2 trays, evenly spaced | 120 | 0 | 0 | 0 / 0 |
+| Production experiment 2, every still (includes the off-grid layout of section 55) | 67 | 36 | 0 | 0 / 0 |
+| Old production experiment `2026-10-22_df206967` | 60 | 0 | 0 | 0 / 0 |
+| `tests/fixtures/trays/blue-finder` | 7 | 2 | 1 tray (2 names) | 0 / 0 |
+
+*Result.* One outline changed in 254 stills: tray 4 on the `edge-tags` fixture (production,
+2026-10-15, 20 mm edge tags and tag 0). On main it was placed from edge tag 0, about 60 mm into the
+gangway, and carried both names 0 and 4. With #677 it is placed from tag 4 in cell A1 and sits on
+the tray (16 mm from the grid cut, against 64 mm); tag 0 becomes "tag seen, tray not found". By
+eye this is better. The 36 production stills with a short block are re-cut identically.
+
+*Figure: tray 4 on the `edge-tags` fixture, main (red, left) and #677 (magenta, right), grid cut
+in yellow.* ![edge-tags tray 4 before and after](figures/56/edge-tags-tray4-before-after.jpg)
+
+*Limits.* The 69 stills of 56.6 to 56.10 were not on the machine used and were not re-run. Of
+those, the 20 edge-tag stills carry tag 0 and could change; the 49 using today's cell A1 tags
+carry 4 x 5 IDs only. No tray turned sideways or offset along its row was in the set.
+
+*Where the raw data is.* The stills are copies of rig data on the review machine (npec-rig-01
+experiment 3, production experiment 2, the reprocessed old production experiment); they are not
+in the repository. The comparison scripts and per-still output were kept in a temporary folder
+that is not kept; the result can be produced again by running the path above with both versions
+of `tray_placement.py` on copies of the same stills.
+
 ## 57. Cell crop export: is the tag-derived cell grid good enough to centre a crop on? (issue #586, written 2026-11-30, after the measurement)
 
 **Label: development check.** The cell crop export (#586) crops each cell of a tray from one

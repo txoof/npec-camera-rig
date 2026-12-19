@@ -418,7 +418,8 @@ def test_a_tag_outside_the_block_makes_no_tray_there() -> None:
 
     scene, scale = _rim_scene((2288, 2400), _OFF_GRID_TRAYS), scale_field_from_dict(EVEN_10)
     tags = [_tag_at(n, *_tag_in_cell_a1_of(c)) for n, c in enumerate(_OFF_GRID_CENTRES, start=1)]
-    stray = _tag_at(99, 1000, 9000)  # bare table, well below the block and its slack
+    # A 4 x 5 ID (1-75): only those can place a tray in the re-cut (#677), so the guard is exercised.
+    stray = _tag_at(60, 1000, 9000)  # bare table, well below the block and its slack
 
     without = recut_short_blocks(find_outlines(scene, scale, 4), tags, scene, scale, 4)
     with_stray = recut_short_blocks(find_outlines(scene, scale, 4), [*tags, stray], scene, scale, 4)
@@ -456,7 +457,8 @@ def test_a_second_tag_on_one_tray_does_not_make_a_second_tray_there() -> None:
 
     scene, scale = _off_grid_scene(), scale_field_from_dict(EVEN_10)
     tags = [_tag_at(n, *_tag_in_cell_a1_of(c)) for n, c in enumerate(_OFF_GRID_CENTRES, start=1)]
-    spare = _tag_at(98, tags[0].centre[0] + 1000, tags[0].centre[1])  # 100 mm along the same tray
+    # A 4 x 5 ID (1-75): only those can place a tray in the re-cut (#677), so the guard is exercised.
+    spare = _tag_at(61, tags[0].centre[0] + 1000, tags[0].centre[1])  # 100 mm along the same tray
 
     assert len(recut_short_blocks(find_outlines(scene, scale, 4), [*tags, spare], scene, scale, 4)) == 5
 
