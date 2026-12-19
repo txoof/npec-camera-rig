@@ -530,9 +530,10 @@ def test_a_photo_taken_with_auto_exposure_off_is_saved_as_idle() -> None:
 
 @pytest.mark.parametrize("fault", [
     "only-info", "empty-jpeg", "truncated-jpeg", "other-owner", "negative", "fractional", "huge",
-    "early", "wrong-due", "copy", "boolean-owner", "valid",
+    "early", "wrong-due", "copy", "boolean-owner", "wrong-purpose", "wrong-folder", "missing-flags", "invalid-focus",
+    "invalid-validation", "invalid-sensor", "oversize-integer", "wrong-id", "invalid-start", "valid",
 ])
-def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, monkeypatch, tmp_path):
+def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, monkeypatch, tmp_path) -> None:
     from npec_rig import database
 
     monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
@@ -550,12 +551,28 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
         image.write_bytes(content.get(fault, original.read_bytes()))
     record = json.loads(original.with_suffix(".json").read_text())
     record["timestamp"] = since if fault == "early" else "2026-10-25T12:01:03+00:00"
+    if fault == "missing-flags":
+        del record["flags"]
+    if fault == "invalid-focus":
+        record["focus"] = "lens_position"
+    if fault == "invalid-validation":
+        record["validation"] = None
+    if fault == "invalid-sensor":
+        record["sensor_metadata"]["AnalogueGain"] = [1]
+    if fault == "oversize-integer":
+        record["sensor_metadata"]["ExposureTime"] = 2**63
+    if fault == "wrong-id":
+        record["experiment"]["id"] = 200
+    if fault == "wrong-purpose":
+        record["purpose"] = "calibration"
+    if fault == "wrong-folder":
+        record["experiment"]["folder"] = "different"
     if fault == "other-owner":
         record["experiment"]["uuid"] = "elsewhere"
     if fault == "boolean-owner":
         record["experiment"]["id"] = True
     record["schedule"] = {
-        "since": since,
+        "since": "unreadable" if fault == "invalid-start" else since,
         "due_at": since if fault == "wrong-due" else due,
         "slot": {"huge": 10**12, "negative": -2, "fractional": 1.5}.get(fault, 1),
     }
@@ -563,6 +580,41 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
 
     found = captures.scheduled_slots_on_disk(experiment, since, from_day="2026-10-25")
     assert found == ({1: due} if fault == "valid" else {})
+    adopted = captures.adopt_unrecorded_photos(experiment, {"2026-10-25"})
+    assert adopted.added == (1 if fault == "valid" else 0)
+    expected = {(since, 1): "experiments/camera/stills/2026-10-25/120103_000000"}
+    assert adopted.slots == (expected if fault == "valid" else {})
+    assert image.with_suffix(".json").exists()
+
+
+@pytest.mark.parametrize("linked", ["experiment", "stills", "day", "jpeg", "info"])
+def test_a_link_outside_the_archive_never_claims_a_slot_or_a_row(linked, monkeypatch, tmp_path, caplog) -> None:
+    from npec_rig import database
+
+    root = tmp_path / "experiments"
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(root))
+    since = "2026-10-25T12:00:00+00:00"
+    new = database.create_experiment(uuid="camera", created_at=since, interval_s=60)
+    experiment = database.start_experiment(new["id"], now=since, folder="camera")
+    _, saved = take_photo("capture")
+    original = captures.photo_file(saved["path"])
+    owner = root / "camera"
+    day = owner / "stills" / "2026-10-25"
+    day.mkdir(exist_ok=True)
+    jpeg = day / "120103_000000.jpg"
+    info = jpeg.with_suffix(".json")
+    jpeg.write_bytes(original.read_bytes())
+    record = json.loads(original.with_suffix(".json").read_text())
+    record["schedule"] = {"since": since, "due_at": "2026-10-25T12:01:00+00:00", "slot": 1}
+    info.write_text(json.dumps(record))
+    source = {"experiment": owner, "stills": owner / "stills", "day": day, "jpeg": jpeg, "info": info}[linked]
+    moved = source.rename(tmp_path / "outside")
+    source.symlink_to(moved, target_is_directory=moved.is_dir())
+
+    assert not captures.scheduled_slots_on_disk(experiment, since, from_day="2026-10-25")
+    assert captures.adopt_unrecorded_photos(experiment).added == 0
+    assert "outside the photo archive" in caplog.text
+    assert moved.exists()
 
 
 def test_a_photos_info_file_names_the_calibration_it_was_taken_under(
