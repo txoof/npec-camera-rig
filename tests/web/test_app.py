@@ -229,3 +229,9 @@ def test_every_page_shows_the_rig_name_once_in_its_body(path: str, monkeypatch: 
     body = response.text.split("</head>", 1)[1]
     # Setup (#617) and About (#390) also list the rig name among their facts: two copies there.
     assert body.count("seam-rig-07") == (2 if path in ("/setup", "/about") else 1)
+
+
+def test_the_rig_status_line_has_a_live_region_and_an_unavailable_message() -> None:
+    page = TestClient(app).get("/setup").text
+    assert re.search(r'<div id="camera-status"[^>]+role="status"[^>]+hidden', page)
+    assert "Status unavailable" in page

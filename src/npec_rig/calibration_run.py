@@ -34,7 +34,7 @@ from npec_rig.tags import (
     CALIBRATION_ID_RANGE,
     CORNER_ID_RANGE,
 )
-from npec_rig.tripwire import build_corner_baseline
+from npec_rig.tripwire import build_corner_baseline, duplicate_corner_warning
 
 # Calibration's own readiness gate (TODO.md, "Give Lock focus a real function"): all 4 mounted
 # corner tags, not check_tripwire's 2-tag minimum -- that check answers "has something changed
@@ -55,32 +55,39 @@ def readiness() -> dict:
     corner_tags = [d for d in photo_tags.detect_tags(frame) if d.tag_id in CORNER_ID_RANGE]
     # Different tags, not detections: a spare print of one tag is not a fourth corner (#572).
     corner_tags_detected = len({d.tag_id for d in corner_tags})
+    warning = duplicate_corner_warning(corner_tags)
     return {
         "focus_locked": focus_locked,
         "corner_tags_detected": corner_tags_detected,
         # Where each was seen, so `run` can name a tag the full-size photo then misses (#349).
         "corner_tag_centres": {d.tag_id: d.centre for d in corner_tags},
         "corner_tags_required": CORNER_TAGS_REQUIRED,
-        "ready": focus_locked and corner_tags_detected >= CORNER_TAGS_REQUIRED,
+        "ready": focus_locked and corner_tags_detected >= CORNER_TAGS_REQUIRED and not warning,
+        **({"corner_problem": warning} if warning else {}),
     }
 
 
 def gate_refusal(ready: dict, override_focus_gate: bool = False) -> dict | None:
     """The answer to a run the readiness gate refuses, or None when `ready` passes it.
 
-    An unconfirmed focus can be overridden (`override_focus_gate`). Too few corner tags cannot:
+    An unconfirmed focus can be overridden (`override_focus_gate`). Missing or repeated corners cannot:
     a calibration is made on a clear table (Aaron, 2026-11-29, #572), and the answer says
     `overridable: False` so the page offers no way through.
     """
     required = ready["corner_tags_required"]
-    corners_ok = ready["corner_tags_detected"] >= required
+    warning = ready.get("corner_problem")
+    corners_ok = ready["corner_tags_detected"] >= required and not warning
     if corners_ok and (ready["focus_locked"] or override_focus_gate):
         return None
-    if not corners_ok:
+    if ready["corner_tags_detected"] < required:
         message = (
             f"{ready['corner_tags_detected']} of {required} corner tags detected. "
             f"A minimum of {required} is required for a successful calibration."
         )
+        if warning:
+            message += " " + warning
+    elif warning:
+        message = warning
     else:
         message = "Focus is not confirmed -- confirm focus before running calibration."
     return {"error": message, "gate_failed": True, "overridable": corners_ok, **ready}
@@ -255,6 +262,17 @@ def run(
                 "Clear the table and run calibration again.",
             ]
         )
+        if warning := duplicate_corner_warning(corner_detections):
+            result["error"] += " " + warning
+        return result
+
+    # Check the full-size photo independently. A duplicated corner invisible on the
+    # preview must not replace the good baseline, even with the focus override.
+    try:
+        corner_baseline = build_corner_baseline(detections)
+    except ValueError as exc:
+        del result["frame_path"]
+        result["error"] = str(exc)
         return result
 
     try:
@@ -276,11 +294,7 @@ def run(
     except ValueError:
         result["px_per_mm_at_centre"] = None
 
-    try:
-        corner_baseline = build_corner_baseline(detections)
-    except ValueError:
-        corner_baseline = None
-    result["corner_baseline_tags"] = sorted(corner_baseline.corners_by_id) if corner_baseline else []
+    result["corner_baseline_tags"] = sorted(corner_baseline.corners_by_id)
 
     result["frame_url"] = calibration_frame_url(stem)
 
@@ -288,7 +302,7 @@ def run(
     result["previous_calibration_comparison"] = previous_comparison(
         previous_artifact,
         residual_std_pct=field.residual_std_pct,
-        corner_tag_count=len(corner_baseline.corners_by_id) if corner_baseline else 0,
+        corner_tag_count=len(corner_baseline.corners_by_id),
         calibration_tag_size_mm=tag_size_mm,
         lens_position=lens_position,
         px_per_mm_at_centre=result["px_per_mm_at_centre"],

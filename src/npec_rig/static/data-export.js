@@ -49,8 +49,8 @@ window.dataExport = (() => {
   function completeText(x) {
     if (x.state !== "stopped") return "";
     return x.complete_export
-      ? `<p>Complete export: yes, ${utc(x.complete_export.finished_at)}.</p>`
-      : "<p>No complete export: no export holds every photo yet.</p>";
+      ? `<p>The export built on ${utc(x.complete_export.finished_at)} meets the rig’s Purge check. Check the README for missing files and verify your copies.</p>`
+      : "<p>No export meets the rig’s Purge check yet. Check the export and its parts.</p>";
   }
   function exportText(x) {
     const ex = x.export;
@@ -136,8 +136,8 @@ window.dataExport = (() => {
         + tick("export-photos", "Photos",
           `Every photo of this experiment, at full size.${taken}${expected("photos_bytes")}`,
           "help-export-photos")
-        + "<p>To delete this experiment from the rig later (Purge), first export it with Data and "
-        + "Photos both ticked and download every part, so a copy of every photo exists.</p>",
+        + "<p>Before Purge, stop the experiment and wait for readings to finish. Export with both "
+        + "Data and Photos ticked. Download and check every part, including the README for missing files.</p>",
       ok: "Export",
       action: () => {
         const data = ask.body.querySelector("#export-data").checked;

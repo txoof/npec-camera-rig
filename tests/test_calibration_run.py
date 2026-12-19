@@ -238,3 +238,46 @@ def test_a_second_print_of_a_corner_tag_does_not_stand_in_for_a_covered_one(
     assert result["gate_failed"] is True
     assert result["error"].startswith("3 of 4 corner tags detected")
     assert calibration_store.list_calibrations() == []
+
+
+@pytest.mark.parametrize("duplicate_in_preview,also_missing_one", [(True, False), (False, False), (False, True)])
+def test_a_duplicate_corner_tag_never_becomes_the_new_baseline(
+    duplicate_in_preview, also_missing_one, monkeypatch, tmp_path
+):
+    import time
+
+    from npec_rig import calibration_run, calibration_store, photo_tags
+    from tests.helpers import square_detection
+    from tests.web.tag_scenes import CALIBRATION_TAGS, FOUR_CORNER_TAGS
+
+    # A synthetic still needs a clock ID for uptime. macOS lacks the Linux constant.
+    if not hasattr(time, "CLOCK_BOOTTIME"):
+        monkeypatch.setattr(time, "CLOCK_BOOTTIME", time.CLOCK_MONOTONIC, raising=False)
+
+    root = tmp_path / "calibration"
+    monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(root))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    original = calibration_store.save_calibration(CalibrationArtifact(
+        created_at="2026-10-14T08:00:00+00:00",
+        scale_field=ScaleField((1.0, 0.0, 0.0), 4.0, 1.0),
+    ))
+    current = root / "current.json"
+    previous = current.read_bytes()
+    repeated = square_detection(FOUR_CORNER_TAGS[0].tag_id, 800, 600, 60)
+
+    def detect(frame):
+        extra = [repeated] if duplicate_in_preview or frame.shape[2] == 3 else []
+        corners = FOUR_CORNER_TAGS[:-1] if extra and also_missing_one else FOUR_CORNER_TAGS
+        return CALIBRATION_TAGS + corners + extra
+
+    monkeypatch.setattr(photo_tags, "detect_tags", detect)
+    result = calibration_run.run(override_focus_gate=True)
+    assert "duplicate" in result.get("error", "").lower()
+    assert str(repeated.tag_id) in result["error"]
+    if duplicate_in_preview:
+        assert result["gate_failed"] and not result["overridable"]
+    else:
+        assert "gate_failed" not in result
+    assert "artifact_path" not in result and "frame_path" not in result
+    assert calibration_store.list_calibrations() == [original]
+    assert current.read_bytes() == previous == original.read_bytes()

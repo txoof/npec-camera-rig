@@ -418,7 +418,8 @@ def test_a_tag_outside_the_block_makes_no_tray_there() -> None:
 
     scene, scale = _rim_scene((2288, 2400), _OFF_GRID_TRAYS), scale_field_from_dict(EVEN_10)
     tags = [_tag_at(n, *_tag_in_cell_a1_of(c)) for n, c in enumerate(_OFF_GRID_CENTRES, start=1)]
-    stray = _tag_at(99, 1000, 9000)  # bare table, well below the block and its slack
+    # A 4 x 5 ID (1-75): only those can place a tray in the re-cut (#677), so the guard is exercised.
+    stray = _tag_at(60, 1000, 9000)  # bare table, well below the block and its slack
 
     without = recut_short_blocks(find_outlines(scene, scale, 4), tags, scene, scale, 4)
     with_stray = recut_short_blocks(find_outlines(scene, scale, 4), [*tags, stray], scene, scale, 4)
@@ -456,9 +457,49 @@ def test_a_second_tag_on_one_tray_does_not_make_a_second_tray_there() -> None:
 
     scene, scale = _off_grid_scene(), scale_field_from_dict(EVEN_10)
     tags = [_tag_at(n, *_tag_in_cell_a1_of(c)) for n, c in enumerate(_OFF_GRID_CENTRES, start=1)]
-    spare = _tag_at(98, tags[0].centre[0] + 1000, tags[0].centre[1])  # 100 mm along the same tray
+    # A 4 x 5 ID (1-75): only those can place a tray in the re-cut (#677), so the guard is exercised.
+    spare = _tag_at(61, tags[0].centre[0] + 1000, tags[0].centre[1])  # 100 mm along the same tray
 
     assert len(recut_short_blocks(find_outlines(scene, scale, 4), [*tags, spare], scene, scale, 4)) == 5
+
+
+@pytest.mark.parametrize("tag_id, centre", [
+    (76, (3150, 3760)), (150, (1925, 2230)),  # corner bolt or legacy centre mounting
+    (151, (3150, 3760)), (225, (3150, 3760)),  # one well, corner bolt
+    (226, (1925, 2230)), (250, (1925, 2230)),  # disc in a pot
+    (251, (3400, 2000)), (299, (3400, 2000)), (0, (1925, 2230)),  # edge tabs or legacy ID
+])
+def test_a_tag_without_an_a1_cell_cannot_displace_two_touching_trays(tag_id, centre) -> None:
+    # The second tag is hidden. Neither tray provides a known offset from A1.
+    from npec_rig.tray_placement import BLOCK_SUSPECT, find_outlines, name_trays, recut_short_blocks
+
+    scene = _rim_scene((1800, 1300), [(400, 400, 3450, 4060), (3450, 400, 6500, 4060)])
+    scale = scale_field_from_dict(EVEN_10)
+    outlines = find_outlines(scene, scale, 4)
+    tags = [_tag_at(tag_id, *centre)]
+    trays = name_trays(recut_short_blocks(outlines, tags, scene, scale, 4), tags)
+
+    [first, second] = sorted(trays, key=lambda t: t.centre[0])
+    assert (first.tray_id, second.tray_id) == (tag_id, None)
+    assert first.centre == pytest.approx((1925, 2230), abs=10)
+    assert second.centre == pytest.approx((4975, 2230), abs=10)
+    assert all(BLOCK_SUSPECT in t.warnings for t in trays)
+
+
+def test_only_the_4x5_tag_guides_a_recut_of_a_mixed_block() -> None:
+    from npec_rig.tray_placement import BLOCK_SUSPECT, find_outlines, name_trays, recut_short_blocks
+
+    # A tag at A1 on the left, a corner bolt in the middle and a covered tag on the right.
+    # Applying the A1 offset to the bolt used to put one outline across the last two trays.
+    scene = _rim_scene((2500, 1300), [(400, 400, 3450, 4060), (3450, 400, 6500, 4060), (6500, 400, 9550, 4060)])
+    scale = scale_field_from_dict(EVEN_10)
+    tags = [_tag_at(1, 885, 3646), _tag_at(76, 6200, 3760)]
+    outlines = recut_short_blocks(find_outlines(scene, scale, 4), tags, scene, scale, 4)
+    trays = sorted(name_trays(outlines, tags), key=lambda t: t.centre[0])
+
+    assert [t.tray_id for t in trays] == [1, 76, None]
+    assert [t.centre[0] for t in trays] == pytest.approx([1925, 4975, 8025], abs=10)
+    assert all(BLOCK_SUSPECT in t.warnings for t in trays)
 
 
 def test_a_tray_is_found_at_the_calibrations_scale_where_it_lies() -> None:
