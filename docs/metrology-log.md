@@ -21880,3 +21880,123 @@ measured noise, and what those plants have in common. None of the three is truth
 The other five Helios dates (7 to 18 December) are left for later. Scripts in
 `experiments/668-iphonotype/`, data in `npec-668-data/three-way/`, plan in
 `npec-668-data/three-way/plan.md`.
+
+**Result (2026-12-19): rig, Helios and iPhonotype on the same plants, 16 December, as computed.**
+Reference comparison. Sources: Helios export of experiment 141 (`~/temp.nobackup/helios-668-jochem/`,
+`INVENTORY.md`), iPhonotype's published files and its scan metadata (`npec-668-data/iphonotype-site/`,
+`iphonotype-dec16/TIMING.md`), and production rig stills copied read-only with SHA-256 hashes
+(`three-way/copied_sha256.txt`). Nothing was written or run on the production rig. Scripts
+`helios_export.py`, `helios_rule_check.py`, `match_three.py`, `rig_three.py`, `aperture_three.py`,
+`noise_growth.py`, `categories.py`, `agree_three.py`, `three_way_figs.py` and `three_way_crops.py` in
+`experiments/668-iphonotype/`; results in `npec-668-data/three-way/results/three_way.md`. The frozen
+forest was run in the environment of the earlier runs of this section and reproduced the 09:35:50 areas
+above exactly (193 plants, largest difference 0).
+
+- *Matching.* 49 of 49 checks pass. Each Helios picture holds one tray tag, the 11 rig trays; every scan
+  lies inside its tray's absence from the rig; Helios positions and all 209 iPhonotype squares fall on
+  the rig cells of the same name; of the four ways each grid could sit, the one used ranks plant sizes
+  with r 0.991 to 1.000 and the best other with 0.65 or less; tray 27's 11 empty openings are exactly
+  Helios's rows with no pot. *Changed during the run:* the matching script required at least 10 plants
+  per tray, which the method does not say; it failed on tray 27 (8 pots) and was set to 5 after that
+  failure was seen. No tray's grid changed.
+- *Helios rule.* Helios's masks hold exactly its reported pixel counts on all 208 positions with a number
+  and none on the 12 without (0 px difference), and equal its masked pictures. Recomputing its stated rule
+  on its pictures gives a median overlap (IoU) of 0.910 with its masks. Objects of 250 to 2000 px make up
+  2.2 % of its plant pixels.
+- *The 09:35:50 check.* 10 of 186 plants (5.4 %) lay outside their 09:40:50 to 10:00:50 range by more
+  than the rig's 5-minute noise, more than 1 in 20, so the rig photo of 09:40:50 is the headline against
+  iPhonotype, as set before the run. The trays moved at most 0.41 mm between 09:35:50 and 10:00:50, and
+  37 to 96 mm by 11:15:50.
+- *Smallest kept piece.* 4 mm² and 0.5 mm² give medians 0.15 to 0.26 points apart, less than the rig's
+  noise, so only 4 mm² is reported.
+- *Medians per plant inside the 60 mm square* (first ÷ second − 1; plants of 10 mm² and above, nonzero in
+  both; 95 % interval of the median from resampling the 11 trays):
+
+  | Pair (rig photo) | Plants | Own scale | Middle half | Tray-tag scale | Middle half | Rank correlation |
+  |---|---|---|---|---|---|---|
+  | Rig against iPhonotype (09:40:50) | 187 | −15.6 % (−19.1 to −13.1) | −22.1 to −10.9 % | −11.5 % (−15.7 to −8.7) | −18.9 to −6.3 % | 0.994 |
+  | Rig against iPhonotype (09:35:50) | 188 | −14.5 % | −21.2 to −10.1 % | −10.4 % | −17.4 to −5.4 % | 0.993 |
+  | Rig against Helios (10:00:50) | 192 | −9.0 % (−10.4 to −7.5) | −13.8 to −5.3 % | −9.0 % (−10.6 to −7.1) | −13.7 to −4.7 % | 0.995 |
+  | Rig against Helios (11:15:50, after the trip) | 192 | −9.3 % | −17.7 to −4.1 % | −8.9 % | −17.2 to −3.6 % | 0.993 |
+  | Helios against iPhonotype | 189 | −6.2 % (−8.3 to −4.7) | −11.0 to −2.7 % | −2.0 % (−4.0 to 0.0) | −7.1 to +1.9 % | 0.998 |
+
+  On each system's own cell instead of the square the medians move by 0.4 points or less. The rig mask
+  scored in iPhonotype's own mm² reads −10.8 % against it (09:35:50).
+- *By plant size* (own scale, own cell, median): rig against Helios −19.9 % at 10 to 50 mm², −7.5 % above
+  500 mm²; rig against iPhonotype −28.1 % and −13.9 %; Helios against iPhonotype −11.5 % and −4.2 %. The rig
+  reads below both other systems in every size band.
+- *Noise* (95th percentile per size band, 10–50 / 50–100 / 100–200 / 200–500 / over 500 mm²). Rig, the
+  5-minute change on untouched plants (35 photo pairs, 15 to 17 December): 27.7 / 8.6 / 3.9 / 2.3 / 1.6 %.
+  iPhonotype, view to view within its session, not a repeat, with each band's median offset removed:
+  41 / 52 / 25 / 12 / 13 %; its overview photos read much less than its close stills on small plants
+  (median −82 % at 10 to 50 mm², −7 % above 500 mm²). Helios: not measured. The rig's own change over the
+  clock time between iPhonotype's stills and the Helios scans, on 15 and 17 December: median +3.3 % and
+  +3.7 % for plants of 200 to 500 and over 500 mm², about 0 below 200 mm².
+- *Three ways, per plant* (rig photo 09:40:50, thresholds from the noise above): all three agree on 99 of
+  187 plants; one system differs from the other two on 41, and that system is the rig on all 41; one pair
+  differs on 47. With the rig photo of 10:00:50: 84, 46 (all the rig) and 57. Helios against iPhonotype
+  has no plant beyond its threshold in any category: iPhonotype's view-to-view spread makes the threshold
+  21 to 64 % by size band.
+- *Categories* (share of plants beyond the pair threshold inside and outside each category; medians
+  inside and outside with 95 % intervals). Categories whose intervals do not overlap: rig against Helios,
+  plants within 1500 px of the rig photo centre −12.5 % against −8.0 % elsewhere (the central low reading,
+  see the facts of this log); rig against Helios, the quarter of plants with most Helios pixels just below
+  its cutoff −6.7 % against −10.4 %; rig against iPhonotype, the greenest quarter by iPhonotype's colour
+  measure −26.5 % against −14.3 %; plants of 10 to 50 mm², rig against iPhonotype −27.3 % against −14.4 %
+  and Helios against iPhonotype −11.5 % against −4.8 %; Helios against iPhonotype, plants in the far
+  quarter from the centre of iPhonotype's still −8.6 % against −5.2 %. Leaves reaching into the next
+  cell, exposed soil and the 09:35:50 flag separate no pair.
+- *Empty openings.* On tray 27's 11 empty openings and on 19-D5 (planted, no visible leaf) the rig and
+  Helios report 0 mm² everywhere. iPhonotype reports 47.1, 25.0, 13.8, 2.1 and 0.4 mm² on 5 of the
+  empty openings and 1.5 mm² on 19-D5.
+- *Scorecard* (own scale, rig photo 09:40:50): each system's area ÷ the median of the three, median
+  (middle half): rig 0.899 (0.851 to 0.942), Helios 1.000, iPhonotype 1.065 (1.026 to 1.117). Smallest
+  nonzero plant: rig 6.4 mm², Helios 3.3 mm², iPhonotype 1.5 mm². Of 5 plants under 10 mm², nonzero:
+  rig 1, Helios 4, iPhonotype 5.
+- *Changes after code review, before this result was written.* An independent review recomputed the
+  medians and resampling and found four faults, fixed and rerun: iPhonotype's view-to-view offset was
+  removed as one pooled value instead of per size band (rig against iPhonotype beyond noise 26 → 65 of
+  187); the labels for the 09:40:50 photo used the wrong clock gap; the grid orientation checks did not
+  score the three other orientations, so could not fail (all pass when scored); one figure used filled and
+  hollow markers for the wrong meaning. The medians above did not change. The pre-review files are kept
+  (`three_way_pre_review.md`).
+- *What it does not cover.* None of the three is truth. One date, 11 trays, potato. Helios's noise is not
+  measured. Height is not corrected (plants at most 15 mm tall, by the grower's estimate: the rig at most
+  about 2.2 % large, iPhonotype by its own planes up to about 9 %, Helios unknown). Helios saw the plants 45
+  to 77 minutes after the other two. The side-by-side crops (`three-way/figs/UU_F5_crops_*`) are not yet
+  reviewed and carry no iPhonotype outline: its close-still masks are not in its published files.
+- Figures:
+  - [figures/66/66_three_way_scatters_own_scale.png](figures/66/66_three_way_scatters_own_scale.png):
+    each plant's area in two systems, three pairs, each system's own scale.
+  - [figures/66/66_three_way_scatters_tag_scale.png](figures/66/66_three_way_scatters_tag_scale.png):
+    the same on the tray-tag scale, each picture converted with its own tray tag.
+  - [figures/66/66_three_way_each_plant_over_median.png](figures/66/66_three_way_each_plant_over_median.png):
+    each system's area ÷ the median of the three, against plant size.
+  - [figures/66/66_three_way_median_per_tray.png](figures/66/66_three_way_median_per_tray.png): median per
+    tray for the three pairs, own cell and inside the square.
+  - [figures/66/66_three_way_beyond_noise_by_category.png](figures/66/66_three_way_beyond_noise_by_category.png):
+    share of plants beyond noise inside and outside each category, per pair.
+  - [figures/66/66_three_way_scorecard.png](figures/66/66_three_way_scorecard.png): the scorecard.
+  - [figures/66/66_three_way_noise_and_change.png](figures/66/66_three_way_noise_and_change.png): noise
+    and change over time by size band.
+  - [figures/66/66_three_way_helios_rule_check.png](figures/66/66_three_way_helios_rule_check.png): Helios's
+    masks against its stated rule.
+
+**Reading (2026-12-19), from review of the results; pending further review.**
+1. *The rig reads low.* On nearly every plant, against both other systems, on both scales and in every
+   size band: a median 9 % below Helios and 16 % below iPhonotype (11.5 % on the tag scale), most on small
+   plants. About 1 plant in 20 reads higher. The forest matched hand outlines drawn on the rig's own photos
+   (median ratio 0.993, 65.6), so the missing area is more likely detail the rig's photo does not resolve
+   from its distance than leaf the forest fails to mark in it. This is not tested here.
+2. *Helios against iPhonotype on Helios's own scale* is an offset of 6.2 %, not a larger scatter: the middle
+   half spans about 8 points on Helios's own scale and about 9 on the tag scale. The tag removes most of
+   the offset and leaves the scatter as it is.
+3. *On the tray tag, Helios and iPhonotype agree to 2 %* (95 % interval −4.0 to 0.0 %). Two limits. The tag
+   grounds the three systems unequally: the rig and iPhonotype take their scale from tags at about plant
+   height, while Helios's own pixel size has a basis that is not known, its tag lies a few mm below the
+   leaves, and its camera distance is not known, so Helios on the tag scale may read slightly high by an
+   unknown amount. And agreement between two systems does not show either is right: they still differ by
+   11.5 % on plants of 10 to 50 mm², and iPhonotype reports leaf area on 5 empty openings where the other
+   two report none.
+4. *iPhonotype's closer view* resolves more detail and also enlarges taller leaves more (up to about 9 %
+   against 2.2 % for the rig at 15 mm); the two push its area the same way and are not separable here.
