@@ -67,22 +67,22 @@ fig.suptitle("Inside the same 60 mm square, each pair differs by a median of 6 t
 foot(fig, "16 Dec 2026, chamber D6 (potato). Own scale. Both axes logarithmic, plants of 10 mm² and above. Rig photos 09:40:50 (against iPhonotype) and 10:00:50 (against Helios) UTC.")
 fig.tight_layout(rect=(0, 0.03, 1, 0.94)); save(fig, "UU_F2_three_scatters_inside_square", "F2 [UU]: three 1:1 scatters inside the 60 mm square, own scale.")
 
-# F3 median per tray
-T = R(f"{OUT}/tray_medians.csv")
-fig, ax = plt.subplots(figsize=(16, 9), dpi=100)
-for pair, off in (("R-I", -0.25), ("R-H", 0), ("H-I", 0.25)):
-    A_ = pair[0]
-    for cut, mk, fill in (("cell", "o", True), ("sq", "D", False)):
-        rr = [r for r in T if r["pair"] == pair and r["cut"] == cut and r["scale"] == "own" and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
-        xs = [TR.index(int(r["tray"])) + off + (0.06 if cut == "sq" else -0.06) for r in rr] if (TR := [1, 2, 3, 4, 5, 6, 7, 10, 19, 21, 27]) else []
-        ax.plot(xs, [float(r["median_ratio_minus1"]) * 100 for r in rr], mk, color=COL[A_], markerfacecolor=COL[A_] if fill else "none", markersize=9, markeredgewidth=2,
-                label=f"{NM[pair[0]]} vs {NM[pair[2]]}, " + ("own cell" if cut == "cell" else "inside the square"))
-ax.axhline(0, color="k", lw=1); ax.set_xticks(range(11)); ax.set_xticklabels([f"tray {t}" for t in TR], fontsize=10)
-ax.set_ylabel("Median of (first ÷ second − 1) over the tray's plants, %"); ax.set_xlabel("Tray (tag number)")
-ax.set_title("The gap between systems varies by tray, from +5% to −24%, and cutting to the 60 mm square barely moves it", fontsize=13)
-ax.legend(ncol=2, fontsize=9, title="Colour = first system of the pair; filled = own cell, hollow = inside the 60 mm square"); ax.grid(alpha=.3)
-foot(fig, "16 Dec 2026, chamber D6. Own scale. Rig photos 09:40:50 (against iPhonotype) and 10:00:50 (against Helios) UTC. Plants of 10 mm² and above; tray 27 has 8 pots.")
-save(fig, "UU_F3_median_per_tray", "F3 [UU]: median ratio per tray, three pairs, own cell vs inside the square.")
+# F3 median per tray: two panels (own cell | inside the 60 mm square); filled = own scale, hollow = tray-tag scale (palette rule)
+T = R(f"{OUT}/tray_medians.csv"); TR = [1, 2, 3, 4, 5, 6, 7, 10, 19, 21, 27]
+fig, axs = plt.subplots(1, 2, figsize=(16, 9), dpi=100, sharey=True)
+for ax, (cut, ttl) in zip(axs, (("cell", "Each system's own cell"), ("sq", "Inside iPhonotype's 60 mm square"))):
+    for pair, off in (("R-I", -0.25), ("R-H", 0), ("H-I", 0.25)):
+        for sc, fill in (("own", True), ("tag", False)):
+            rr = [r for r in T if r["pair"] == pair and r["cut"] == cut and r["scale"] == sc and r["min_piece"] == "4.0" and r["photo"] == HP[pair]]
+            xs = [TR.index(int(r["tray"])) + off + (-0.04 if fill else 0.04) for r in rr]
+            ax.plot(xs, [float(r["median_ratio_minus1"]) * 100 for r in rr], "o", color=COL[pair[0]], markerfacecolor=COL[pair[0]] if fill else "none", markersize=9, markeredgewidth=2,
+                    label=f"{NM[pair[0]]} vs {NM[pair[2]]}, " + ("own scale" if fill else "tray-tag scale"))
+    ax.axhline(0, color="k", lw=1); ax.set_xticks(range(11)); ax.set_xticklabels([f"tray {t}" for t in TR], fontsize=9, rotation=45); ax.set_title(ttl, fontsize=12); ax.grid(alpha=.3)
+axs[0].set_ylabel("Median of (first ÷ second − 1) over the tray's plants, %"); axs[0].set_xlabel("Tray (tag number)"); axs[1].set_xlabel("Tray (tag number)")
+axs[0].legend(ncol=1, fontsize=8, title="Colour = first system of the pair; filled = own scale, hollow = tray-tag scale")
+fig.suptitle("The gap between systems varies by tray, from +5% to −24%, and cutting to the 60 mm square barely moves it", fontsize=13)
+foot(fig, "16 Dec 2026, chamber D6. Rig photos 09:40:50 (against iPhonotype) and 10:00:50 (against Helios) UTC. Plants of 10 mm² and above; tray 27 has 8 pots.")
+fig.tight_layout(rect=(0, 0.03, 1, 0.95)); save(fig, "UU_F3_median_per_tray", "F3 [UU]: median ratio per tray, three pairs; left own cell, right inside the square; filled own scale, hollow tray-tag scale.")
 
 # F4 category shares (own cell)
 cats = ["C1 leaves into neighbouring cells", "C3 rig image centre (< 1500 px)", "C4 iPhonotype leaf colour, top quarter", "C4 Helios share near cutoff, top quarter", "C5 soil share, top quarter", "C7 flagged at 09:35:50", "C2 size 10-50 mm2", "C2 size >500 mm2"]
@@ -96,7 +96,7 @@ for ax, (pair, ph) in zip(axs, (("R-I", headline), ("R-H", "1000"), ("H-I", ""))
     if pair == "H-I": ax.text(0.5, 0.5, "0 plants beyond noise in any category", transform=ax.transAxes, ha="center", fontsize=12)
     ax.set_xticks(x); ax.set_xticklabels([t.replace("\n", " ") for t in short], fontsize=8, rotation=35, ha="right"); ax.set_title(f"{NM[pair[0]]} vs {NM[pair[2]]}", fontsize=12); ax.grid(axis="y", alpha=.3); ax.legend(fontsize=9)
 axs[0].set_ylabel("Share of plants whose gap is beyond noise, %")
-fig.suptitle("Share of plants beyond noise, inside and outside each category; Helios against iPhonotype is 0% everywhere because iPhonotype's view-to-view spread is wide", fontsize=12)
+fig.suptitle("Share of plants beyond noise, inside and outside each category; Helios against iPhonotype has no plant beyond noise in any category", fontsize=12)
 foot(fig, "16 Dec 2026, chamber D6. Own cell, own scale, plants of 10 mm² and above. Noise: rig 5-minute change, iPhonotype view to view, Helios not measured; gaps with different clock times add the rig's measured change.")
 fig.tight_layout(rect=(0, 0.05, 1, 0.93)); save(fig, "UU_F4_share_beyond_noise_by_category", "F4 [UU]: share of plants beyond the pair threshold, inside vs outside each category, per pair.")
 
@@ -107,12 +107,12 @@ fig, ax = plt.subplots(figsize=(16, 6), dpi=100); ax.axis("off")
 rows = []
 for r, nm in zip(SC, ("R", "H", "I")):
     rows.append([r["system"], f"{float(r['median_over_median_of_three']):.2f}  ({float(r['q1']):.2f} to {float(r['q3']):.2f})", r["rank_agreement_others"].replace("R:", "pixel forest ").replace("H:", "Helios ").replace("I:", "iPhonotype ").replace(";", ", "),
-                 f"{r['n_one_differs']} of {r['n_labelled']}", {"R": "5-minute change, 1.6 to 28% by size", "H": "not measured", "I": "view to view, 15 to 85% by size"}[nm],
+                 f"{r['n_one_differs']} of {r['n_labelled']}", {"R": f"5-minute change, {float(NOI[5]['rig_5min_p95'])*100:.1f} to {float(NOI[1]['rig_5min_p95'])*100:.0f}% by size", "H": "not measured", "I": f"view to view, {min(float(r['iphonotype_view_to_view_p95']) for r in NOI[1:])*100:.0f} to {max(float(r['iphonotype_view_to_view_p95']) for r in NOI[1:])*100:.0f}% by size"}[nm],
                  {"R": "0.145% per mm", "H": "not known", "I": "up to about 9% at 15 mm"}[nm]])
 t = ax.table(cellText=rows, colLabels=["System", "Median ÷ median of three\n(middle half)", "Rank agreement (Spearman)\nwith the other two", "Plants where it is\nthe one that differs", "Noise", "Height sensitivity"], loc="center", cellLoc="center")
 t.auto_set_font_size(False); t.set_fontsize(11); t.scale(1, 3.2)
 for i, nm in enumerate(("R", "H", "I")): t[(i + 1, 0)].set_facecolor(COL[nm]); t[(i + 1, 0)].get_text().set_color("white")
-ax.set_title("Scorecard: the pixel forest is the one that differs on 27 of 187 plants; the three agree on plant order (Spearman 0.99 or more)", fontsize=13)
+ax.set_title(f"Scorecard: the pixel forest is the one that differs on {SC[0]['n_one_differs']} of {SC[0]['n_labelled']} plants; the three agree on plant order (Spearman 0.98 or more)", fontsize=13)
 foot(fig, "16 Dec 2026, chamber D6 (potato). Inside iPhonotype's 60 mm square, own scale, plants of 10 mm² and above; one differs = both of its pair gaps beyond threshold while the other two agree.")
 save(fig, "UU_F9_scorecard", "F9 [UU]: scorecard, one row per system.")
 

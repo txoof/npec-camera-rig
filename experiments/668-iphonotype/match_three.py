@@ -2,10 +2,10 @@
 Pass rules, fixed before the run:
  M1 one tag per Helios picture (corrected and original), same tag in both, 11 different tags = {1,2,3,4,5,6,7,10,19,21,27}.
  M2 every Helios scan time (file name minus 1 h) in 10:05:50..11:10:50 UTC (the rig's absence window).
- M3 per tray, Spearman of Helios area (own) against rig forest area (capture 5745, 4 mm2, own) over the non-A1 cells for the 4 ways the grid could
-    hang off the tag; the one used must score highest in every tray. Helios no-pot rows = the 11 empty openings of tray 27 (iPhonotype positions.csv).
+ M3 per tray, as diagnose.py: Pearson r between rig forest area (capture 5745, 4 mm2, own) of the 19 non-A1 cells and Helios's delivered plant-mask fraction at the 19 grid points,
+    for each of the 4 ways the grid could hang off the tag (points off the picture count 0); the one used must score highest in every tray. Helios no-pot rows = the 11 empty openings of tray 27 (iPhonotype positions.csv).
  M4a each aperture centre (camera_x, camera_y) inside the rig cell of the same name (capture 5740 corners) and within 0.35 of the cell spacing of its centre, all 209.
- M4b the same 4-orientation test for iPhonotype's reference against rig forest (5740): the used one scores highest in every tray.
+ M4b the same 4-orientation test: iPhonotype's reference by position name against the rig forest mask (5740) fraction at the 4 ways the names could sit around the rig's tag; the identity must score highest in every tray.
  M4c every tray positions.csv assigns to a phone still has its tag detected in that raw still.
  M5 the 193 primary names all exist in the Helios map; direct Spearman Helios vs iPhonotype per tray >= 0.5 (set before the run).
 Writes match.csv, match_checks.md, helios_to_rig.csv in three-way/. Python and PYTHONPATH as rig_three.py."""
@@ -13,7 +13,7 @@ import csv, glob, json, os, sqlite3, sys, datetime as dt
 import numpy as np, cv2
 from scipy.stats import spearmanr
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-from helios_export import read_xsel
+from helios_export import read_xsel, mask_bool
 H = os.path.expanduser("~/temp.nobackup/npec-668-data"); OUT = f"{H}/three-way"
 EV = f"{H}/iphonotype-site/Evidence"; OV = f"{H}/iphonotype-site/Overheads"
 SES = f"{H}/iphonotype-dec16/New/1337BCEF-0D6F-4818-A3A2-5E8799607E97.ft2dphenosession"
@@ -32,6 +32,12 @@ def rec(check, tray, value, ok, note=""):
 def nearest(cells, p, pitch):
     d = sorted((float(np.hypot(*(p - q))), n) for n, q in cells.items())
     return d[0][1] if d[0][0] <= TOL * pitch else None
+
+
+def frac(mask, p, half):
+    h, w = mask.shape; x0, x1 = int(max(p[0] - half, 0)), int(min(p[0] + half, w)); y0, y1 = int(max(p[1] - half, 0)), int(min(p[1] + half, h))
+    sub = mask[y0:y1, x0:x1]
+    return float(sub.mean()) if sub.size else 0.0
 
 
 def sp(x, y):
@@ -62,24 +68,26 @@ def main():
     harea = {(r["view_id"], r["helios_pos"]): r for r in hareas if r["scale_source"] == "own"}
     for scan, tag in sorted(scan_tag.items(), key=lambda kv: kv[1]):
         tray, date = scan.split("_")
-        _, _, _, polys = read_xsel(glob.glob(f"{EXPORT}/TrayMask/141_*_{date}_*_PS_Tray_{tray}_RGB2_*_TrayMask.xsel")[0])
+        tmx = glob.glob(f"{EXPORT}/TrayMask/141_*_{date}_*_PS_Tray_{tray}_RGB2_*_TrayMask.xsel")[0]
+        stem = os.path.basename(tmx).split("_RGB2_")[0]
+        _, _, _, polys = read_xsel(tmx)
         c = corners[scan]; o = c.mean(0)
         ex = (c[1] - c[0] + c[2] - c[3]) / 2; ey = (c[3] - c[0] + c[2] - c[1]) / 2
         side = (np.linalg.norm(ex) + np.linalg.norm(ey)) / 2; ex, ey = ex / np.linalg.norm(ex), ey / np.linalg.norm(ey)
         pitch = PITCH_SIDES * side
         sc = {}; used = None
-        for k, (a, b) in enumerate([(ex, ey), (ey, -ex), (-ex, -ey), (-ey, ex)]):   # helios_grid.grid()
+        hpm = mask_bool(f"{EXPORT}/PlantMask/{stem}_RGB2_PlantMask.png")
+        names = [COLS[ci] + ROWS[ri] for ci in range(4) for ri in range(5) if (ci, ri) != (0, 0)]
+        for k, (a, b) in enumerate([(ex, ey), (ey, -ex), (-ex, -ey), (-ey, ex)]):   # helios_grid.grid(), as diagnose.py: all four ways, 19 points each, points off the picture count 0
             cells = {COLS[ci] + ROWS[ri]: o + a * ri * pitch + b * ci * pitch for ci in range(4) for ri in range(5)}
-            xs, ys, names = [], [], []
+            xs = [frac(hpm, cells[n], 0.45 * pitch) for n in names]; ys = [rig[(5745, tag, n)] for n in names]
+            sc[k] = (float(np.corrcoef(xs, ys)[0, 1]) if np.std(xs) > 0 else float("nan"), len(names))
+            nm_ok = []
             for pos, poly in polys.items():
-                nm = nearest(cells, poly.mean(0), pitch)
-                hv = harea.get((f"helios_{scan}", pos))
-                if nm is None or nm == "A1" or hv is None or "no_pot" in hv["flags"] or (5745, tag, nm) not in rig: continue
-                xs.append(float(hv["area_mm2"])); ys.append(rig[(5745, tag, nm)]); names.append((pos, nm))
-            sc[k] = (sp(xs, ys), len(xs))
-            if names and all(p == n for p, n in names) and len(names) >= 5: used = k
-        rec("M3_orientation", tag, f"used k={used} rho={sc[used][0]:.3f}" if used is not None else "no identity orientation",
-            used is not None and used == best_k(sc), "; ".join(f"k{k}: rho {s[0]:.3f} n {s[1]}" for k, s in sc.items()))
+                nm = nearest(cells, poly.mean(0), pitch); nm_ok.append(nm == pos)
+            if all(nm_ok): used = k
+        rec("M3_orientation", tag, f"used k={used} r={sc[used][0]:.3f}" if used is not None else "no identity orientation",
+            used is not None and used == best_k(sc), "; ".join(f"k{k}: r {s[0]:.3f} n {s[1]}" for k, s in sc.items()))
     nopot = {(scan_tag[r["view_id"].replace("helios_", "")], r["cell"]) for r in hareas if "no_pot" in r["flags"] and r["scale_source"] == "own"}
     pos = R(f"{EV}/positions.csv")
     empty = {(int(r["tray"]), r["name"].split("-")[1]) for r in pos if r["pot"] == "False"}
@@ -98,20 +106,21 @@ def main():
         else: fails.append(r["name"])
         if all(r[k] == "True" for k in ("pot_present", "still_complete", "camera_complete", "primary")): ref[(t, c)] = float(r["reference"])
     rec("M4a", "all", f"{n_in}/{len(comp)}", n_in == len(comp) == 209, f"fails {fails}")
+    zz = np.load(f"{OUT}/masks/5740_4.0.npz", allow_pickle=False)
+    rigmask = np.unpackbits(zz["packed"])[:int(np.prod(zz["shape"]))].reshape(tuple(zz["shape"])).astype(bool)
     for t in sorted(EXPECT):
         o = cells[(t, "A1")][0]; a0 = cells[(t, "A2")][0] - o; b0 = cells[(t, "B1")][0] - o; pitch = float(np.hypot(*a0))
         tc = {n: cells[(t, n)][0] for (tt, n) in cells if tt == t}
         sc = {}
+        rm = rigmask
+        names = [n for (tt, n) in ref if tt == t]
         for k in range(4):
             xs, ys = [], []
-            for (tt, c), rv in ref.items():
-                if tt != t: continue
-                pt = o + ROT[k] @ (a0 * ROWS.index(c[1]) + b0 * COLS.index(c[0]))
-                nm = nearest(tc, pt, pitch)
-                if nm is None or nm == "A1" or (5740, t, nm) not in rig: continue
-                xs.append(rv); ys.append(rig[(5740, t, nm)])
-            sc[k] = (sp(xs, ys), len(xs))
-        rec("M4b_orientation", t, f"k=0 rho={sc[0][0]:.3f} n={sc[0][1]}", best_k(sc) == 0, "; ".join(f"k{k}: rho {s[0]:.3f} n {s[1]}" for k, s in sc.items()))
+            for n in names:
+                pt = o + ROT[k] @ (a0 * ROWS.index(n[1]) + b0 * COLS.index(n[0]))
+                xs.append(frac(rm, pt, 0.45 * pitch)); ys.append(ref[(t, n)])
+            sc[k] = (float(np.corrcoef(xs, ys)[0, 1]) if np.std(xs) > 0 and np.std(ys) > 0 else float("nan"), len(xs))
+        rec("M4b_orientation", t, f"k=0 r={sc[0][0]:.3f} n={sc[0][1]}", best_k(sc) == 0, "; ".join(f"k{k}: r {s[0]:.3f} n {s[1]}" for k, s in sc.items()))
     inv = json.load(open(f"{OV}/inventory.json"))
     from npec_rig.tags import detect_tags
     for t in sorted(EXPECT):

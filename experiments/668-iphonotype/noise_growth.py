@@ -1,7 +1,7 @@
 """#668 three-way step 6: noise, change over clock time, and the check on the 09:35:50 photo (plan sections 2 and 5, log 66.9).
 Rig noise: per size band, the 95th percentile of |a/b - 1| between consecutive photos 5 minutes apart on the same plants (cell value, own scale, smallest piece 4 mm2),
 pooled over 16 Dec 09:40:50 to 10:00:50 (5741 to 5745) and 15 and 17 Dec 09:35:50 to 10:55:50; photos excluded in rig.db are skipped.
-iPhonotype 'view to view, not a repeat': overview minus close green area (repeats.csv, matched, primary close, complete overview), median offset removed, per band 95th percentile.
+iPhonotype 'view to view, not a repeat': overview minus close green area (repeats.csv, matched, primary close, complete overview), median offset removed per band, per band 95th percentile.
 Helios: not measured. Change over a gap (growth is not corrected): per band, median, middle half and 95th percentile of |change| of the same plants on 15 and 17 Dec:
  'iph_to_helios' = 09:35:50 -> the photo nearest each tray's Helios clock time; 'rig10_to_helios' = 10:00:50 -> that photo; 'rig09_to_rig10' = 09:35:50 -> 10:00:50 (also on 16 Dec).
 Check on 09:35:50: a plant outside the range of its values at 09:40:50..10:00:50 by more than the band's 5-minute noise is flagged.
@@ -44,9 +44,12 @@ def main():
     # iPhonotype view to view
     rp = [r for r in R(f"{H}/iphonotype-site/Overheads/repeats.csv") if r["matched"] == "True" and r["primary_close"] == "True" and r["overview_aperture"] == "complete"]
     rel = [(float(r["close_green_mm2"]), float(r["overview_green_mm2"]) / float(r["close_green_mm2"]) - 1) for r in rp if float(r["close_green_mm2"]) > 0]
-    off = float(np.median([x[1] for x in rel]))
+    off = float(np.median([x[1] for x in rel]))                   # pooled, for the text only
+    byb = collections.defaultdict(list)
+    for c, x in rel: byb[band(c)].append(x)
+    offb = {bd: float(np.median(v)) for bd, v in byb.items()}      # the overview's loss depends on size: offset removed per size band (review fix, 2026-12-19)
     ib = collections.defaultdict(list)
-    for c, x in rel: ib[band(c)].append(abs(x - off))
+    for c, x in rel: ib[band(c)].append(abs(x - offb[band(c)]))
     inoise = {bd: (float(np.percentile(ib[bd], 95)) if ib[bd] else float("nan"), len(ib[bd])) for bd in BANDS}
     w = csv.writer(open(f"{OUT}/noise.csv", "w", newline="")); w.writerow(["band_mm2", "rig_5min_p95", "rig_n", "iphonotype_view_to_view_p95", "iphonotype_n", "helios"])
     for bd in BANDS: w.writerow([bd, f"{noise[bd][0]:.4f}", noise[bd][1], f"{inoise[bd][0]:.4f}", inoise[bd][1], "not measured"])
@@ -100,9 +103,9 @@ def main():
     headline = "09:40:50" if nflag > nelig / 20 else "09:35:50"
     md = ["# Noise, change over time, and the 09:35:50 check", "",
           f"Rig 5-minute pairs: {len(pairs)} photo pairs (16 Dec 09:40:50 to 10:00:50 and 15 and 17 Dec); excluded captures skipped.", "",
-          "| size band, mm2 | rig 5-min change, 95th pct | n | iPhonotype view to view (offset removed), 95th pct | n | Helios |", "|---|---|---|---|---|---|"]
+          "| size band, mm2 | rig 5-min change, 95th pct | n | iPhonotype view to view (offset removed per band), 95th pct | n | Helios |", "|---|---|---|---|---|---|"]
     md += [f"| {bd} | {noise[bd][0]*100:.1f}% | {noise[bd][1]} | {inoise[bd][0]*100:.1f}% | {inoise[bd][1]} | not measured |" for bd in BANDS]
-    md += ["", f"iPhonotype overview minus close, median offset removed: {off*100:+.1f}% (n {len(rel)}). View to view within one session, not a repeat session.", "",
+    md += ["", f"iPhonotype overview minus close: pooled median {off*100:+.1f}% (n {len(rel)}); median offset removed per size band: " + ", ".join(f"{bd} {offb[bd]*100:+.0f}%" for bd in BANDS if bd in offb) + ". The number bounds the lower-resolution overview, not the close still. View to view within one session, not a repeat session.", "",
            "Change of the same rig plants over the clock gaps (signed median, middle half; |change| 95th percentile), 15 and 17 Dec for the Helios gaps, 15, 16 and 17 Dec for rig 09:35:50 to 10:00:50:", "",
            "| gap | band | n | median | middle half | abs 95th pct |", "|---|---|---|---|---|---|"]
     for row in R(f"{OUT}/growth.csv"):

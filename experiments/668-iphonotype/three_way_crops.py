@@ -37,7 +37,7 @@ def main():
     LAB = {r["name"]: r for r in R(f"{OUT}/three_way_labels.csv") if r["rig_photo"] == headline}
     noise = {r["band_mm2"]: (float(r["rig_5min_p95"]), float(r["iphonotype_view_to_view_p95"])) for r in R(f"{OUT}/noise.csv")}
     growth = {(r["gap"], r["band_mm2"]): float(r["abs_p95"]) for r in R(f"{OUT}/growth.csv")}
-    thr = {"R-I": lambda b: math.hypot(*noise[b]), "R-H": lambda b: noise[b][0] + growth[("rig10_to_helios", b)], "H-I": lambda b: noise[b][1] + growth[("iph_to_helios", b)]}
+    thr = {"R-I": lambda b: math.hypot(*noise[b]), "R-H": lambda b: noise[b][0] + growth[("iph_to_helios" if headline != "1000" else "rig10_to_helios", b)], "H-I": lambda b: noise[b][1] + growth[("iph_to_helios", b)]}
     cand = []
     for r in L:
         n = r["name"]

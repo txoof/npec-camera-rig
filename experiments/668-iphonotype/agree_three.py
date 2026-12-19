@@ -41,7 +41,8 @@ def main():
     beside_photo = "0935" if headline_photo == "0940" else "0940"
     plants = [r for r in L if r["group"] in ("plant", "partial", "plant_no_clear_leaf")]
     prim = [r for r in plants if r["iph_primary"] == "1"]
-    thr = lambda pair, b: {"R-I": math.hypot(noise[b][0], noise[b][1]), "R-H": noise[b][0] + growth[("rig10_to_helios", b)], "H-I": noise[b][1] + growth[("iph_to_helios", b)]}[pair]
+    # R-H growth term: the change over the gap the rig photo actually spans: 10:00:50 -> Helios; for the 09:40:50 photo (replacing 09:35:50) the measured 09:35:50 -> Helios change (review fix, 2026-12-19)
+    thr = lambda pair, b, rphoto="1000": {"R-I": math.hypot(noise[b][0], noise[b][1]), "R-H": noise[b][0] + growth[(("iph_to_helios" if rphoto != "1000" else "rig10_to_helios"), b)], "H-I": noise[b][1] + growth[("iph_to_helios", b)]}[pair]
     def getv(r, s, cut, sc, photo=None, mn="4.0"):
         if s == "R":
             k = f"rig_{photo}_{mn}_{cut}_{sc}"
@@ -112,7 +113,7 @@ def main():
             med = float(np.median(list(v.values()))); gm = float(np.exp(np.mean(np.log(list(v.values())))))
             if gm < 10: labels.append(dict(rig_photo=rphoto, name=r["name"], label="tiny", odd="", size=gm)); continue
             b = band(gm)
-            exceed = {p: abs(v[p[0]] / v[p[2]] - 1) > thr(p, b) for p in ("R-I", "R-H", "H-I")}
+            exceed = {p: abs(v[p[0]] / v[p[2]] - 1) > thr(p, b, rphoto) for p in ("R-I", "R-H", "H-I")}
             n_ex = sum(exceed.values())
             odd = ""
             if n_ex == 0: lab = "all agree"
@@ -151,6 +152,7 @@ def main():
                 ins.append(flag)
             ins = np.array(ins); bey = np.array([x[1] for x in pp]); rt = np.array([x[2] for x in pp]); tr = np.array([int(x[0]["tray"]) for x in pp])
             if ins.sum() == 0 or (~ins).sum() == 0: shares.append(dict(pair=pair, photo=photo, category=lab, n_in=int(ins.sum()), n_out=int((~ins).sum()))); continue
+            if ins.sum() < 5 or (~ins).sum() < 5: shares.append(dict(pair=pair, photo=photo, category=lab, n_in=int(ins.sum()), n_out=int((~ins).sum()), share_beyond_in=float(bey[ins].mean()), share_beyond_out=float(bey[~ins].mean()), median_ratio_in=float(np.median(rt[ins])), in_lo=float("nan"), in_hi=float("nan"), median_ratio_out=float(np.median(rt[~ins])), out_lo=float("nan"), out_hi=float("nan"), intervals_apart=0)); continue
             ci_in = boot_median({t: rt[(tr == t) & ins] for t in TRAYS}); ci_out = boot_median({t: rt[(tr == t) & ~ins] for t in TRAYS})
             shares.append(dict(pair=pair, photo=photo, category=lab, n_in=int(ins.sum()), n_out=int((~ins).sum()), share_beyond_in=float(bey[ins].mean()), share_beyond_out=float(bey[~ins].mean()),
                                median_ratio_in=float(np.median(rt[ins])), in_lo=ci_in[0], in_hi=ci_in[1], median_ratio_out=float(np.median(rt[~ins])), out_lo=ci_out[0], out_hi=ci_out[1],
@@ -199,7 +201,7 @@ def main():
     for pair, photo in (("R-I", headline_photo), ("R-H", "1000"), ("H-I", None)):
         r = res[(pair, photo, "4.0", "cell", "own")]
         out.append(f"- {pair}: " + "; ".join(f"{b} {pct(r['ba_median_'+b])} (n {r['n_'+b]})" for b in BANDS))
-    out += ["", "Smallest-piece rule (decision D4): median ratio - 1, own cell: " + "; ".join(f"{p} {ph}: 4 mm2 {pct(a)}, 0.5 mm2 {pct(b)}, difference {abs(a-b)*100:.2f} points vs rig 5-minute noise in the 100-200 mm2 band {noise['100-200'][0]*100:.1f}%" for p, ph, a, b, _ in d4), ""]
+    out += ["", "Smallest-piece rule (decision D4): median ratio - 1, own cell: " + "; ".join(f"{p} {ph}: 4 mm2 {pct(a)}, 0.5 mm2 {pct(b)}, difference {abs(a-b)*100:.2f} points vs rig 5-minute noise in the 10-50 mm2 band {noise['10-50'][0]*100:.1f}% (the lowest-noise bands are smaller still)" for p, ph, a, b, _ in d4), ""]
     out += ["### Per tray medians (ratio - 1), headline pairs, own cell, own scale; ratio of tray totals in brackets", "", "| tray | R-I | R-H | H-I |", "|---|---|---|---|"]
     tm = {(r["pair"], r["tray"]): r for r in tray_rows if r["cut"] == "cell" and r["scale"] == "own" and r["min_piece"] == "4.0" and (r["photo"] in (headline_photo, "1000", None))}
     for t in TRAYS:
