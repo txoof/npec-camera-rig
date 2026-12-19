@@ -1162,3 +1162,10 @@ def test_promote_while_an_experiment_runs_needs_confirming(
 
     assert confirmed.status_code == 200
     assert client.get("/calibration/current").json() != current_before
+
+
+def test_the_health_check_has_a_live_result_and_a_route_back_to_calibration():
+    page = TestClient(app).get("/setup/health-check").text
+    assert 'id="tripwire-result" role="status"' in page
+    assert 'href="/setup/calibration"' in page
+    assert "No result from the rig" in page
