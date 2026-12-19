@@ -265,7 +265,6 @@ def take_photo(
     calibration = _active_calibration_stem()
     with health.photo_purpose(purpose):
         array, sensor_metadata = manager._capture_full_res()
-    health.record_good_photo()
     # The uptime record also writes the last tick to rig.db, which waits for a lock as the row
     # does: both count as the photo's database time (#481).
     started = time.monotonic()
@@ -314,6 +313,7 @@ def take_photo(
         None if owner is None else {k: owner[k] for k in ("id", "uuid", "name", "folder")}
     )
     record = _save_photo(array, sidecar, owner)
+    health.record_good_photo()  # only after the photo and its info file are on disk
     started = time.monotonic()
     try:
         record["capture_id"] = _record_in_database(record)
@@ -551,11 +551,35 @@ def _record_capture(record: dict, path: str, *, calibration: str | None, added_l
     )
 
 
+def _stage_file(cleanup, path: Path, payload: bytes) -> None:
+    """Never reuse an interrupted write. Flush data before making the final name visible."""
+    with path.open("xb") as stream:
+        cleanup.callback(path.unlink, missing_ok=True)
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _sync_directory(folder: Path) -> None:
+    # Sync both renames together. Some filesystems reject fsync on directories. The two
+    # files are already visible in that case, so still add the row and report the problem.
+    try:
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        logger.warning("Could not sync photo directory %s after saving the files", folder, exc_info=True)
+
+
 def _save_photo(image: np.ndarray, metadata: dict, experiment: dict | None = None) -> dict:
     """Write a full-res JPEG plus a JSON sidecar of `metadata`, return the combined record.
 
-    Both are written under temporary names and renamed, sidecar first, so a crash never leaves
-    half a file and a JPEG the gallery can see always has its sidecar."""
+    Flush both temporary files before publishing the info file, then the JPEG.
+    A power cut between renames can still leave an info file without its JPEG."""
+    from contextlib import ExitStack
+
     timestamp = datetime.now(timezone.utc)
     day_dir, path_prefix, url_prefix = _photo_dir(timestamp, experiment)
     day_dir.mkdir(parents=True, exist_ok=True)
@@ -570,16 +594,24 @@ def _save_photo(image: np.ndarray, metadata: dict, experiment: dict | None = Non
     replayed = metadata.get("replayed_from")
     description = f"Replayed from {Path(replayed).name} by the test bench, not taken by a camera" if replayed else None
     quality = metadata.get("photo_quality") or photo_quality_in_use()
-    jpeg_tmp.write_bytes(array_to_jpeg(image, description, **quality))
-    json_tmp.write_text(json.dumps(record, indent=2, default=str))
-    # Until `take_photo` has added the row (it discards the path), adoption skips this photo.
-    _saving.add(f"{path_prefix}/{stem}")
-    try:
-        json_tmp.replace(json_path)
-        jpeg_tmp.replace(jpeg_path)
-    except BaseException:
-        _saving.discard(f"{path_prefix}/{stem}")
-        raise
+    with ExitStack() as cleanup:
+        # The exclusive temporary name also serializes any two writes at the exact same
+        # clock reading. Never replace an existing pair after a clock correction.
+        _stage_file(cleanup, jpeg_tmp, array_to_jpeg(image, description, **quality))
+        if os.path.lexists(jpeg_path) or os.path.lexists(json_path):
+            raise FileExistsError(f"A photo already exists at {jpeg_path}. Check the rig clock.")
+        _stage_file(cleanup, json_tmp, json.dumps(record, indent=2, default=str).encode())
+        path = f"{path_prefix}/{stem}"
+        _saving.add(path)  # adoption must leave this photo's row to take_photo
+        try:
+            json_tmp.replace(json_path)
+            cleanup.callback(json_path.unlink, missing_ok=True)
+            jpeg_tmp.replace(jpeg_path)
+            cleanup.pop_all()
+            _sync_directory(day_dir)
+        except BaseException:
+            _saving.discard(path)
+            raise
 
     return {
         "date": timestamp.strftime("%Y-%m-%d"),

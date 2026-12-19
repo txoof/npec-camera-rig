@@ -84,6 +84,26 @@ def test_list_recent_captures_tolerates_a_corrupted_sidecar_json() -> None:
     assert "lens_position" not in entries[0]
 
 
+def test_a_failed_save_does_not_report_a_new_good_photo() -> None:
+    from npec_rig import health
+
+    before = health.camera_health()["last_good_photo_utc"]
+    photos_root().write_bytes(b"not a directory")
+    with pytest.raises(OSError):
+        take_photo("capture")
+    assert health.camera_health()["last_good_photo_utc"] == before
+
+
+def test_a_failed_sidecar_write_leaves_no_temporary_frame_and_next_photo_succeeds() -> None:
+    recursive = []
+    recursive.append(recursive)
+    with pytest.raises(ValueError, match="Circular reference"):
+        take_photo("capture", {"invalid": recursive})
+    assert not [path for path in photos_root().rglob("*") if path.is_file()]
+    _, record = take_photo("capture")
+    assert captures.photo_file(record["path"]) is not None
+
+
 def test_take_photo_writes_the_same_sidecar_for_every_purpose() -> None:
     _array, capture = take_photo("capture")
     _array, validation = take_photo("validation", {"validation_session": "s1"})
