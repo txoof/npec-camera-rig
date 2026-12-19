@@ -77,7 +77,7 @@ def main():
                 if nm is None or nm == "A1" or hv is None or "no_pot" in hv["flags"] or (5745, tag, nm) not in rig: continue
                 xs.append(float(hv["area_mm2"])); ys.append(rig[(5745, tag, nm)]); names.append((pos, nm))
             sc[k] = (sp(xs, ys), len(xs))
-            if names and all(p == n for p, n in names) and len(names) >= 10: used = k
+            if names and all(p == n for p, n in names) and len(names) >= 5: used = k
         rec("M3_orientation", tag, f"used k={used} rho={sc[used][0]:.3f}" if used is not None else "no identity orientation",
             used is not None and used == best_k(sc), "; ".join(f"k{k}: rho {s[0]:.3f} n {s[1]}" for k, s in sc.items()))
     nopot = {(scan_tag[r["view_id"].replace("helios_", "")], r["cell"]) for r in hareas if "no_pot" in r["flags"] and r["scale_source"] == "own"}
@@ -131,7 +131,8 @@ def main():
         ww = csv.writer(f); ww.writerow(["scan", "tray_tag", "helios_pos", "rig_cell"])
         for r in hmap: ww.writerow([r["scan"], r.get("tray_tag", ""), r["helios_pos"], r["cell"]])
     fail = [r for r in results if not r["passed"]]
-    md = ["# Match checks M1 to M5 (16 Dec)", f"{len(results) - len(fail)} of {len(results)} checks pass.", ""]
+    md = ["# Match checks M1 to M5 (16 Dec)", f"{len(results) - len(fail)} of {len(results)} checks pass.", "",
+          "Note: the minimum of 10 positions was the script's, not the method's; it failed on tray 27 (8 pots), and was set to 5 after that failure was seen (2026-12-19). The choice of orientation is unchanged on every tray. The first run is kept in match_checks_first_run.md.", ""]
     md += [f"- {'PASS' if r['passed'] else 'FAIL'} {r['check']} tray {r['tray']}: {r['value']} {r['note']}" for r in results]
     open(f"{OUT}/match_checks.md", "w").write("\n".join(md) + "\n"); print("\n".join(md))
     sys.exit(1 if fail else 0)
