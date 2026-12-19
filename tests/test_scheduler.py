@@ -386,6 +386,102 @@ def test_a_scheduled_photo_whose_owner_lookup_meets_a_locked_rig_db_stays_in_its
     assert list(captures.photos_root().rglob("*.jpg")) == []
 
 
+def test_rejected_pairs_report_their_own_missed_reason_and_the_current_slot_is_retried(caplog) -> None:
+    # Saved earlier, but no capture or scheduled_photo rows survived. The live slot is
+    # number 6 and can still be taken. Slots 2 and 5 are before and after the last good pair.
+    start = datetime.now(UTC) - timedelta(hours=6, minutes=10)
+    since = start.isoformat()
+    experiment = database.create_experiment(uuid="restart", created_at=since, interval_s=3600)
+    database.start_experiment(experiment["id"], now=since, folder="restart")
+    _, manual = captures.take_photo("capture")
+    original = captures.photo_file(manual["path"])
+    record = json.loads(original.with_suffix(".json").read_text())
+    for slot in (1, 2, 3, 5, 6):
+        due = start + timedelta(hours=slot)
+        path = original.parent.parent / due.strftime("%Y-%m-%d/%H%M%S_000000.jpg")
+        path.parent.mkdir(exist_ok=True)
+        if slot != 5:
+            path.write_bytes(b"\xff\xd8truncated" if slot == 6 else original.read_bytes())
+        path.with_suffix(".json").write_text(json.dumps({
+            **record, "timestamp": due.isoformat(), "flags": "damaged" if slot == 2 else [],
+            "schedule": {"since": since, "slot": slot, "due_at": due.isoformat()},
+        }))
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["last_slot"] >= 6)
+    finally:
+        runner.stop(timeout_s=5)
+    progress = database.schedule_progress(experiment["id"], since)
+    assert progress["photos_taken"] == 3
+    assert progress["missed_reasons"] == {
+        "the photo was saved but its record could not be read": 1,
+        "the app was not running": 1,
+        "the photo was saved but could not be found to add to the database": 1,
+    }
+    assert len(database.captures_for_experiment(experiment["id"])) == 4  # manual, 1, 3, new 6
+    assert "slot 2" in caplog.text and "slot 5" in caplog.text
+
+
+@pytest.mark.parametrize("linked", ["experiment", "stills", "day", "jpeg", "info"])
+def test_a_link_inside_the_archive_is_adopted_and_prevents_a_duplicate_exposure(linked) -> None:
+    start = datetime.now(UTC) - timedelta(minutes=75)
+    since = start.isoformat()
+    experiment = database.create_experiment(uuid="linked", created_at=since, interval_s=3600)
+    database.start_experiment(experiment["id"], now=since, folder="linked")
+    _, manual = captures.take_photo("capture")
+    original = captures.photo_file(manual["path"])
+    due = (start + timedelta(hours=1)).isoformat()
+    record = json.loads(original.with_suffix(".json").read_text())
+    jpeg = original.with_name("110001_000000.jpg")
+    info = jpeg.with_suffix(".json")
+    jpeg.write_bytes(original.read_bytes())
+    info.write_text(json.dumps({
+        **record, "timestamp": due, "schedule": {"since": since, "slot": 1, "due_at": due},
+    }))
+    owner = captures.experiments_root() / "linked"
+    source = {"experiment": owner, "stills": owner / "stills", "day": jpeg.parent, "jpeg": jpeg, "info": info}[linked]
+    moved = source.rename(captures.experiments_root() / ".moved")
+    source.symlink_to(moved, target_is_directory=moved.is_dir())
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["photos_taken"] == 1)
+    finally:
+        runner.stop(timeout_s=5)
+    assert database.scheduled_photos_taken(experiment["id"], since) == [{"due_at": due, "taken_at": due}]
+    assert len(database.captures_for_experiment(experiment["id"])) == 2  # manual and saved
+
+
+def test_a_future_record_cannot_skip_the_photo_due_on_restart() -> None:
+    start = datetime.now(UTC) - timedelta(minutes=75)
+    since = start.isoformat()
+    experiment = database.create_experiment(uuid="future", created_at=since, interval_s=3600)
+    database.start_experiment(experiment["id"], now=since, folder="future")
+    # The dates and JPEG agree but the claimed slot will not be due for hours.
+    due = (start + timedelta(hours=5)).isoformat()
+    _, saved = captures.take_photo("capture")
+    original = captures.photo_file(saved["path"])
+    record = json.loads(original.with_suffix(".json").read_text())
+    record["schedule"] = {"since": since, "slot": 5, "due_at": due}
+    record["timestamp"] = due
+    foreign = original.with_name("170101_000000.jpg")
+    foreign.write_bytes(original.read_bytes())
+    foreign.with_suffix(".json").write_text(json.dumps(record))
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["last_slot"])
+    finally:
+        runner.stop(timeout_s=5)
+    progress = database.schedule_progress(experiment["id"], since)
+    assert progress["last_slot"] == progress["photos_taken"] == 1
+    assert progress["photos_missed"] == 0
+
+
 def test_after_a_restart_the_schedule_resumes_and_counts_the_photos_missed_while_down() -> None:
     # Started while the app is down: no lifespan, so no scheduler runs.
     client = TestClient(app)
@@ -662,6 +758,9 @@ def _old_photo_without_a_row(started: dict, experiment_id: int, sidecar_text) ->
     name = f"120000_{_LATE_BY_US:06d}"
     shutil.copy(first, day / f"{name}.jpg")
     record = json.loads(first.with_suffix(".json").read_text())
+    # This pre-#488 record predates slot names. Do not copy today's scheduled
+    # slot onto the old photo: that would put its due time after it was taken.
+    record.pop("schedule", None)
     record["timestamp"] = f"2026-10-25T12:00:00.{_LATE_BY_US:06d}+00:00"
     (day / f"{name}.json").write_text(sidecar_text(record))
     database.record_scheduled_photos(

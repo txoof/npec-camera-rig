@@ -169,17 +169,30 @@ class Scheduler:
             database.schedule_progress(experiment["id"], sched["since"])["last_slot"],
             self._last_unwritten_slot(experiment["id"], sched["since"]),
         )
+        rejected = {}
         named = captures.scheduled_slots_on_disk(
-            experiment, sched["since"], from_day=_due_at(sched, last_slot).date().isoformat()
+            experiment, sched["since"], from_day=_due_at(sched, last_slot).date().isoformat(),
+            after_slot=last_slot, rejected=rejected,
         )
-        named = {slot: due for slot, due in named.items() if slot > last_slot}
-        if not named:
+        # Never let a bad pair claim the current slot: it can still be photographed.
+        # A valid pair wins over a rejected copy. Ignore any unelapsed slot number.
+        current = _current_slot(sched, datetime.now(UTC))
+        named = {slot: due for slot, due in named.items() if slot <= current}
+        last_saved = max(named, default=last_slot)
+        last_rejected = max((slot for slot in rejected if slot < current), default=last_slot)
+        if max(last_saved, last_rejected) <= last_slot:
             return
-        self._unwritten.append((experiment["id"], sched["since"], [
-            (slot, named[slot], None, None) if slot in named
-            else (slot, _due_at(sched, slot).isoformat(), None, MISSED_DB_LOCKED)
-            for slot in range(last_slot + 1, max(named) + 1)
-        ]))
+
+        slots = []
+        for slot in range(last_slot + 1, max(last_saved, last_rejected) + 1):
+            if slot in named:
+                reason = None
+            elif slot in rejected:
+                reason = MISSED_NOT_FOUND if rejected[slot] == "missing" else MISSED_RECORD_UNREADABLE
+            else:
+                reason = MISSED_DB_LOCKED if slot < last_saved else MISSED_APP_DOWN
+            slots.append((slot, _due_at(sched, slot).isoformat(), None, reason))
+        self._unwritten.append((experiment["id"], sched["since"], slots))
         self._settle_due = True  # the photos are linked to these slots next
 
     def _tick(self) -> float:
