@@ -263,3 +263,32 @@ def test_a_check_judges_the_edges_of_the_place_a_tray_is_found_in() -> None:
     [check] = check_layout({7: Position("1-2", "SW")}, seen, last, places)
     assert check.status == "in place"
     assert not check.breaks_rule
+
+
+def test_check_photo_with_two_copies_of_one_tray_tag_cannot_confirm_its_place(tmp_path, monkeypatch):
+    from npec_rig import captures, photo_tags
+    from npec_rig.camera import CameraManager, SyntheticBackend
+    from npec_rig.randomization import LayoutUnreadableError, photo_layout
+    from tests.helpers import square_detection, table_calibration
+
+    monkeypatch.setenv("NPEC_RIG_CALIBRATION_DIR", str(tmp_path / "calibration"))
+    monkeypatch.setenv("NPEC_RIG_PHOTOS_DIR", str(tmp_path / "rig"))
+    table_calibration()
+    CameraManager.set_instance(CameraManager(SyntheticBackend(width=900, height=600)))
+    # A spare print on the east side, then the expected tray on the west side. Keeping just
+    # the last detection of tray 151 used to put the tray in place and end the round.
+    tags = [square_detection(151, 700, 300, 40), square_detection(151, 200, 300, 40)]
+    monkeypatch.setattr(photo_tags, "detect_tags", lambda frame: tags)
+    _, ambiguous = captures.take_photo("layout check")
+    with pytest.raises(LayoutUnreadableError, match="151"):
+        photo_layout(ambiguous["path"], None)
+
+    # A fresh check after removing the spare can confirm the tray. Repeated calibration
+    # markers outside the tray ID range must not block it.
+    tags.pop(0)
+    tags.extend([square_detection(450, 100, 100, 40), square_detection(450, 800, 100, 40)])
+    _, fresh = captures.take_photo("layout check")
+    seen, _, _ = photo_layout(fresh["path"], None)
+    west = Place("west", (200, 300), frozenset({"west"}), 1.0)
+    [check] = check_layout({151: Position("west", None)}, seen, {}, {"west": west})
+    assert check.status == "in place"

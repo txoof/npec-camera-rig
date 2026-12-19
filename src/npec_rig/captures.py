@@ -196,8 +196,9 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
     belong to an experiment: calibration, validation and tripwire photos stay in rig/, where
     their pages look for them, and no experiment's purge can reach them.
 
-    rig.db is read first, so a Stop pressed during the photo still files it as a rig photo. When
-    that read meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
+    Compare the current period after capture with the one the caller saw before it. If the
+    experiment or period changed while the still was being taken, keep it as a rig photo.
+    When this lookup meets a lock that outlasts settings.LOCK_WAIT_S, the photo is already taken and
     nothing the database does may discard it (#481): the photo is filed where the caller read it
     belonged before the photo, because a rig photo cannot be moved into an experiment later. That
     is `expected_owner`, an experiment, or None when none was running. On that path the photo
@@ -208,7 +209,7 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
     if purpose not in _MEASURED_PURPOSES:
         return None
     try:
-        return database.running_experiment()
+        owner = database.running_experiment()
     except (sqlite3.Error, RuntimeError):
         if expected_owner is _NOT_GIVEN:
             raise
@@ -224,6 +225,16 @@ def _photo_owner(purpose: str, expected_owner: dict | None = _NOT_GIVEN) -> dict
             exc_info=True,
         )
         return expected_owner
+    # A Stop followed by a Start while the camera was working still ends that period.
+    # A frame begun on another experiment (or with none running) is a rig photo, never
+    # the first sample of the new one. Changing just the interval keeps the same period.
+    if expected_owner is not _NOT_GIVEN and owner is not None:
+        if expected_owner is None or expected_owner["id"] != owner["id"]:
+            return None
+        # Periods are append-only and ordered by id, even if the clock jumps back.
+        if len(expected_owner["periods"]) != len(owner["periods"]):
+            return None
+    return owner
 
 
 # Starts the flag on a replayed still. It warns a person; validation still counts the round.
@@ -256,7 +267,6 @@ def take_photo(
     calibration = _active_calibration_stem()
     with health.photo_purpose(purpose):
         array, sensor_metadata = manager._capture_full_res()
-    health.record_good_photo()
     # The uptime record also writes the last tick to rig.db, which waits for a lock as the row
     # does: both count as the photo's database time (#481).
     started = time.monotonic()
@@ -305,6 +315,7 @@ def take_photo(
         None if owner is None else {k: owner[k] for k in ("id", "uuid", "name", "folder")}
     )
     record = _save_photo(array, sidecar, owner)
+    health.record_good_photo()  # only after the photo and its info file are on disk
     started = time.monotonic()
     try:
         record["capture_id"] = _record_in_database(record)
@@ -542,11 +553,35 @@ def _record_capture(record: dict, path: str, *, calibration: str | None, added_l
     )
 
 
+def _stage_file(cleanup, path: Path, payload: bytes) -> None:
+    """Never reuse an interrupted write. Flush data before making the final name visible."""
+    with path.open("xb") as stream:
+        cleanup.callback(path.unlink, missing_ok=True)
+        stream.write(payload)
+        stream.flush()
+        os.fsync(stream.fileno())
+
+
+def _sync_directory(folder: Path) -> None:
+    # Sync both renames together. Some filesystems reject fsync on directories. The two
+    # files are already visible in that case, so still add the row and report the problem.
+    try:
+        fd = os.open(folder, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            os.fsync(fd)
+        finally:
+            os.close(fd)
+    except OSError:
+        logger.warning("Could not sync photo directory %s after saving the files", folder, exc_info=True)
+
+
 def _save_photo(image: np.ndarray, metadata: dict, experiment: dict | None = None) -> dict:
     """Write a full-res JPEG plus a JSON sidecar of `metadata`, return the combined record.
 
-    Both are written under temporary names and renamed, sidecar first, so a crash never leaves
-    half a file and a JPEG the gallery can see always has its sidecar."""
+    Flush both temporary files before publishing the info file, then the JPEG.
+    A power cut between renames can still leave an info file without its JPEG."""
+    from contextlib import ExitStack
+
     timestamp = datetime.now(timezone.utc)
     day_dir, path_prefix, url_prefix = _photo_dir(timestamp, experiment)
     day_dir.mkdir(parents=True, exist_ok=True)
@@ -561,16 +596,24 @@ def _save_photo(image: np.ndarray, metadata: dict, experiment: dict | None = Non
     replayed = metadata.get("replayed_from")
     description = f"Replayed from {Path(replayed).name} by the test bench, not taken by a camera" if replayed else None
     quality = metadata.get("photo_quality") or photo_quality_in_use()
-    jpeg_tmp.write_bytes(array_to_jpeg(image, description, **quality))
-    json_tmp.write_text(json.dumps(record, indent=2, default=str))
-    # Until `take_photo` has added the row (it discards the path), adoption skips this photo.
-    _saving.add(f"{path_prefix}/{stem}")
-    try:
-        json_tmp.replace(json_path)
-        jpeg_tmp.replace(jpeg_path)
-    except BaseException:
-        _saving.discard(f"{path_prefix}/{stem}")
-        raise
+    with ExitStack() as cleanup:
+        # The exclusive temporary name also serializes any two writes at the exact same
+        # clock reading. Never replace an existing pair after a clock correction.
+        _stage_file(cleanup, jpeg_tmp, array_to_jpeg(image, description, **quality))
+        if os.path.lexists(jpeg_path) or os.path.lexists(json_path):
+            raise FileExistsError(f"A photo already exists at {jpeg_path}. Check the rig clock.")
+        _stage_file(cleanup, json_tmp, json.dumps(record, indent=2, default=str).encode())
+        path = f"{path_prefix}/{stem}"
+        _saving.add(path)  # adoption must leave this photo's row to take_photo
+        try:
+            json_tmp.replace(json_path)
+            cleanup.callback(json_path.unlink, missing_ok=True)
+            jpeg_tmp.replace(jpeg_path)
+            cleanup.pop_all()
+            _sync_directory(day_dir)
+        except BaseException:
+            _saving.discard(path)
+            raise
 
     return {
         "date": timestamp.strftime("%Y-%m-%d"),
@@ -771,6 +814,7 @@ def start_experiment(experiment_id: int, *, stop_running: bool = False) -> dict:
     """Start or resume. The first start makes `experiments/<start date>_<uuid[:8]>/` and refuses
     one that already exists, so two experiments can never share a folder."""
     now = _now()
+    previous = database.running_experiment() if stop_running else None
     experiment = database.get_experiment(experiment_id)
     folder = None
     if experiment["state"] == "set up":
@@ -791,6 +835,16 @@ def start_experiment(experiment_id: int, *, stop_running: bool = False) -> dict:
             (experiments_root() / folder).rmdir()
         raise
     _write_experiment_json(experiment)
+    if previous is not None:
+        # The switch stops the old period in the same transaction. A copy of its
+        # folder must not continue to say it is running.
+        try:
+            stopped = database.get_experiment(previous["id"])
+            if stopped["state"] == "stopped":
+                _write_experiment_json(stopped)
+        except (OSError, sqlite3.Error, RuntimeError, LookupError):
+            # The switch itself already committed. Do not tell the operator it failed.
+            logger.exception("Could not update the stopped experiment's folder record")
     return experiment
 
 
