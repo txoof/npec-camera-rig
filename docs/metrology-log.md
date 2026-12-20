@@ -21441,6 +21441,30 @@ pending review.*
 (`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
 and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
 
+### 65.17 Note: the pixel forest model restored from the controller copy (added 2026-12-20, #713)
+
+No measurement; a record of where the model behind 64.13 to 66 now lives. On 2026-12-19 at about 21:27 UTC
+three working folders on media-server were deleted to free disk space: `~/temp.nobackup/segmentation-plans`
+(log 64's run outputs, the trained forest, its training samples and corrections, the out-of-fold fold models),
+`~/temp.nobackup/d6-hybrid-repro` (the saved masks behind this section) and
+`~/temp.nobackup/exp18-group-bias-work` (log 61's working files). The frozen forest had never been committed.
+
+It was restored on 2026-12-20 from the controller's copy in the 65.12 timing bundle,
+`testpi-02:/home/pi/timing-665-4gb/bundle/plan2/` (built 2026-12-17). The bundle's `SHA256SUMS` and the
+restored files agree: `p2_v1_interim.joblib` sha256 `617fed41a2c7246725fea09ce172e45a69f0ab6d10cc42a87f10a609ee2330cd`
+(8,339,877 bytes), the hash quoted in 65.6 to 65.12 and recorded as `model_sha256` in
+`experiments/d6-hybrid-repro/forest-d6/run.json`; `frozen_v1.json` sha256
+`05b25aa2d125c64afd932c53e3676b781627c2e5caf5b0697c71244c5f80445d`. Both are committed in
+`experiments/663-segmentation-plans/plan2/` (`models/p2_v1_interim.joblib`, `frozen_v1.json`), with a README
+giving their source. Every result in 64.13 to 66 that names this hash was computed with this model file.
+
+Not restored, and not reproducible without retraining from training inputs that were lost as well: the
+out-of-fold fold models of `final/oof_p2v1.py` (its out-of-fold masks of the 56 log 61 crops),
+the models retrained for 64.14 (option 2), the training samples and the 30 corrected windows, the saved masks
+of this section, and every run output that was not committed. The numbers already written in logs 61, 64
+and 65 stand as logged, with their summary CSV and JSON files that were committed; what is lost is the
+ability to recompute the ones that depended on these files from the files alone.
+
 
 ## 66. The rig and Helios on the same plants and the same printed tags, experiment 18 (issue #668, method written 2026-12-18, before any number was computed; reference comparison)
 
