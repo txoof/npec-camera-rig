@@ -1965,6 +1965,12 @@ def complete_export(experiment_id: int) -> dict | None:
     return export
 
 
+def purge_uncovered_message(count: int) -> str:
+    """The same refusal at the initial export check and inside the delete transaction."""
+    return (f"{count} {'photo is' if count == 1 else 'photos are'} outside the parts sent in full. "
+            "Download any remaining parts or export again.")
+
+
 def purge_experiment(experiment_id: int, *, now: str, covered_ids: Collection[int] | None = None) -> dict:
     """Mark a stopped experiment purged, delete its photo rows, their tray readings and
     exclusions, and mark its exports removed, in one transaction. The caller deletes the folder afterwards.
@@ -1980,9 +1986,10 @@ def purge_experiment(experiment_id: int, *, now: str, covered_ids: Collection[in
         if busy is not None:
             raise ExperimentError(busy)
         if covered_ids is not None:
-            added = {row[0] for row in conn.execute("SELECT id FROM capture WHERE experiment_id = ?", (experiment_id,))}
-            if added - set(covered_ids):
-                raise ExperimentError(f"{len(added - set(covered_ids))} photos were added after this export: export again")
+            rows = conn.execute("SELECT id FROM capture WHERE experiment_id = ?", (experiment_id,))
+            uncovered = {row[0] for row in rows}.difference(covered_ids)
+            if uncovered:
+                raise ExperimentError(purge_uncovered_message(len(uncovered)))
         photos = "SELECT id FROM capture WHERE experiment_id = ?"
         conn.execute(f"DELETE FROM tray_reading WHERE capture_id IN ({photos})", (experiment_id,))
         conn.execute(f"DELETE FROM cell_reading WHERE capture_id IN ({photos})", (experiment_id,))
