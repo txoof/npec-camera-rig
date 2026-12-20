@@ -36,10 +36,14 @@ The forest was saved with scikit-learn 1.10.0 and joblib 1.6.0 (log 65.8.1). Loa
 
 ## What was not rescued
 
-These were only in the deleted folders. The models among them can be made again only by retraining, which
-needs the training samples and corrections, lost as well:
+These were only in the deleted folders. The models among them can be made again only by retraining:
 
 - the out-of-fold fold models of `../../final/oof_p2v1.py`;
 - the models retrained for log 64.14 (option 2, `runs/models/p2v1.joblib`);
-- the training samples (`../build_samples.py`) and the 30 corrected windows (`../build_corr_samples.py`);
+- the training samples built by `../build_samples.py` and `../build_corr_samples.py` (made from the photos and
+  the hand outlines, not hand-made themselves);
 - every other run output under `segmentation-plans/runs/` that was not committed.
+
+The hand outlines themselves were recovered from the disk on 2026-12-20 and are committed in `../../outlines/`
+(#715, log 65.18): with log 61's and log 33's outlines, already committed, every hand label this model was
+trained on is in the repo, so the training samples and the fold models can be rebuilt from them and the photos.
