@@ -21441,6 +21441,97 @@ pending review.*
 (`figures/65/methods_scorecard.png`) is marked for use in the PMI presentation and the portfolio. Panels 5
 and 6 rest on 65.14.1 and 65.15.1, whose interpretation was pending review when it was marked.
 
+### 65.17 Note: the pixel forest model restored from the controller copy (added 2026-12-20, #713)
+
+No measurement; a record of where the model behind 64.13 to 66 now lives. On 2026-12-19 at about 21:27 UTC
+three working folders on media-server were deleted to free disk space: `~/temp.nobackup/segmentation-plans`
+(log 64's run outputs, the trained forest, its training samples and corrections, the out-of-fold fold models),
+`~/temp.nobackup/d6-hybrid-repro` (the saved masks behind this section) and
+`~/temp.nobackup/exp18-group-bias-work` (log 61's working files). The frozen forest had never been committed.
+
+It was restored on 2026-12-20 from the controller's copy in the 65.12 timing bundle,
+`testpi-02:/home/pi/timing-665-4gb/bundle/plan2/` (built 2026-12-17). The bundle's `SHA256SUMS` and the
+restored files agree: `p2_v1_interim.joblib` sha256 `617fed41a2c7246725fea09ce172e45a69f0ab6d10cc42a87f10a609ee2330cd`
+(8,339,877 bytes), the hash quoted in 65.6 to 65.12 and recorded as `model_sha256` in
+`experiments/d6-hybrid-repro/forest-d6/run.json`; `frozen_v1.json` sha256
+`05b25aa2d125c64afd932c53e3676b781627c2e5caf5b0697c71244c5f80445d`. Both are committed in
+`experiments/663-segmentation-plans/plan2/` (`models/p2_v1_interim.joblib`, `frozen_v1.json`), with a README
+giving their source. Every result in 64.13 to 66 that names this hash was computed with this model file.
+
+Not restored, and not reproducible without retraining from training inputs that were lost as well: the
+out-of-fold fold models of `final/oof_p2v1.py` (its out-of-fold masks of the 56 log 61 crops),
+the models retrained for 64.14 (option 2), the training samples and the 30 corrected windows, the saved masks
+of this section, and every run output that was not committed. The numbers already written in logs 61, 64
+and 65 stand as logged, with their summary CSV and JSON files that were committed; what is lost is the
+ability to recompute the ones that depended on these files from the files alone.
+
+### 65.18 Note: the hand outlines of logs 64 and 65 recovered from disk (added 2026-12-20, #715; development check)
+
+No new measurement; a record of how the reference outlines of logs 64 and 65 were recovered and how each set
+was checked against values logged before the loss. It corrects 65.17 on one point: the 30 corrected windows
+(64.6) were **not** lost for good.
+
+**What was lost.** The annotator's returned ImageJ/Fiji outlines were only in
+`~/temp.nobackup/segmentation-plans/runs/` on media-server (`step0/returned/`, `plan2/returned_corr1/`,
+`exp18test/returned/`), in no backup and on no other machine, including the one they were drawn on. The ext4
+journal dates the deletion to 2026-12-19 between 23:00 and 23:15 UTC (4,075 files; ext4magic's `-H`
+histogram), not about 21:27 as 65.17 says.
+
+**Method.** All read-only on the disk (`/dev/sdc1`, ext4 on an SSD, mounted, no `discard`). (1) The weekly TRIM
+(`fstrim.timer`, next run 21 Dec 01:15 CET) was stopped first, since it would have erased the freed blocks.
+(2) ext4magic 0.3.2 with a copy of the 1 GiB journal could not restore the folder by name: the journal held no
+copy of the parent folders from before the deletion. Its content mode (`-m`) gave about 54,000 unnamed files, whose
+ROI zips were all from 4 Nov to 4 Dec: older sets, already committed. (3) A scan of every 4 KiB block of the
+partition (`experiments/663-segmentation-plans/recovery/scan_roi.py`, 82 min) copied each block that starts an
+ImageJ ROI (`Iout`) or a zip whose first entry is a `.roi`: 634 ROI files and 6,644 zips. Of those, 133 ROI files
+and one 20-entry zip hold contents found nowhere on media-server (in `~/temp.nobackup`, `~/wt`, the Claude job
+folders and `~/Downloads`). (4) Each file was cut to the exact length ImageJ writes (`recovery/roifile.py`; the
+rule gives the true length of all 104 surviving drafts and all 20 entries of the recovered zip), so no
+neighbouring data is kept.
+
+**Recovered** (`experiments/663-segmentation-plans/outlines/`, with `manifest.csv`: sha256, bytes, offset on the
+disk):
+
+| Set | Files | Used in |
+|---|---|---|
+| Exp 5 test outlines `plant01` to `plant20` | 20 of 20 (loose files and the `rois.zip` copy identical); 2 other saves of plant03 and plant17, 0.20% and 0.18% smaller, kept apart | 64.8, 64.9, 64.13 (exp 5 scoring), 64.15 |
+| Round 1 corrections `cell01` to `cell30` | 30 of 30 | 64.6 (plan 2 v1's training), 64.13 (the frozen forest of 65.17) |
+| Exp 18 set B `item01` to `item70` | 70 of 70: 60 scored plants and 10 scratch twins | 64.14, 65.7 |
+| Round 2 corrections `cell31` to `cell48` | 0 of 18; probably never returned (labelling stopped after the 20 outlines and 30 corrections) | none |
+
+**Checks against logged values** (`recovery/check_outlines.py`; each expected value is copied from this log or
+from a table committed before the loss; all 11 pass):
+
+| Check | Recovered | Logged before the loss |
+|---|---|---|
+| Set B: scored outlines whose area equals `ref_px` in `experiments/d6-hybrid-repro/setB/items_grow.csv` | 60 of 60, to the pixel | 65.7 |
+| Set B twins: corrected draft against scratch outline, mean / pooled / range | +4.7% / +3.7% / -0.1% to +11.9% | the same (64.14.2) |
+| Corrections: cells with no draft; draft to corrected IoU median; IoU above 0.95 | cells 08 and 10; 0.973; 22 of 28 | the same (64.6) |
+| Exp 5: area of plant 17; plant 19; plant 12 inside its crop | 44,462; 43,815; 41,810 px | 44,462 (64.9); ImageJ 43,829 less 14 px; ImageJ 41,810 (64.9) |
+
+The twin pairing was rebuilt without the lost key: each twin's crop in the package is pixel-identical to
+exactly one scored item's crop (`exp18-setB/twins.csv`); the twin numbers above confirm it.
+
+![Exp 5 test outlines, recovered](figures/65.18/recovered_exp5.jpg)
+
+![Round 1 corrections, recovered, on their drafts](figures/65.18/recovered_corrections1.jpg)
+
+![Exp 18 set B, recovered, on their drafts](figures/65.18/recovered_exp18-setB.jpg)
+
+*Figures: each recovered outline (yellow) on the package crop the annotator drew it on; where a SAM 3 draft
+survives, it is drawn under it in light blue. Exp 5 has no drafts; corrections cells 08 and 10, set B's ten
+twins (`exp18-setB/twins.csv`) and `item40` were drawn from scratch. Made by
+`experiments/663-segmentation-plans/recovery/make_sheets.py docs/figures/65.18` from the outlines in the repo and
+the package photos in `~/temp.nobackup/scratch/663-segmentation-plans/` on media-server.*
+
+**What this restores and what it does not.** Every hand label the pixel forest of 64.13 (65.17) was trained on
+is now in the repo: these 30 corrections, log 61's 56 outlines and log 33's 30. With the photos, the training
+samples and the out-of-fold fold models of 64.13.1 can be rebuilt; not done. The exp 5 and exp 18 test sets can
+be scored again, so a new method can be compared on them. Not recovered: the keys naming each exp 5 plant's and
+each correction's tray, cell and day (the package `where/` pictures in `scratch/` show each crop's place, so they
+can be rebuilt; not done), the saved masks of 65 and every other run output. The numbers in logs 61, 64 and 65
+are unchanged.
+
 
 ## 66. The rig and Helios on the same plants and the same printed tags, experiment 18 (issue #668, method written 2026-12-18, before any number was computed; reference comparison)
 
