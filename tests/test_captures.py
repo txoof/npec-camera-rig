@@ -323,6 +323,81 @@ def test_gallery_ignores_copies_nonfiles_and_links_outside_the_archive(two_roots
     assert captures.photo_file("rig/2026-10-15/030000_000000") is None
 
 
+@pytest.mark.parametrize("damage", [
+    "truncated", "purpose", "folder", "uuid", "slot", "flags", "broken-both", "broken-info", "legacy", "none",
+])
+def test_gallery_and_lookup_check_the_requested_experiment_pair(monkeypatch, tmp_path, caplog, damage) -> None:
+    from npec_rig import database
+
+    monkeypatch.setenv("NPEC_RIG_EXPERIMENTS_DIR", str(tmp_path / "experiments"))
+    since = "2026-10-25T12:00:00+00:00"
+    experiment = database.create_experiment(uuid="camera", created_at=since, interval_s=60)
+    database.start_experiment(experiment["id"], now=since, folder="camera")
+    day = captures.experiments_root() / "camera" / "stills" / "2026-10-25"
+    path = "experiments/camera/stills/2026-10-25/120200_000000"
+    _put_photo(day, "120100_000000")
+    _put_photo(day, "120200_000000")
+    jpeg = day / "120200_000000.jpg"
+    record = {
+        "timestamp": "2026-10-25T12:02:00+00:00",
+        "experiment": {"id": experiment["id"], "uuid": "camera", "folder": "camera"},
+        "purpose": "capture", "sensor_metadata": {}, "focus": {"lens_position": None}, "flags": [],
+        "schedule": {"since": since, "due_at": "2026-10-25T12:02:00+00:00", "slot": 2},
+    }
+    if damage in {"truncated", "broken-both"}:
+        jpeg.write_bytes(b"\xff\xd8cut short")
+    elif damage == "purpose":
+        record["purpose"] = "calibration"
+    elif damage in {"folder", "uuid"}:
+        record["experiment"][damage] = "other"
+    elif damage == "slot":
+        record["schedule"]["slot"] = 3
+    elif damage == "flags":
+        record["flags"] = "x"
+    elif damage == "legacy":
+        del record["schedule"]  # a pre-#488 experiment photo
+    text = "{" if damage in {"broken-info", "broken-both"} else json.dumps(record)
+    jpeg.with_suffix(".json").write_text(text)
+
+    # Hour totals describe files on disk. Check the pair only when it is requested.
+    assert captures.capture_hours() == [
+        {"hour": "2026-10-25T12", "count": 2, "first": "experiments/camera/stills/2026-10-25/120100_000000"}
+    ]
+    assert str(jpeg) not in caplog.text
+    if damage in {"none", "legacy", "broken-info"}:
+        assert captures.photo_file(path) == jpeg
+        assert [p["path"] for p in list_recent_captures(limit=1)] == [path]
+    else:
+        assert captures.photo_file(path) is None
+        assert [p["key"] for p in list_recent_captures(limit=1)] == ["2026-10-25T120100_000000"]
+    assert jpeg.exists() and jpeg.with_suffix(".json").exists()
+
+
+@pytest.mark.parametrize("damage", ["truncated", "folder", "purpose", "none"])
+def test_a_restored_folder_without_its_database_cannot_supply_a_bad_pair(two_roots, damage) -> None:
+    owner = captures.experiments_root() / "2026-10-14_abcd1234"
+    jpeg = owner / "stills" / "2026-10-14" / "120000_000000.jpg"
+    path = "experiments/2026-10-14_abcd1234/stills/2026-10-14/120000_000000"
+    record = {"experiment": {"id": 8, "folder": "2026-10-14_abcd1234"}, "purpose": "capture"}
+    if damage == "truncated":
+        jpeg.write_bytes(b"\xff\xd8cut short")
+    elif damage == "folder":
+        record["experiment"]["folder"] = "elsewhere"
+    elif damage == "purpose":
+        record["purpose"] = "tripwire"
+    jpeg.with_suffix(".json").write_text(json.dumps(record))
+    assert captures.photo_file(path) == (jpeg if damage == "none" else None)
+    assert (path in [p["path"] for p in list_recent_captures()]) == (damage == "none")
+
+
+def test_gallery_can_reach_an_older_photo_behind_two_unusable_pairs(two_roots) -> None:
+    day = captures.experiments_root() / "2026-10-14_abcd1234" / "stills" / "2026-10-14"
+    for stem in ("130000_000000", "140000_000000"):
+        (day / f"{stem}.jpg").write_bytes(b"cut short")
+    page = list_recent_captures(limit=1, before="2026-10-15T000000_000000")
+    assert [p["key"] for p in page] == ["2026-10-14T120000_000000"]
+
+
 def test_pages_back_in_time_across_rig_and_experiment_photos(two_roots) -> None:
     keys, before = [], None
     # Capped: there are 7 photos, so 3 full pages at most. Without a cap a page that never
