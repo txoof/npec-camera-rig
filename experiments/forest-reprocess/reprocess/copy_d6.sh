@@ -16,7 +16,8 @@ echo "copied: $(du -sh prod/photos | cut -f1), $(wc -l < prod/d6_files.txt) file
 # remote sha256 of the same files (sender side, low priority), local sha256 of the copies
 ssh pi@d6-daylight "cd /var/lib/npec-rig && sudo -n nice -n 19 ionice -c3 xargs -d '\n' sha256sum" < prod/d6_files.txt > prod/remote_sha256.txt
 ( cd prod/photos && xargs -d '\n' sha256sum < ../d6_files.txt ) > prod/local_sha256.txt
-cmp prod/remote_sha256.txt prod/local_sha256.txt && echo "sha256 of all copies match the source"
+cmp prod/remote_sha256.txt prod/local_sha256.txt || { echo "sha256 MISMATCH between production and the copies: stop" >&2; exit 1; }
+echo "sha256 of all copies match the source"
 venv/bin/python -I - <<'P'
 import csv, os
 R = os.environ.get("FOREST_ROOT", "/home/txoof/temp.nobackup/forest-reprocess") + "/"

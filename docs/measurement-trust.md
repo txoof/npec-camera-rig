@@ -546,7 +546,7 @@ metrology log backs it.
   *Added 2026-12-21, metrology log 67, a reference comparison, pending review:* On experiment 18, the pixel
   forest read all soil groups (+C, -C, Fl43, Fl55, Gld12, Ze96) alike against Helios (6 Nov
   before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 %
-  differently (p < 0.00001). Group differences smaller than the intervals (about 4 to 13 % either side) cannot be
+  differently on all plants (p < 0.00001; 8 to 12 % with Nutrients C and Bacteria C only). Group differences smaller than the intervals (about 4 to 13 % either side) cannot be
   ruled out. On production experiment 2 (one Helios date, forest not trained on it) the soil groups inferred from the
   plant-name prefix (FL43, MC, ZE96; an inference, pending review) showed a borderline difference for the forest (MC -7.4 %, ZE96
   +5.5 %; ANOVA p = 0.0076 and 0.050, Kruskal-Wallis p = 0.10 and 0.067), so a general claim of less group bias is not

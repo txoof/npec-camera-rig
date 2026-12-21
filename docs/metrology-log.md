@@ -22177,7 +22177,11 @@ photo, no row. Photos the app excludes (lights off, light changing, visit; `excl
 
 Experiment 2's list stops before 20 Dec 23:00 UTC, chosen as the end of 20 December in Dutch time (UTC+1). Its first capture is at 14:07:51 UTC and its first
 listed photo at the first quarter hour after that. Production's `rig.db` was read through a serialized read-only image taken at about 10:09 UTC on 21 Dec;
-nothing was written on production, and the photos were copied with a sha256 check against the source (17 GB). Experiment 18's photos and database are the reprocess copy (444) of the development rig's experiment.
+nothing was written on production. The photos (17 GB, 1389 files) were copied with rsync (its own whole-file checksum, read-only on production: sudo rsync as sender), and then every copy was checked again: sha256 of each file computed on production over ssh (`sha256sum`, low priority) and on the copy, the two lists compared whole (`cmp`); all 1389 matched (`prod/copy.log` on media-server). *Correction (2026-12-21, code review):* the first version of `copy_d6.sh` would not have stopped on a mismatch (`set -e` ignores `cmp … && echo`); the match was seen in the log and the two hash lists were compared again after the review and are byte-identical. The script now exits on a mismatch. Experiment 18's photos and database are the reprocess copy (444) of the development rig's experiment.
+
+*Placeholder scale (found in code review, 2026-12-21).* The worker takes a tray's mm² per pixel from the app's reading of it (its area ÷ its plant pixels). When the app had no plant pixels on a tray, the bundle builder used a placeholder of 0.0408 mm² per pixel. This happened for 328 tray-photos: 327 in experiment 18, all on trays 9, 11 and 12 (outside the seven sheet trays, 26 Oct and 5 to 12 Nov; 6213 cell rows) and 1 in experiment 2 (tray 3, photo 60 of 26 Nov 15:45:50 UTC; 19 cell rows).
+The correct scale is the rig's own scale at the tray, which the app stores only when it has plant pixels. Where the app's grown area has plant pixels the scale was recovered from it (grown area ÷ grown pixels): 73 experiment 18 tray-photos (1387 rows) and the experiment 2 one (scale 0.040834 against 0.0408, 0.08 %); the areas of those rows in `data/*_cells.csv.gz` are recomputed as mask pixels × that scale.
+For the other 254 tray-photos (4826 rows, trays 9, 11 and 12) nothing recovers the scale, and the rows are dropped from the tables. None of the dropped or recomputed experiment 18 rows is on a sheet tray, so no group series changes; the experiment 2 series and every figure number are unchanged at the precision logged (all series files compared identical). Only the count of cell rows with no treatment row changes (see the dated note in 67.5).
 
 ### 67.4 Method of the analysis
 
@@ -22262,9 +22266,10 @@ Same photos and same cells on both panels, hourly cell means, group mean ± 1 SD
 - [figures/67/d6_plantname_grow_vs_forest.png](figures/67/d6_plantname_grow_vs_forest.png): experiment 2 by full plant name (prefix and suffix, 15 groups of 15, 6 cells for the suffix 23).
 
 Counts: experiment 18, 2006 photos in, 1468 used after the cuts below (151 783 cell rows, last photo 23 Nov 10:00:53 UTC); 724 cell rows dropped after the cuts, 161 457 cell rows have no treatment row
-(A1 tag cells, trays above 7 and so on), and no row was dropped for a corner outside the photo or a missing area. Trays 1 to 3 are cut from 16 Nov 14:29 UTC
+(tray 7's empty cells and trays 8 and above; the A1 tag cells are never in the cell tables), and no row was dropped for a corner outside the photo or a missing area. Trays 1 to 3 are cut from 16 Nov 14:29 UTC
 (harvest, about 14:30); trays 4 to 7 from 23 Nov 10:11 UTC, when handling starts (63.1), not 13:35, the recorded harvest time. Experiment 2: 1389 photos, 271 032 cell rows; 5192 cell rows dropped for a corner outside the photo
 (tray 1 and tray 6 cells A2 to A5; tray 27 cells D1 to D5) and 11 398 rows with no plant in the layout (tag cells, tray 27). Blue mats: 6 Nov 08:10 to 09:19 UTC (experiment 18) and 4 Dec 11:30 to 14:50 UTC (experiment 2).
+*Dated note (2026-12-21):* after the placeholder-scale rows were removed (67.3) the number of experiment 18 cell rows with no treatment row is 156 631 (the 161 457 above came from the first run, 4826 rows higher); the other counts and all series are unchanged.
 
 Observations, as computed (no band is claimed):
 
@@ -22275,6 +22280,7 @@ Observations, as computed (no band is claimed):
    grow +C −8.0 % (+15.0), -C +1.7 % (+21.6), Fl43 −27.0 % (+11.7), Fl55 −17.6 % (+16.3), Gld12 −2.9 % (+25.2), Ze96 +1.4 % (+19.7);
    forest +C +12.5 % (+15.0), -C +22.3 % (+21.4), Fl43 +9.0 % (+12.6), Fl55 +13.7 % (+18.0), Gld12 +23.5 % (+25.0), Ze96 +22.6 % (+19.7).
    Grow drops on Fl43 and Fl55 when the mats go down; the forest's change is close to the change over the same clock times on 5 Nov.
+   *Dated note (2026-12-21, code review): the 08:00 hour of 6 Nov is one photo, 08:30:53 UTC (id 23553), taken 20 minutes after the mats began to go down (08:10 to 09:19). At 08:00 the lights are off, at 08:15 the light is changing and at 08:45 and 09:00 a visit is recorded, so there is no lit photo before the mats on 6 Nov. The 5 Nov control hour holds two photos (08:30:53 and 08:45:53). The mat-step comparison is therefore weaker than "before and after the mats": one photo, partly after the mats went down. The numbers above are unchanged.*
 4. *Experiment 2, the mats on 4 Dec* (across the mats): grow −75.2 % (FL43), −71.3 % (MC), −73.4 % (ZE96); forest −38.7 %, −42.7 %, −42.7 %. In the last 3 hours (to 20 Dec 22:00 UTC) grow reads 460, 634, 392 mm² and the forest 491, 667, 420 mm² (FL43, MC, ZE96; forest ÷ grow 1.068, 1.052, 1.073).
 5. *Cuts.* The steps at 16 Nov (trays 1 to 3) and 23 Nov (trays 4 to 7) are plants leaving, not growth (said on the figure).
 
@@ -22283,6 +22289,7 @@ What this does not show: which curve is closer to the truth. There are no hand o
 ### 67.6 Bias against Helios by soil group (reference comparison)
 
 Per plant r = rig area ÷ Helios area (Helios's own scale, rig's own scale, log 66.4), ln r tested with a one-way ANOVA and Kruskal-Wallis; each group against the others with a Welch t and an interval at 1 − 0.05/k (99.17 % for 6 groups, 98.33 % for 3), as log 61. "Median r" is the group median.
+*Smallest kept piece.* The reprocess (67.5 and experiment 18 in this section) removes pieces under 0.5 mm²; the experiment 18 plant areas of log 66 (`plant_areas.csv`) were made with the same 0.5 mm² (66.1). The experiment 2 part of this section uses log 66's three-way areas with the smallest kept piece 4 mm² (the setting from 64.15; the headline of that section). The experiment 2 overall median (−9.3 %) and the experiment 18 one (−8.7 %) are therefore not like for like; log 66 found 4 mm² and 0.5 mm² medians 0.15 to 0.26 points apart on its data, which is smaller than the difference of dates and trays here, and this was not retested on experiment 2.
 Helios is not truth (35.20). Pooled over both dates and all 240 plant-dates the forest's median is −6.3 % (before-photo) and −2.2 % (after-photo) of Helios, the headline of log 66 (−6.3 %, −2.2 %). **The 12 Nov photos are in sample: the forest was trained on 56 of those plants (66.2); the 6 Nov photos are out of sample.**
 
 *Summary of every comparison* (overall median is rig ÷ Helios − 1 over the plants of that row):
@@ -22363,13 +22370,13 @@ All the group tables are in `experiments/forest-reprocess/data/results/bias_tabl
 - [figures/67/d6_bias_vs_helios_by_prefix.png](figures/67/d6_bias_vs_helios_by_prefix.png): the same chart for experiment 2.
 
 Observations, as computed. (1) Experiment 18, forest: on all four photo sets and both selections the group differences were not detectable (ANOVA p 0.39 to 0.89 on the all-plants groups, 0.15 to 0.97 with Nutrients C and Bacteria C; no group interval excluded zero). On the out-of-sample 6 Nov
-photos p = 0.89 (before) and 0.54 (after). (2) Experiment 18, grow from leaf cores: ANOVA p between 1.3 × 10⁻¹³ and 2.3 × 10⁻⁶ on all plants and between 0.0004 and 0.052 with Nutrients C and Bacteria C; groups whose interval excludes zero read 10.0 to 19.2 % differently from the others (+C and -C high, Fl43 and Fl55 low). (3) Experiment 2: forest ANOVA p = 0.0076 and 0.050,
+photos p = 0.89 (before) and 0.54 (after). (2) Experiment 18, grow from leaf cores: ANOVA p between 1.3 × 10⁻¹³ and 2.3 × 10⁻⁶ on all plants and between 0.0004 and 0.052 with Nutrients C and Bacteria C; among the all-plants groups, those whose interval excludes zero read 10.0 to 19.2 % differently from the others (+C and -C high, Fl43 and Fl55 low); in the Nutrients C and Bacteria C subset only two groups do, both on the 12 Nov before-photo: +C +8.3 % and Fl43 −12.3 %. (3) Experiment 2: forest ANOVA p = 0.0076 and 0.050,
 Kruskal-Wallis p = 0.10 and 0.067; MC reads 7.4 % and 6.1 % lower and ZE96 5.5 % and 4.6 % higher than the others (the 10:00:50 intervals exclude zero, the 11:15:50 ones do not). Grow from leaf cores on experiment 2: ANOVA p = 0.090 and 0.12, with intervals of about ±15 to ±18 % half width,
 wider than the forest's ±5 to ±7 %. A difference smaller than the interval cannot be ruled out; the forest's intervals on experiment 18 are 4 to 13 % either side of the estimate (all plants, 6 Nov before-photo).
 
 ### 67.7 Statement supported (pending review)
 
-On experiment 18, the pixel forest read all soil groups (+C, -C, Fl43, Fl55, Gld12, Ze96) alike against Helios (6 Nov before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 % differently from the others (p < 0.00001 on all four photo sets with all plants).
+On experiment 18, the pixel forest read all soil groups (+C, -C, Fl43, Fl55, Gld12, Ze96) alike against Helios (6 Nov before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 % differently from the others (all plants: p < 0.00001 on all four photo sets; with Nutrients C and Bacteria C only the groups that differ read 8 to 12 % differently, p between 0.0004 and 0.052).
 Group differences smaller than the intervals (about 4 to 13 % either side on experiment 18) cannot be ruled out. On production experiment 2 (one Helios date, forest not trained on it), the soil groups inferred from the plant-name prefix (FL43, MC, ZE96) showed a borderline group difference for the forest (MC −7.4 %, ZE96 +5.5 % on the 10:00:50 photo; ANOVA p = 0.0076 and 0.050,
 Kruskal-Wallis p = 0.10 and 0.067 on the two photos), so a general claim of less group bias is not supported. Neither statement says which method is closer to the truth.
 
@@ -22381,11 +22388,12 @@ Kruskal-Wallis p = 0.10 and 0.067 on the two photos), so a general claim of less
 - The forest was trained on experiment 18's 12 Nov plants; the 12 Nov rows are in sample and say nothing about the model. Tiny plants that the forest misses (edges, poor growth) are a known limit and are not chased here.
 - 72 of experiment 2's 1461 lit photos could not be processed for want of tray geometry (67.3); 1025 of experiment 18's lights-off photos were never read by the app and are not in either panel.
 - The run time is the worker's on three machines, not a Pi running the app.
+- The experiment 18 and experiment 2 overall medians use different smallest kept pieces (67.6).
 - No area band is derived from these numbers, and no part of the app changes.
 
 ### 67.9 Data and scripts
 
 All in `experiments/forest-reprocess/` (README there): `reprocess/` (photo lists, worker, driver, queue, stop and status scripts; the run is described in 67.2), `analysis/` (`make_cell_tables.py`, `make_bias_inputs.py`, `growth.py`, `bias.py`, `common.py`, `method.md`),
 `data/` (`exp18_cells.csv.gz` and `d6_cells.csv.gz`: every plant cell of every processed photo with forest and grow area and the host; `run_info_*.json`; `manifests/`; `inputs/`; `results/`: group series, per-plant table `exp18_bias_input.csv`, all bias tables).
-Figures in `docs/figures/67/`. The analysis was rerun from these files on 2026-12-21 and gave the same tables and series as the first run. Raw photos are not in the repository: experiment 18 on the controller's reprocess copy and the T7 backup; experiment 2 on production
+Figures in `docs/figures/67/`. The analysis was rerun from these files on 2026-12-21 and gave the same tables and series as the first run (after the placeholder-scale rows of 67.3 were dropped or recomputed, a second rerun gave the same series; only a count in the growth log changed). Raw photos are not in the repository: experiment 18 on the controller's reprocess copy and the T7 backup; experiment 2 on production
 (`/var/lib/npec-rig/rig/` on d6-daylight) and in a verified copy on media-server. The per-photo result CSVs (3395 files) and the driver job logs are on media-server in `forest-reprocess/`.

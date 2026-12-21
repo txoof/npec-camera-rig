@@ -152,7 +152,10 @@ for tag, sel, ttl in (("exp18_soil_all", d18, "all plants of each soil group (Nu
         ra = out["grow"][(out["grow"].day > dd(t0, D0_18)) & (out["grow"].day < dd(t1, D0_18))].groupby("Soil")["mean"].mean()
         rb = out["forest"][(out["forest"].day > dd(t0, D0_18)) & (out["forest"].day < dd(t1, D0_18))].groupby("Soil")["mean"].mean()
         P(f"[{tag}] {lab} grow mm2 {ra.round(0).to_dict()}  forest mm2 {rb.round(0).to_dict()}  forest/grow {(rb / ra).round(3).to_dict()}")
-    # across the mats: 08:00-08:10 hour vs 10:00-13:00 on 6 Nov, and the same clock times on 5 Nov (no mats) as a control
+    # across the mats: the 08:00 hour vs 10:00-13:00 on 6 Nov, and the same clock times on 5 Nov (no mats) as a control.
+    # The 08:00 hour of 6 Nov is ONE photo, 08:30:53 UTC (id 23553), taken 20 minutes after the mats began to go down (08:10 to 09:19):
+    # 08:00 is lights off, 08:15 light changing, 08:45 and 09:00 are visits, so no lit photo exists before the mats on 6 Nov.
+    # The 5 Nov control hour holds two photos (08:30:53 and 08:45:53). The comparison is weaker than the label suggests.
     def win(s, day, h0, h1):
         t0 = f"2026-11-{day}T{h0}"; t1 = f"2026-11-{day}T{h1}"
         return s[(s.day > dd(t0, D0_18)) & (s.day < dd(t1, D0_18))].groupby("Soil")["mean"].mean()
