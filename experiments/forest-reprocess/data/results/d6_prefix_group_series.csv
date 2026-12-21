@@ -1,0 +1,2251 @@
+method,prefix,hour,mean_mm2,std_mm2,n_cells,day,time_utc
+grow from leaf cores,FL43,15,0.0,0.0,6,0.6458,2026-11-26 15:00
+grow from leaf cores,FL43,34,8.8,7.4,64,1.4375,2026-11-27 10:00
+grow from leaf cores,FL43,35,9.3,7.7,64,1.4792,2026-11-27 11:00
+grow from leaf cores,FL43,36,10.4,8.2,64,1.5208,2026-11-27 12:00
+grow from leaf cores,FL43,37,10.5,8.3,64,1.5625,2026-11-27 13:00
+grow from leaf cores,FL43,38,10.7,8.5,64,1.6042,2026-11-27 14:00
+grow from leaf cores,FL43,39,10.6,7.9,64,1.6458,2026-11-27 15:00
+grow from leaf cores,FL43,40,10.5,7.8,64,1.6875,2026-11-27 16:00
+grow from leaf cores,FL43,41,10.8,8.2,64,1.7292,2026-11-27 17:00
+grow from leaf cores,FL43,42,10.4,8.1,64,1.7708,2026-11-27 18:00
+grow from leaf cores,FL43,43,10.1,7.7,64,1.8125,2026-11-27 19:00
+grow from leaf cores,FL43,44,10.1,7.5,64,1.8542,2026-11-27 20:00
+grow from leaf cores,FL43,45,9.7,7.2,64,1.8958,2026-11-27 21:00
+grow from leaf cores,FL43,46,9.0,7.0,64,1.9375,2026-11-27 22:00
+grow from leaf cores,FL43,47,9.0,6.6,64,1.9792,2026-11-27 23:00
+grow from leaf cores,FL43,56,9.9,9.2,64,2.3542,2026-11-28 08:00
+grow from leaf cores,FL43,57,11.5,8.4,64,2.3958,2026-11-28 09:00
+grow from leaf cores,FL43,58,12.3,9.1,64,2.4375,2026-11-28 10:00
+grow from leaf cores,FL43,59,13.0,9.2,64,2.4792,2026-11-28 11:00
+grow from leaf cores,FL43,60,12.9,9.2,64,2.5208,2026-11-28 12:00
+grow from leaf cores,FL43,61,13.3,9.7,64,2.5625,2026-11-28 13:00
+grow from leaf cores,FL43,62,13.4,9.4,64,2.6042,2026-11-28 14:00
+grow from leaf cores,FL43,63,12.9,9.3,64,2.6458,2026-11-28 15:00
+grow from leaf cores,FL43,64,13.1,9.6,64,2.6875,2026-11-28 16:00
+grow from leaf cores,FL43,65,13.1,9.7,64,2.7292,2026-11-28 17:00
+grow from leaf cores,FL43,66,13.3,9.8,64,2.7708,2026-11-28 18:00
+grow from leaf cores,FL43,67,12.5,9.3,64,2.8125,2026-11-28 19:00
+grow from leaf cores,FL43,68,12.0,8.5,64,2.8542,2026-11-28 20:00
+grow from leaf cores,FL43,69,11.4,8.2,64,2.8958,2026-11-28 21:00
+grow from leaf cores,FL43,70,11.3,7.8,64,2.9375,2026-11-28 22:00
+grow from leaf cores,FL43,71,11.0,7.8,64,2.9792,2026-11-28 23:00
+grow from leaf cores,FL43,80,12.0,8.6,64,3.3542,2026-11-29 08:00
+grow from leaf cores,FL43,81,13.5,9.9,64,3.3958,2026-11-29 09:00
+grow from leaf cores,FL43,82,14.1,10.3,64,3.4375,2026-11-29 10:00
+grow from leaf cores,FL43,83,14.6,10.4,64,3.4792,2026-11-29 11:00
+grow from leaf cores,FL43,84,14.6,10.7,64,3.5208,2026-11-29 12:00
+grow from leaf cores,FL43,85,14.1,10.8,64,3.5625,2026-11-29 13:00
+grow from leaf cores,FL43,86,14.1,10.9,64,3.6042,2026-11-29 14:00
+grow from leaf cores,FL43,87,14.1,10.6,64,3.6458,2026-11-29 15:00
+grow from leaf cores,FL43,88,14.4,10.5,64,3.6875,2026-11-29 16:00
+grow from leaf cores,FL43,89,14.6,10.6,64,3.7292,2026-11-29 17:00
+grow from leaf cores,FL43,90,14.3,10.8,64,3.7708,2026-11-29 18:00
+grow from leaf cores,FL43,91,13.8,10.4,64,3.8125,2026-11-29 19:00
+grow from leaf cores,FL43,92,13.3,10.0,64,3.8542,2026-11-29 20:00
+grow from leaf cores,FL43,93,13.0,9.7,64,3.8958,2026-11-29 21:00
+grow from leaf cores,FL43,94,12.9,9.5,64,3.9375,2026-11-29 22:00
+grow from leaf cores,FL43,95,12.5,9.5,64,3.9792,2026-11-29 23:00
+grow from leaf cores,FL43,104,11.4,9.6,64,4.3542,2026-11-30 08:00
+grow from leaf cores,FL43,105,12.4,10.2,64,4.3958,2026-11-30 09:00
+grow from leaf cores,FL43,106,14.7,12.0,66,4.4375,2026-11-30 10:00
+grow from leaf cores,FL43,107,17.0,13.3,21,4.4792,2026-11-30 11:00
+grow from leaf cores,FL43,108,17.9,12.6,21,4.5208,2026-11-30 12:00
+grow from leaf cores,FL43,109,17.6,11.9,66,4.5625,2026-11-30 13:00
+grow from leaf cores,FL43,110,18.4,11.8,66,4.6042,2026-11-30 14:00
+grow from leaf cores,FL43,111,18.9,12.0,66,4.6458,2026-11-30 15:00
+grow from leaf cores,FL43,112,18.6,11.9,66,4.6875,2026-11-30 16:00
+grow from leaf cores,FL43,113,18.8,12.2,66,4.7292,2026-11-30 17:00
+grow from leaf cores,FL43,114,18.4,12.0,66,4.7708,2026-11-30 18:00
+grow from leaf cores,FL43,115,18.2,11.5,66,4.8125,2026-11-30 19:00
+grow from leaf cores,FL43,116,16.8,10.2,66,4.8542,2026-11-30 20:00
+grow from leaf cores,FL43,117,16.1,9.7,66,4.8958,2026-11-30 21:00
+grow from leaf cores,FL43,118,15.4,9.8,66,4.9375,2026-11-30 22:00
+grow from leaf cores,FL43,119,15.4,9.2,66,4.9792,2026-11-30 23:00
+grow from leaf cores,FL43,128,18.7,12.2,66,5.3542,2026-12-01 08:00
+grow from leaf cores,FL43,129,20.0,13.0,66,5.3958,2026-12-01 09:00
+grow from leaf cores,FL43,130,21.6,13.9,66,5.4375,2026-12-01 10:00
+grow from leaf cores,FL43,131,23.0,14.8,66,5.4792,2026-12-01 11:00
+grow from leaf cores,FL43,132,23.3,15.0,66,5.5208,2026-12-01 12:00
+grow from leaf cores,FL43,133,23.4,15.2,66,5.5625,2026-12-01 13:00
+grow from leaf cores,FL43,134,24.1,15.3,66,5.6042,2026-12-01 14:00
+grow from leaf cores,FL43,135,24.1,15.5,66,5.6458,2026-12-01 15:00
+grow from leaf cores,FL43,136,24.0,15.4,66,5.6875,2026-12-01 16:00
+grow from leaf cores,FL43,137,24.2,15.4,66,5.7292,2026-12-01 17:00
+grow from leaf cores,FL43,138,23.7,15.5,66,5.7708,2026-12-01 18:00
+grow from leaf cores,FL43,139,22.8,14.6,66,5.8125,2026-12-01 19:00
+grow from leaf cores,FL43,140,21.2,13.4,66,5.8542,2026-12-01 20:00
+grow from leaf cores,FL43,141,20.5,12.4,66,5.8958,2026-12-01 21:00
+grow from leaf cores,FL43,142,20.0,12.1,66,5.9375,2026-12-01 22:00
+grow from leaf cores,FL43,143,20.0,11.9,66,5.9792,2026-12-01 23:00
+grow from leaf cores,FL43,152,20.8,13.2,66,6.3542,2026-12-02 08:00
+grow from leaf cores,FL43,153,23.4,14.8,66,6.3958,2026-12-02 09:00
+grow from leaf cores,FL43,156,29.1,18.3,66,6.5208,2026-12-02 12:00
+grow from leaf cores,FL43,157,29.0,18.3,66,6.5625,2026-12-02 13:00
+grow from leaf cores,FL43,158,28.9,18.2,66,6.6042,2026-12-02 14:00
+grow from leaf cores,FL43,159,29.8,18.7,66,6.6458,2026-12-02 15:00
+grow from leaf cores,FL43,160,29.8,18.3,66,6.6875,2026-12-02 16:00
+grow from leaf cores,FL43,161,29.3,18.2,66,6.7292,2026-12-02 17:00
+grow from leaf cores,FL43,162,29.2,18.0,66,6.7708,2026-12-02 18:00
+grow from leaf cores,FL43,163,28.2,17.4,66,6.8125,2026-12-02 19:00
+grow from leaf cores,FL43,164,27.5,16.3,66,6.8542,2026-12-02 20:00
+grow from leaf cores,FL43,165,26.2,15.1,66,6.8958,2026-12-02 21:00
+grow from leaf cores,FL43,166,26.3,14.7,66,6.9375,2026-12-02 22:00
+grow from leaf cores,FL43,167,26.1,14.3,66,6.9792,2026-12-02 23:00
+grow from leaf cores,FL43,176,27.7,16.4,66,7.3542,2026-12-03 08:00
+grow from leaf cores,FL43,177,29.8,18.6,66,7.3958,2026-12-03 09:00
+grow from leaf cores,FL43,178,32.1,20.4,66,7.4375,2026-12-03 10:00
+grow from leaf cores,FL43,179,32.8,20.2,66,7.4792,2026-12-03 11:00
+grow from leaf cores,FL43,180,32.4,20.6,66,7.5208,2026-12-03 12:00
+grow from leaf cores,FL43,181,33.3,21.4,66,7.5625,2026-12-03 13:00
+grow from leaf cores,FL43,182,33.6,22.2,66,7.6042,2026-12-03 14:00
+grow from leaf cores,FL43,183,35.7,25.2,66,7.6458,2026-12-03 15:00
+grow from leaf cores,FL43,184,34.3,21.7,66,7.6875,2026-12-03 16:00
+grow from leaf cores,FL43,185,35.9,23.2,66,7.7292,2026-12-03 17:00
+grow from leaf cores,FL43,186,34.6,21.9,66,7.7708,2026-12-03 18:00
+grow from leaf cores,FL43,187,33.7,21.3,66,7.8125,2026-12-03 19:00
+grow from leaf cores,FL43,188,33.1,19.9,66,7.8542,2026-12-03 20:00
+grow from leaf cores,FL43,189,31.7,19.1,66,7.8958,2026-12-03 21:00
+grow from leaf cores,FL43,190,32.0,21.7,66,7.9375,2026-12-03 22:00
+grow from leaf cores,FL43,191,32.4,22.1,66,7.9792,2026-12-03 23:00
+grow from leaf cores,FL43,200,36.1,32.2,66,8.3542,2026-12-04 08:00
+grow from leaf cores,FL43,201,38.8,32.0,66,8.3958,2026-12-04 09:00
+grow from leaf cores,FL43,204,36.6,31.7,66,8.5208,2026-12-04 12:00
+grow from leaf cores,FL43,207,9.2,8.8,66,8.6458,2026-12-04 15:00
+grow from leaf cores,FL43,208,9.7,9.1,66,8.6875,2026-12-04 16:00
+grow from leaf cores,FL43,209,10.0,9.3,66,8.7292,2026-12-04 17:00
+grow from leaf cores,FL43,210,9.5,9.1,66,8.7708,2026-12-04 18:00
+grow from leaf cores,FL43,211,9.2,8.9,66,8.8125,2026-12-04 19:00
+grow from leaf cores,FL43,212,9.0,8.5,66,8.8542,2026-12-04 20:00
+grow from leaf cores,FL43,213,8.4,8.1,66,8.8958,2026-12-04 21:00
+grow from leaf cores,FL43,214,8.3,8.0,66,8.9375,2026-12-04 22:00
+grow from leaf cores,FL43,215,8.1,8.1,66,8.9792,2026-12-04 23:00
+grow from leaf cores,FL43,224,11.2,11.5,66,9.3542,2026-12-05 08:00
+grow from leaf cores,FL43,225,11.6,11.7,66,9.3958,2026-12-05 09:00
+grow from leaf cores,FL43,226,12.4,12.1,66,9.4375,2026-12-05 10:00
+grow from leaf cores,FL43,227,12.5,12.2,66,9.4792,2026-12-05 11:00
+grow from leaf cores,FL43,228,12.8,12.5,66,9.5208,2026-12-05 12:00
+grow from leaf cores,FL43,229,12.9,12.7,66,9.5625,2026-12-05 13:00
+grow from leaf cores,FL43,230,13.1,12.6,66,9.6042,2026-12-05 14:00
+grow from leaf cores,FL43,231,13.2,12.8,66,9.6458,2026-12-05 15:00
+grow from leaf cores,FL43,232,13.0,12.8,66,9.6875,2026-12-05 16:00
+grow from leaf cores,FL43,233,12.7,12.7,66,9.7292,2026-12-05 17:00
+grow from leaf cores,FL43,234,12.9,12.7,66,9.7708,2026-12-05 18:00
+grow from leaf cores,FL43,235,12.4,12.4,66,9.8125,2026-12-05 19:00
+grow from leaf cores,FL43,236,11.8,11.7,66,9.8542,2026-12-05 20:00
+grow from leaf cores,FL43,237,11.5,11.3,66,9.8958,2026-12-05 21:00
+grow from leaf cores,FL43,238,10.8,10.8,66,9.9375,2026-12-05 22:00
+grow from leaf cores,FL43,239,10.7,10.8,66,9.9792,2026-12-05 23:00
+grow from leaf cores,FL43,248,15.3,15.8,66,10.3542,2026-12-06 08:00
+grow from leaf cores,FL43,249,15.6,16.1,66,10.3958,2026-12-06 09:00
+grow from leaf cores,FL43,250,15.9,16.5,66,10.4375,2026-12-06 10:00
+grow from leaf cores,FL43,251,16.3,16.9,66,10.4792,2026-12-06 11:00
+grow from leaf cores,FL43,252,16.3,17.0,66,10.5208,2026-12-06 12:00
+grow from leaf cores,FL43,253,16.2,17.2,66,10.5625,2026-12-06 13:00
+grow from leaf cores,FL43,254,16.3,17.1,66,10.6042,2026-12-06 14:00
+grow from leaf cores,FL43,255,16.2,17.1,66,10.6458,2026-12-06 15:00
+grow from leaf cores,FL43,256,15.8,17.0,66,10.6875,2026-12-06 16:00
+grow from leaf cores,FL43,257,15.7,16.8,66,10.7292,2026-12-06 17:00
+grow from leaf cores,FL43,258,15.8,16.9,66,10.7708,2026-12-06 18:00
+grow from leaf cores,FL43,259,15.7,17.2,66,10.8125,2026-12-06 19:00
+grow from leaf cores,FL43,260,15.1,16.1,66,10.8542,2026-12-06 20:00
+grow from leaf cores,FL43,261,14.1,15.3,66,10.8958,2026-12-06 21:00
+grow from leaf cores,FL43,262,13.8,14.9,66,10.9375,2026-12-06 22:00
+grow from leaf cores,FL43,263,13.7,14.4,66,10.9792,2026-12-06 23:00
+grow from leaf cores,FL43,272,18.9,20.8,66,11.3542,2026-12-07 08:00
+grow from leaf cores,FL43,273,19.8,21.8,66,11.3958,2026-12-07 09:00
+grow from leaf cores,FL43,274,21.7,23.6,66,11.4375,2026-12-07 10:00
+grow from leaf cores,FL43,275,21.3,22.9,66,11.4792,2026-12-07 11:00
+grow from leaf cores,FL43,276,21.3,22.9,66,11.5208,2026-12-07 12:00
+grow from leaf cores,FL43,277,22.0,23.8,66,11.5625,2026-12-07 13:00
+grow from leaf cores,FL43,278,22.4,24.2,66,11.6042,2026-12-07 14:00
+grow from leaf cores,FL43,279,21.6,24.0,66,11.6458,2026-12-07 15:00
+grow from leaf cores,FL43,280,22.1,24.3,66,11.6875,2026-12-07 16:00
+grow from leaf cores,FL43,281,22.1,24.4,66,11.7292,2026-12-07 17:00
+grow from leaf cores,FL43,282,22.5,24.8,66,11.7708,2026-12-07 18:00
+grow from leaf cores,FL43,283,22.7,24.3,66,11.8125,2026-12-07 19:00
+grow from leaf cores,FL43,284,21.1,22.8,66,11.8542,2026-12-07 20:00
+grow from leaf cores,FL43,285,19.8,20.8,66,11.8958,2026-12-07 21:00
+grow from leaf cores,FL43,286,19.9,20.3,66,11.9375,2026-12-07 22:00
+grow from leaf cores,FL43,287,19.6,20.2,66,11.9792,2026-12-07 23:00
+grow from leaf cores,FL43,296,27.7,29.5,66,12.3542,2026-12-08 08:00
+grow from leaf cores,FL43,297,28.8,31.0,66,12.3958,2026-12-08 09:00
+grow from leaf cores,FL43,298,30.8,33.5,66,12.4375,2026-12-08 10:00
+grow from leaf cores,FL43,299,32.6,34.8,66,12.4792,2026-12-08 11:00
+grow from leaf cores,FL43,300,33.1,35.5,66,12.5208,2026-12-08 12:00
+grow from leaf cores,FL43,301,33.6,35.9,66,12.5625,2026-12-08 13:00
+grow from leaf cores,FL43,302,33.5,36.1,66,12.6042,2026-12-08 14:00
+grow from leaf cores,FL43,303,33.6,36.0,66,12.6458,2026-12-08 15:00
+grow from leaf cores,FL43,304,33.9,36.5,66,12.6875,2026-12-08 16:00
+grow from leaf cores,FL43,305,33.9,36.3,66,12.7292,2026-12-08 17:00
+grow from leaf cores,FL43,306,33.6,36.5,66,12.7708,2026-12-08 18:00
+grow from leaf cores,FL43,307,33.3,35.7,66,12.8125,2026-12-08 19:00
+grow from leaf cores,FL43,308,29.7,32.2,66,12.8542,2026-12-08 20:00
+grow from leaf cores,FL43,309,27.7,29.3,66,12.8958,2026-12-08 21:00
+grow from leaf cores,FL43,310,26.7,28.3,66,12.9375,2026-12-08 22:00
+grow from leaf cores,FL43,311,26.7,28.1,66,12.9792,2026-12-08 23:00
+grow from leaf cores,FL43,320,40.0,42.3,66,13.3542,2026-12-09 08:00
+grow from leaf cores,FL43,321,40.7,44.1,66,13.3958,2026-12-09 09:00
+grow from leaf cores,FL43,322,48.2,59.6,20,13.4375,2026-12-09 10:00
+grow from leaf cores,FL43,324,48.0,50.0,66,13.5208,2026-12-09 12:00
+grow from leaf cores,FL43,325,48.8,51.0,66,13.5625,2026-12-09 13:00
+grow from leaf cores,FL43,326,50.0,52.2,66,13.6042,2026-12-09 14:00
+grow from leaf cores,FL43,327,51.0,52.9,66,13.6458,2026-12-09 15:00
+grow from leaf cores,FL43,328,51.3,53.2,66,13.6875,2026-12-09 16:00
+grow from leaf cores,FL43,329,51.2,53.3,66,13.7292,2026-12-09 17:00
+grow from leaf cores,FL43,330,51.7,54.2,66,13.7708,2026-12-09 18:00
+grow from leaf cores,FL43,331,51.6,54.3,66,13.8125,2026-12-09 19:00
+grow from leaf cores,FL43,332,48.8,49.7,66,13.8542,2026-12-09 20:00
+grow from leaf cores,FL43,333,45.6,45.4,66,13.8958,2026-12-09 21:00
+grow from leaf cores,FL43,334,44.1,43.6,66,13.9375,2026-12-09 22:00
+grow from leaf cores,FL43,335,43.7,42.9,66,13.9792,2026-12-09 23:00
+grow from leaf cores,FL43,344,59.3,61.9,66,14.3542,2026-12-10 08:00
+grow from leaf cores,FL43,345,61.9,66.3,66,14.3958,2026-12-10 09:00
+grow from leaf cores,FL43,346,66.3,70.9,66,14.4375,2026-12-10 10:00
+grow from leaf cores,FL43,347,68.7,73.1,66,14.4792,2026-12-10 11:00
+grow from leaf cores,FL43,348,69.3,73.7,66,14.5208,2026-12-10 12:00
+grow from leaf cores,FL43,349,70.2,74.8,66,14.5625,2026-12-10 13:00
+grow from leaf cores,FL43,350,71.0,75.7,66,14.6042,2026-12-10 14:00
+grow from leaf cores,FL43,351,70.8,75.7,66,14.6458,2026-12-10 15:00
+grow from leaf cores,FL43,352,70.7,75.9,66,14.6875,2026-12-10 16:00
+grow from leaf cores,FL43,353,70.7,75.7,66,14.7292,2026-12-10 17:00
+grow from leaf cores,FL43,354,70.9,76.5,66,14.7708,2026-12-10 18:00
+grow from leaf cores,FL43,355,71.2,76.4,66,14.8125,2026-12-10 19:00
+grow from leaf cores,FL43,356,67.1,71.3,66,14.8542,2026-12-10 20:00
+grow from leaf cores,FL43,357,62.5,65.7,66,14.8958,2026-12-10 21:00
+grow from leaf cores,FL43,358,60.9,63.1,66,14.9375,2026-12-10 22:00
+grow from leaf cores,FL43,359,60.6,62.2,66,14.9792,2026-12-10 23:00
+grow from leaf cores,FL43,368,78.1,82.8,66,15.3542,2026-12-11 08:00
+grow from leaf cores,FL43,369,82.2,89.9,66,15.3958,2026-12-11 09:00
+grow from leaf cores,FL43,370,87.2,94.9,66,15.4375,2026-12-11 10:00
+grow from leaf cores,FL43,371,85.6,96.6,66,15.4792,2026-12-11 11:00
+grow from leaf cores,FL43,372,84.9,95.7,66,15.5208,2026-12-11 12:00
+grow from leaf cores,FL43,373,87.2,98.0,66,15.5625,2026-12-11 13:00
+grow from leaf cores,FL43,374,88.8,100.2,66,15.6042,2026-12-11 14:00
+grow from leaf cores,FL43,375,89.9,101.1,66,15.6458,2026-12-11 15:00
+grow from leaf cores,FL43,376,89.8,101.4,66,15.6875,2026-12-11 16:00
+grow from leaf cores,FL43,377,89.8,101.1,66,15.7292,2026-12-11 17:00
+grow from leaf cores,FL43,378,90.6,101.7,66,15.7708,2026-12-11 18:00
+grow from leaf cores,FL43,379,91.1,101.9,66,15.8125,2026-12-11 19:00
+grow from leaf cores,FL43,380,85.0,93.2,66,15.8542,2026-12-11 20:00
+grow from leaf cores,FL43,381,77.6,83.3,66,15.8958,2026-12-11 21:00
+grow from leaf cores,FL43,382,73.5,78.8,66,15.9375,2026-12-11 22:00
+grow from leaf cores,FL43,383,73.2,78.0,66,15.9792,2026-12-11 23:00
+grow from leaf cores,FL43,392,98.5,109.5,66,16.3542,2026-12-12 08:00
+grow from leaf cores,FL43,393,106.3,118.9,66,16.3958,2026-12-12 09:00
+grow from leaf cores,FL43,394,110.9,124.9,66,16.4375,2026-12-12 10:00
+grow from leaf cores,FL43,395,113.9,128.6,66,16.4792,2026-12-12 11:00
+grow from leaf cores,FL43,396,114.9,129.4,66,16.5208,2026-12-12 12:00
+grow from leaf cores,FL43,397,116.0,130.5,66,16.5625,2026-12-12 13:00
+grow from leaf cores,FL43,398,116.7,131.6,66,16.6042,2026-12-12 14:00
+grow from leaf cores,FL43,399,116.2,131.6,66,16.6458,2026-12-12 15:00
+grow from leaf cores,FL43,400,116.5,131.8,66,16.6875,2026-12-12 16:00
+grow from leaf cores,FL43,401,115.7,131.0,66,16.7292,2026-12-12 17:00
+grow from leaf cores,FL43,402,116.6,131.8,66,16.7708,2026-12-12 18:00
+grow from leaf cores,FL43,403,117.6,131.9,66,16.8125,2026-12-12 19:00
+grow from leaf cores,FL43,404,107.0,117.9,66,16.8542,2026-12-12 20:00
+grow from leaf cores,FL43,405,95.7,102.6,66,16.8958,2026-12-12 21:00
+grow from leaf cores,FL43,406,91.4,97.6,66,16.9375,2026-12-12 22:00
+grow from leaf cores,FL43,407,90.5,96.1,66,16.9792,2026-12-12 23:00
+grow from leaf cores,FL43,416,119.3,132.1,66,17.3542,2026-12-13 08:00
+grow from leaf cores,FL43,417,129.3,144.3,66,17.3958,2026-12-13 09:00
+grow from leaf cores,FL43,418,137.3,153.7,66,17.4375,2026-12-13 10:00
+grow from leaf cores,FL43,419,139.5,157.7,66,17.4792,2026-12-13 11:00
+grow from leaf cores,FL43,420,141.6,159.7,66,17.5208,2026-12-13 12:00
+grow from leaf cores,FL43,421,143.4,161.1,66,17.5625,2026-12-13 13:00
+grow from leaf cores,FL43,422,144.0,162.0,66,17.6042,2026-12-13 14:00
+grow from leaf cores,FL43,423,143.9,162.2,66,17.6458,2026-12-13 15:00
+grow from leaf cores,FL43,424,144.1,162.2,66,17.6875,2026-12-13 16:00
+grow from leaf cores,FL43,425,143.8,161.8,66,17.7292,2026-12-13 17:00
+grow from leaf cores,FL43,426,144.3,162.7,66,17.7708,2026-12-13 18:00
+grow from leaf cores,FL43,427,143.8,162.7,66,17.8125,2026-12-13 19:00
+grow from leaf cores,FL43,428,130.9,145.2,66,17.8542,2026-12-13 20:00
+grow from leaf cores,FL43,429,115.1,127.0,66,17.8958,2026-12-13 21:00
+grow from leaf cores,FL43,430,109.4,120.3,66,17.9375,2026-12-13 22:00
+grow from leaf cores,FL43,431,107.8,118.2,66,17.9792,2026-12-13 23:00
+grow from leaf cores,FL43,440,147.2,161.1,66,18.3542,2026-12-14 08:00
+grow from leaf cores,FL43,441,155.5,174.3,66,18.3958,2026-12-14 09:00
+grow from leaf cores,FL43,442,162.3,183.8,66,18.4375,2026-12-14 10:00
+grow from leaf cores,FL43,443,175.8,195.4,66,18.4792,2026-12-14 11:00
+grow from leaf cores,FL43,444,179.6,197.8,66,18.5208,2026-12-14 12:00
+grow from leaf cores,FL43,445,185.1,203.6,66,18.5625,2026-12-14 13:00
+grow from leaf cores,FL43,446,187.9,207.0,66,18.6042,2026-12-14 14:00
+grow from leaf cores,FL43,447,189.5,208.1,66,18.6458,2026-12-14 15:00
+grow from leaf cores,FL43,448,189.5,208.2,66,18.6875,2026-12-14 16:00
+grow from leaf cores,FL43,449,188.9,207.8,66,18.7292,2026-12-14 17:00
+grow from leaf cores,FL43,450,189.6,208.4,66,18.7708,2026-12-14 18:00
+grow from leaf cores,FL43,451,183.9,201.0,66,18.8125,2026-12-14 19:00
+grow from leaf cores,FL43,452,159.9,169.8,66,18.8542,2026-12-14 20:00
+grow from leaf cores,FL43,453,140.6,143.8,66,18.8958,2026-12-14 21:00
+grow from leaf cores,FL43,454,135.0,135.3,66,18.9375,2026-12-14 22:00
+grow from leaf cores,FL43,455,133.6,132.9,66,18.9792,2026-12-14 23:00
+grow from leaf cores,FL43,464,202.4,212.0,66,19.3542,2026-12-15 08:00
+grow from leaf cores,FL43,465,214.6,229.1,66,19.3958,2026-12-15 09:00
+grow from leaf cores,FL43,466,224.6,242.7,66,19.4375,2026-12-15 10:00
+grow from leaf cores,FL43,467,232.6,250.1,66,19.4792,2026-12-15 11:00
+grow from leaf cores,FL43,468,235.4,253.6,66,19.5208,2026-12-15 12:00
+grow from leaf cores,FL43,469,237.6,255.8,66,19.5625,2026-12-15 13:00
+grow from leaf cores,FL43,470,238.7,257.0,66,19.6042,2026-12-15 14:00
+grow from leaf cores,FL43,471,239.1,258.8,66,19.6458,2026-12-15 15:00
+grow from leaf cores,FL43,472,240.6,260.2,66,19.6875,2026-12-15 16:00
+grow from leaf cores,FL43,473,240.4,260.2,66,19.7292,2026-12-15 17:00
+grow from leaf cores,FL43,474,241.5,261.5,66,19.7708,2026-12-15 18:00
+grow from leaf cores,FL43,475,232.8,249.1,66,19.8125,2026-12-15 19:00
+grow from leaf cores,FL43,476,200.5,207.2,66,19.8542,2026-12-15 20:00
+grow from leaf cores,FL43,477,175.9,177.6,66,19.8958,2026-12-15 21:00
+grow from leaf cores,FL43,478,169.4,170.0,66,19.9375,2026-12-15 22:00
+grow from leaf cores,FL43,479,168.8,169.8,66,19.9792,2026-12-15 23:00
+grow from leaf cores,FL43,488,245.2,258.1,66,20.3542,2026-12-16 08:00
+grow from leaf cores,FL43,489,261.2,278.8,66,20.3958,2026-12-16 09:00
+grow from leaf cores,FL43,490,272.3,293.9,66,20.4375,2026-12-16 10:00
+grow from leaf cores,FL43,491,275.5,296.5,66,20.4792,2026-12-16 11:00
+grow from leaf cores,FL43,492,278.2,299.8,66,20.5208,2026-12-16 12:00
+grow from leaf cores,FL43,493,282.3,303.0,66,20.5625,2026-12-16 13:00
+grow from leaf cores,FL43,494,285.7,306.9,66,20.6042,2026-12-16 14:00
+grow from leaf cores,FL43,495,287.8,309.9,66,20.6458,2026-12-16 15:00
+grow from leaf cores,FL43,496,289.1,311.4,66,20.6875,2026-12-16 16:00
+grow from leaf cores,FL43,497,289.9,312.0,66,20.7292,2026-12-16 17:00
+grow from leaf cores,FL43,498,290.4,313.0,66,20.7708,2026-12-16 18:00
+grow from leaf cores,FL43,499,283.1,304.9,66,20.8125,2026-12-16 19:00
+grow from leaf cores,FL43,500,253.8,268.8,66,20.8542,2026-12-16 20:00
+grow from leaf cores,FL43,501,219.1,229.3,66,20.8958,2026-12-16 21:00
+grow from leaf cores,FL43,502,204.3,213.2,66,20.9375,2026-12-16 22:00
+grow from leaf cores,FL43,503,202.2,209.4,66,20.9792,2026-12-16 23:00
+grow from leaf cores,FL43,512,291.4,303.9,66,21.3542,2026-12-17 08:00
+grow from leaf cores,FL43,513,314.8,332.4,66,21.3958,2026-12-17 09:00
+grow from leaf cores,FL43,514,334.8,356.1,66,21.4375,2026-12-17 10:00
+grow from leaf cores,FL43,515,337.7,356.9,66,21.4792,2026-12-17 11:00
+grow from leaf cores,FL43,516,344.4,363.8,66,21.5208,2026-12-17 12:00
+grow from leaf cores,FL43,517,346.7,367.7,66,21.5625,2026-12-17 13:00
+grow from leaf cores,FL43,518,348.7,371.0,66,21.6042,2026-12-17 14:00
+grow from leaf cores,FL43,519,350.2,373.2,66,21.6458,2026-12-17 15:00
+grow from leaf cores,FL43,520,350.8,375.1,66,21.6875,2026-12-17 16:00
+grow from leaf cores,FL43,521,350.2,375.2,66,21.7292,2026-12-17 17:00
+grow from leaf cores,FL43,522,349.1,372.3,66,21.7708,2026-12-17 18:00
+grow from leaf cores,FL43,523,335.7,351.8,66,21.8125,2026-12-17 19:00
+grow from leaf cores,FL43,524,285.3,301.0,66,21.8542,2026-12-17 20:00
+grow from leaf cores,FL43,525,248.3,261.8,66,21.8958,2026-12-17 21:00
+grow from leaf cores,FL43,526,238.3,251.3,66,21.9375,2026-12-17 22:00
+grow from leaf cores,FL43,527,236.5,249.0,66,21.9792,2026-12-17 23:00
+grow from leaf cores,FL43,536,331.5,342.1,66,22.3542,2026-12-18 08:00
+grow from leaf cores,FL43,537,358.7,370.2,66,22.3958,2026-12-18 09:00
+grow from leaf cores,FL43,538,383.7,401.6,66,22.4375,2026-12-18 10:00
+grow from leaf cores,FL43,539,390.3,404.1,66,22.4792,2026-12-18 11:00
+grow from leaf cores,FL43,540,394.1,410.0,66,22.5208,2026-12-18 12:00
+grow from leaf cores,FL43,541,400.3,415.7,66,22.5625,2026-12-18 13:00
+grow from leaf cores,FL43,542,404.6,421.3,66,22.6042,2026-12-18 14:00
+grow from leaf cores,FL43,543,408.9,425.0,66,22.6458,2026-12-18 15:00
+grow from leaf cores,FL43,544,410.8,426.9,66,22.6875,2026-12-18 16:00
+grow from leaf cores,FL43,545,411.7,427.2,66,22.7292,2026-12-18 17:00
+grow from leaf cores,FL43,546,411.8,425.5,66,22.7708,2026-12-18 18:00
+grow from leaf cores,FL43,547,389.6,397.3,66,22.8125,2026-12-18 19:00
+grow from leaf cores,FL43,548,341.1,344.9,66,22.8542,2026-12-18 20:00
+grow from leaf cores,FL43,549,301.0,305.1,66,22.8958,2026-12-18 21:00
+grow from leaf cores,FL43,550,289.3,293.9,66,22.9375,2026-12-18 22:00
+grow from leaf cores,FL43,551,285.8,287.2,66,22.9792,2026-12-18 23:00
+grow from leaf cores,FL43,560,402.7,403.6,66,23.3542,2026-12-19 08:00
+grow from leaf cores,FL43,561,433.3,438.5,66,23.3958,2026-12-19 09:00
+grow from leaf cores,FL43,562,462.0,477.3,66,23.4375,2026-12-19 10:00
+grow from leaf cores,FL43,563,472.7,478.9,66,23.4792,2026-12-19 11:00
+grow from leaf cores,FL43,564,482.4,489.3,66,23.5208,2026-12-19 12:00
+grow from leaf cores,FL43,565,486.5,496.2,66,23.5625,2026-12-19 13:00
+grow from leaf cores,FL43,566,491.9,503.5,66,23.6042,2026-12-19 14:00
+grow from leaf cores,FL43,567,495.6,508.4,66,23.6458,2026-12-19 15:00
+grow from leaf cores,FL43,568,497.7,511.5,66,23.6875,2026-12-19 16:00
+grow from leaf cores,FL43,569,499.3,513.2,66,23.7292,2026-12-19 17:00
+grow from leaf cores,FL43,570,497.6,508.1,66,23.7708,2026-12-19 18:00
+grow from leaf cores,FL43,571,472.5,475.0,66,23.8125,2026-12-19 19:00
+grow from leaf cores,FL43,572,412.9,418.7,66,23.8542,2026-12-19 20:00
+grow from leaf cores,FL43,573,365.1,374.9,66,23.8958,2026-12-19 21:00
+grow from leaf cores,FL43,574,351.8,360.1,66,23.9375,2026-12-19 22:00
+grow from leaf cores,FL43,575,348.6,353.3,66,23.9792,2026-12-19 23:00
+grow from leaf cores,FL43,584,466.5,450.4,66,24.3542,2026-12-20 08:00
+grow from leaf cores,FL43,585,501.0,492.2,66,24.3958,2026-12-20 09:00
+grow from leaf cores,FL43,586,539.8,539.8,66,24.4375,2026-12-20 10:00
+grow from leaf cores,FL43,587,553.3,551.5,66,24.4792,2026-12-20 11:00
+grow from leaf cores,FL43,588,563.5,557.2,66,24.5208,2026-12-20 12:00
+grow from leaf cores,FL43,589,596.5,575.9,60,24.5625,2026-12-20 13:00
+grow from leaf cores,FL43,590,593.6,573.5,60,24.6042,2026-12-20 14:00
+grow from leaf cores,FL43,591,590.4,570.1,60,24.6458,2026-12-20 15:00
+grow from leaf cores,FL43,592,588.3,572.6,60,24.6875,2026-12-20 16:00
+grow from leaf cores,FL43,593,588.6,573.0,60,24.7292,2026-12-20 17:00
+grow from leaf cores,FL43,594,582.0,563.7,60,24.7708,2026-12-20 18:00
+grow from leaf cores,FL43,595,541.3,530.2,66,24.8125,2026-12-20 19:00
+grow from leaf cores,FL43,596,488.3,488.9,66,24.8542,2026-12-20 20:00
+grow from leaf cores,FL43,597,455.1,458.2,66,24.8958,2026-12-20 21:00
+grow from leaf cores,FL43,598,436.5,439.5,66,24.9375,2026-12-20 22:00
+grow from leaf cores,MC,15,0.5,1.2,6,0.6458,2026-11-26 15:00
+grow from leaf cores,MC,34,6.8,6.4,62,1.4375,2026-11-27 10:00
+grow from leaf cores,MC,35,7.8,6.2,62,1.4792,2026-11-27 11:00
+grow from leaf cores,MC,36,8.6,7.1,62,1.5208,2026-11-27 12:00
+grow from leaf cores,MC,37,8.9,7.0,62,1.5625,2026-11-27 13:00
+grow from leaf cores,MC,38,9.4,7.4,62,1.6042,2026-11-27 14:00
+grow from leaf cores,MC,39,9.1,7.1,62,1.6458,2026-11-27 15:00
+grow from leaf cores,MC,40,9.7,7.1,62,1.6875,2026-11-27 16:00
+grow from leaf cores,MC,41,9.7,7.4,62,1.7292,2026-11-27 17:00
+grow from leaf cores,MC,42,9.9,7.3,62,1.7708,2026-11-27 18:00
+grow from leaf cores,MC,43,9.6,7.2,62,1.8125,2026-11-27 19:00
+grow from leaf cores,MC,44,9.2,7.1,62,1.8542,2026-11-27 20:00
+grow from leaf cores,MC,45,9.0,6.4,62,1.8958,2026-11-27 21:00
+grow from leaf cores,MC,46,8.8,6.7,62,1.9375,2026-11-27 22:00
+grow from leaf cores,MC,47,8.8,6.5,62,1.9792,2026-11-27 23:00
+grow from leaf cores,MC,56,9.3,7.1,62,2.3542,2026-11-28 08:00
+grow from leaf cores,MC,57,10.6,7.7,62,2.3958,2026-11-28 09:00
+grow from leaf cores,MC,58,11.6,8.5,62,2.4375,2026-11-28 10:00
+grow from leaf cores,MC,59,11.7,8.5,62,2.4792,2026-11-28 11:00
+grow from leaf cores,MC,60,11.6,8.6,62,2.5208,2026-11-28 12:00
+grow from leaf cores,MC,61,12.3,8.8,62,2.5625,2026-11-28 13:00
+grow from leaf cores,MC,62,12.4,8.7,62,2.6042,2026-11-28 14:00
+grow from leaf cores,MC,63,12.2,8.9,62,2.6458,2026-11-28 15:00
+grow from leaf cores,MC,64,12.5,9.0,62,2.6875,2026-11-28 16:00
+grow from leaf cores,MC,65,13.2,9.0,62,2.7292,2026-11-28 17:00
+grow from leaf cores,MC,66,12.6,9.0,62,2.7708,2026-11-28 18:00
+grow from leaf cores,MC,67,12.4,8.8,62,2.8125,2026-11-28 19:00
+grow from leaf cores,MC,68,12.0,7.9,62,2.8542,2026-11-28 20:00
+grow from leaf cores,MC,69,11.3,7.8,62,2.8958,2026-11-28 21:00
+grow from leaf cores,MC,70,11.0,7.5,62,2.9375,2026-11-28 22:00
+grow from leaf cores,MC,71,10.7,7.1,62,2.9792,2026-11-28 23:00
+grow from leaf cores,MC,80,11.2,8.2,62,3.3542,2026-11-29 08:00
+grow from leaf cores,MC,81,12.8,8.9,62,3.3958,2026-11-29 09:00
+grow from leaf cores,MC,82,13.2,9.5,62,3.4375,2026-11-29 10:00
+grow from leaf cores,MC,83,13.6,9.8,62,3.4792,2026-11-29 11:00
+grow from leaf cores,MC,84,13.2,9.7,62,3.5208,2026-11-29 12:00
+grow from leaf cores,MC,85,13.1,9.7,62,3.5625,2026-11-29 13:00
+grow from leaf cores,MC,86,13.1,9.8,62,3.6042,2026-11-29 14:00
+grow from leaf cores,MC,87,12.9,9.7,62,3.6458,2026-11-29 15:00
+grow from leaf cores,MC,88,13.1,9.8,62,3.6875,2026-11-29 16:00
+grow from leaf cores,MC,89,13.5,9.8,62,3.7292,2026-11-29 17:00
+grow from leaf cores,MC,90,13.3,9.7,62,3.7708,2026-11-29 18:00
+grow from leaf cores,MC,91,13.2,9.8,62,3.8125,2026-11-29 19:00
+grow from leaf cores,MC,92,12.9,9.4,62,3.8542,2026-11-29 20:00
+grow from leaf cores,MC,93,12.5,8.9,62,3.8958,2026-11-29 21:00
+grow from leaf cores,MC,94,12.0,9.0,62,3.9375,2026-11-29 22:00
+grow from leaf cores,MC,95,12.1,8.7,62,3.9792,2026-11-29 23:00
+grow from leaf cores,MC,104,12.3,9.5,62,4.3542,2026-11-30 08:00
+grow from leaf cores,MC,105,13.3,10.1,62,4.3958,2026-11-30 09:00
+grow from leaf cores,MC,106,14.5,11.0,66,4.4375,2026-11-30 10:00
+grow from leaf cores,MC,107,17.3,9.4,17,4.4792,2026-11-30 11:00
+grow from leaf cores,MC,108,15.7,10.0,17,4.5208,2026-11-30 12:00
+grow from leaf cores,MC,109,16.9,11.4,66,4.5625,2026-11-30 13:00
+grow from leaf cores,MC,110,17.2,11.6,66,4.6042,2026-11-30 14:00
+grow from leaf cores,MC,111,17.6,11.5,66,4.6458,2026-11-30 15:00
+grow from leaf cores,MC,112,17.5,11.6,66,4.6875,2026-11-30 16:00
+grow from leaf cores,MC,113,17.6,11.6,66,4.7292,2026-11-30 17:00
+grow from leaf cores,MC,114,17.8,11.3,66,4.7708,2026-11-30 18:00
+grow from leaf cores,MC,115,17.3,10.9,66,4.8125,2026-11-30 19:00
+grow from leaf cores,MC,116,16.2,10.3,66,4.8542,2026-11-30 20:00
+grow from leaf cores,MC,117,15.6,9.3,66,4.8958,2026-11-30 21:00
+grow from leaf cores,MC,118,15.3,9.3,66,4.9375,2026-11-30 22:00
+grow from leaf cores,MC,119,15.4,8.9,66,4.9792,2026-11-30 23:00
+grow from leaf cores,MC,128,18.1,11.5,66,5.3542,2026-12-01 08:00
+grow from leaf cores,MC,129,19.3,12.1,66,5.3958,2026-12-01 09:00
+grow from leaf cores,MC,130,20.2,12.8,66,5.4375,2026-12-01 10:00
+grow from leaf cores,MC,131,21.3,13.3,66,5.4792,2026-12-01 11:00
+grow from leaf cores,MC,132,21.4,13.4,66,5.5208,2026-12-01 12:00
+grow from leaf cores,MC,133,22.2,13.7,66,5.5625,2026-12-01 13:00
+grow from leaf cores,MC,134,22.3,14.0,66,5.6042,2026-12-01 14:00
+grow from leaf cores,MC,135,22.3,14.2,66,5.6458,2026-12-01 15:00
+grow from leaf cores,MC,136,22.3,13.9,66,5.6875,2026-12-01 16:00
+grow from leaf cores,MC,137,22.2,13.8,66,5.7292,2026-12-01 17:00
+grow from leaf cores,MC,138,22.2,13.8,66,5.7708,2026-12-01 18:00
+grow from leaf cores,MC,139,21.6,13.3,66,5.8125,2026-12-01 19:00
+grow from leaf cores,MC,140,20.3,12.3,66,5.8542,2026-12-01 20:00
+grow from leaf cores,MC,141,19.7,11.7,66,5.8958,2026-12-01 21:00
+grow from leaf cores,MC,142,18.7,12.0,66,5.9375,2026-12-01 22:00
+grow from leaf cores,MC,143,18.9,11.6,66,5.9792,2026-12-01 23:00
+grow from leaf cores,MC,152,18.9,13.1,66,6.3542,2026-12-02 08:00
+grow from leaf cores,MC,153,21.3,13.4,66,6.3958,2026-12-02 09:00
+grow from leaf cores,MC,156,25.3,15.6,66,6.5208,2026-12-02 12:00
+grow from leaf cores,MC,157,25.4,15.7,66,6.5625,2026-12-02 13:00
+grow from leaf cores,MC,158,25.6,15.6,66,6.6042,2026-12-02 14:00
+grow from leaf cores,MC,159,26.0,16.0,66,6.6458,2026-12-02 15:00
+grow from leaf cores,MC,160,25.8,16.1,66,6.6875,2026-12-02 16:00
+grow from leaf cores,MC,161,25.7,16.0,66,6.7292,2026-12-02 17:00
+grow from leaf cores,MC,162,25.6,15.8,66,6.7708,2026-12-02 18:00
+grow from leaf cores,MC,163,24.6,16.0,66,6.8125,2026-12-02 19:00
+grow from leaf cores,MC,164,24.1,15.0,66,6.8542,2026-12-02 20:00
+grow from leaf cores,MC,165,23.2,14.2,66,6.8958,2026-12-02 21:00
+grow from leaf cores,MC,166,23.5,13.8,66,6.9375,2026-12-02 22:00
+grow from leaf cores,MC,167,23.2,13.7,66,6.9792,2026-12-02 23:00
+grow from leaf cores,MC,176,24.3,15.2,66,7.3542,2026-12-03 08:00
+grow from leaf cores,MC,177,25.7,15.0,66,7.3958,2026-12-03 09:00
+grow from leaf cores,MC,178,27.7,16.7,66,7.4375,2026-12-03 10:00
+grow from leaf cores,MC,179,28.0,17.8,66,7.4792,2026-12-03 11:00
+grow from leaf cores,MC,180,28.3,17.6,66,7.5208,2026-12-03 12:00
+grow from leaf cores,MC,181,28.7,17.8,66,7.5625,2026-12-03 13:00
+grow from leaf cores,MC,182,28.7,18.2,66,7.6042,2026-12-03 14:00
+grow from leaf cores,MC,183,29.4,18.5,66,7.6458,2026-12-03 15:00
+grow from leaf cores,MC,184,28.4,18.2,66,7.6875,2026-12-03 16:00
+grow from leaf cores,MC,185,28.4,18.3,66,7.7292,2026-12-03 17:00
+grow from leaf cores,MC,186,28.0,17.4,66,7.7708,2026-12-03 18:00
+grow from leaf cores,MC,187,26.5,16.7,66,7.8125,2026-12-03 19:00
+grow from leaf cores,MC,188,25.9,15.1,66,7.8542,2026-12-03 20:00
+grow from leaf cores,MC,189,24.5,14.9,66,7.8958,2026-12-03 21:00
+grow from leaf cores,MC,190,24.0,15.0,66,7.9375,2026-12-03 22:00
+grow from leaf cores,MC,191,23.4,14.8,66,7.9792,2026-12-03 23:00
+grow from leaf cores,MC,200,26.2,16.9,66,8.3542,2026-12-04 08:00
+grow from leaf cores,MC,201,27.8,18.0,66,8.3958,2026-12-04 09:00
+grow from leaf cores,MC,204,29.6,22.3,66,8.5208,2026-12-04 12:00
+grow from leaf cores,MC,207,7.5,9.0,66,8.6458,2026-12-04 15:00
+grow from leaf cores,MC,208,8.2,9.3,66,8.6875,2026-12-04 16:00
+grow from leaf cores,MC,209,8.3,9.5,66,8.7292,2026-12-04 17:00
+grow from leaf cores,MC,210,8.0,9.2,66,8.7708,2026-12-04 18:00
+grow from leaf cores,MC,211,7.7,8.8,66,8.8125,2026-12-04 19:00
+grow from leaf cores,MC,212,7.3,8.5,66,8.8542,2026-12-04 20:00
+grow from leaf cores,MC,213,7.0,8.0,66,8.8958,2026-12-04 21:00
+grow from leaf cores,MC,214,6.8,7.8,66,8.9375,2026-12-04 22:00
+grow from leaf cores,MC,215,6.5,7.7,66,8.9792,2026-12-04 23:00
+grow from leaf cores,MC,224,9.7,10.8,66,9.3542,2026-12-05 08:00
+grow from leaf cores,MC,225,9.6,10.8,66,9.3958,2026-12-05 09:00
+grow from leaf cores,MC,226,10.2,11.6,66,9.4375,2026-12-05 10:00
+grow from leaf cores,MC,227,10.4,11.8,66,9.4792,2026-12-05 11:00
+grow from leaf cores,MC,228,10.4,12.2,66,9.5208,2026-12-05 12:00
+grow from leaf cores,MC,229,10.7,12.3,66,9.5625,2026-12-05 13:00
+grow from leaf cores,MC,230,10.9,12.3,66,9.6042,2026-12-05 14:00
+grow from leaf cores,MC,231,10.9,12.5,66,9.6458,2026-12-05 15:00
+grow from leaf cores,MC,232,10.7,12.3,66,9.6875,2026-12-05 16:00
+grow from leaf cores,MC,233,10.8,12.3,66,9.7292,2026-12-05 17:00
+grow from leaf cores,MC,234,10.5,12.3,66,9.7708,2026-12-05 18:00
+grow from leaf cores,MC,235,10.3,11.8,66,9.8125,2026-12-05 19:00
+grow from leaf cores,MC,236,9.6,11.1,66,9.8542,2026-12-05 20:00
+grow from leaf cores,MC,237,9.2,10.6,66,9.8958,2026-12-05 21:00
+grow from leaf cores,MC,238,8.6,10.1,66,9.9375,2026-12-05 22:00
+grow from leaf cores,MC,239,8.5,10.2,66,9.9792,2026-12-05 23:00
+grow from leaf cores,MC,248,12.7,14.3,66,10.3542,2026-12-06 08:00
+grow from leaf cores,MC,249,12.4,14.4,66,10.3958,2026-12-06 09:00
+grow from leaf cores,MC,250,12.7,14.9,66,10.4375,2026-12-06 10:00
+grow from leaf cores,MC,251,12.8,15.2,66,10.4792,2026-12-06 11:00
+grow from leaf cores,MC,252,13.1,15.4,66,10.5208,2026-12-06 12:00
+grow from leaf cores,MC,253,13.1,15.4,66,10.5625,2026-12-06 13:00
+grow from leaf cores,MC,254,12.8,15.4,66,10.6042,2026-12-06 14:00
+grow from leaf cores,MC,255,12.6,15.2,66,10.6458,2026-12-06 15:00
+grow from leaf cores,MC,256,12.4,15.2,66,10.6875,2026-12-06 16:00
+grow from leaf cores,MC,257,12.4,15.2,66,10.7292,2026-12-06 17:00
+grow from leaf cores,MC,258,12.3,15.1,66,10.7708,2026-12-06 18:00
+grow from leaf cores,MC,259,12.4,15.2,66,10.8125,2026-12-06 19:00
+grow from leaf cores,MC,260,12.0,14.5,66,10.8542,2026-12-06 20:00
+grow from leaf cores,MC,261,11.1,13.3,66,10.8958,2026-12-06 21:00
+grow from leaf cores,MC,262,10.8,13.1,66,10.9375,2026-12-06 22:00
+grow from leaf cores,MC,263,10.8,13.0,66,10.9792,2026-12-06 23:00
+grow from leaf cores,MC,272,16.1,18.2,66,11.3542,2026-12-07 08:00
+grow from leaf cores,MC,273,16.0,18.3,66,11.3958,2026-12-07 09:00
+grow from leaf cores,MC,274,17.1,19.6,66,11.4375,2026-12-07 10:00
+grow from leaf cores,MC,275,17.0,19.1,66,11.4792,2026-12-07 11:00
+grow from leaf cores,MC,276,16.9,19.3,66,11.5208,2026-12-07 12:00
+grow from leaf cores,MC,277,17.5,19.8,66,11.5625,2026-12-07 13:00
+grow from leaf cores,MC,278,17.7,20.1,66,11.6042,2026-12-07 14:00
+grow from leaf cores,MC,279,17.0,19.8,66,11.6458,2026-12-07 15:00
+grow from leaf cores,MC,280,17.2,20.0,66,11.6875,2026-12-07 16:00
+grow from leaf cores,MC,281,17.1,19.8,66,11.7292,2026-12-07 17:00
+grow from leaf cores,MC,282,17.6,20.4,66,11.7708,2026-12-07 18:00
+grow from leaf cores,MC,283,17.9,20.4,66,11.8125,2026-12-07 19:00
+grow from leaf cores,MC,284,16.4,18.8,66,11.8542,2026-12-07 20:00
+grow from leaf cores,MC,285,15.4,17.6,66,11.8958,2026-12-07 21:00
+grow from leaf cores,MC,286,15.5,17.6,66,11.9375,2026-12-07 22:00
+grow from leaf cores,MC,287,15.6,17.5,66,11.9792,2026-12-07 23:00
+grow from leaf cores,MC,296,23.0,24.8,66,12.3542,2026-12-08 08:00
+grow from leaf cores,MC,297,23.2,25.3,66,12.3958,2026-12-08 09:00
+grow from leaf cores,MC,298,24.4,26.8,66,12.4375,2026-12-08 10:00
+grow from leaf cores,MC,299,26.1,28.1,66,12.4792,2026-12-08 11:00
+grow from leaf cores,MC,300,26.6,28.3,66,12.5208,2026-12-08 12:00
+grow from leaf cores,MC,301,26.9,28.6,66,12.5625,2026-12-08 13:00
+grow from leaf cores,MC,302,26.6,28.5,66,12.6042,2026-12-08 14:00
+grow from leaf cores,MC,303,26.2,27.9,66,12.6458,2026-12-08 15:00
+grow from leaf cores,MC,304,26.2,28.3,66,12.6875,2026-12-08 16:00
+grow from leaf cores,MC,305,26.5,28.4,66,12.7292,2026-12-08 17:00
+grow from leaf cores,MC,306,26.2,28.3,66,12.7708,2026-12-08 18:00
+grow from leaf cores,MC,307,26.0,27.9,66,12.8125,2026-12-08 19:00
+grow from leaf cores,MC,308,22.6,24.9,66,12.8542,2026-12-08 20:00
+grow from leaf cores,MC,309,21.1,22.6,66,12.8958,2026-12-08 21:00
+grow from leaf cores,MC,310,20.3,21.6,66,12.9375,2026-12-08 22:00
+grow from leaf cores,MC,311,20.6,21.9,66,12.9792,2026-12-08 23:00
+grow from leaf cores,MC,320,31.6,33.0,66,13.3542,2026-12-09 08:00
+grow from leaf cores,MC,321,32.3,33.9,66,13.3958,2026-12-09 09:00
+grow from leaf cores,MC,322,29.4,32.2,16,13.4375,2026-12-09 10:00
+grow from leaf cores,MC,324,39.7,39.8,66,13.5208,2026-12-09 12:00
+grow from leaf cores,MC,325,40.5,40.7,66,13.5625,2026-12-09 13:00
+grow from leaf cores,MC,326,41.2,41.4,66,13.6042,2026-12-09 14:00
+grow from leaf cores,MC,327,41.4,41.8,66,13.6458,2026-12-09 15:00
+grow from leaf cores,MC,328,42.0,42.1,66,13.6875,2026-12-09 16:00
+grow from leaf cores,MC,329,41.5,41.6,66,13.7292,2026-12-09 17:00
+grow from leaf cores,MC,330,41.8,42.0,66,13.7708,2026-12-09 18:00
+grow from leaf cores,MC,331,42.2,42.1,66,13.8125,2026-12-09 19:00
+grow from leaf cores,MC,332,40.0,39.4,66,13.8542,2026-12-09 20:00
+grow from leaf cores,MC,333,37.1,35.5,66,13.8958,2026-12-09 21:00
+grow from leaf cores,MC,334,35.9,34.2,66,13.9375,2026-12-09 22:00
+grow from leaf cores,MC,335,35.2,33.7,66,13.9792,2026-12-09 23:00
+grow from leaf cores,MC,344,49.1,48.0,66,14.3542,2026-12-10 08:00
+grow from leaf cores,MC,345,51.0,50.8,66,14.3958,2026-12-10 09:00
+grow from leaf cores,MC,346,54.8,54.8,66,14.4375,2026-12-10 10:00
+grow from leaf cores,MC,347,57.0,56.4,66,14.4792,2026-12-10 11:00
+grow from leaf cores,MC,348,57.3,56.9,66,14.5208,2026-12-10 12:00
+grow from leaf cores,MC,349,58.0,57.6,66,14.5625,2026-12-10 13:00
+grow from leaf cores,MC,350,58.4,58.1,66,14.6042,2026-12-10 14:00
+grow from leaf cores,MC,351,58.2,58.3,66,14.6458,2026-12-10 15:00
+grow from leaf cores,MC,352,58.0,58.2,66,14.6875,2026-12-10 16:00
+grow from leaf cores,MC,353,57.4,57.8,66,14.7292,2026-12-10 17:00
+grow from leaf cores,MC,354,57.8,58.1,66,14.7708,2026-12-10 18:00
+grow from leaf cores,MC,355,58.2,58.9,66,14.8125,2026-12-10 19:00
+grow from leaf cores,MC,356,54.8,54.9,66,14.8542,2026-12-10 20:00
+grow from leaf cores,MC,357,51.1,50.3,66,14.8958,2026-12-10 21:00
+grow from leaf cores,MC,358,50.1,48.7,66,14.9375,2026-12-10 22:00
+grow from leaf cores,MC,359,49.5,48.0,66,14.9792,2026-12-10 23:00
+grow from leaf cores,MC,368,66.2,66.0,66,15.3542,2026-12-11 08:00
+grow from leaf cores,MC,369,67.9,68.1,66,15.3958,2026-12-11 09:00
+grow from leaf cores,MC,370,72.3,72.5,66,15.4375,2026-12-11 10:00
+grow from leaf cores,MC,371,69.2,72.2,66,15.4792,2026-12-11 11:00
+grow from leaf cores,MC,372,68.8,72.8,66,15.5208,2026-12-11 12:00
+grow from leaf cores,MC,373,70.8,74.7,66,15.5625,2026-12-11 13:00
+grow from leaf cores,MC,374,72.0,76.5,66,15.6042,2026-12-11 14:00
+grow from leaf cores,MC,375,72.9,77.4,66,15.6458,2026-12-11 15:00
+grow from leaf cores,MC,376,72.6,77.4,66,15.6875,2026-12-11 16:00
+grow from leaf cores,MC,377,72.4,77.4,66,15.7292,2026-12-11 17:00
+grow from leaf cores,MC,378,73.3,78.3,66,15.7708,2026-12-11 18:00
+grow from leaf cores,MC,379,74.7,79.5,66,15.8125,2026-12-11 19:00
+grow from leaf cores,MC,380,71.5,74.0,66,15.8542,2026-12-11 20:00
+grow from leaf cores,MC,381,66.4,67.2,66,15.8958,2026-12-11 21:00
+grow from leaf cores,MC,382,62.8,63.5,66,15.9375,2026-12-11 22:00
+grow from leaf cores,MC,383,62.7,62.9,66,15.9792,2026-12-11 23:00
+grow from leaf cores,MC,392,85.5,88.4,66,16.3542,2026-12-12 08:00
+grow from leaf cores,MC,393,91.3,93.7,66,16.3958,2026-12-12 09:00
+grow from leaf cores,MC,394,95.4,99.9,66,16.4375,2026-12-12 10:00
+grow from leaf cores,MC,395,98.1,103.2,66,16.4792,2026-12-12 11:00
+grow from leaf cores,MC,396,99.6,104.1,66,16.5208,2026-12-12 12:00
+grow from leaf cores,MC,397,100.8,105.6,66,16.5625,2026-12-12 13:00
+grow from leaf cores,MC,398,101.4,106.2,66,16.6042,2026-12-12 14:00
+grow from leaf cores,MC,399,100.8,106.4,66,16.6458,2026-12-12 15:00
+grow from leaf cores,MC,400,101.9,107.1,66,16.6875,2026-12-12 16:00
+grow from leaf cores,MC,401,100.7,106.5,66,16.7292,2026-12-12 17:00
+grow from leaf cores,MC,402,101.8,107.4,66,16.7708,2026-12-12 18:00
+grow from leaf cores,MC,403,103.0,108.5,66,16.8125,2026-12-12 19:00
+grow from leaf cores,MC,404,93.4,96.8,66,16.8542,2026-12-12 20:00
+grow from leaf cores,MC,405,83.9,85.5,66,16.8958,2026-12-12 21:00
+grow from leaf cores,MC,406,81.1,82.2,66,16.9375,2026-12-12 22:00
+grow from leaf cores,MC,407,80.4,80.9,66,16.9792,2026-12-12 23:00
+grow from leaf cores,MC,416,111.9,113.3,66,17.3542,2026-12-13 08:00
+grow from leaf cores,MC,417,118.3,120.5,66,17.3958,2026-12-13 09:00
+grow from leaf cores,MC,418,125.1,129.6,66,17.4375,2026-12-13 10:00
+grow from leaf cores,MC,419,127.9,133.9,66,17.4792,2026-12-13 11:00
+grow from leaf cores,MC,420,130.5,136.8,66,17.5208,2026-12-13 12:00
+grow from leaf cores,MC,421,133.1,138.9,66,17.5625,2026-12-13 13:00
+grow from leaf cores,MC,422,133.8,140.1,66,17.6042,2026-12-13 14:00
+grow from leaf cores,MC,423,133.7,140.3,66,17.6458,2026-12-13 15:00
+grow from leaf cores,MC,424,133.5,140.7,66,17.6875,2026-12-13 16:00
+grow from leaf cores,MC,425,133.4,140.8,66,17.7292,2026-12-13 17:00
+grow from leaf cores,MC,426,135.1,142.6,66,17.7708,2026-12-13 18:00
+grow from leaf cores,MC,427,134.6,141.3,66,17.8125,2026-12-13 19:00
+grow from leaf cores,MC,428,121.8,125.3,66,17.8542,2026-12-13 20:00
+grow from leaf cores,MC,429,106.9,109.4,66,17.8958,2026-12-13 21:00
+grow from leaf cores,MC,430,101.8,104.2,66,17.9375,2026-12-13 22:00
+grow from leaf cores,MC,431,100.1,101.7,66,17.9792,2026-12-13 23:00
+grow from leaf cores,MC,440,147.9,150.7,66,18.3542,2026-12-14 08:00
+grow from leaf cores,MC,441,154.0,158.0,66,18.3958,2026-12-14 09:00
+grow from leaf cores,MC,442,161.2,165.4,66,18.4375,2026-12-14 10:00
+grow from leaf cores,MC,443,173.7,178.8,66,18.4792,2026-12-14 11:00
+grow from leaf cores,MC,444,180.4,183.7,66,18.5208,2026-12-14 12:00
+grow from leaf cores,MC,445,186.2,188.6,66,18.5625,2026-12-14 13:00
+grow from leaf cores,MC,446,189.3,191.8,66,18.6042,2026-12-14 14:00
+grow from leaf cores,MC,447,191.0,193.5,66,18.6458,2026-12-14 15:00
+grow from leaf cores,MC,448,191.5,194.2,66,18.6875,2026-12-14 16:00
+grow from leaf cores,MC,449,190.0,193.5,66,18.7292,2026-12-14 17:00
+grow from leaf cores,MC,450,190.7,193.9,66,18.7708,2026-12-14 18:00
+grow from leaf cores,MC,451,184.3,185.9,66,18.8125,2026-12-14 19:00
+grow from leaf cores,MC,452,161.6,158.3,66,18.8542,2026-12-14 20:00
+grow from leaf cores,MC,453,142.3,136.7,66,18.8958,2026-12-14 21:00
+grow from leaf cores,MC,454,136.7,129.7,66,18.9375,2026-12-14 22:00
+grow from leaf cores,MC,455,134.5,126.7,66,18.9792,2026-12-14 23:00
+grow from leaf cores,MC,464,215.8,209.8,66,19.3542,2026-12-15 08:00
+grow from leaf cores,MC,465,226.7,224.7,66,19.3958,2026-12-15 09:00
+grow from leaf cores,MC,466,236.2,236.5,66,19.4375,2026-12-15 10:00
+grow from leaf cores,MC,467,244.5,244.1,66,19.4792,2026-12-15 11:00
+grow from leaf cores,MC,468,246.8,245.9,66,19.5208,2026-12-15 12:00
+grow from leaf cores,MC,469,249.7,249.4,66,19.5625,2026-12-15 13:00
+grow from leaf cores,MC,470,251.8,252.5,66,19.6042,2026-12-15 14:00
+grow from leaf cores,MC,471,253.0,254.8,66,19.6458,2026-12-15 15:00
+grow from leaf cores,MC,472,254.9,256.6,66,19.6875,2026-12-15 16:00
+grow from leaf cores,MC,473,255.0,257.4,66,19.7292,2026-12-15 17:00
+grow from leaf cores,MC,474,256.1,258.9,66,19.7708,2026-12-15 18:00
+grow from leaf cores,MC,475,248.5,248.9,66,19.8125,2026-12-15 19:00
+grow from leaf cores,MC,476,216.4,211.0,66,19.8542,2026-12-15 20:00
+grow from leaf cores,MC,477,190.9,181.2,66,19.8958,2026-12-15 21:00
+grow from leaf cores,MC,478,183.4,173.1,66,19.9375,2026-12-15 22:00
+grow from leaf cores,MC,479,182.5,171.2,66,19.9792,2026-12-15 23:00
+grow from leaf cores,MC,488,271.6,263.0,66,20.3542,2026-12-16 08:00
+grow from leaf cores,MC,489,289.3,284.2,66,20.3958,2026-12-16 09:00
+grow from leaf cores,MC,490,299.2,297.7,66,20.4375,2026-12-16 10:00
+grow from leaf cores,MC,491,308.8,308.7,66,20.4792,2026-12-16 11:00
+grow from leaf cores,MC,492,312.1,311.8,66,20.5208,2026-12-16 12:00
+grow from leaf cores,MC,493,315.1,313.8,66,20.5625,2026-12-16 13:00
+grow from leaf cores,MC,494,317.3,315.7,66,20.6042,2026-12-16 14:00
+grow from leaf cores,MC,495,318.8,317.5,66,20.6458,2026-12-16 15:00
+grow from leaf cores,MC,496,321.1,319.7,66,20.6875,2026-12-16 16:00
+grow from leaf cores,MC,497,321.3,320.0,66,20.7292,2026-12-16 17:00
+grow from leaf cores,MC,498,322.6,322.4,66,20.7708,2026-12-16 18:00
+grow from leaf cores,MC,499,317.3,317.0,66,20.8125,2026-12-16 19:00
+grow from leaf cores,MC,500,287.8,280.9,66,20.8542,2026-12-16 20:00
+grow from leaf cores,MC,501,248.9,236.2,66,20.8958,2026-12-16 21:00
+grow from leaf cores,MC,502,232.6,218.5,66,20.9375,2026-12-16 22:00
+grow from leaf cores,MC,503,230.0,213.7,66,20.9792,2026-12-16 23:00
+grow from leaf cores,MC,512,342.5,327.6,66,21.3542,2026-12-17 08:00
+grow from leaf cores,MC,513,370.9,358.6,66,21.3958,2026-12-17 09:00
+grow from leaf cores,MC,514,394.2,385.9,66,21.4375,2026-12-17 10:00
+grow from leaf cores,MC,515,400.8,392.5,66,21.4792,2026-12-17 11:00
+grow from leaf cores,MC,516,408.4,400.4,66,21.5208,2026-12-17 12:00
+grow from leaf cores,MC,517,411.6,404.4,66,21.5625,2026-12-17 13:00
+grow from leaf cores,MC,518,413.0,406.3,66,21.6042,2026-12-17 14:00
+grow from leaf cores,MC,519,415.5,410.0,66,21.6458,2026-12-17 15:00
+grow from leaf cores,MC,520,416.0,411.8,66,21.6875,2026-12-17 16:00
+grow from leaf cores,MC,521,415.3,412.1,66,21.7292,2026-12-17 17:00
+grow from leaf cores,MC,522,416.0,413.2,66,21.7708,2026-12-17 18:00
+grow from leaf cores,MC,523,403.6,394.9,66,21.8125,2026-12-17 19:00
+grow from leaf cores,MC,524,339.4,325.7,66,21.8542,2026-12-17 20:00
+grow from leaf cores,MC,525,294.6,276.1,66,21.8958,2026-12-17 21:00
+grow from leaf cores,MC,526,282.1,261.7,66,21.9375,2026-12-17 22:00
+grow from leaf cores,MC,527,278.5,257.8,66,21.9792,2026-12-17 23:00
+grow from leaf cores,MC,536,416.6,394.0,66,22.3542,2026-12-18 08:00
+grow from leaf cores,MC,537,454.7,435.2,66,22.3958,2026-12-18 09:00
+grow from leaf cores,MC,538,481.3,461.3,66,22.4375,2026-12-18 10:00
+grow from leaf cores,MC,539,488.4,469.3,66,22.4792,2026-12-18 11:00
+grow from leaf cores,MC,540,494.0,481.8,66,22.5208,2026-12-18 12:00
+grow from leaf cores,MC,541,488.2,480.7,66,22.5625,2026-12-18 13:00
+grow from leaf cores,MC,542,491.0,482.8,66,22.6042,2026-12-18 14:00
+grow from leaf cores,MC,543,497.4,489.3,66,22.6458,2026-12-18 15:00
+grow from leaf cores,MC,544,500.8,492.6,66,22.6875,2026-12-18 16:00
+grow from leaf cores,MC,545,505.0,495.8,66,22.7292,2026-12-18 17:00
+grow from leaf cores,MC,546,505.7,497.6,66,22.7708,2026-12-18 18:00
+grow from leaf cores,MC,547,495.3,476.7,66,22.8125,2026-12-18 19:00
+grow from leaf cores,MC,548,427.0,398.2,66,22.8542,2026-12-18 20:00
+grow from leaf cores,MC,549,379.2,342.7,66,22.8958,2026-12-18 21:00
+grow from leaf cores,MC,550,363.0,325.2,66,22.9375,2026-12-18 22:00
+grow from leaf cores,MC,551,357.3,316.9,66,22.9792,2026-12-18 23:00
+grow from leaf cores,MC,560,520.7,503.2,66,23.3542,2026-12-19 08:00
+grow from leaf cores,MC,561,581.9,554.7,66,23.3958,2026-12-19 09:00
+grow from leaf cores,MC,562,627.5,608.5,66,23.4375,2026-12-19 10:00
+grow from leaf cores,MC,563,649.6,628.9,66,23.4792,2026-12-19 11:00
+grow from leaf cores,MC,564,664.1,643.8,66,23.5208,2026-12-19 12:00
+grow from leaf cores,MC,565,667.9,650.7,66,23.5625,2026-12-19 13:00
+grow from leaf cores,MC,566,674.6,659.7,66,23.6042,2026-12-19 14:00
+grow from leaf cores,MC,567,679.8,665.9,66,23.6458,2026-12-19 15:00
+grow from leaf cores,MC,568,680.8,667.7,66,23.6875,2026-12-19 16:00
+grow from leaf cores,MC,569,681.4,668.3,66,23.7292,2026-12-19 17:00
+grow from leaf cores,MC,570,681.6,667.2,66,23.7708,2026-12-19 18:00
+grow from leaf cores,MC,571,652.8,627.5,66,23.8125,2026-12-19 19:00
+grow from leaf cores,MC,572,536.1,495.4,66,23.8542,2026-12-19 20:00
+grow from leaf cores,MC,573,473.5,436.0,66,23.8958,2026-12-19 21:00
+grow from leaf cores,MC,574,455.0,415.7,66,23.9375,2026-12-19 22:00
+grow from leaf cores,MC,575,455.6,406.7,66,23.9792,2026-12-19 23:00
+grow from leaf cores,MC,584,665.0,611.0,66,24.3542,2026-12-20 08:00
+grow from leaf cores,MC,585,723.9,695.6,66,24.3958,2026-12-20 09:00
+grow from leaf cores,MC,586,793.0,812.7,66,24.4375,2026-12-20 10:00
+grow from leaf cores,MC,587,803.7,828.6,66,24.4792,2026-12-20 11:00
+grow from leaf cores,MC,588,822.2,879.5,66,24.5208,2026-12-20 12:00
+grow from leaf cores,MC,589,834.0,890.2,61,24.5625,2026-12-20 13:00
+grow from leaf cores,MC,590,844.9,895.3,61,24.6042,2026-12-20 14:00
+grow from leaf cores,MC,591,850.8,894.0,61,24.6458,2026-12-20 15:00
+grow from leaf cores,MC,592,852.5,901.3,61,24.6875,2026-12-20 16:00
+grow from leaf cores,MC,593,849.1,895.0,61,24.7292,2026-12-20 17:00
+grow from leaf cores,MC,594,844.3,893.6,61,24.7708,2026-12-20 18:00
+grow from leaf cores,MC,595,798.6,784.9,66,24.8125,2026-12-20 19:00
+grow from leaf cores,MC,596,696.0,631.5,66,24.8542,2026-12-20 20:00
+grow from leaf cores,MC,597,619.1,563.5,66,24.8958,2026-12-20 21:00
+grow from leaf cores,MC,598,586.9,543.0,66,24.9375,2026-12-20 22:00
+grow from leaf cores,ZE96,15,0.0,0.0,7,0.6458,2026-11-26 15:00
+grow from leaf cores,ZE96,34,8.0,9.1,64,1.4375,2026-11-27 10:00
+grow from leaf cores,ZE96,35,9.0,8.4,64,1.4792,2026-11-27 11:00
+grow from leaf cores,ZE96,36,10.3,10.3,64,1.5208,2026-11-27 12:00
+grow from leaf cores,ZE96,37,9.9,9.2,64,1.5625,2026-11-27 13:00
+grow from leaf cores,ZE96,38,10.3,9.0,64,1.6042,2026-11-27 14:00
+grow from leaf cores,ZE96,39,10.7,9.5,64,1.6458,2026-11-27 15:00
+grow from leaf cores,ZE96,40,10.4,9.0,64,1.6875,2026-11-27 16:00
+grow from leaf cores,ZE96,41,10.8,9.1,64,1.7292,2026-11-27 17:00
+grow from leaf cores,ZE96,42,10.5,8.9,64,1.7708,2026-11-27 18:00
+grow from leaf cores,ZE96,43,10.3,8.5,64,1.8125,2026-11-27 19:00
+grow from leaf cores,ZE96,44,9.7,8.4,64,1.8542,2026-11-27 20:00
+grow from leaf cores,ZE96,45,9.8,7.6,64,1.8958,2026-11-27 21:00
+grow from leaf cores,ZE96,46,9.3,7.8,64,1.9375,2026-11-27 22:00
+grow from leaf cores,ZE96,47,8.7,7.2,64,1.9792,2026-11-27 23:00
+grow from leaf cores,ZE96,56,9.9,9.0,64,2.3542,2026-11-28 08:00
+grow from leaf cores,ZE96,57,11.5,9.4,64,2.3958,2026-11-28 09:00
+grow from leaf cores,ZE96,58,11.9,9.9,64,2.4375,2026-11-28 10:00
+grow from leaf cores,ZE96,59,12.6,10.0,64,2.4792,2026-11-28 11:00
+grow from leaf cores,ZE96,60,12.4,10.2,64,2.5208,2026-11-28 12:00
+grow from leaf cores,ZE96,61,12.8,10.2,64,2.5625,2026-11-28 13:00
+grow from leaf cores,ZE96,62,13.3,10.3,64,2.6042,2026-11-28 14:00
+grow from leaf cores,ZE96,63,12.8,10.5,64,2.6458,2026-11-28 15:00
+grow from leaf cores,ZE96,64,13.0,10.4,64,2.6875,2026-11-28 16:00
+grow from leaf cores,ZE96,65,13.1,10.2,64,2.7292,2026-11-28 17:00
+grow from leaf cores,ZE96,66,13.3,10.1,64,2.7708,2026-11-28 18:00
+grow from leaf cores,ZE96,67,12.8,10.0,64,2.8125,2026-11-28 19:00
+grow from leaf cores,ZE96,68,12.1,9.0,64,2.8542,2026-11-28 20:00
+grow from leaf cores,ZE96,69,11.4,8.6,64,2.8958,2026-11-28 21:00
+grow from leaf cores,ZE96,70,10.9,8.6,64,2.9375,2026-11-28 22:00
+grow from leaf cores,ZE96,71,10.7,8.3,64,2.9792,2026-11-28 23:00
+grow from leaf cores,ZE96,80,12.1,10.0,64,3.3542,2026-11-29 08:00
+grow from leaf cores,ZE96,81,13.8,10.2,64,3.3958,2026-11-29 09:00
+grow from leaf cores,ZE96,82,14.1,11.1,64,3.4375,2026-11-29 10:00
+grow from leaf cores,ZE96,83,14.5,11.1,64,3.4792,2026-11-29 11:00
+grow from leaf cores,ZE96,84,14.5,11.1,64,3.5208,2026-11-29 12:00
+grow from leaf cores,ZE96,85,14.5,11.5,64,3.5625,2026-11-29 13:00
+grow from leaf cores,ZE96,86,14.4,11.5,64,3.6042,2026-11-29 14:00
+grow from leaf cores,ZE96,87,14.4,11.6,64,3.6458,2026-11-29 15:00
+grow from leaf cores,ZE96,88,14.5,11.7,64,3.6875,2026-11-29 16:00
+grow from leaf cores,ZE96,89,14.6,11.6,64,3.7292,2026-11-29 17:00
+grow from leaf cores,ZE96,90,14.7,11.6,64,3.7708,2026-11-29 18:00
+grow from leaf cores,ZE96,91,14.2,11.5,64,3.8125,2026-11-29 19:00
+grow from leaf cores,ZE96,92,13.8,10.5,64,3.8542,2026-11-29 20:00
+grow from leaf cores,ZE96,93,13.1,10.2,64,3.8958,2026-11-29 21:00
+grow from leaf cores,ZE96,94,12.7,10.2,64,3.9375,2026-11-29 22:00
+grow from leaf cores,ZE96,95,12.6,10.0,64,3.9792,2026-11-29 23:00
+grow from leaf cores,ZE96,104,11.7,9.5,64,4.3542,2026-11-30 08:00
+grow from leaf cores,ZE96,105,12.9,10.4,64,4.3958,2026-11-30 09:00
+grow from leaf cores,ZE96,106,14.4,11.7,66,4.4375,2026-11-30 10:00
+grow from leaf cores,ZE96,107,19.7,15.2,19,4.4792,2026-11-30 11:00
+grow from leaf cores,ZE96,108,20.1,14.2,19,4.5208,2026-11-30 12:00
+grow from leaf cores,ZE96,109,17.3,12.8,66,4.5625,2026-11-30 13:00
+grow from leaf cores,ZE96,110,17.4,13.2,66,4.6042,2026-11-30 14:00
+grow from leaf cores,ZE96,111,17.7,13.4,66,4.6458,2026-11-30 15:00
+grow from leaf cores,ZE96,112,18.2,13.0,66,4.6875,2026-11-30 16:00
+grow from leaf cores,ZE96,113,18.3,13.0,66,4.7292,2026-11-30 17:00
+grow from leaf cores,ZE96,114,18.5,12.7,66,4.7708,2026-11-30 18:00
+grow from leaf cores,ZE96,115,18.4,11.8,66,4.8125,2026-11-30 19:00
+grow from leaf cores,ZE96,116,16.7,11.3,66,4.8542,2026-11-30 20:00
+grow from leaf cores,ZE96,117,16.3,10.3,66,4.8958,2026-11-30 21:00
+grow from leaf cores,ZE96,118,15.9,9.8,66,4.9375,2026-11-30 22:00
+grow from leaf cores,ZE96,119,15.5,9.8,66,4.9792,2026-11-30 23:00
+grow from leaf cores,ZE96,128,17.9,11.4,66,5.3542,2026-12-01 08:00
+grow from leaf cores,ZE96,129,19.4,13.2,66,5.3958,2026-12-01 09:00
+grow from leaf cores,ZE96,130,21.1,13.9,66,5.4375,2026-12-01 10:00
+grow from leaf cores,ZE96,131,22.2,14.3,66,5.4792,2026-12-01 11:00
+grow from leaf cores,ZE96,132,23.0,14.6,66,5.5208,2026-12-01 12:00
+grow from leaf cores,ZE96,133,22.9,14.9,66,5.5625,2026-12-01 13:00
+grow from leaf cores,ZE96,134,23.5,14.8,66,5.6042,2026-12-01 14:00
+grow from leaf cores,ZE96,135,23.4,15.0,66,5.6458,2026-12-01 15:00
+grow from leaf cores,ZE96,136,23.3,14.5,66,5.6875,2026-12-01 16:00
+grow from leaf cores,ZE96,137,23.1,14.9,66,5.7292,2026-12-01 17:00
+grow from leaf cores,ZE96,138,22.7,14.8,66,5.7708,2026-12-01 18:00
+grow from leaf cores,ZE96,139,22.1,14.0,66,5.8125,2026-12-01 19:00
+grow from leaf cores,ZE96,140,20.6,12.8,66,5.8542,2026-12-01 20:00
+grow from leaf cores,ZE96,141,19.9,12.3,66,5.8958,2026-12-01 21:00
+grow from leaf cores,ZE96,142,19.3,11.8,66,5.9375,2026-12-01 22:00
+grow from leaf cores,ZE96,143,19.4,11.6,66,5.9792,2026-12-01 23:00
+grow from leaf cores,ZE96,152,19.0,12.3,66,6.3542,2026-12-02 08:00
+grow from leaf cores,ZE96,153,20.9,13.3,66,6.3958,2026-12-02 09:00
+grow from leaf cores,ZE96,156,25.5,16.1,66,6.5208,2026-12-02 12:00
+grow from leaf cores,ZE96,157,25.9,16.2,66,6.5625,2026-12-02 13:00
+grow from leaf cores,ZE96,158,25.9,16.6,66,6.6042,2026-12-02 14:00
+grow from leaf cores,ZE96,159,26.4,16.7,66,6.6458,2026-12-02 15:00
+grow from leaf cores,ZE96,160,26.4,16.7,66,6.6875,2026-12-02 16:00
+grow from leaf cores,ZE96,161,26.8,17.1,66,6.7292,2026-12-02 17:00
+grow from leaf cores,ZE96,162,26.4,17.0,66,6.7708,2026-12-02 18:00
+grow from leaf cores,ZE96,163,26.2,17.1,66,6.8125,2026-12-02 19:00
+grow from leaf cores,ZE96,164,25.2,15.7,66,6.8542,2026-12-02 20:00
+grow from leaf cores,ZE96,165,24.7,15.8,66,6.8958,2026-12-02 21:00
+grow from leaf cores,ZE96,166,25.2,16.4,66,6.9375,2026-12-02 22:00
+grow from leaf cores,ZE96,167,24.3,16.0,66,6.9792,2026-12-02 23:00
+grow from leaf cores,ZE96,176,25.5,15.8,66,7.3542,2026-12-03 08:00
+grow from leaf cores,ZE96,177,26.6,17.5,66,7.3958,2026-12-03 09:00
+grow from leaf cores,ZE96,178,28.5,18.6,66,7.4375,2026-12-03 10:00
+grow from leaf cores,ZE96,179,29.1,20.1,66,7.4792,2026-12-03 11:00
+grow from leaf cores,ZE96,180,29.9,21.2,66,7.5208,2026-12-03 12:00
+grow from leaf cores,ZE96,181,29.8,19.4,66,7.5625,2026-12-03 13:00
+grow from leaf cores,ZE96,182,30.0,19.5,66,7.6042,2026-12-03 14:00
+grow from leaf cores,ZE96,183,30.5,20.6,66,7.6458,2026-12-03 15:00
+grow from leaf cores,ZE96,184,28.8,19.4,66,7.6875,2026-12-03 16:00
+grow from leaf cores,ZE96,185,29.1,18.7,66,7.7292,2026-12-03 17:00
+grow from leaf cores,ZE96,186,28.1,18.6,66,7.7708,2026-12-03 18:00
+grow from leaf cores,ZE96,187,27.0,17.7,66,7.8125,2026-12-03 19:00
+grow from leaf cores,ZE96,188,25.6,16.6,66,7.8542,2026-12-03 20:00
+grow from leaf cores,ZE96,189,24.9,15.8,66,7.8958,2026-12-03 21:00
+grow from leaf cores,ZE96,190,24.2,15.9,66,7.9375,2026-12-03 22:00
+grow from leaf cores,ZE96,191,24.7,15.7,66,7.9792,2026-12-03 23:00
+grow from leaf cores,ZE96,200,25.7,18.1,66,8.3542,2026-12-04 08:00
+grow from leaf cores,ZE96,201,27.5,18.9,66,8.3958,2026-12-04 09:00
+grow from leaf cores,ZE96,204,28.9,21.0,66,8.5208,2026-12-04 12:00
+grow from leaf cores,ZE96,207,7.0,8.1,66,8.6458,2026-12-04 15:00
+grow from leaf cores,ZE96,208,7.2,8.2,66,8.6875,2026-12-04 16:00
+grow from leaf cores,ZE96,209,7.6,8.4,66,8.7292,2026-12-04 17:00
+grow from leaf cores,ZE96,210,7.3,8.3,66,8.7708,2026-12-04 18:00
+grow from leaf cores,ZE96,211,7.0,8.0,66,8.8125,2026-12-04 19:00
+grow from leaf cores,ZE96,212,6.8,7.7,66,8.8542,2026-12-04 20:00
+grow from leaf cores,ZE96,213,6.5,7.4,66,8.8958,2026-12-04 21:00
+grow from leaf cores,ZE96,214,6.4,7.2,66,8.9375,2026-12-04 22:00
+grow from leaf cores,ZE96,215,6.1,6.9,66,8.9792,2026-12-04 23:00
+grow from leaf cores,ZE96,224,8.4,10.0,66,9.3542,2026-12-05 08:00
+grow from leaf cores,ZE96,225,8.6,9.9,66,9.3958,2026-12-05 09:00
+grow from leaf cores,ZE96,226,9.1,10.5,66,9.4375,2026-12-05 10:00
+grow from leaf cores,ZE96,227,9.2,10.8,66,9.4792,2026-12-05 11:00
+grow from leaf cores,ZE96,228,9.6,10.8,66,9.5208,2026-12-05 12:00
+grow from leaf cores,ZE96,229,9.7,11.0,66,9.5625,2026-12-05 13:00
+grow from leaf cores,ZE96,230,9.7,10.9,66,9.6042,2026-12-05 14:00
+grow from leaf cores,ZE96,231,9.8,11.0,66,9.6458,2026-12-05 15:00
+grow from leaf cores,ZE96,232,9.8,11.1,66,9.6875,2026-12-05 16:00
+grow from leaf cores,ZE96,233,9.7,11.0,66,9.7292,2026-12-05 17:00
+grow from leaf cores,ZE96,234,9.6,11.2,66,9.7708,2026-12-05 18:00
+grow from leaf cores,ZE96,235,9.3,10.9,66,9.8125,2026-12-05 19:00
+grow from leaf cores,ZE96,236,8.6,9.8,66,9.8542,2026-12-05 20:00
+grow from leaf cores,ZE96,237,8.4,9.5,66,9.8958,2026-12-05 21:00
+grow from leaf cores,ZE96,238,8.0,9.2,66,9.9375,2026-12-05 22:00
+grow from leaf cores,ZE96,239,7.9,9.4,66,9.9792,2026-12-05 23:00
+grow from leaf cores,ZE96,248,11.1,12.6,66,10.3542,2026-12-06 08:00
+grow from leaf cores,ZE96,249,10.9,12.9,66,10.3958,2026-12-06 09:00
+grow from leaf cores,ZE96,250,11.3,13.6,66,10.4375,2026-12-06 10:00
+grow from leaf cores,ZE96,251,11.5,13.7,66,10.4792,2026-12-06 11:00
+grow from leaf cores,ZE96,252,11.7,13.8,66,10.5208,2026-12-06 12:00
+grow from leaf cores,ZE96,253,11.6,13.8,66,10.5625,2026-12-06 13:00
+grow from leaf cores,ZE96,254,11.6,13.8,66,10.6042,2026-12-06 14:00
+grow from leaf cores,ZE96,255,11.3,13.6,66,10.6458,2026-12-06 15:00
+grow from leaf cores,ZE96,256,11.3,13.7,66,10.6875,2026-12-06 16:00
+grow from leaf cores,ZE96,257,11.2,13.8,66,10.7292,2026-12-06 17:00
+grow from leaf cores,ZE96,258,11.0,13.7,66,10.7708,2026-12-06 18:00
+grow from leaf cores,ZE96,259,10.8,13.6,66,10.8125,2026-12-06 19:00
+grow from leaf cores,ZE96,260,10.2,12.6,66,10.8542,2026-12-06 20:00
+grow from leaf cores,ZE96,261,9.7,11.8,66,10.8958,2026-12-06 21:00
+grow from leaf cores,ZE96,262,9.5,11.6,66,10.9375,2026-12-06 22:00
+grow from leaf cores,ZE96,263,9.5,11.5,66,10.9792,2026-12-06 23:00
+grow from leaf cores,ZE96,272,12.6,15.5,66,11.3542,2026-12-07 08:00
+grow from leaf cores,ZE96,273,13.3,16.2,66,11.3958,2026-12-07 09:00
+grow from leaf cores,ZE96,274,14.4,17.0,66,11.4375,2026-12-07 10:00
+grow from leaf cores,ZE96,275,14.3,16.5,66,11.4792,2026-12-07 11:00
+grow from leaf cores,ZE96,276,14.2,16.6,66,11.5208,2026-12-07 12:00
+grow from leaf cores,ZE96,277,14.8,16.8,66,11.5625,2026-12-07 13:00
+grow from leaf cores,ZE96,278,15.0,17.1,66,11.6042,2026-12-07 14:00
+grow from leaf cores,ZE96,279,14.6,16.8,66,11.6458,2026-12-07 15:00
+grow from leaf cores,ZE96,280,14.6,16.7,66,11.6875,2026-12-07 16:00
+grow from leaf cores,ZE96,281,14.6,16.8,66,11.7292,2026-12-07 17:00
+grow from leaf cores,ZE96,282,14.9,17.1,66,11.7708,2026-12-07 18:00
+grow from leaf cores,ZE96,283,14.9,17.2,66,11.8125,2026-12-07 19:00
+grow from leaf cores,ZE96,284,14.1,16.0,66,11.8542,2026-12-07 20:00
+grow from leaf cores,ZE96,285,13.3,14.6,66,11.8958,2026-12-07 21:00
+grow from leaf cores,ZE96,286,13.3,14.2,66,11.9375,2026-12-07 22:00
+grow from leaf cores,ZE96,287,13.3,14.4,66,11.9792,2026-12-07 23:00
+grow from leaf cores,ZE96,296,18.9,20.7,66,12.3542,2026-12-08 08:00
+grow from leaf cores,ZE96,297,19.1,21.3,66,12.3958,2026-12-08 09:00
+grow from leaf cores,ZE96,298,20.5,22.2,66,12.4375,2026-12-08 10:00
+grow from leaf cores,ZE96,299,21.5,22.5,66,12.4792,2026-12-08 11:00
+grow from leaf cores,ZE96,300,21.6,22.6,66,12.5208,2026-12-08 12:00
+grow from leaf cores,ZE96,301,22.0,22.9,66,12.5625,2026-12-08 13:00
+grow from leaf cores,ZE96,302,21.7,23.0,66,12.6042,2026-12-08 14:00
+grow from leaf cores,ZE96,303,21.6,22.9,66,12.6458,2026-12-08 15:00
+grow from leaf cores,ZE96,304,22.0,23.1,66,12.6875,2026-12-08 16:00
+grow from leaf cores,ZE96,305,21.9,23.0,66,12.7292,2026-12-08 17:00
+grow from leaf cores,ZE96,306,21.5,22.9,66,12.7708,2026-12-08 18:00
+grow from leaf cores,ZE96,307,21.3,22.7,66,12.8125,2026-12-08 19:00
+grow from leaf cores,ZE96,308,19.0,20.8,66,12.8542,2026-12-08 20:00
+grow from leaf cores,ZE96,309,17.5,18.9,66,12.8958,2026-12-08 21:00
+grow from leaf cores,ZE96,310,16.9,18.1,66,12.9375,2026-12-08 22:00
+grow from leaf cores,ZE96,311,17.1,18.6,66,12.9792,2026-12-08 23:00
+grow from leaf cores,ZE96,320,25.7,26.7,66,13.3542,2026-12-09 08:00
+grow from leaf cores,ZE96,321,25.8,27.1,66,13.3958,2026-12-09 09:00
+grow from leaf cores,ZE96,322,33.9,29.8,21,13.4375,2026-12-09 10:00
+grow from leaf cores,ZE96,324,32.2,30.7,66,13.5208,2026-12-09 12:00
+grow from leaf cores,ZE96,325,33.0,31.3,66,13.5625,2026-12-09 13:00
+grow from leaf cores,ZE96,326,33.7,32.3,66,13.6042,2026-12-09 14:00
+grow from leaf cores,ZE96,327,34.3,32.6,66,13.6458,2026-12-09 15:00
+grow from leaf cores,ZE96,328,34.5,32.7,66,13.6875,2026-12-09 16:00
+grow from leaf cores,ZE96,329,34.2,32.9,66,13.7292,2026-12-09 17:00
+grow from leaf cores,ZE96,330,34.3,32.9,66,13.7708,2026-12-09 18:00
+grow from leaf cores,ZE96,331,34.0,32.7,66,13.8125,2026-12-09 19:00
+grow from leaf cores,ZE96,332,32.3,30.4,66,13.8542,2026-12-09 20:00
+grow from leaf cores,ZE96,333,29.9,27.5,66,13.8958,2026-12-09 21:00
+grow from leaf cores,ZE96,334,28.8,26.4,66,13.9375,2026-12-09 22:00
+grow from leaf cores,ZE96,335,28.6,26.0,66,13.9792,2026-12-09 23:00
+grow from leaf cores,ZE96,344,39.4,37.2,66,14.3542,2026-12-10 08:00
+grow from leaf cores,ZE96,345,41.0,39.0,66,14.3958,2026-12-10 09:00
+grow from leaf cores,ZE96,346,43.8,41.5,66,14.4375,2026-12-10 10:00
+grow from leaf cores,ZE96,347,45.6,43.1,66,14.4792,2026-12-10 11:00
+grow from leaf cores,ZE96,348,46.3,43.9,66,14.5208,2026-12-10 12:00
+grow from leaf cores,ZE96,349,46.6,44.5,66,14.5625,2026-12-10 13:00
+grow from leaf cores,ZE96,350,47.0,44.9,66,14.6042,2026-12-10 14:00
+grow from leaf cores,ZE96,351,47.4,45.3,66,14.6458,2026-12-10 15:00
+grow from leaf cores,ZE96,352,47.2,45.2,66,14.6875,2026-12-10 16:00
+grow from leaf cores,ZE96,353,47.0,45.4,66,14.7292,2026-12-10 17:00
+grow from leaf cores,ZE96,354,46.9,45.5,66,14.7708,2026-12-10 18:00
+grow from leaf cores,ZE96,355,46.8,44.9,66,14.8125,2026-12-10 19:00
+grow from leaf cores,ZE96,356,44.2,42.1,66,14.8542,2026-12-10 20:00
+grow from leaf cores,ZE96,357,41.4,38.7,66,14.8958,2026-12-10 21:00
+grow from leaf cores,ZE96,358,40.2,37.2,66,14.9375,2026-12-10 22:00
+grow from leaf cores,ZE96,359,40.0,36.6,66,14.9792,2026-12-10 23:00
+grow from leaf cores,ZE96,368,50.9,47.4,66,15.3542,2026-12-11 08:00
+grow from leaf cores,ZE96,369,53.5,51.3,66,15.3958,2026-12-11 09:00
+grow from leaf cores,ZE96,370,56.7,54.4,66,15.4375,2026-12-11 10:00
+grow from leaf cores,ZE96,371,55.5,56.0,66,15.4792,2026-12-11 11:00
+grow from leaf cores,ZE96,372,55.8,56.4,66,15.5208,2026-12-11 12:00
+grow from leaf cores,ZE96,373,56.8,57.4,66,15.5625,2026-12-11 13:00
+grow from leaf cores,ZE96,374,57.5,58.1,66,15.6042,2026-12-11 14:00
+grow from leaf cores,ZE96,375,57.7,58.5,66,15.6458,2026-12-11 15:00
+grow from leaf cores,ZE96,376,57.7,58.3,66,15.6875,2026-12-11 16:00
+grow from leaf cores,ZE96,377,57.7,58.7,66,15.7292,2026-12-11 17:00
+grow from leaf cores,ZE96,378,58.6,59.2,66,15.7708,2026-12-11 18:00
+grow from leaf cores,ZE96,379,58.8,58.7,66,15.8125,2026-12-11 19:00
+grow from leaf cores,ZE96,380,55.7,53.8,66,15.8542,2026-12-11 20:00
+grow from leaf cores,ZE96,381,50.3,46.8,66,15.8958,2026-12-11 21:00
+grow from leaf cores,ZE96,382,47.1,43.4,66,15.9375,2026-12-11 22:00
+grow from leaf cores,ZE96,383,46.8,42.7,66,15.9792,2026-12-11 23:00
+grow from leaf cores,ZE96,392,63.5,62.1,66,16.3542,2026-12-12 08:00
+grow from leaf cores,ZE96,393,68.4,66.6,66,16.3958,2026-12-12 09:00
+grow from leaf cores,ZE96,394,71.3,70.3,66,16.4375,2026-12-12 10:00
+grow from leaf cores,ZE96,395,73.9,72.6,66,16.4792,2026-12-12 11:00
+grow from leaf cores,ZE96,396,74.9,73.8,66,16.5208,2026-12-12 12:00
+grow from leaf cores,ZE96,397,76.1,74.9,66,16.5625,2026-12-12 13:00
+grow from leaf cores,ZE96,398,76.0,75.3,66,16.6042,2026-12-12 14:00
+grow from leaf cores,ZE96,399,75.7,75.4,66,16.6458,2026-12-12 15:00
+grow from leaf cores,ZE96,400,76.4,76.0,66,16.6875,2026-12-12 16:00
+grow from leaf cores,ZE96,401,75.7,75.8,66,16.7292,2026-12-12 17:00
+grow from leaf cores,ZE96,402,76.4,76.1,66,16.7708,2026-12-12 18:00
+grow from leaf cores,ZE96,403,76.8,76.3,66,16.8125,2026-12-12 19:00
+grow from leaf cores,ZE96,404,71.0,69.7,66,16.8542,2026-12-12 20:00
+grow from leaf cores,ZE96,405,63.7,60.6,66,16.8958,2026-12-12 21:00
+grow from leaf cores,ZE96,406,60.9,57.1,66,16.9375,2026-12-12 22:00
+grow from leaf cores,ZE96,407,60.0,55.5,66,16.9792,2026-12-12 23:00
+grow from leaf cores,ZE96,416,79.7,76.6,66,17.3542,2026-12-13 08:00
+grow from leaf cores,ZE96,417,86.6,84.6,66,17.3958,2026-12-13 09:00
+grow from leaf cores,ZE96,418,93.3,91.7,66,17.4375,2026-12-13 10:00
+grow from leaf cores,ZE96,419,95.8,95.5,66,17.4792,2026-12-13 11:00
+grow from leaf cores,ZE96,420,97.5,97.1,66,17.5208,2026-12-13 12:00
+grow from leaf cores,ZE96,421,99.1,99.0,66,17.5625,2026-12-13 13:00
+grow from leaf cores,ZE96,422,99.1,99.5,66,17.6042,2026-12-13 14:00
+grow from leaf cores,ZE96,423,99.1,100.0,66,17.6458,2026-12-13 15:00
+grow from leaf cores,ZE96,424,99.1,100.1,66,17.6875,2026-12-13 16:00
+grow from leaf cores,ZE96,425,98.9,100.3,66,17.7292,2026-12-13 17:00
+grow from leaf cores,ZE96,426,99.0,100.3,66,17.7708,2026-12-13 18:00
+grow from leaf cores,ZE96,427,98.7,100.0,66,17.8125,2026-12-13 19:00
+grow from leaf cores,ZE96,428,90.2,88.6,66,17.8542,2026-12-13 20:00
+grow from leaf cores,ZE96,429,79.4,75.7,66,17.8958,2026-12-13 21:00
+grow from leaf cores,ZE96,430,74.9,71.0,66,17.9375,2026-12-13 22:00
+grow from leaf cores,ZE96,431,73.6,69.4,66,17.9792,2026-12-13 23:00
+grow from leaf cores,ZE96,440,101.8,98.2,66,18.3542,2026-12-14 08:00
+grow from leaf cores,ZE96,441,108.6,107.0,66,18.3958,2026-12-14 09:00
+grow from leaf cores,ZE96,442,115.9,115.6,66,18.4375,2026-12-14 10:00
+grow from leaf cores,ZE96,443,125.2,122.1,66,18.4792,2026-12-14 11:00
+grow from leaf cores,ZE96,444,130.5,126.6,66,18.5208,2026-12-14 12:00
+grow from leaf cores,ZE96,445,133.8,129.1,66,18.5625,2026-12-14 13:00
+grow from leaf cores,ZE96,446,135.6,130.5,66,18.6042,2026-12-14 14:00
+grow from leaf cores,ZE96,447,136.7,131.8,66,18.6458,2026-12-14 15:00
+grow from leaf cores,ZE96,448,136.9,132.1,66,18.6875,2026-12-14 16:00
+grow from leaf cores,ZE96,449,136.0,132.0,66,18.7292,2026-12-14 17:00
+grow from leaf cores,ZE96,450,136.4,132.8,66,18.7708,2026-12-14 18:00
+grow from leaf cores,ZE96,451,132.2,127.5,66,18.8125,2026-12-14 19:00
+grow from leaf cores,ZE96,452,115.4,104.4,66,18.8542,2026-12-14 20:00
+grow from leaf cores,ZE96,453,100.8,85.2,66,18.8958,2026-12-14 21:00
+grow from leaf cores,ZE96,454,96.3,80.1,66,18.9375,2026-12-14 22:00
+grow from leaf cores,ZE96,455,95.3,79.3,66,18.9792,2026-12-14 23:00
+grow from leaf cores,ZE96,464,150.0,138.4,66,19.3542,2026-12-15 08:00
+grow from leaf cores,ZE96,465,159.1,149.1,66,19.3958,2026-12-15 09:00
+grow from leaf cores,ZE96,466,166.7,157.9,66,19.4375,2026-12-15 10:00
+grow from leaf cores,ZE96,467,173.6,165.5,66,19.4792,2026-12-15 11:00
+grow from leaf cores,ZE96,468,175.6,167.3,66,19.5208,2026-12-15 12:00
+grow from leaf cores,ZE96,469,177.3,169.4,66,19.5625,2026-12-15 13:00
+grow from leaf cores,ZE96,470,177.7,170.5,66,19.6042,2026-12-15 14:00
+grow from leaf cores,ZE96,471,177.8,171.2,66,19.6458,2026-12-15 15:00
+grow from leaf cores,ZE96,472,178.9,172.1,66,19.6875,2026-12-15 16:00
+grow from leaf cores,ZE96,473,178.8,172.5,66,19.7292,2026-12-15 17:00
+grow from leaf cores,ZE96,474,179.4,173.7,66,19.7708,2026-12-15 18:00
+grow from leaf cores,ZE96,475,175.7,168.3,66,19.8125,2026-12-15 19:00
+grow from leaf cores,ZE96,476,153.2,138.4,66,19.8542,2026-12-15 20:00
+grow from leaf cores,ZE96,477,134.0,114.8,66,19.8958,2026-12-15 21:00
+grow from leaf cores,ZE96,478,127.7,108.0,66,19.9375,2026-12-15 22:00
+grow from leaf cores,ZE96,479,127.1,107.8,66,19.9792,2026-12-15 23:00
+grow from leaf cores,ZE96,488,188.2,171.7,66,20.3542,2026-12-16 08:00
+grow from leaf cores,ZE96,489,199.5,186.1,66,20.3958,2026-12-16 09:00
+grow from leaf cores,ZE96,490,206.9,194.8,66,20.4375,2026-12-16 10:00
+grow from leaf cores,ZE96,491,215.1,207.2,66,20.4792,2026-12-16 11:00
+grow from leaf cores,ZE96,492,217.4,209.9,66,20.5208,2026-12-16 12:00
+grow from leaf cores,ZE96,493,220.4,212.2,66,20.5625,2026-12-16 13:00
+grow from leaf cores,ZE96,494,224.2,217.4,66,20.6042,2026-12-16 14:00
+grow from leaf cores,ZE96,495,225.8,220.2,66,20.6458,2026-12-16 15:00
+grow from leaf cores,ZE96,496,226.8,220.4,66,20.6875,2026-12-16 16:00
+grow from leaf cores,ZE96,497,228.1,222.8,66,20.7292,2026-12-16 17:00
+grow from leaf cores,ZE96,498,227.4,222.4,66,20.7708,2026-12-16 18:00
+grow from leaf cores,ZE96,499,223.0,218.7,66,20.8125,2026-12-16 19:00
+grow from leaf cores,ZE96,500,198.7,186.9,66,20.8542,2026-12-16 20:00
+grow from leaf cores,ZE96,501,169.6,153.4,66,20.8958,2026-12-16 21:00
+grow from leaf cores,ZE96,502,157.6,140.0,66,20.9375,2026-12-16 22:00
+grow from leaf cores,ZE96,503,156.4,136.9,66,20.9792,2026-12-16 23:00
+grow from leaf cores,ZE96,512,230.5,209.3,66,21.3542,2026-12-17 08:00
+grow from leaf cores,ZE96,513,249.5,230.8,66,21.3958,2026-12-17 09:00
+grow from leaf cores,ZE96,514,265.1,246.6,66,21.4375,2026-12-17 10:00
+grow from leaf cores,ZE96,515,271.8,257.1,66,21.4792,2026-12-17 11:00
+grow from leaf cores,ZE96,516,276.0,261.0,66,21.5208,2026-12-17 12:00
+grow from leaf cores,ZE96,517,276.6,262.7,66,21.5625,2026-12-17 13:00
+grow from leaf cores,ZE96,518,279.1,266.9,66,21.6042,2026-12-17 14:00
+grow from leaf cores,ZE96,519,280.3,269.0,66,21.6458,2026-12-17 15:00
+grow from leaf cores,ZE96,520,279.7,269.2,66,21.6875,2026-12-17 16:00
+grow from leaf cores,ZE96,521,279.3,269.2,66,21.7292,2026-12-17 17:00
+grow from leaf cores,ZE96,522,279.4,269.6,66,21.7708,2026-12-17 18:00
+grow from leaf cores,ZE96,523,271.8,258.9,66,21.8125,2026-12-17 19:00
+grow from leaf cores,ZE96,524,223.8,203.8,66,21.8542,2026-12-17 20:00
+grow from leaf cores,ZE96,525,190.7,167.9,66,21.8958,2026-12-17 21:00
+grow from leaf cores,ZE96,526,182.7,159.5,66,21.9375,2026-12-17 22:00
+grow from leaf cores,ZE96,527,181.3,157.8,66,21.9792,2026-12-17 23:00
+grow from leaf cores,ZE96,536,272.9,246.3,66,22.3542,2026-12-18 08:00
+grow from leaf cores,ZE96,537,297.3,271.6,66,22.3958,2026-12-18 09:00
+grow from leaf cores,ZE96,538,310.9,289.9,66,22.4375,2026-12-18 10:00
+grow from leaf cores,ZE96,539,315.5,298.4,66,22.4792,2026-12-18 11:00
+grow from leaf cores,ZE96,540,326.2,305.9,66,22.5208,2026-12-18 12:00
+grow from leaf cores,ZE96,541,325.2,317.5,66,22.5625,2026-12-18 13:00
+grow from leaf cores,ZE96,542,328.6,323.2,66,22.6042,2026-12-18 14:00
+grow from leaf cores,ZE96,543,333.4,326.9,66,22.6458,2026-12-18 15:00
+grow from leaf cores,ZE96,544,336.0,329.9,66,22.6875,2026-12-18 16:00
+grow from leaf cores,ZE96,545,337.3,330.3,66,22.7292,2026-12-18 17:00
+grow from leaf cores,ZE96,546,337.1,329.7,66,22.7708,2026-12-18 18:00
+grow from leaf cores,ZE96,547,327.5,309.2,66,22.8125,2026-12-18 19:00
+grow from leaf cores,ZE96,548,282.4,254.7,66,22.8542,2026-12-18 20:00
+grow from leaf cores,ZE96,549,245.8,209.4,66,22.8958,2026-12-18 21:00
+grow from leaf cores,ZE96,550,233.6,195.2,66,22.9375,2026-12-18 22:00
+grow from leaf cores,ZE96,551,230.7,192.0,66,22.9792,2026-12-18 23:00
+grow from leaf cores,ZE96,560,338.8,306.5,66,23.3542,2026-12-19 08:00
+grow from leaf cores,ZE96,561,365.1,331.5,66,23.3958,2026-12-19 09:00
+grow from leaf cores,ZE96,562,382.5,354.4,66,23.4375,2026-12-19 10:00
+grow from leaf cores,ZE96,563,397.3,368.9,66,23.4792,2026-12-19 11:00
+grow from leaf cores,ZE96,564,405.4,378.8,66,23.5208,2026-12-19 12:00
+grow from leaf cores,ZE96,565,408.0,383.6,66,23.5625,2026-12-19 13:00
+grow from leaf cores,ZE96,566,412.2,388.6,66,23.6042,2026-12-19 14:00
+grow from leaf cores,ZE96,567,415.1,392.9,66,23.6458,2026-12-19 15:00
+grow from leaf cores,ZE96,568,416.7,395.7,66,23.6875,2026-12-19 16:00
+grow from leaf cores,ZE96,569,418.0,397.1,66,23.7292,2026-12-19 17:00
+grow from leaf cores,ZE96,570,419.1,396.8,66,23.7708,2026-12-19 18:00
+grow from leaf cores,ZE96,571,405.2,379.7,66,23.8125,2026-12-19 19:00
+grow from leaf cores,ZE96,572,349.6,313.0,66,23.8542,2026-12-19 20:00
+grow from leaf cores,ZE96,573,307.0,265.5,66,23.8958,2026-12-19 21:00
+grow from leaf cores,ZE96,574,293.4,249.8,66,23.9375,2026-12-19 22:00
+grow from leaf cores,ZE96,575,291.9,246.0,66,23.9792,2026-12-19 23:00
+grow from leaf cores,ZE96,584,424.9,366.7,66,24.3542,2026-12-20 08:00
+grow from leaf cores,ZE96,585,443.9,392.9,66,24.3958,2026-12-20 09:00
+grow from leaf cores,ZE96,586,451.9,422.5,66,24.4375,2026-12-20 10:00
+grow from leaf cores,ZE96,587,467.1,430.0,66,24.4792,2026-12-20 11:00
+grow from leaf cores,ZE96,588,476.2,441.9,66,24.5208,2026-12-20 12:00
+grow from leaf cores,ZE96,589,463.9,437.8,58,24.5625,2026-12-20 13:00
+grow from leaf cores,ZE96,590,465.2,441.2,58,24.6042,2026-12-20 14:00
+grow from leaf cores,ZE96,591,468.4,442.5,58,24.6458,2026-12-20 15:00
+grow from leaf cores,ZE96,592,466.4,447.5,58,24.6875,2026-12-20 16:00
+grow from leaf cores,ZE96,593,469.8,444.7,58,24.7292,2026-12-20 17:00
+grow from leaf cores,ZE96,594,463.4,446.3,58,24.7708,2026-12-20 18:00
+grow from leaf cores,ZE96,595,470.5,430.4,66,24.8125,2026-12-20 19:00
+grow from leaf cores,ZE96,596,429.8,377.5,66,24.8542,2026-12-20 20:00
+grow from leaf cores,ZE96,597,382.5,332.6,66,24.8958,2026-12-20 21:00
+grow from leaf cores,ZE96,598,363.3,314.4,66,24.9375,2026-12-20 22:00
+pixel forest,FL43,15,0.0,0.0,6,0.6458,2026-11-26 15:00
+pixel forest,FL43,34,14.8,21.1,64,1.4375,2026-11-27 10:00
+pixel forest,FL43,35,15.4,19.4,64,1.4792,2026-11-27 11:00
+pixel forest,FL43,36,16.4,20.9,64,1.5208,2026-11-27 12:00
+pixel forest,FL43,37,16.7,21.0,64,1.5625,2026-11-27 13:00
+pixel forest,FL43,38,15.6,18.6,64,1.6042,2026-11-27 14:00
+pixel forest,FL43,39,15.3,16.1,64,1.6458,2026-11-27 15:00
+pixel forest,FL43,40,13.9,13.0,64,1.6875,2026-11-27 16:00
+pixel forest,FL43,41,13.5,11.4,64,1.7292,2026-11-27 17:00
+pixel forest,FL43,42,13.1,10.5,64,1.7708,2026-11-27 18:00
+pixel forest,FL43,43,12.4,9.5,64,1.8125,2026-11-27 19:00
+pixel forest,FL43,44,12.1,9.0,64,1.8542,2026-11-27 20:00
+pixel forest,FL43,45,12.0,8.9,64,1.8958,2026-11-27 21:00
+pixel forest,FL43,46,12.1,9.4,64,1.9375,2026-11-27 22:00
+pixel forest,FL43,47,12.1,9.2,64,1.9792,2026-11-27 23:00
+pixel forest,FL43,56,11.7,8.6,64,2.3542,2026-11-28 08:00
+pixel forest,FL43,57,12.6,7.8,64,2.3958,2026-11-28 09:00
+pixel forest,FL43,58,13.1,8.1,64,2.4375,2026-11-28 10:00
+pixel forest,FL43,59,13.4,8.1,64,2.4792,2026-11-28 11:00
+pixel forest,FL43,60,13.6,8.1,64,2.5208,2026-11-28 12:00
+pixel forest,FL43,61,13.7,8.4,64,2.5625,2026-11-28 13:00
+pixel forest,FL43,62,14.3,8.7,64,2.6042,2026-11-28 14:00
+pixel forest,FL43,63,14.4,10.0,64,2.6458,2026-11-28 15:00
+pixel forest,FL43,64,15.3,12.4,64,2.6875,2026-11-28 16:00
+pixel forest,FL43,65,15.7,13.6,64,2.7292,2026-11-28 17:00
+pixel forest,FL43,66,15.9,13.1,64,2.7708,2026-11-28 18:00
+pixel forest,FL43,67,14.8,11.1,64,2.8125,2026-11-28 19:00
+pixel forest,FL43,68,13.7,9.1,64,2.8542,2026-11-28 20:00
+pixel forest,FL43,69,13.1,9.0,64,2.8958,2026-11-28 21:00
+pixel forest,FL43,70,12.4,8.1,64,2.9375,2026-11-28 22:00
+pixel forest,FL43,71,12.2,7.4,64,2.9792,2026-11-28 23:00
+pixel forest,FL43,80,13.0,8.3,64,3.3542,2026-11-29 08:00
+pixel forest,FL43,81,14.2,9.2,64,3.3958,2026-11-29 09:00
+pixel forest,FL43,82,15.1,9.6,64,3.4375,2026-11-29 10:00
+pixel forest,FL43,83,15.4,9.6,64,3.4792,2026-11-29 11:00
+pixel forest,FL43,84,15.7,9.7,64,3.5208,2026-11-29 12:00
+pixel forest,FL43,85,15.5,9.7,64,3.5625,2026-11-29 13:00
+pixel forest,FL43,86,15.3,9.8,64,3.6042,2026-11-29 14:00
+pixel forest,FL43,87,15.2,9.9,64,3.6458,2026-11-29 15:00
+pixel forest,FL43,88,15.7,9.9,64,3.6875,2026-11-29 16:00
+pixel forest,FL43,89,16.0,10.2,64,3.7292,2026-11-29 17:00
+pixel forest,FL43,90,16.3,10.6,64,3.7708,2026-11-29 18:00
+pixel forest,FL43,91,16.1,10.6,64,3.8125,2026-11-29 19:00
+pixel forest,FL43,92,15.8,10.9,64,3.8542,2026-11-29 20:00
+pixel forest,FL43,93,15.4,11.1,64,3.8958,2026-11-29 21:00
+pixel forest,FL43,94,16.0,12.5,64,3.9375,2026-11-29 22:00
+pixel forest,FL43,95,15.4,11.2,64,3.9792,2026-11-29 23:00
+pixel forest,FL43,104,15.2,13.2,64,4.3542,2026-11-30 08:00
+pixel forest,FL43,105,17.7,19.2,64,4.3958,2026-11-30 09:00
+pixel forest,FL43,106,19.4,19.0,66,4.4375,2026-11-30 10:00
+pixel forest,FL43,107,15.7,12.5,21,4.4792,2026-11-30 11:00
+pixel forest,FL43,108,16.1,11.9,21,4.5208,2026-11-30 12:00
+pixel forest,FL43,109,18.1,10.8,66,4.5625,2026-11-30 13:00
+pixel forest,FL43,110,18.4,10.9,66,4.6042,2026-11-30 14:00
+pixel forest,FL43,111,18.8,11.1,66,4.6458,2026-11-30 15:00
+pixel forest,FL43,112,18.6,10.8,66,4.6875,2026-11-30 16:00
+pixel forest,FL43,113,18.8,11.0,66,4.7292,2026-11-30 17:00
+pixel forest,FL43,114,18.7,10.8,66,4.7708,2026-11-30 18:00
+pixel forest,FL43,115,18.3,10.3,66,4.8125,2026-11-30 19:00
+pixel forest,FL43,116,17.2,9.2,66,4.8542,2026-11-30 20:00
+pixel forest,FL43,117,16.4,8.7,66,4.8958,2026-11-30 21:00
+pixel forest,FL43,118,16.1,8.6,66,4.9375,2026-11-30 22:00
+pixel forest,FL43,119,15.8,8.3,66,4.9792,2026-11-30 23:00
+pixel forest,FL43,128,18.6,10.4,66,5.3542,2026-12-01 08:00
+pixel forest,FL43,129,20.0,11.4,66,5.3958,2026-12-01 09:00
+pixel forest,FL43,130,21.8,12.1,66,5.4375,2026-12-01 10:00
+pixel forest,FL43,131,23.0,12.9,66,5.4792,2026-12-01 11:00
+pixel forest,FL43,132,23.5,13.4,66,5.5208,2026-12-01 12:00
+pixel forest,FL43,133,23.6,13.1,66,5.5625,2026-12-01 13:00
+pixel forest,FL43,134,24.1,13.5,66,5.6042,2026-12-01 14:00
+pixel forest,FL43,135,24.2,13.5,66,5.6458,2026-12-01 15:00
+pixel forest,FL43,136,24.1,13.4,66,5.6875,2026-12-01 16:00
+pixel forest,FL43,137,24.0,13.4,66,5.7292,2026-12-01 17:00
+pixel forest,FL43,138,23.7,13.3,66,5.7708,2026-12-01 18:00
+pixel forest,FL43,139,22.7,12.6,66,5.8125,2026-12-01 19:00
+pixel forest,FL43,140,21.5,11.3,66,5.8542,2026-12-01 20:00
+pixel forest,FL43,141,20.6,10.8,66,5.8958,2026-12-01 21:00
+pixel forest,FL43,142,20.1,10.5,66,5.9375,2026-12-01 22:00
+pixel forest,FL43,143,20.0,10.3,66,5.9792,2026-12-01 23:00
+pixel forest,FL43,152,20.8,11.0,66,6.3542,2026-12-02 08:00
+pixel forest,FL43,153,22.9,12.4,66,6.3958,2026-12-02 09:00
+pixel forest,FL43,156,29.3,17.1,66,6.5208,2026-12-02 12:00
+pixel forest,FL43,157,28.6,16.4,66,6.5625,2026-12-02 13:00
+pixel forest,FL43,158,28.7,16.4,66,6.6042,2026-12-02 14:00
+pixel forest,FL43,159,29.7,17.0,66,6.6458,2026-12-02 15:00
+pixel forest,FL43,160,29.7,16.6,66,6.6875,2026-12-02 16:00
+pixel forest,FL43,161,29.5,16.5,66,6.7292,2026-12-02 17:00
+pixel forest,FL43,162,29.3,16.6,66,6.7708,2026-12-02 18:00
+pixel forest,FL43,163,29.1,16.5,66,6.8125,2026-12-02 19:00
+pixel forest,FL43,164,28.2,15.6,66,6.8542,2026-12-02 20:00
+pixel forest,FL43,165,27.8,15.6,66,6.8958,2026-12-02 21:00
+pixel forest,FL43,166,27.8,16.6,66,6.9375,2026-12-02 22:00
+pixel forest,FL43,167,27.7,17.9,66,6.9792,2026-12-02 23:00
+pixel forest,FL43,176,27.3,14.8,66,7.3542,2026-12-03 08:00
+pixel forest,FL43,177,32.1,23.7,66,7.3958,2026-12-03 09:00
+pixel forest,FL43,178,34.8,26.6,66,7.4375,2026-12-03 10:00
+pixel forest,FL43,179,35.5,26.9,66,7.4792,2026-12-03 11:00
+pixel forest,FL43,180,35.0,23.6,66,7.5208,2026-12-03 12:00
+pixel forest,FL43,181,34.8,22.1,66,7.5625,2026-12-03 13:00
+pixel forest,FL43,182,34.1,20.8,66,7.6042,2026-12-03 14:00
+pixel forest,FL43,183,37.9,31.5,66,7.6458,2026-12-03 15:00
+pixel forest,FL43,184,32.8,19.2,66,7.6875,2026-12-03 16:00
+pixel forest,FL43,185,33.5,19.6,66,7.7292,2026-12-03 17:00
+pixel forest,FL43,186,31.8,17.8,66,7.7708,2026-12-03 18:00
+pixel forest,FL43,187,30.7,17.0,66,7.8125,2026-12-03 19:00
+pixel forest,FL43,188,29.0,15.4,66,7.8542,2026-12-03 20:00
+pixel forest,FL43,189,27.9,14.4,66,7.8958,2026-12-03 21:00
+pixel forest,FL43,190,27.9,14.5,66,7.9375,2026-12-03 22:00
+pixel forest,FL43,191,27.3,13.8,66,7.9792,2026-12-03 23:00
+pixel forest,FL43,200,29.3,16.4,66,8.3542,2026-12-04 08:00
+pixel forest,FL43,201,30.9,18.2,66,8.3958,2026-12-04 09:00
+pixel forest,FL43,204,34.2,23.4,66,8.5208,2026-12-04 12:00
+pixel forest,FL43,207,18.6,12.9,66,8.6458,2026-12-04 15:00
+pixel forest,FL43,208,19.0,13.1,66,8.6875,2026-12-04 16:00
+pixel forest,FL43,209,19.3,13.1,66,8.7292,2026-12-04 17:00
+pixel forest,FL43,210,19.1,13.0,66,8.7708,2026-12-04 18:00
+pixel forest,FL43,211,18.8,12.7,66,8.8125,2026-12-04 19:00
+pixel forest,FL43,212,18.3,12.2,66,8.8542,2026-12-04 20:00
+pixel forest,FL43,213,17.7,11.6,66,8.8958,2026-12-04 21:00
+pixel forest,FL43,214,17.5,11.5,66,8.9375,2026-12-04 22:00
+pixel forest,FL43,215,17.3,11.1,66,8.9792,2026-12-04 23:00
+pixel forest,FL43,224,20.3,14.3,66,9.3542,2026-12-05 08:00
+pixel forest,FL43,225,21.0,15.2,66,9.3958,2026-12-05 09:00
+pixel forest,FL43,226,22.2,16.0,66,9.4375,2026-12-05 10:00
+pixel forest,FL43,227,22.5,16.2,66,9.4792,2026-12-05 11:00
+pixel forest,FL43,228,23.0,16.7,66,9.5208,2026-12-05 12:00
+pixel forest,FL43,229,23.3,16.8,66,9.5625,2026-12-05 13:00
+pixel forest,FL43,230,23.4,16.8,66,9.6042,2026-12-05 14:00
+pixel forest,FL43,231,23.6,17.0,66,9.6458,2026-12-05 15:00
+pixel forest,FL43,232,23.7,17.0,66,9.6875,2026-12-05 16:00
+pixel forest,FL43,233,23.3,17.1,66,9.7292,2026-12-05 17:00
+pixel forest,FL43,234,23.7,17.1,66,9.7708,2026-12-05 18:00
+pixel forest,FL43,235,23.3,16.7,66,9.8125,2026-12-05 19:00
+pixel forest,FL43,236,22.4,15.6,66,9.8542,2026-12-05 20:00
+pixel forest,FL43,237,21.7,14.9,66,9.8958,2026-12-05 21:00
+pixel forest,FL43,238,21.2,14.6,66,9.9375,2026-12-05 22:00
+pixel forest,FL43,239,21.3,14.4,66,9.9792,2026-12-05 23:00
+pixel forest,FL43,248,25.4,19.1,66,10.3542,2026-12-06 08:00
+pixel forest,FL43,249,26.2,19.9,66,10.3958,2026-12-06 09:00
+pixel forest,FL43,250,27.2,21.1,66,10.4375,2026-12-06 10:00
+pixel forest,FL43,251,27.7,21.3,66,10.4792,2026-12-06 11:00
+pixel forest,FL43,252,28.2,21.8,66,10.5208,2026-12-06 12:00
+pixel forest,FL43,253,28.3,21.9,66,10.5625,2026-12-06 13:00
+pixel forest,FL43,254,28.4,21.8,66,10.6042,2026-12-06 14:00
+pixel forest,FL43,255,28.5,22.2,66,10.6458,2026-12-06 15:00
+pixel forest,FL43,256,28.4,22.3,66,10.6875,2026-12-06 16:00
+pixel forest,FL43,257,28.4,22.2,66,10.7292,2026-12-06 17:00
+pixel forest,FL43,258,28.7,22.6,66,10.7708,2026-12-06 18:00
+pixel forest,FL43,259,28.5,22.4,66,10.8125,2026-12-06 19:00
+pixel forest,FL43,260,27.6,21.1,66,10.8542,2026-12-06 20:00
+pixel forest,FL43,261,26.6,19.8,66,10.8958,2026-12-06 21:00
+pixel forest,FL43,262,26.2,19.1,66,10.9375,2026-12-06 22:00
+pixel forest,FL43,263,26.0,19.0,66,10.9792,2026-12-06 23:00
+pixel forest,FL43,272,30.9,25.2,66,11.3542,2026-12-07 08:00
+pixel forest,FL43,273,32.2,26.6,66,11.3958,2026-12-07 09:00
+pixel forest,FL43,274,34.2,28.0,66,11.4375,2026-12-07 10:00
+pixel forest,FL43,275,33.7,27.8,66,11.4792,2026-12-07 11:00
+pixel forest,FL43,276,33.7,27.9,66,11.5208,2026-12-07 12:00
+pixel forest,FL43,277,34.5,28.8,66,11.5625,2026-12-07 13:00
+pixel forest,FL43,278,35.3,29.3,66,11.6042,2026-12-07 14:00
+pixel forest,FL43,279,35.1,29.3,66,11.6458,2026-12-07 15:00
+pixel forest,FL43,280,35.6,29.7,66,11.6875,2026-12-07 16:00
+pixel forest,FL43,281,35.9,29.8,66,11.7292,2026-12-07 17:00
+pixel forest,FL43,282,36.2,30.0,66,11.7708,2026-12-07 18:00
+pixel forest,FL43,283,36.2,30.0,66,11.8125,2026-12-07 19:00
+pixel forest,FL43,284,34.4,27.6,66,11.8542,2026-12-07 20:00
+pixel forest,FL43,285,32.6,25.1,66,11.8958,2026-12-07 21:00
+pixel forest,FL43,286,32.3,24.2,66,11.9375,2026-12-07 22:00
+pixel forest,FL43,287,32.1,24.0,66,11.9792,2026-12-07 23:00
+pixel forest,FL43,296,40.1,33.5,66,12.3542,2026-12-08 08:00
+pixel forest,FL43,297,41.7,35.5,66,12.3958,2026-12-08 09:00
+pixel forest,FL43,298,43.9,38.1,66,12.4375,2026-12-08 10:00
+pixel forest,FL43,299,45.6,39.3,66,12.4792,2026-12-08 11:00
+pixel forest,FL43,300,46.1,39.9,66,12.5208,2026-12-08 12:00
+pixel forest,FL43,301,46.5,40.4,66,12.5625,2026-12-08 13:00
+pixel forest,FL43,302,46.6,40.7,66,12.6042,2026-12-08 14:00
+pixel forest,FL43,303,46.9,41.0,66,12.6458,2026-12-08 15:00
+pixel forest,FL43,304,47.3,41.4,66,12.6875,2026-12-08 16:00
+pixel forest,FL43,305,47.5,41.5,66,12.7292,2026-12-08 17:00
+pixel forest,FL43,306,47.6,41.7,66,12.7708,2026-12-08 18:00
+pixel forest,FL43,307,47.0,40.8,66,12.8125,2026-12-08 19:00
+pixel forest,FL43,308,43.5,37.0,66,12.8542,2026-12-08 20:00
+pixel forest,FL43,309,41.1,33.8,66,12.8958,2026-12-08 21:00
+pixel forest,FL43,310,40.0,32.7,66,12.9375,2026-12-08 22:00
+pixel forest,FL43,311,39.9,32.4,66,12.9792,2026-12-08 23:00
+pixel forest,FL43,320,52.3,45.5,66,13.3542,2026-12-09 08:00
+pixel forest,FL43,321,54.0,48.5,66,13.3958,2026-12-09 09:00
+pixel forest,FL43,322,64.5,65.6,20,13.4375,2026-12-09 10:00
+pixel forest,FL43,324,60.2,53.9,66,13.5208,2026-12-09 12:00
+pixel forest,FL43,325,61.2,54.9,66,13.5625,2026-12-09 13:00
+pixel forest,FL43,326,62.5,56.3,66,13.6042,2026-12-09 14:00
+pixel forest,FL43,327,63.7,57.1,66,13.6458,2026-12-09 15:00
+pixel forest,FL43,328,64.3,57.6,66,13.6875,2026-12-09 16:00
+pixel forest,FL43,329,64.4,58.0,66,13.7292,2026-12-09 17:00
+pixel forest,FL43,330,65.1,58.9,66,13.7708,2026-12-09 18:00
+pixel forest,FL43,331,65.0,58.7,66,13.8125,2026-12-09 19:00
+pixel forest,FL43,332,62.1,54.2,66,13.8542,2026-12-09 20:00
+pixel forest,FL43,333,58.7,49.7,66,13.8958,2026-12-09 21:00
+pixel forest,FL43,334,57.3,47.9,66,13.9375,2026-12-09 22:00
+pixel forest,FL43,335,56.9,47.3,66,13.9792,2026-12-09 23:00
+pixel forest,FL43,344,71.4,64.8,66,14.3542,2026-12-10 08:00
+pixel forest,FL43,345,74.4,69.5,66,14.3958,2026-12-10 09:00
+pixel forest,FL43,346,78.8,74.1,66,14.4375,2026-12-10 10:00
+pixel forest,FL43,347,81.5,76.6,66,14.4792,2026-12-10 11:00
+pixel forest,FL43,348,82.4,77.7,66,14.5208,2026-12-10 12:00
+pixel forest,FL43,349,83.6,78.9,66,14.5625,2026-12-10 13:00
+pixel forest,FL43,350,84.4,79.8,66,14.6042,2026-12-10 14:00
+pixel forest,FL43,351,84.6,80.2,66,14.6458,2026-12-10 15:00
+pixel forest,FL43,352,84.9,80.4,66,14.6875,2026-12-10 16:00
+pixel forest,FL43,353,85.0,80.5,66,14.7292,2026-12-10 17:00
+pixel forest,FL43,354,85.6,81.3,66,14.7708,2026-12-10 18:00
+pixel forest,FL43,355,85.6,81.3,66,14.8125,2026-12-10 19:00
+pixel forest,FL43,356,81.5,75.7,66,14.8542,2026-12-10 20:00
+pixel forest,FL43,357,77.0,70.1,66,14.8958,2026-12-10 21:00
+pixel forest,FL43,358,75.3,67.6,66,14.9375,2026-12-10 22:00
+pixel forest,FL43,359,74.9,66.7,66,14.9792,2026-12-10 23:00
+pixel forest,FL43,368,90.9,85.7,66,15.3542,2026-12-11 08:00
+pixel forest,FL43,369,95.3,93.4,66,15.3958,2026-12-11 09:00
+pixel forest,FL43,370,100.5,99.0,66,15.4375,2026-12-11 10:00
+pixel forest,FL43,371,100.6,101.8,66,15.4792,2026-12-11 11:00
+pixel forest,FL43,372,100.2,101.2,66,15.5208,2026-12-11 12:00
+pixel forest,FL43,373,102.9,103.9,66,15.5625,2026-12-11 13:00
+pixel forest,FL43,374,105.1,106.4,66,15.6042,2026-12-11 14:00
+pixel forest,FL43,375,106.3,107.5,66,15.6458,2026-12-11 15:00
+pixel forest,FL43,376,106.6,108.1,66,15.6875,2026-12-11 16:00
+pixel forest,FL43,377,106.8,108.1,66,15.7292,2026-12-11 17:00
+pixel forest,FL43,378,107.8,108.8,66,15.7708,2026-12-11 18:00
+pixel forest,FL43,379,108.0,108.6,66,15.8125,2026-12-11 19:00
+pixel forest,FL43,380,101.3,99.0,66,15.8542,2026-12-11 20:00
+pixel forest,FL43,381,93.8,88.5,66,15.8958,2026-12-11 21:00
+pixel forest,FL43,382,89.9,84.0,66,15.9375,2026-12-11 22:00
+pixel forest,FL43,383,89.4,83.1,66,15.9792,2026-12-11 23:00
+pixel forest,FL43,392,113.4,113.9,66,16.3542,2026-12-12 08:00
+pixel forest,FL43,393,121.9,124.1,66,16.3958,2026-12-12 09:00
+pixel forest,FL43,394,128.0,131.6,66,16.4375,2026-12-12 10:00
+pixel forest,FL43,395,131.1,135.5,66,16.4792,2026-12-12 11:00
+pixel forest,FL43,396,132.5,136.9,66,16.5208,2026-12-12 12:00
+pixel forest,FL43,397,134.0,138.5,66,16.5625,2026-12-12 13:00
+pixel forest,FL43,398,134.9,139.8,66,16.6042,2026-12-12 14:00
+pixel forest,FL43,399,135.2,140.4,66,16.6458,2026-12-12 15:00
+pixel forest,FL43,400,135.7,140.6,66,16.6875,2026-12-12 16:00
+pixel forest,FL43,401,135.4,140.1,66,16.7292,2026-12-12 17:00
+pixel forest,FL43,402,136.5,141.1,66,16.7708,2026-12-12 18:00
+pixel forest,FL43,403,137.0,140.6,66,16.8125,2026-12-12 19:00
+pixel forest,FL43,404,125.9,125.4,66,16.8542,2026-12-12 20:00
+pixel forest,FL43,405,114.0,109.5,66,16.8958,2026-12-12 21:00
+pixel forest,FL43,406,110.1,104.2,66,16.9375,2026-12-12 22:00
+pixel forest,FL43,407,108.9,102.6,66,16.9792,2026-12-12 23:00
+pixel forest,FL43,416,136.5,138.9,66,17.3542,2026-12-13 08:00
+pixel forest,FL43,417,147.1,151.8,66,17.3958,2026-12-13 09:00
+pixel forest,FL43,418,156.2,162.4,66,17.4375,2026-12-13 10:00
+pixel forest,FL43,419,159.7,167.3,66,17.4792,2026-12-13 11:00
+pixel forest,FL43,420,162.1,169.6,66,17.5208,2026-12-13 12:00
+pixel forest,FL43,421,164.0,171.4,66,17.5625,2026-12-13 13:00
+pixel forest,FL43,422,165.2,172.7,66,17.6042,2026-12-13 14:00
+pixel forest,FL43,423,165.6,173.3,66,17.6458,2026-12-13 15:00
+pixel forest,FL43,424,166.2,173.6,66,17.6875,2026-12-13 16:00
+pixel forest,FL43,425,166.2,173.6,66,17.7292,2026-12-13 17:00
+pixel forest,FL43,426,167.2,174.8,66,17.7708,2026-12-13 18:00
+pixel forest,FL43,427,166.0,173.6,66,17.8125,2026-12-13 19:00
+pixel forest,FL43,428,152.3,154.6,66,17.8542,2026-12-13 20:00
+pixel forest,FL43,429,137.5,135.7,66,17.8958,2026-12-13 21:00
+pixel forest,FL43,430,132.3,129.6,66,17.9375,2026-12-13 22:00
+pixel forest,FL43,431,130.6,127.5,66,17.9792,2026-12-13 23:00
+pixel forest,FL43,440,166.8,169.0,66,18.3542,2026-12-14 08:00
+pixel forest,FL43,441,176.8,183.6,66,18.3958,2026-12-14 09:00
+pixel forest,FL43,442,188.2,196.5,66,18.4375,2026-12-14 10:00
+pixel forest,FL43,443,209.4,212.7,66,18.4792,2026-12-14 11:00
+pixel forest,FL43,444,199.3,207.6,66,18.5208,2026-12-14 12:00
+pixel forest,FL43,445,205.5,213.9,66,18.5625,2026-12-14 13:00
+pixel forest,FL43,446,208.9,217.5,66,18.6042,2026-12-14 14:00
+pixel forest,FL43,447,210.7,219.2,66,18.6458,2026-12-14 15:00
+pixel forest,FL43,448,211.2,219.5,66,18.6875,2026-12-14 16:00
+pixel forest,FL43,449,210.9,219.5,66,18.7292,2026-12-14 17:00
+pixel forest,FL43,450,211.2,219.8,66,18.7708,2026-12-14 18:00
+pixel forest,FL43,451,204.6,211.8,66,18.8125,2026-12-14 19:00
+pixel forest,FL43,452,180.1,179.4,66,18.8542,2026-12-14 20:00
+pixel forest,FL43,453,160.9,153.5,66,18.8958,2026-12-14 21:00
+pixel forest,FL43,454,154.7,144.5,66,18.9375,2026-12-14 22:00
+pixel forest,FL43,455,153.0,142.7,66,18.9792,2026-12-14 23:00
+pixel forest,FL43,464,220.6,220.3,66,19.3542,2026-12-15 08:00
+pixel forest,FL43,465,233.4,238.5,66,19.3958,2026-12-15 09:00
+pixel forest,FL43,466,244.7,253.0,66,19.4375,2026-12-15 10:00
+pixel forest,FL43,467,253.3,260.7,66,19.4792,2026-12-15 11:00
+pixel forest,FL43,468,256.6,264.9,66,19.5208,2026-12-15 12:00
+pixel forest,FL43,469,259.2,267.1,66,19.5625,2026-12-15 13:00
+pixel forest,FL43,470,260.2,268.9,66,19.6042,2026-12-15 14:00
+pixel forest,FL43,471,261.0,271.3,66,19.6458,2026-12-15 15:00
+pixel forest,FL43,472,262.9,272.6,66,19.6875,2026-12-15 16:00
+pixel forest,FL43,473,263.1,273.0,66,19.7292,2026-12-15 17:00
+pixel forest,FL43,474,264.1,274.5,66,19.7708,2026-12-15 18:00
+pixel forest,FL43,475,254.6,261.2,66,19.8125,2026-12-15 19:00
+pixel forest,FL43,476,221.3,218.0,66,19.8542,2026-12-15 20:00
+pixel forest,FL43,477,197.5,188.9,66,19.8958,2026-12-15 21:00
+pixel forest,FL43,478,190.9,181.6,66,19.9375,2026-12-15 22:00
+pixel forest,FL43,479,190.2,181.0,66,19.9792,2026-12-15 23:00
+pixel forest,FL43,488,265.8,268.9,66,20.3542,2026-12-16 08:00
+pixel forest,FL43,489,282.5,290.5,66,20.3958,2026-12-16 09:00
+pixel forest,FL43,490,294.2,306.3,66,20.4375,2026-12-16 10:00
+pixel forest,FL43,491,298.4,309.1,66,20.4792,2026-12-16 11:00
+pixel forest,FL43,492,301.6,312.9,66,20.5208,2026-12-16 12:00
+pixel forest,FL43,493,305.9,316.8,66,20.5625,2026-12-16 13:00
+pixel forest,FL43,494,310.0,321.3,66,20.6042,2026-12-16 14:00
+pixel forest,FL43,495,312.5,324.8,66,20.6458,2026-12-16 15:00
+pixel forest,FL43,496,314.5,326.7,66,20.6875,2026-12-16 16:00
+pixel forest,FL43,497,315.6,327.4,66,20.7292,2026-12-16 17:00
+pixel forest,FL43,498,316.2,328.3,66,20.7708,2026-12-16 18:00
+pixel forest,FL43,499,308.8,320.1,66,20.8125,2026-12-16 19:00
+pixel forest,FL43,500,277.5,282.3,66,20.8542,2026-12-16 20:00
+pixel forest,FL43,501,243.5,242.6,66,20.8958,2026-12-16 21:00
+pixel forest,FL43,502,229.2,225.7,66,20.9375,2026-12-16 22:00
+pixel forest,FL43,503,226.3,221.5,66,20.9792,2026-12-16 23:00
+pixel forest,FL43,512,313.4,316.7,66,21.3542,2026-12-17 08:00
+pixel forest,FL43,513,338.2,346.3,66,21.3958,2026-12-17 09:00
+pixel forest,FL43,514,359.0,370.9,66,21.4375,2026-12-17 10:00
+pixel forest,FL43,515,362.8,371.9,66,21.4792,2026-12-17 11:00
+pixel forest,FL43,516,370.1,379.3,66,21.5208,2026-12-17 12:00
+pixel forest,FL43,517,373.2,383.5,66,21.5625,2026-12-17 13:00
+pixel forest,FL43,518,375.7,387.1,66,21.6042,2026-12-17 14:00
+pixel forest,FL43,519,378.0,390.0,66,21.6458,2026-12-17 15:00
+pixel forest,FL43,520,378.6,392.2,66,21.6875,2026-12-17 16:00
+pixel forest,FL43,521,378.6,392.8,66,21.7292,2026-12-17 17:00
+pixel forest,FL43,522,377.6,389.7,66,21.7708,2026-12-17 18:00
+pixel forest,FL43,523,362.5,368.6,66,21.8125,2026-12-17 19:00
+pixel forest,FL43,524,313.0,317.3,66,21.8542,2026-12-17 20:00
+pixel forest,FL43,525,276.0,277.2,66,21.8958,2026-12-17 21:00
+pixel forest,FL43,526,265.5,265.5,66,21.9375,2026-12-17 22:00
+pixel forest,FL43,527,263.5,263.2,66,21.9792,2026-12-17 23:00
+pixel forest,FL43,536,356.6,357.6,66,22.3542,2026-12-18 08:00
+pixel forest,FL43,537,384.1,385.9,66,22.3958,2026-12-18 09:00
+pixel forest,FL43,538,411.4,418.7,66,22.4375,2026-12-18 10:00
+pixel forest,FL43,539,419.2,421.6,66,22.4792,2026-12-18 11:00
+pixel forest,FL43,540,423.1,428.8,66,22.5208,2026-12-18 12:00
+pixel forest,FL43,541,430.6,436.0,66,22.5625,2026-12-18 13:00
+pixel forest,FL43,542,434.4,440.3,66,22.6042,2026-12-18 14:00
+pixel forest,FL43,543,438.2,444.0,66,22.6458,2026-12-18 15:00
+pixel forest,FL43,544,440.3,446.2,66,22.6875,2026-12-18 16:00
+pixel forest,FL43,545,441.7,446.7,66,22.7292,2026-12-18 17:00
+pixel forest,FL43,546,441.5,444.4,66,22.7708,2026-12-18 18:00
+pixel forest,FL43,547,418.6,414.8,66,22.8125,2026-12-18 19:00
+pixel forest,FL43,548,368.4,361.2,66,22.8542,2026-12-18 20:00
+pixel forest,FL43,549,328.0,320.7,66,22.8958,2026-12-18 21:00
+pixel forest,FL43,550,315.8,309.5,66,22.9375,2026-12-18 22:00
+pixel forest,FL43,551,312.1,302.5,66,22.9792,2026-12-18 23:00
+pixel forest,FL43,560,428.3,419.8,66,23.3542,2026-12-19 08:00
+pixel forest,FL43,561,460.6,455.3,66,23.3958,2026-12-19 09:00
+pixel forest,FL43,562,490.3,495.4,66,23.4375,2026-12-19 10:00
+pixel forest,FL43,563,501.0,497.4,66,23.4792,2026-12-19 11:00
+pixel forest,FL43,564,511.3,508.2,66,23.5208,2026-12-19 12:00
+pixel forest,FL43,565,516.4,515.8,66,23.5625,2026-12-19 13:00
+pixel forest,FL43,566,521.9,523.2,66,23.6042,2026-12-19 14:00
+pixel forest,FL43,567,526.2,528.5,66,23.6458,2026-12-19 15:00
+pixel forest,FL43,568,529.1,532.1,66,23.6875,2026-12-19 16:00
+pixel forest,FL43,569,531.1,534.3,66,23.7292,2026-12-19 17:00
+pixel forest,FL43,570,528.9,528.8,66,23.7708,2026-12-19 18:00
+pixel forest,FL43,571,502.3,494.0,66,23.8125,2026-12-19 19:00
+pixel forest,FL43,572,441.3,436.0,66,23.8542,2026-12-19 20:00
+pixel forest,FL43,573,393.7,391.7,66,23.8958,2026-12-19 21:00
+pixel forest,FL43,574,379.3,376.4,66,23.9375,2026-12-19 22:00
+pixel forest,FL43,575,376.0,369.2,66,23.9792,2026-12-19 23:00
+pixel forest,FL43,584,494.5,468.5,66,24.3542,2026-12-20 08:00
+pixel forest,FL43,585,530.4,511.9,66,24.3958,2026-12-20 09:00
+pixel forest,FL43,586,570.9,560.8,66,24.4375,2026-12-20 10:00
+pixel forest,FL43,587,590.2,579.9,66,24.4792,2026-12-20 11:00
+pixel forest,FL43,588,601.7,588.0,66,24.5208,2026-12-20 12:00
+pixel forest,FL43,589,631.6,600.2,60,24.5625,2026-12-20 13:00
+pixel forest,FL43,590,635.1,604.8,60,24.6042,2026-12-20 14:00
+pixel forest,FL43,591,638.0,606.6,60,24.6458,2026-12-20 15:00
+pixel forest,FL43,592,625.9,597.4,60,24.6875,2026-12-20 16:00
+pixel forest,FL43,593,627.1,598.3,60,24.7292,2026-12-20 17:00
+pixel forest,FL43,594,621.2,590.3,60,24.7708,2026-12-20 18:00
+pixel forest,FL43,595,574.8,553.0,66,24.8125,2026-12-20 19:00
+pixel forest,FL43,596,520.5,507.9,66,24.8542,2026-12-20 20:00
+pixel forest,FL43,597,485.6,476.4,66,24.8958,2026-12-20 21:00
+pixel forest,FL43,598,467.5,458.0,66,24.9375,2026-12-20 22:00
+pixel forest,MC,15,1.1,1.6,6,0.6458,2026-11-26 15:00
+pixel forest,MC,34,14.1,23.2,62,1.4375,2026-11-27 10:00
+pixel forest,MC,35,15.5,22.8,62,1.4792,2026-11-27 11:00
+pixel forest,MC,36,15.7,21.7,62,1.5208,2026-11-27 12:00
+pixel forest,MC,37,17.5,25.5,62,1.5625,2026-11-27 13:00
+pixel forest,MC,38,16.0,21.9,62,1.6042,2026-11-27 14:00
+pixel forest,MC,39,16.1,20.1,62,1.6458,2026-11-27 15:00
+pixel forest,MC,40,14.7,15.0,62,1.6875,2026-11-27 16:00
+pixel forest,MC,41,14.0,14.2,62,1.7292,2026-11-27 17:00
+pixel forest,MC,42,14.1,13.3,62,1.7708,2026-11-27 18:00
+pixel forest,MC,43,13.2,11.6,62,1.8125,2026-11-27 19:00
+pixel forest,MC,44,12.8,11.1,62,1.8542,2026-11-27 20:00
+pixel forest,MC,45,13.3,12.3,62,1.8958,2026-11-27 21:00
+pixel forest,MC,46,14.0,16.2,62,1.9375,2026-11-27 22:00
+pixel forest,MC,47,14.5,16.6,62,1.9792,2026-11-27 23:00
+pixel forest,MC,56,11.6,7.8,62,2.3542,2026-11-28 08:00
+pixel forest,MC,57,13.6,9.9,62,2.3958,2026-11-28 09:00
+pixel forest,MC,58,13.2,7.8,62,2.4375,2026-11-28 10:00
+pixel forest,MC,59,13.3,8.1,62,2.4792,2026-11-28 11:00
+pixel forest,MC,60,13.0,7.6,62,2.5208,2026-11-28 12:00
+pixel forest,MC,61,13.6,8.3,62,2.5625,2026-11-28 13:00
+pixel forest,MC,62,14.5,9.3,62,2.6042,2026-11-28 14:00
+pixel forest,MC,63,15.6,13.3,62,2.6458,2026-11-28 15:00
+pixel forest,MC,64,17.1,18.4,62,2.6875,2026-11-28 16:00
+pixel forest,MC,65,19.0,23.9,62,2.7292,2026-11-28 17:00
+pixel forest,MC,66,18.3,21.9,62,2.7708,2026-11-28 18:00
+pixel forest,MC,67,17.5,19.9,62,2.8125,2026-11-28 19:00
+pixel forest,MC,68,15.7,14.5,62,2.8542,2026-11-28 20:00
+pixel forest,MC,69,14.8,13.5,62,2.8958,2026-11-28 21:00
+pixel forest,MC,70,13.2,9.2,62,2.9375,2026-11-28 22:00
+pixel forest,MC,71,12.7,7.5,62,2.9792,2026-11-28 23:00
+pixel forest,MC,80,14.3,10.5,62,3.3542,2026-11-29 08:00
+pixel forest,MC,81,14.3,8.3,62,3.3958,2026-11-29 09:00
+pixel forest,MC,82,14.8,8.9,62,3.4375,2026-11-29 10:00
+pixel forest,MC,83,15.5,9.2,62,3.4792,2026-11-29 11:00
+pixel forest,MC,84,15.4,9.1,62,3.5208,2026-11-29 12:00
+pixel forest,MC,85,15.1,9.0,62,3.5625,2026-11-29 13:00
+pixel forest,MC,86,14.8,9.1,62,3.6042,2026-11-29 14:00
+pixel forest,MC,87,14.8,9.2,62,3.6458,2026-11-29 15:00
+pixel forest,MC,88,15.2,9.6,62,3.6875,2026-11-29 16:00
+pixel forest,MC,89,16.4,10.3,62,3.7292,2026-11-29 17:00
+pixel forest,MC,90,17.0,11.2,62,3.7708,2026-11-29 18:00
+pixel forest,MC,91,17.0,11.5,62,3.8125,2026-11-29 19:00
+pixel forest,MC,92,17.5,14.2,62,3.8542,2026-11-29 20:00
+pixel forest,MC,93,17.1,13.5,62,3.8958,2026-11-29 21:00
+pixel forest,MC,94,17.4,16.0,62,3.9375,2026-11-29 22:00
+pixel forest,MC,95,18.1,17.5,62,3.9792,2026-11-29 23:00
+pixel forest,MC,104,18.7,21.6,62,4.3542,2026-11-30 08:00
+pixel forest,MC,105,23.8,35.6,62,4.3958,2026-11-30 09:00
+pixel forest,MC,106,20.8,20.8,66,4.4375,2026-11-30 10:00
+pixel forest,MC,107,15.9,9.1,17,4.4792,2026-11-30 11:00
+pixel forest,MC,108,15.0,9.3,17,4.5208,2026-11-30 12:00
+pixel forest,MC,109,17.3,10.6,66,4.5625,2026-11-30 13:00
+pixel forest,MC,110,17.8,10.6,66,4.6042,2026-11-30 14:00
+pixel forest,MC,111,18.2,10.7,66,4.6458,2026-11-30 15:00
+pixel forest,MC,112,18.0,10.8,66,4.6875,2026-11-30 16:00
+pixel forest,MC,113,18.2,10.6,66,4.7292,2026-11-30 17:00
+pixel forest,MC,114,18.3,10.4,66,4.7708,2026-11-30 18:00
+pixel forest,MC,115,17.9,9.9,66,4.8125,2026-11-30 19:00
+pixel forest,MC,116,16.8,9.2,66,4.8542,2026-11-30 20:00
+pixel forest,MC,117,16.5,8.5,66,4.8958,2026-11-30 21:00
+pixel forest,MC,118,16.0,8.4,66,4.9375,2026-11-30 22:00
+pixel forest,MC,119,15.9,8.2,66,4.9792,2026-11-30 23:00
+pixel forest,MC,128,18.2,10.5,66,5.3542,2026-12-01 08:00
+pixel forest,MC,129,19.7,11.1,66,5.3958,2026-12-01 09:00
+pixel forest,MC,130,21.1,11.8,66,5.4375,2026-12-01 10:00
+pixel forest,MC,131,22.2,12.2,66,5.4792,2026-12-01 11:00
+pixel forest,MC,132,22.7,12.4,66,5.5208,2026-12-01 12:00
+pixel forest,MC,133,23.0,12.7,66,5.5625,2026-12-01 13:00
+pixel forest,MC,134,23.3,12.7,66,5.6042,2026-12-01 14:00
+pixel forest,MC,135,23.5,12.8,66,5.6458,2026-12-01 15:00
+pixel forest,MC,136,23.2,12.7,66,5.6875,2026-12-01 16:00
+pixel forest,MC,137,23.1,12.6,66,5.7292,2026-12-01 17:00
+pixel forest,MC,138,23.2,12.8,66,5.7708,2026-12-01 18:00
+pixel forest,MC,139,22.6,12.2,66,5.8125,2026-12-01 19:00
+pixel forest,MC,140,21.2,11.5,66,5.8542,2026-12-01 20:00
+pixel forest,MC,141,20.9,10.9,66,5.8958,2026-12-01 21:00
+pixel forest,MC,142,20.4,10.8,66,5.9375,2026-12-01 22:00
+pixel forest,MC,143,20.7,10.7,66,5.9792,2026-12-01 23:00
+pixel forest,MC,152,20.1,11.8,66,6.3542,2026-12-02 08:00
+pixel forest,MC,153,22.4,12.9,66,6.3958,2026-12-02 09:00
+pixel forest,MC,156,27.1,15.5,66,6.5208,2026-12-02 12:00
+pixel forest,MC,157,26.6,14.3,66,6.5625,2026-12-02 13:00
+pixel forest,MC,158,26.6,14.2,66,6.6042,2026-12-02 14:00
+pixel forest,MC,159,27.7,15.0,66,6.6458,2026-12-02 15:00
+pixel forest,MC,160,27.5,14.8,66,6.6875,2026-12-02 16:00
+pixel forest,MC,161,27.2,14.7,66,6.7292,2026-12-02 17:00
+pixel forest,MC,162,27.6,15.4,66,6.7708,2026-12-02 18:00
+pixel forest,MC,163,27.5,16.4,66,6.8125,2026-12-02 19:00
+pixel forest,MC,164,26.7,15.3,66,6.8542,2026-12-02 20:00
+pixel forest,MC,165,27.0,18.5,66,6.8958,2026-12-02 21:00
+pixel forest,MC,166,27.3,20.3,66,6.9375,2026-12-02 22:00
+pixel forest,MC,167,27.9,22.6,66,6.9792,2026-12-02 23:00
+pixel forest,MC,176,27.2,17.7,66,7.3542,2026-12-03 08:00
+pixel forest,MC,177,31.0,25.5,66,7.3958,2026-12-03 09:00
+pixel forest,MC,178,32.9,27.6,66,7.4375,2026-12-03 10:00
+pixel forest,MC,179,34.6,31.7,66,7.4792,2026-12-03 11:00
+pixel forest,MC,180,33.3,26.5,66,7.5208,2026-12-03 12:00
+pixel forest,MC,181,33.1,25.4,66,7.5625,2026-12-03 13:00
+pixel forest,MC,182,32.8,23.2,66,7.6042,2026-12-03 14:00
+pixel forest,MC,183,34.6,27.8,66,7.6458,2026-12-03 15:00
+pixel forest,MC,184,30.4,17.5,66,7.6875,2026-12-03 16:00
+pixel forest,MC,185,30.4,17.7,66,7.7292,2026-12-03 17:00
+pixel forest,MC,186,28.6,15.8,66,7.7708,2026-12-03 18:00
+pixel forest,MC,187,27.8,14.7,66,7.8125,2026-12-03 19:00
+pixel forest,MC,188,26.5,13.5,66,7.8542,2026-12-03 20:00
+pixel forest,MC,189,25.5,13.0,66,7.8958,2026-12-03 21:00
+pixel forest,MC,190,25.3,13.0,66,7.9375,2026-12-03 22:00
+pixel forest,MC,191,24.8,12.6,66,7.9792,2026-12-03 23:00
+pixel forest,MC,200,27.1,14.7,66,8.3542,2026-12-04 08:00
+pixel forest,MC,201,28.0,15.9,66,8.3958,2026-12-04 09:00
+pixel forest,MC,204,32.0,22.0,66,8.5208,2026-12-04 12:00
+pixel forest,MC,207,15.6,11.6,66,8.6458,2026-12-04 15:00
+pixel forest,MC,208,16.2,11.8,66,8.6875,2026-12-04 16:00
+pixel forest,MC,209,16.3,11.9,66,8.7292,2026-12-04 17:00
+pixel forest,MC,210,16.2,11.9,66,8.7708,2026-12-04 18:00
+pixel forest,MC,211,15.8,11.6,66,8.8125,2026-12-04 19:00
+pixel forest,MC,212,15.3,11.0,66,8.8542,2026-12-04 20:00
+pixel forest,MC,213,15.0,10.6,66,8.8958,2026-12-04 21:00
+pixel forest,MC,214,14.9,10.3,66,8.9375,2026-12-04 22:00
+pixel forest,MC,215,14.5,10.3,66,8.9792,2026-12-04 23:00
+pixel forest,MC,224,17.7,13.0,66,9.3542,2026-12-05 08:00
+pixel forest,MC,225,18.0,13.5,66,9.3958,2026-12-05 09:00
+pixel forest,MC,226,19.0,14.3,66,9.4375,2026-12-05 10:00
+pixel forest,MC,227,19.2,14.7,66,9.4792,2026-12-05 11:00
+pixel forest,MC,228,19.5,15.0,66,9.5208,2026-12-05 12:00
+pixel forest,MC,229,19.9,15.1,66,9.5625,2026-12-05 13:00
+pixel forest,MC,230,20.1,15.2,66,9.6042,2026-12-05 14:00
+pixel forest,MC,231,20.3,15.3,66,9.6458,2026-12-05 15:00
+pixel forest,MC,232,20.2,15.3,66,9.6875,2026-12-05 16:00
+pixel forest,MC,233,20.1,15.4,66,9.7292,2026-12-05 17:00
+pixel forest,MC,234,20.0,15.3,66,9.7708,2026-12-05 18:00
+pixel forest,MC,235,19.8,14.8,66,9.8125,2026-12-05 19:00
+pixel forest,MC,236,18.9,13.9,66,9.8542,2026-12-05 20:00
+pixel forest,MC,237,18.4,13.3,66,9.8958,2026-12-05 21:00
+pixel forest,MC,238,17.8,13.0,66,9.9375,2026-12-05 22:00
+pixel forest,MC,239,17.8,13.0,66,9.9792,2026-12-05 23:00
+pixel forest,MC,248,21.8,16.8,66,10.3542,2026-12-06 08:00
+pixel forest,MC,249,22.3,17.4,66,10.3958,2026-12-06 09:00
+pixel forest,MC,250,23.0,18.3,66,10.4375,2026-12-06 10:00
+pixel forest,MC,251,23.4,18.6,66,10.4792,2026-12-06 11:00
+pixel forest,MC,252,23.9,18.8,66,10.5208,2026-12-06 12:00
+pixel forest,MC,253,23.9,19.0,66,10.5625,2026-12-06 13:00
+pixel forest,MC,254,24.0,19.0,66,10.6042,2026-12-06 14:00
+pixel forest,MC,255,24.0,19.0,66,10.6458,2026-12-06 15:00
+pixel forest,MC,256,23.9,19.1,66,10.6875,2026-12-06 16:00
+pixel forest,MC,257,24.1,19.2,66,10.7292,2026-12-06 17:00
+pixel forest,MC,258,24.1,19.3,66,10.7708,2026-12-06 18:00
+pixel forest,MC,259,24.1,19.2,66,10.8125,2026-12-06 19:00
+pixel forest,MC,260,23.5,18.3,66,10.8542,2026-12-06 20:00
+pixel forest,MC,261,22.6,17.2,66,10.8958,2026-12-06 21:00
+pixel forest,MC,262,22.0,16.8,66,10.9375,2026-12-06 22:00
+pixel forest,MC,263,22.0,16.8,66,10.9792,2026-12-06 23:00
+pixel forest,MC,272,26.6,21.5,66,11.3542,2026-12-07 08:00
+pixel forest,MC,273,27.3,22.3,66,11.3958,2026-12-07 09:00
+pixel forest,MC,274,28.5,23.3,66,11.4375,2026-12-07 10:00
+pixel forest,MC,275,28.7,23.4,66,11.4792,2026-12-07 11:00
+pixel forest,MC,276,28.7,23.5,66,11.5208,2026-12-07 12:00
+pixel forest,MC,277,29.5,24.0,66,11.5625,2026-12-07 13:00
+pixel forest,MC,278,30.0,24.5,66,11.6042,2026-12-07 14:00
+pixel forest,MC,279,29.7,24.5,66,11.6458,2026-12-07 15:00
+pixel forest,MC,280,30.2,24.7,66,11.6875,2026-12-07 16:00
+pixel forest,MC,281,30.2,24.8,66,11.7292,2026-12-07 17:00
+pixel forest,MC,282,30.7,25.2,66,11.7708,2026-12-07 18:00
+pixel forest,MC,283,31.0,25.1,66,11.8125,2026-12-07 19:00
+pixel forest,MC,284,29.3,23.3,66,11.8542,2026-12-07 20:00
+pixel forest,MC,285,28.3,22.0,66,11.8958,2026-12-07 21:00
+pixel forest,MC,286,28.0,21.4,66,11.9375,2026-12-07 22:00
+pixel forest,MC,287,28.0,21.4,66,11.9792,2026-12-07 23:00
+pixel forest,MC,296,34.6,28.4,66,12.3542,2026-12-08 08:00
+pixel forest,MC,297,35.9,29.8,66,12.3958,2026-12-08 09:00
+pixel forest,MC,298,37.6,31.4,66,12.4375,2026-12-08 10:00
+pixel forest,MC,299,39.1,32.8,66,12.4792,2026-12-08 11:00
+pixel forest,MC,300,39.7,33.0,66,12.5208,2026-12-08 12:00
+pixel forest,MC,301,39.9,33.2,66,12.5625,2026-12-08 13:00
+pixel forest,MC,302,40.0,33.4,66,12.6042,2026-12-08 14:00
+pixel forest,MC,303,39.8,33.2,66,12.6458,2026-12-08 15:00
+pixel forest,MC,304,40.2,33.5,66,12.6875,2026-12-08 16:00
+pixel forest,MC,305,40.5,33.6,66,12.7292,2026-12-08 17:00
+pixel forest,MC,306,40.4,33.7,66,12.7708,2026-12-08 18:00
+pixel forest,MC,307,40.3,33.4,66,12.8125,2026-12-08 19:00
+pixel forest,MC,308,37.0,30.0,66,12.8542,2026-12-08 20:00
+pixel forest,MC,309,35.2,27.9,66,12.8958,2026-12-08 21:00
+pixel forest,MC,310,34.2,26.9,66,12.9375,2026-12-08 22:00
+pixel forest,MC,311,34.2,26.9,66,12.9792,2026-12-08 23:00
+pixel forest,MC,320,44.8,37.0,66,13.3542,2026-12-09 08:00
+pixel forest,MC,321,46.3,38.7,66,13.3958,2026-12-09 09:00
+pixel forest,MC,322,45.8,38.3,16,13.4375,2026-12-09 10:00
+pixel forest,MC,324,53.1,44.3,66,13.5208,2026-12-09 12:00
+pixel forest,MC,325,54.0,45.2,66,13.5625,2026-12-09 13:00
+pixel forest,MC,326,55.2,46.0,66,13.6042,2026-12-09 14:00
+pixel forest,MC,327,55.8,46.6,66,13.6458,2026-12-09 15:00
+pixel forest,MC,328,56.3,47.1,66,13.6875,2026-12-09 16:00
+pixel forest,MC,329,56.0,47.0,66,13.7292,2026-12-09 17:00
+pixel forest,MC,330,56.6,47.2,66,13.7708,2026-12-09 18:00
+pixel forest,MC,331,57.0,47.2,66,13.8125,2026-12-09 19:00
+pixel forest,MC,332,54.8,44.4,66,13.8542,2026-12-09 20:00
+pixel forest,MC,333,51.4,40.7,66,13.8958,2026-12-09 21:00
+pixel forest,MC,334,50.3,39.1,66,13.9375,2026-12-09 22:00
+pixel forest,MC,335,49.8,38.6,66,13.9792,2026-12-09 23:00
+pixel forest,MC,344,62.3,51.2,66,14.3542,2026-12-10 08:00
+pixel forest,MC,345,64.9,55.0,66,14.3958,2026-12-10 09:00
+pixel forest,MC,346,69.0,59.2,66,14.4375,2026-12-10 10:00
+pixel forest,MC,347,71.2,61.1,66,14.4792,2026-12-10 11:00
+pixel forest,MC,348,72.2,61.9,66,14.5208,2026-12-10 12:00
+pixel forest,MC,349,72.8,62.7,66,14.5625,2026-12-10 13:00
+pixel forest,MC,350,73.4,63.3,66,14.6042,2026-12-10 14:00
+pixel forest,MC,351,73.6,63.5,66,14.6458,2026-12-10 15:00
+pixel forest,MC,352,73.7,63.8,66,14.6875,2026-12-10 16:00
+pixel forest,MC,353,73.7,63.7,66,14.7292,2026-12-10 17:00
+pixel forest,MC,354,74.2,64.0,66,14.7708,2026-12-10 18:00
+pixel forest,MC,355,74.6,64.5,66,14.8125,2026-12-10 19:00
+pixel forest,MC,356,71.2,60.6,66,14.8542,2026-12-10 20:00
+pixel forest,MC,357,67.5,56.2,66,14.8958,2026-12-10 21:00
+pixel forest,MC,358,66.0,54.4,66,14.9375,2026-12-10 22:00
+pixel forest,MC,359,65.4,53.4,66,14.9792,2026-12-10 23:00
+pixel forest,MC,368,80.8,70.0,66,15.3542,2026-12-11 08:00
+pixel forest,MC,369,83.4,72.9,66,15.3958,2026-12-11 09:00
+pixel forest,MC,370,87.4,77.1,66,15.4375,2026-12-11 10:00
+pixel forest,MC,371,86.4,79.1,66,15.4792,2026-12-11 11:00
+pixel forest,MC,372,87.1,79.8,66,15.5208,2026-12-11 12:00
+pixel forest,MC,373,89.4,82.1,66,15.5625,2026-12-11 13:00
+pixel forest,MC,374,91.0,84.1,66,15.6042,2026-12-11 14:00
+pixel forest,MC,375,92.3,85.3,66,15.6458,2026-12-11 15:00
+pixel forest,MC,376,92.6,85.7,66,15.6875,2026-12-11 16:00
+pixel forest,MC,377,93.0,86.0,66,15.7292,2026-12-11 17:00
+pixel forest,MC,378,94.0,86.9,66,15.7708,2026-12-11 18:00
+pixel forest,MC,379,94.9,87.5,66,15.8125,2026-12-11 19:00
+pixel forest,MC,380,91.0,81.6,66,15.8542,2026-12-11 20:00
+pixel forest,MC,381,85.2,74.3,66,15.8958,2026-12-11 21:00
+pixel forest,MC,382,81.8,70.8,66,15.9375,2026-12-11 22:00
+pixel forest,MC,383,81.3,69.7,66,15.9792,2026-12-11 23:00
+pixel forest,MC,392,103.2,94.5,66,16.3542,2026-12-12 08:00
+pixel forest,MC,393,109.2,100.3,66,16.3958,2026-12-12 09:00
+pixel forest,MC,394,114.8,107.3,66,16.4375,2026-12-12 10:00
+pixel forest,MC,395,118.2,111.2,66,16.4792,2026-12-12 11:00
+pixel forest,MC,396,120.0,112.8,66,16.5208,2026-12-12 12:00
+pixel forest,MC,397,121.5,114.4,66,16.5625,2026-12-12 13:00
+pixel forest,MC,398,122.6,115.3,66,16.6042,2026-12-12 14:00
+pixel forest,MC,399,123.0,116.2,66,16.6458,2026-12-12 15:00
+pixel forest,MC,400,124.1,117.0,66,16.6875,2026-12-12 16:00
+pixel forest,MC,401,123.6,117.1,66,16.7292,2026-12-12 17:00
+pixel forest,MC,402,124.8,117.9,66,16.7708,2026-12-12 18:00
+pixel forest,MC,403,125.4,117.7,66,16.8125,2026-12-12 19:00
+pixel forest,MC,404,115.9,106.6,66,16.8542,2026-12-12 20:00
+pixel forest,MC,405,106.4,95.1,66,16.8958,2026-12-12 21:00
+pixel forest,MC,406,103.1,91.3,66,16.9375,2026-12-12 22:00
+pixel forest,MC,407,102.2,89.8,66,16.9792,2026-12-12 23:00
+pixel forest,MC,416,131.0,121.3,66,17.3542,2026-12-13 08:00
+pixel forest,MC,417,138.7,129.0,66,17.3958,2026-12-13 09:00
+pixel forest,MC,418,147.2,139.0,66,17.4375,2026-12-13 10:00
+pixel forest,MC,419,151.1,144.1,66,17.4792,2026-12-13 11:00
+pixel forest,MC,420,154.0,147.2,66,17.5208,2026-12-13 12:00
+pixel forest,MC,421,156.7,149.6,66,17.5625,2026-12-13 13:00
+pixel forest,MC,422,157.9,151.0,66,17.6042,2026-12-13 14:00
+pixel forest,MC,423,158.6,151.8,66,17.6458,2026-12-13 15:00
+pixel forest,MC,424,159.4,152.3,66,17.6875,2026-12-13 16:00
+pixel forest,MC,425,159.7,153.0,66,17.7292,2026-12-13 17:00
+pixel forest,MC,426,161.2,154.6,66,17.7708,2026-12-13 18:00
+pixel forest,MC,427,160.0,152.1,66,17.8125,2026-12-13 19:00
+pixel forest,MC,428,146.4,136.0,66,17.8542,2026-12-13 20:00
+pixel forest,MC,429,132.6,121.2,66,17.8958,2026-12-13 21:00
+pixel forest,MC,430,128.1,115.9,66,17.9375,2026-12-13 22:00
+pixel forest,MC,431,126.6,113.6,66,17.9792,2026-12-13 23:00
+pixel forest,MC,440,170.4,160.6,66,18.3542,2026-12-14 08:00
+pixel forest,MC,441,178.3,169.2,66,18.3958,2026-12-14 09:00
+pixel forest,MC,442,189.7,179.4,66,18.4375,2026-12-14 10:00
+pixel forest,MC,443,212.5,197.0,66,18.4792,2026-12-14 11:00
+pixel forest,MC,444,202.7,192.6,66,18.5208,2026-12-14 12:00
+pixel forest,MC,445,209.5,197.4,66,18.5625,2026-12-14 13:00
+pixel forest,MC,446,212.8,201.1,66,18.6042,2026-12-14 14:00
+pixel forest,MC,447,215.3,203.1,66,18.6458,2026-12-14 15:00
+pixel forest,MC,448,216.4,204.2,66,18.6875,2026-12-14 16:00
+pixel forest,MC,449,215.4,203.9,66,18.7292,2026-12-14 17:00
+pixel forest,MC,450,215.5,204.0,66,18.7708,2026-12-14 18:00
+pixel forest,MC,451,208.0,195.2,66,18.8125,2026-12-14 19:00
+pixel forest,MC,452,183.9,166.6,66,18.8542,2026-12-14 20:00
+pixel forest,MC,453,164.8,144.4,66,18.8958,2026-12-14 21:00
+pixel forest,MC,454,158.6,137.2,66,18.9375,2026-12-14 22:00
+pixel forest,MC,455,156.3,134.0,66,18.9792,2026-12-14 23:00
+pixel forest,MC,464,235.5,218.0,66,19.3542,2026-12-15 08:00
+pixel forest,MC,465,248.0,233.4,66,19.3958,2026-12-15 09:00
+pixel forest,MC,466,259.2,246.5,66,19.4375,2026-12-15 10:00
+pixel forest,MC,467,268.3,254.5,66,19.4792,2026-12-15 11:00
+pixel forest,MC,468,270.5,256.6,66,19.5208,2026-12-15 12:00
+pixel forest,MC,469,274.3,260.7,66,19.5625,2026-12-15 13:00
+pixel forest,MC,470,277.1,264.2,66,19.6042,2026-12-15 14:00
+pixel forest,MC,471,278.4,266.7,66,19.6458,2026-12-15 15:00
+pixel forest,MC,472,280.7,268.5,66,19.6875,2026-12-15 16:00
+pixel forest,MC,473,281.0,269.6,66,19.7292,2026-12-15 17:00
+pixel forest,MC,474,282.6,270.9,66,19.7708,2026-12-15 18:00
+pixel forest,MC,475,273.8,260.3,66,19.8125,2026-12-15 19:00
+pixel forest,MC,476,239.5,220.0,66,19.8542,2026-12-15 20:00
+pixel forest,MC,477,214.3,190.1,66,19.8958,2026-12-15 21:00
+pixel forest,MC,478,207.4,182.1,66,19.9375,2026-12-15 22:00
+pixel forest,MC,479,206.2,180.4,66,19.9792,2026-12-15 23:00
+pixel forest,MC,488,294.1,272.3,66,20.3542,2026-12-16 08:00
+pixel forest,MC,489,313.4,295.8,66,20.3958,2026-12-16 09:00
+pixel forest,MC,490,325.9,311.4,66,20.4375,2026-12-16 10:00
+pixel forest,MC,491,335.5,322.5,66,20.4792,2026-12-16 11:00
+pixel forest,MC,492,339.4,325.9,66,20.5208,2026-12-16 12:00
+pixel forest,MC,493,342.8,328.5,66,20.5625,2026-12-16 13:00
+pixel forest,MC,494,346.4,332.1,66,20.6042,2026-12-16 14:00
+pixel forest,MC,495,349.5,335.3,66,20.6458,2026-12-16 15:00
+pixel forest,MC,496,351.2,336.5,66,20.6875,2026-12-16 16:00
+pixel forest,MC,497,352.8,338.6,66,20.7292,2026-12-16 17:00
+pixel forest,MC,498,352.7,338.7,66,20.7708,2026-12-16 18:00
+pixel forest,MC,499,348.8,335.0,66,20.8125,2026-12-16 19:00
+pixel forest,MC,500,315.9,295.1,66,20.8542,2026-12-16 20:00
+pixel forest,MC,501,276.8,249.8,66,20.8958,2026-12-16 21:00
+pixel forest,MC,502,260.8,231.9,66,20.9375,2026-12-16 22:00
+pixel forest,MC,503,257.3,226.5,66,20.9792,2026-12-16 23:00
+pixel forest,MC,512,367.4,340.1,66,21.3542,2026-12-17 08:00
+pixel forest,MC,513,396.8,372.7,66,21.3958,2026-12-17 09:00
+pixel forest,MC,514,422.5,401.6,66,21.4375,2026-12-17 10:00
+pixel forest,MC,515,432.1,411.4,66,21.4792,2026-12-17 11:00
+pixel forest,MC,516,438.8,417.6,66,21.5208,2026-12-17 12:00
+pixel forest,MC,517,442.8,422.3,66,21.5625,2026-12-17 13:00
+pixel forest,MC,518,445.8,425.6,66,21.6042,2026-12-17 14:00
+pixel forest,MC,519,448.3,428.8,66,21.6458,2026-12-17 15:00
+pixel forest,MC,520,449.4,431.0,66,21.6875,2026-12-17 16:00
+pixel forest,MC,521,449.8,432.1,66,21.7292,2026-12-17 17:00
+pixel forest,MC,522,450.6,432.9,66,21.7708,2026-12-17 18:00
+pixel forest,MC,523,435.6,412.8,66,21.8125,2026-12-17 19:00
+pixel forest,MC,524,371.4,343.2,66,21.8542,2026-12-17 20:00
+pixel forest,MC,525,325.2,292.0,66,21.8958,2026-12-17 21:00
+pixel forest,MC,526,312.0,276.8,66,21.9375,2026-12-17 22:00
+pixel forest,MC,527,308.5,273.2,66,21.9792,2026-12-17 23:00
+pixel forest,MC,536,444.5,409.1,66,22.3542,2026-12-18 08:00
+pixel forest,MC,537,484.1,452.0,66,22.3958,2026-12-18 09:00
+pixel forest,MC,538,513.6,479.1,66,22.4375,2026-12-18 10:00
+pixel forest,MC,539,522.3,488.9,66,22.4792,2026-12-18 11:00
+pixel forest,MC,540,527.1,501.6,66,22.5208,2026-12-18 12:00
+pixel forest,MC,541,527.3,502.2,66,22.5625,2026-12-18 13:00
+pixel forest,MC,542,527.9,503.4,66,22.6042,2026-12-18 14:00
+pixel forest,MC,543,531.3,509.9,66,22.6458,2026-12-18 15:00
+pixel forest,MC,544,539.3,513.8,66,22.6875,2026-12-18 16:00
+pixel forest,MC,545,541.4,517.4,66,22.7292,2026-12-18 17:00
+pixel forest,MC,546,539.6,518.7,66,22.7708,2026-12-18 18:00
+pixel forest,MC,547,529.3,494.9,66,22.8125,2026-12-18 19:00
+pixel forest,MC,548,457.5,413.1,66,22.8542,2026-12-18 20:00
+pixel forest,MC,549,408.5,356.8,66,22.8958,2026-12-18 21:00
+pixel forest,MC,550,392.6,339.7,66,22.9375,2026-12-18 22:00
+pixel forest,MC,551,385.7,330.7,66,22.9792,2026-12-18 23:00
+pixel forest,MC,560,548.6,519.4,66,23.3542,2026-12-19 08:00
+pixel forest,MC,561,613.5,572.3,66,23.3958,2026-12-19 09:00
+pixel forest,MC,562,660.7,627.5,66,23.4375,2026-12-19 10:00
+pixel forest,MC,563,683.3,648.1,66,23.4792,2026-12-19 11:00
+pixel forest,MC,564,698.5,663.7,66,23.5208,2026-12-19 12:00
+pixel forest,MC,565,703.3,671.3,66,23.5625,2026-12-19 13:00
+pixel forest,MC,566,710.7,680.3,66,23.6042,2026-12-19 14:00
+pixel forest,MC,567,716.4,686.9,66,23.6458,2026-12-19 15:00
+pixel forest,MC,568,717.8,688.9,66,23.6875,2026-12-19 16:00
+pixel forest,MC,569,719.0,690.0,66,23.7292,2026-12-19 17:00
+pixel forest,MC,570,718.9,688.1,66,23.7708,2026-12-19 18:00
+pixel forest,MC,571,687.7,646.4,66,23.8125,2026-12-19 19:00
+pixel forest,MC,572,567.4,511.2,66,23.8542,2026-12-19 20:00
+pixel forest,MC,573,502.6,451.4,66,23.8958,2026-12-19 21:00
+pixel forest,MC,574,483.4,430.7,66,23.9375,2026-12-19 22:00
+pixel forest,MC,575,483.9,420.9,66,23.9792,2026-12-19 23:00
+pixel forest,MC,584,695.2,627.5,66,24.3542,2026-12-20 08:00
+pixel forest,MC,585,759.0,717.4,66,24.3958,2026-12-20 09:00
+pixel forest,MC,586,833.6,844.4,66,24.4375,2026-12-20 10:00
+pixel forest,MC,587,845.2,874.6,66,24.4792,2026-12-20 11:00
+pixel forest,MC,588,860.9,940.5,66,24.5208,2026-12-20 12:00
+pixel forest,MC,589,874.8,958.6,61,24.5625,2026-12-20 13:00
+pixel forest,MC,590,881.0,931.9,61,24.6042,2026-12-20 14:00
+pixel forest,MC,591,885.4,938.9,61,24.6458,2026-12-20 15:00
+pixel forest,MC,592,896.1,934.3,61,24.6875,2026-12-20 16:00
+pixel forest,MC,593,896.7,935.5,61,24.7292,2026-12-20 17:00
+pixel forest,MC,594,890.3,928.5,61,24.7708,2026-12-20 18:00
+pixel forest,MC,595,839.6,811.7,66,24.8125,2026-12-20 19:00
+pixel forest,MC,596,732.2,651.2,66,24.8542,2026-12-20 20:00
+pixel forest,MC,597,651.2,581.2,66,24.8958,2026-12-20 21:00
+pixel forest,MC,598,618.0,560.3,66,24.9375,2026-12-20 22:00
+pixel forest,ZE96,15,1.2,2.5,7,0.6458,2026-11-26 15:00
+pixel forest,ZE96,34,17.8,31.2,64,1.4375,2026-11-27 10:00
+pixel forest,ZE96,35,18.6,30.7,64,1.4792,2026-11-27 11:00
+pixel forest,ZE96,36,19.3,30.3,64,1.5208,2026-11-27 12:00
+pixel forest,ZE96,37,20.2,31.9,64,1.5625,2026-11-27 13:00
+pixel forest,ZE96,38,19.9,30.5,64,1.6042,2026-11-27 14:00
+pixel forest,ZE96,39,18.4,24.7,64,1.6458,2026-11-27 15:00
+pixel forest,ZE96,40,17.0,20.8,64,1.6875,2026-11-27 16:00
+pixel forest,ZE96,41,15.9,17.6,64,1.7292,2026-11-27 17:00
+pixel forest,ZE96,42,14.8,15.0,64,1.7708,2026-11-27 18:00
+pixel forest,ZE96,43,14.2,12.8,64,1.8125,2026-11-27 19:00
+pixel forest,ZE96,44,13.7,13.3,64,1.8542,2026-11-27 20:00
+pixel forest,ZE96,45,14.3,15.8,64,1.8958,2026-11-27 21:00
+pixel forest,ZE96,46,14.4,16.6,64,1.9375,2026-11-27 22:00
+pixel forest,ZE96,47,14.9,18.1,64,1.9792,2026-11-27 23:00
+pixel forest,ZE96,56,12.4,10.6,64,2.3542,2026-11-28 08:00
+pixel forest,ZE96,57,14.1,11.1,64,2.3958,2026-11-28 09:00
+pixel forest,ZE96,58,13.5,9.3,64,2.4375,2026-11-28 10:00
+pixel forest,ZE96,59,13.7,9.2,64,2.4792,2026-11-28 11:00
+pixel forest,ZE96,60,13.5,8.9,64,2.5208,2026-11-28 12:00
+pixel forest,ZE96,61,14.2,9.8,64,2.5625,2026-11-28 13:00
+pixel forest,ZE96,62,14.6,9.6,64,2.6042,2026-11-28 14:00
+pixel forest,ZE96,63,14.9,11.3,64,2.6458,2026-11-28 15:00
+pixel forest,ZE96,64,16.0,14.6,64,2.6875,2026-11-28 16:00
+pixel forest,ZE96,65,17.2,16.9,64,2.7292,2026-11-28 17:00
+pixel forest,ZE96,66,17.0,15.7,64,2.7708,2026-11-28 18:00
+pixel forest,ZE96,67,15.8,14.2,64,2.8125,2026-11-28 19:00
+pixel forest,ZE96,68,14.2,10.4,64,2.8542,2026-11-28 20:00
+pixel forest,ZE96,69,13.3,9.5,64,2.8958,2026-11-28 21:00
+pixel forest,ZE96,70,12.7,8.3,64,2.9375,2026-11-28 22:00
+pixel forest,ZE96,71,12.2,7.6,64,2.9792,2026-11-28 23:00
+pixel forest,ZE96,80,14.1,9.5,64,3.3542,2026-11-29 08:00
+pixel forest,ZE96,81,14.7,9.8,64,3.3958,2026-11-29 09:00
+pixel forest,ZE96,82,15.4,10.4,64,3.4375,2026-11-29 10:00
+pixel forest,ZE96,83,15.7,10.3,64,3.4792,2026-11-29 11:00
+pixel forest,ZE96,84,15.8,10.4,64,3.5208,2026-11-29 12:00
+pixel forest,ZE96,85,15.8,11.0,64,3.5625,2026-11-29 13:00
+pixel forest,ZE96,86,15.7,10.7,64,3.6042,2026-11-29 14:00
+pixel forest,ZE96,87,15.6,10.8,64,3.6458,2026-11-29 15:00
+pixel forest,ZE96,88,16.0,10.9,64,3.6875,2026-11-29 16:00
+pixel forest,ZE96,89,16.8,11.4,64,3.7292,2026-11-29 17:00
+pixel forest,ZE96,90,16.6,11.5,64,3.7708,2026-11-29 18:00
+pixel forest,ZE96,91,16.7,12.0,64,3.8125,2026-11-29 19:00
+pixel forest,ZE96,92,16.9,13.1,64,3.8542,2026-11-29 20:00
+pixel forest,ZE96,93,16.4,12.7,64,3.8958,2026-11-29 21:00
+pixel forest,ZE96,94,16.6,14.3,64,3.9375,2026-11-29 22:00
+pixel forest,ZE96,95,17.2,15.9,64,3.9792,2026-11-29 23:00
+pixel forest,ZE96,104,15.9,16.5,64,4.3542,2026-11-30 08:00
+pixel forest,ZE96,105,20.4,27.6,64,4.3958,2026-11-30 09:00
+pixel forest,ZE96,106,19.5,18.7,66,4.4375,2026-11-30 10:00
+pixel forest,ZE96,107,18.0,13.9,19,4.4792,2026-11-30 11:00
+pixel forest,ZE96,108,18.7,13.4,19,4.5208,2026-11-30 12:00
+pixel forest,ZE96,109,17.4,11.7,66,4.5625,2026-11-30 13:00
+pixel forest,ZE96,110,17.9,11.7,66,4.6042,2026-11-30 14:00
+pixel forest,ZE96,111,18.3,11.8,66,4.6458,2026-11-30 15:00
+pixel forest,ZE96,112,18.4,11.5,66,4.6875,2026-11-30 16:00
+pixel forest,ZE96,113,18.6,11.5,66,4.7292,2026-11-30 17:00
+pixel forest,ZE96,114,18.6,11.3,66,4.7708,2026-11-30 18:00
+pixel forest,ZE96,115,18.4,10.7,66,4.8125,2026-11-30 19:00
+pixel forest,ZE96,116,17.1,9.7,66,4.8542,2026-11-30 20:00
+pixel forest,ZE96,117,16.6,9.0,66,4.8958,2026-11-30 21:00
+pixel forest,ZE96,118,16.2,8.7,66,4.9375,2026-11-30 22:00
+pixel forest,ZE96,119,15.8,8.6,66,4.9792,2026-11-30 23:00
+pixel forest,ZE96,128,17.9,10.1,66,5.3542,2026-12-01 08:00
+pixel forest,ZE96,129,19.7,11.2,66,5.3958,2026-12-01 09:00
+pixel forest,ZE96,130,21.3,12.2,66,5.4375,2026-12-01 10:00
+pixel forest,ZE96,131,22.2,12.5,66,5.4792,2026-12-01 11:00
+pixel forest,ZE96,132,22.8,12.9,66,5.5208,2026-12-01 12:00
+pixel forest,ZE96,133,22.9,12.9,66,5.5625,2026-12-01 13:00
+pixel forest,ZE96,134,23.4,12.8,66,5.6042,2026-12-01 14:00
+pixel forest,ZE96,135,23.4,12.9,66,5.6458,2026-12-01 15:00
+pixel forest,ZE96,136,23.0,12.7,66,5.6875,2026-12-01 16:00
+pixel forest,ZE96,137,23.0,12.7,66,5.7292,2026-12-01 17:00
+pixel forest,ZE96,138,22.7,12.7,66,5.7708,2026-12-01 18:00
+pixel forest,ZE96,139,22.0,11.9,66,5.8125,2026-12-01 19:00
+pixel forest,ZE96,140,20.8,10.8,66,5.8542,2026-12-01 20:00
+pixel forest,ZE96,141,20.1,10.4,66,5.8958,2026-12-01 21:00
+pixel forest,ZE96,142,19.6,10.0,66,5.9375,2026-12-01 22:00
+pixel forest,ZE96,143,19.9,9.7,66,5.9792,2026-12-01 23:00
+pixel forest,ZE96,152,19.0,9.8,66,6.3542,2026-12-02 08:00
+pixel forest,ZE96,153,21.5,11.2,66,6.3958,2026-12-02 09:00
+pixel forest,ZE96,156,26.9,15.0,66,6.5208,2026-12-02 12:00
+pixel forest,ZE96,157,26.4,14.6,66,6.5625,2026-12-02 13:00
+pixel forest,ZE96,158,26.2,14.6,66,6.6042,2026-12-02 14:00
+pixel forest,ZE96,159,27.3,15.5,66,6.6458,2026-12-02 15:00
+pixel forest,ZE96,160,27.2,15.4,66,6.6875,2026-12-02 16:00
+pixel forest,ZE96,161,27.9,16.1,66,6.7292,2026-12-02 17:00
+pixel forest,ZE96,162,28.3,17.2,66,6.7708,2026-12-02 18:00
+pixel forest,ZE96,163,28.7,19.3,66,6.8125,2026-12-02 19:00
+pixel forest,ZE96,164,28.2,19.6,66,6.8542,2026-12-02 20:00
+pixel forest,ZE96,165,30.3,30.0,66,6.8958,2026-12-02 21:00
+pixel forest,ZE96,166,31.5,35.9,66,6.9375,2026-12-02 22:00
+pixel forest,ZE96,167,31.1,34.2,66,6.9792,2026-12-02 23:00
+pixel forest,ZE96,176,28.2,23.9,66,7.3542,2026-12-03 08:00
+pixel forest,ZE96,177,34.0,39.8,66,7.3958,2026-12-03 09:00
+pixel forest,ZE96,178,36.5,41.3,66,7.4375,2026-12-03 10:00
+pixel forest,ZE96,179,37.2,41.4,66,7.4792,2026-12-03 11:00
+pixel forest,ZE96,180,37.4,43.6,66,7.5208,2026-12-03 12:00
+pixel forest,ZE96,181,36.2,36.2,66,7.5625,2026-12-03 13:00
+pixel forest,ZE96,182,35.1,31.5,66,7.6042,2026-12-03 14:00
+pixel forest,ZE96,183,36.2,34.1,66,7.6458,2026-12-03 15:00
+pixel forest,ZE96,184,30.3,18.3,66,7.6875,2026-12-03 16:00
+pixel forest,ZE96,185,30.5,18.1,66,7.7292,2026-12-03 17:00
+pixel forest,ZE96,186,27.9,15.4,66,7.7708,2026-12-03 18:00
+pixel forest,ZE96,187,27.1,15.1,66,7.8125,2026-12-03 19:00
+pixel forest,ZE96,188,25.8,13.3,66,7.8542,2026-12-03 20:00
+pixel forest,ZE96,189,24.8,13.1,66,7.8958,2026-12-03 21:00
+pixel forest,ZE96,190,24.7,13.1,66,7.9375,2026-12-03 22:00
+pixel forest,ZE96,191,24.5,12.6,66,7.9792,2026-12-03 23:00
+pixel forest,ZE96,200,25.3,13.9,66,8.3542,2026-12-04 08:00
+pixel forest,ZE96,201,26.8,14.8,66,8.3958,2026-12-04 09:00
+pixel forest,ZE96,204,30.2,18.7,66,8.5208,2026-12-04 12:00
+pixel forest,ZE96,207,15.1,11.0,66,8.6458,2026-12-04 15:00
+pixel forest,ZE96,208,15.2,11.1,66,8.6875,2026-12-04 16:00
+pixel forest,ZE96,209,15.7,11.2,66,8.7292,2026-12-04 17:00
+pixel forest,ZE96,210,15.5,11.3,66,8.7708,2026-12-04 18:00
+pixel forest,ZE96,211,15.4,11.0,66,8.8125,2026-12-04 19:00
+pixel forest,ZE96,212,15.0,10.6,66,8.8542,2026-12-04 20:00
+pixel forest,ZE96,213,14.7,10.1,66,8.8958,2026-12-04 21:00
+pixel forest,ZE96,214,14.5,9.8,66,8.9375,2026-12-04 22:00
+pixel forest,ZE96,215,14.4,9.7,66,8.9792,2026-12-04 23:00
+pixel forest,ZE96,224,16.6,12.1,66,9.3542,2026-12-05 08:00
+pixel forest,ZE96,225,17.1,12.4,66,9.3958,2026-12-05 09:00
+pixel forest,ZE96,226,17.8,13.2,66,9.4375,2026-12-05 10:00
+pixel forest,ZE96,227,18.3,13.4,66,9.4792,2026-12-05 11:00
+pixel forest,ZE96,228,18.4,13.6,66,9.5208,2026-12-05 12:00
+pixel forest,ZE96,229,19.0,13.7,66,9.5625,2026-12-05 13:00
+pixel forest,ZE96,230,19.2,13.8,66,9.6042,2026-12-05 14:00
+pixel forest,ZE96,231,19.2,13.9,66,9.6458,2026-12-05 15:00
+pixel forest,ZE96,232,19.2,14.0,66,9.6875,2026-12-05 16:00
+pixel forest,ZE96,233,19.3,13.9,66,9.7292,2026-12-05 17:00
+pixel forest,ZE96,234,19.2,14.0,66,9.7708,2026-12-05 18:00
+pixel forest,ZE96,235,18.9,13.6,66,9.8125,2026-12-05 19:00
+pixel forest,ZE96,236,18.1,12.7,66,9.8542,2026-12-05 20:00
+pixel forest,ZE96,237,17.7,11.9,66,9.8958,2026-12-05 21:00
+pixel forest,ZE96,238,17.3,11.6,66,9.9375,2026-12-05 22:00
+pixel forest,ZE96,239,17.3,11.7,66,9.9792,2026-12-05 23:00
+pixel forest,ZE96,248,20.1,14.7,66,10.3542,2026-12-06 08:00
+pixel forest,ZE96,249,20.7,15.4,66,10.3958,2026-12-06 09:00
+pixel forest,ZE96,250,21.4,16.3,66,10.4375,2026-12-06 10:00
+pixel forest,ZE96,251,21.9,16.6,66,10.4792,2026-12-06 11:00
+pixel forest,ZE96,252,22.1,16.7,66,10.5208,2026-12-06 12:00
+pixel forest,ZE96,253,22.3,16.8,66,10.5625,2026-12-06 13:00
+pixel forest,ZE96,254,22.3,17.0,66,10.6042,2026-12-06 14:00
+pixel forest,ZE96,255,22.3,17.0,66,10.6458,2026-12-06 15:00
+pixel forest,ZE96,256,22.5,16.9,66,10.6875,2026-12-06 16:00
+pixel forest,ZE96,257,22.5,17.0,66,10.7292,2026-12-06 17:00
+pixel forest,ZE96,258,22.5,17.0,66,10.7708,2026-12-06 18:00
+pixel forest,ZE96,259,22.4,16.9,66,10.8125,2026-12-06 19:00
+pixel forest,ZE96,260,21.6,15.8,66,10.8542,2026-12-06 20:00
+pixel forest,ZE96,261,20.7,14.7,66,10.8958,2026-12-06 21:00
+pixel forest,ZE96,262,20.5,14.4,66,10.9375,2026-12-06 22:00
+pixel forest,ZE96,263,20.5,14.3,66,10.9792,2026-12-06 23:00
+pixel forest,ZE96,272,23.7,18.1,66,11.3542,2026-12-07 08:00
+pixel forest,ZE96,273,24.4,19.0,66,11.3958,2026-12-07 09:00
+pixel forest,ZE96,274,25.7,20.1,66,11.4375,2026-12-07 10:00
+pixel forest,ZE96,275,25.8,19.4,66,11.4792,2026-12-07 11:00
+pixel forest,ZE96,276,26.0,19.8,66,11.5208,2026-12-07 12:00
+pixel forest,ZE96,277,26.8,20.0,66,11.5625,2026-12-07 13:00
+pixel forest,ZE96,278,27.1,20.5,66,11.6042,2026-12-07 14:00
+pixel forest,ZE96,279,27.1,20.4,66,11.6458,2026-12-07 15:00
+pixel forest,ZE96,280,27.4,20.5,66,11.6875,2026-12-07 16:00
+pixel forest,ZE96,281,27.6,20.6,66,11.7292,2026-12-07 17:00
+pixel forest,ZE96,282,27.9,20.6,66,11.7708,2026-12-07 18:00
+pixel forest,ZE96,283,27.8,20.6,66,11.8125,2026-12-07 19:00
+pixel forest,ZE96,284,26.8,19.4,66,11.8542,2026-12-07 20:00
+pixel forest,ZE96,285,25.6,17.7,66,11.8958,2026-12-07 21:00
+pixel forest,ZE96,286,25.2,16.9,66,11.9375,2026-12-07 22:00
+pixel forest,ZE96,287,25.1,17.0,66,11.9792,2026-12-07 23:00
+pixel forest,ZE96,296,30.7,23.2,66,12.3542,2026-12-08 08:00
+pixel forest,ZE96,297,31.7,24.2,66,12.3958,2026-12-08 09:00
+pixel forest,ZE96,298,33.4,25.2,66,12.4375,2026-12-08 10:00
+pixel forest,ZE96,299,34.6,25.6,66,12.4792,2026-12-08 11:00
+pixel forest,ZE96,300,34.9,25.7,66,12.5208,2026-12-08 12:00
+pixel forest,ZE96,301,35.2,26.0,66,12.5625,2026-12-08 13:00
+pixel forest,ZE96,302,34.9,26.0,66,12.6042,2026-12-08 14:00
+pixel forest,ZE96,303,35.2,26.0,66,12.6458,2026-12-08 15:00
+pixel forest,ZE96,304,35.2,26.4,66,12.6875,2026-12-08 16:00
+pixel forest,ZE96,305,35.5,26.1,66,12.7292,2026-12-08 17:00
+pixel forest,ZE96,306,35.6,26.1,66,12.7708,2026-12-08 18:00
+pixel forest,ZE96,307,35.2,25.7,66,12.8125,2026-12-08 19:00
+pixel forest,ZE96,308,32.5,23.7,66,12.8542,2026-12-08 20:00
+pixel forest,ZE96,309,30.7,21.7,66,12.8958,2026-12-08 21:00
+pixel forest,ZE96,310,30.0,21.1,66,12.9375,2026-12-08 22:00
+pixel forest,ZE96,311,29.9,21.3,66,12.9792,2026-12-08 23:00
+pixel forest,ZE96,320,38.4,28.6,66,13.3542,2026-12-09 08:00
+pixel forest,ZE96,321,39.6,29.9,66,13.3958,2026-12-09 09:00
+pixel forest,ZE96,322,54.2,35.6,21,13.4375,2026-12-09 10:00
+pixel forest,ZE96,324,44.5,32.8,66,13.5208,2026-12-09 12:00
+pixel forest,ZE96,325,45.4,33.5,66,13.5625,2026-12-09 13:00
+pixel forest,ZE96,326,46.4,34.4,66,13.6042,2026-12-09 14:00
+pixel forest,ZE96,327,47.0,34.9,66,13.6458,2026-12-09 15:00
+pixel forest,ZE96,328,47.4,35.0,66,13.6875,2026-12-09 16:00
+pixel forest,ZE96,329,47.3,35.4,66,13.7292,2026-12-09 17:00
+pixel forest,ZE96,330,47.6,35.7,66,13.7708,2026-12-09 18:00
+pixel forest,ZE96,331,47.2,35.2,66,13.8125,2026-12-09 19:00
+pixel forest,ZE96,332,45.7,33.0,66,13.8542,2026-12-09 20:00
+pixel forest,ZE96,333,43.1,30.5,66,13.8958,2026-12-09 21:00
+pixel forest,ZE96,334,42.2,29.1,66,13.9375,2026-12-09 22:00
+pixel forest,ZE96,335,42.2,28.5,66,13.9792,2026-12-09 23:00
+pixel forest,ZE96,344,51.4,38.6,66,14.3542,2026-12-10 08:00
+pixel forest,ZE96,345,53.5,41.1,66,14.3958,2026-12-10 09:00
+pixel forest,ZE96,346,56.3,43.6,66,14.4375,2026-12-10 10:00
+pixel forest,ZE96,347,58.0,45.3,66,14.4792,2026-12-10 11:00
+pixel forest,ZE96,348,59.0,46.2,66,14.5208,2026-12-10 12:00
+pixel forest,ZE96,349,59.7,46.8,66,14.5625,2026-12-10 13:00
+pixel forest,ZE96,350,60.1,47.1,66,14.6042,2026-12-10 14:00
+pixel forest,ZE96,351,60.6,47.6,66,14.6458,2026-12-10 15:00
+pixel forest,ZE96,352,60.6,48.0,66,14.6875,2026-12-10 16:00
+pixel forest,ZE96,353,60.9,48.0,66,14.7292,2026-12-10 17:00
+pixel forest,ZE96,354,60.7,48.3,66,14.7708,2026-12-10 18:00
+pixel forest,ZE96,355,60.6,47.9,66,14.8125,2026-12-10 19:00
+pixel forest,ZE96,356,58.0,45.1,66,14.8542,2026-12-10 20:00
+pixel forest,ZE96,357,55.2,41.5,66,14.8958,2026-12-10 21:00
+pixel forest,ZE96,358,54.2,40.0,66,14.9375,2026-12-10 22:00
+pixel forest,ZE96,359,53.8,39.5,66,14.9792,2026-12-10 23:00
+pixel forest,ZE96,368,63.3,49.2,66,15.3542,2026-12-11 08:00
+pixel forest,ZE96,369,66.4,53.3,66,15.3958,2026-12-11 09:00
+pixel forest,ZE96,370,69.9,56.6,66,15.4375,2026-12-11 10:00
+pixel forest,ZE96,371,70.0,59.3,66,15.4792,2026-12-11 11:00
+pixel forest,ZE96,372,70.4,60.0,66,15.5208,2026-12-11 12:00
+pixel forest,ZE96,373,71.9,61.2,66,15.5625,2026-12-11 13:00
+pixel forest,ZE96,374,73.1,62.2,66,15.6042,2026-12-11 14:00
+pixel forest,ZE96,375,73.8,62.7,66,15.6458,2026-12-11 15:00
+pixel forest,ZE96,376,74.1,63.0,66,15.6875,2026-12-11 16:00
+pixel forest,ZE96,377,74.4,63.4,66,15.7292,2026-12-11 17:00
+pixel forest,ZE96,378,75.2,63.9,66,15.7708,2026-12-11 18:00
+pixel forest,ZE96,379,75.1,63.4,66,15.8125,2026-12-11 19:00
+pixel forest,ZE96,380,71.5,57.8,66,15.8542,2026-12-11 20:00
+pixel forest,ZE96,381,66.0,50.5,66,15.8958,2026-12-11 21:00
+pixel forest,ZE96,382,62.9,47.5,66,15.9375,2026-12-11 22:00
+pixel forest,ZE96,383,62.4,46.7,66,15.9792,2026-12-11 23:00
+pixel forest,ZE96,392,77.5,64.9,66,16.3542,2026-12-12 08:00
+pixel forest,ZE96,393,83.0,70.0,66,16.3958,2026-12-12 09:00
+pixel forest,ZE96,394,87.1,74.4,66,16.4375,2026-12-12 10:00
+pixel forest,ZE96,395,89.8,77.1,66,16.4792,2026-12-12 11:00
+pixel forest,ZE96,396,91.3,78.6,66,16.5208,2026-12-12 12:00
+pixel forest,ZE96,397,92.5,80.0,66,16.5625,2026-12-12 13:00
+pixel forest,ZE96,398,92.9,80.6,66,16.6042,2026-12-12 14:00
+pixel forest,ZE96,399,93.2,81.2,66,16.6458,2026-12-12 15:00
+pixel forest,ZE96,400,94.1,81.7,66,16.6875,2026-12-12 16:00
+pixel forest,ZE96,401,94.0,81.9,66,16.7292,2026-12-12 17:00
+pixel forest,ZE96,402,94.5,82.2,66,16.7708,2026-12-12 18:00
+pixel forest,ZE96,403,94.8,82.0,66,16.8125,2026-12-12 19:00
+pixel forest,ZE96,404,89.2,74.7,66,16.8542,2026-12-12 20:00
+pixel forest,ZE96,405,81.9,65.4,66,16.8958,2026-12-12 21:00
+pixel forest,ZE96,406,78.6,62.0,66,16.9375,2026-12-12 22:00
+pixel forest,ZE96,407,77.3,60.1,66,16.9792,2026-12-12 23:00
+pixel forest,ZE96,416,95.2,80.4,66,17.3542,2026-12-13 08:00
+pixel forest,ZE96,417,102.8,88.7,66,17.3958,2026-12-13 09:00
+pixel forest,ZE96,418,110.3,96.6,66,17.4375,2026-12-13 10:00
+pixel forest,ZE96,419,113.1,101.0,66,17.4792,2026-12-13 11:00
+pixel forest,ZE96,420,115.0,102.9,66,17.5208,2026-12-13 12:00
+pixel forest,ZE96,421,116.8,104.6,66,17.5625,2026-12-13 13:00
+pixel forest,ZE96,422,117.4,105.5,66,17.6042,2026-12-13 14:00
+pixel forest,ZE96,423,118.2,106.2,66,17.6458,2026-12-13 15:00
+pixel forest,ZE96,424,118.6,106.6,66,17.6875,2026-12-13 16:00
+pixel forest,ZE96,425,118.8,107.0,66,17.7292,2026-12-13 17:00
+pixel forest,ZE96,426,119.1,107.4,66,17.7708,2026-12-13 18:00
+pixel forest,ZE96,427,118.4,106.6,66,17.8125,2026-12-13 19:00
+pixel forest,ZE96,428,110.3,94.5,66,17.8542,2026-12-13 20:00
+pixel forest,ZE96,429,100.1,82.2,66,17.8958,2026-12-13 21:00
+pixel forest,ZE96,430,95.7,77.8,66,17.9375,2026-12-13 22:00
+pixel forest,ZE96,431,94.2,75.9,66,17.9792,2026-12-13 23:00
+pixel forest,ZE96,440,119.1,103.3,66,18.3542,2026-12-14 08:00
+pixel forest,ZE96,441,127.3,112.8,66,18.3958,2026-12-14 09:00
+pixel forest,ZE96,442,138.9,123.4,66,18.4375,2026-12-14 10:00
+pixel forest,ZE96,443,155.5,133.2,66,18.4792,2026-12-14 11:00
+pixel forest,ZE96,444,148.7,131.6,66,18.5208,2026-12-14 12:00
+pixel forest,ZE96,445,153.7,133.6,66,18.5625,2026-12-14 13:00
+pixel forest,ZE96,446,155.8,135.3,66,18.6042,2026-12-14 14:00
+pixel forest,ZE96,447,158.9,135.8,66,18.6458,2026-12-14 15:00
+pixel forest,ZE96,448,158.5,136.6,66,18.6875,2026-12-14 16:00
+pixel forest,ZE96,449,157.8,136.7,66,18.7292,2026-12-14 17:00
+pixel forest,ZE96,450,157.7,137.8,66,18.7708,2026-12-14 18:00
+pixel forest,ZE96,451,153.0,132.4,66,18.8125,2026-12-14 19:00
+pixel forest,ZE96,452,135.3,108.7,66,18.8542,2026-12-14 20:00
+pixel forest,ZE96,453,120.1,89.1,66,18.8958,2026-12-14 21:00
+pixel forest,ZE96,454,115.1,83.6,66,18.9375,2026-12-14 22:00
+pixel forest,ZE96,455,113.5,82.6,66,18.9792,2026-12-14 23:00
+pixel forest,ZE96,464,167.1,142.0,66,19.3542,2026-12-15 08:00
+pixel forest,ZE96,465,177.2,153.4,66,19.3958,2026-12-15 09:00
+pixel forest,ZE96,466,185.9,162.6,66,19.4375,2026-12-15 10:00
+pixel forest,ZE96,467,194.8,169.9,66,19.4792,2026-12-15 11:00
+pixel forest,ZE96,468,196.8,172.0,66,19.5208,2026-12-15 12:00
+pixel forest,ZE96,469,198.8,174.2,66,19.5625,2026-12-15 13:00
+pixel forest,ZE96,470,199.3,175.9,66,19.6042,2026-12-15 14:00
+pixel forest,ZE96,471,199.3,177.3,66,19.6458,2026-12-15 15:00
+pixel forest,ZE96,472,200.9,177.9,66,19.6875,2026-12-15 16:00
+pixel forest,ZE96,473,201.1,178.5,66,19.7292,2026-12-15 17:00
+pixel forest,ZE96,474,202.1,179.7,66,19.7708,2026-12-15 18:00
+pixel forest,ZE96,475,197.0,173.6,66,19.8125,2026-12-15 19:00
+pixel forest,ZE96,476,173.6,143.1,66,19.8542,2026-12-15 20:00
+pixel forest,ZE96,477,155.1,118.7,66,19.8958,2026-12-15 21:00
+pixel forest,ZE96,478,149.6,111.3,66,19.9375,2026-12-15 22:00
+pixel forest,ZE96,479,148.3,111.5,66,19.9792,2026-12-15 23:00
+pixel forest,ZE96,488,207.0,175.9,66,20.3542,2026-12-16 08:00
+pixel forest,ZE96,489,219.2,192.4,66,20.3958,2026-12-16 09:00
+pixel forest,ZE96,490,227.5,201.9,66,20.4375,2026-12-16 10:00
+pixel forest,ZE96,491,235.5,214.9,66,20.4792,2026-12-16 11:00
+pixel forest,ZE96,492,238.0,218.1,66,20.5208,2026-12-16 12:00
+pixel forest,ZE96,493,241.5,220.7,66,20.5625,2026-12-16 13:00
+pixel forest,ZE96,494,244.9,224.6,66,20.6042,2026-12-16 14:00
+pixel forest,ZE96,495,246.4,226.1,66,20.6458,2026-12-16 15:00
+pixel forest,ZE96,496,248.7,228.4,66,20.6875,2026-12-16 16:00
+pixel forest,ZE96,497,249.1,228.9,66,20.7292,2026-12-16 17:00
+pixel forest,ZE96,498,250.8,231.7,66,20.7708,2026-12-16 18:00
+pixel forest,ZE96,499,244.9,225.9,66,20.8125,2026-12-16 19:00
+pixel forest,ZE96,500,220.6,193.6,66,20.8542,2026-12-16 20:00
+pixel forest,ZE96,501,192.6,159.8,66,20.8958,2026-12-16 21:00
+pixel forest,ZE96,502,181.2,146.5,66,20.9375,2026-12-16 22:00
+pixel forest,ZE96,503,179.1,143.5,66,20.9792,2026-12-16 23:00
+pixel forest,ZE96,512,249.3,215.6,66,21.3542,2026-12-17 08:00
+pixel forest,ZE96,513,269.9,237.9,66,21.3958,2026-12-17 09:00
+pixel forest,ZE96,514,286.7,254.7,66,21.4375,2026-12-17 10:00
+pixel forest,ZE96,515,292.3,263.2,66,21.4792,2026-12-17 11:00
+pixel forest,ZE96,516,299.1,270.1,66,21.5208,2026-12-17 12:00
+pixel forest,ZE96,517,300.5,272.2,66,21.5625,2026-12-17 13:00
+pixel forest,ZE96,518,302.9,275.4,66,21.6042,2026-12-17 14:00
+pixel forest,ZE96,519,305.2,278.9,66,21.6458,2026-12-17 15:00
+pixel forest,ZE96,520,305.2,279.2,66,21.6875,2026-12-17 16:00
+pixel forest,ZE96,521,305.0,279.4,66,21.7292,2026-12-17 17:00
+pixel forest,ZE96,522,305.5,280.2,66,21.7708,2026-12-17 18:00
+pixel forest,ZE96,523,296.2,268.1,66,21.8125,2026-12-17 19:00
+pixel forest,ZE96,524,248.7,211.8,66,21.8542,2026-12-17 20:00
+pixel forest,ZE96,525,216.6,175.5,66,21.8958,2026-12-17 21:00
+pixel forest,ZE96,526,208.4,167.1,66,21.9375,2026-12-17 22:00
+pixel forest,ZE96,527,206.7,165.4,66,21.9792,2026-12-17 23:00
+pixel forest,ZE96,536,295.3,253.4,66,22.3542,2026-12-18 08:00
+pixel forest,ZE96,537,320.3,279.7,66,22.3958,2026-12-18 09:00
+pixel forest,ZE96,538,335.7,299.0,66,22.4375,2026-12-18 10:00
+pixel forest,ZE96,539,340.8,307.6,66,22.4792,2026-12-18 11:00
+pixel forest,ZE96,540,353.4,316.9,66,22.5208,2026-12-18 12:00
+pixel forest,ZE96,541,349.2,326.0,66,22.5625,2026-12-18 13:00
+pixel forest,ZE96,542,354.1,332.5,66,22.6042,2026-12-18 14:00
+pixel forest,ZE96,543,359.7,337.2,66,22.6458,2026-12-18 15:00
+pixel forest,ZE96,544,361.1,338.5,66,22.6875,2026-12-18 16:00
+pixel forest,ZE96,545,362.5,339.5,66,22.7292,2026-12-18 17:00
+pixel forest,ZE96,546,363.7,340.2,66,22.7708,2026-12-18 18:00
+pixel forest,ZE96,547,354.3,319.0,66,22.8125,2026-12-18 19:00
+pixel forest,ZE96,548,307.4,262.8,66,22.8542,2026-12-18 20:00
+pixel forest,ZE96,549,270.8,216.5,66,22.8958,2026-12-18 21:00
+pixel forest,ZE96,550,259.3,202.3,66,22.9375,2026-12-18 22:00
+pixel forest,ZE96,551,255.7,199.0,66,22.9792,2026-12-18 23:00
+pixel forest,ZE96,560,362.0,314.9,66,23.3542,2026-12-19 08:00
+pixel forest,ZE96,561,390.1,341.7,66,23.3958,2026-12-19 09:00
+pixel forest,ZE96,562,408.1,365.9,66,23.4375,2026-12-19 10:00
+pixel forest,ZE96,563,423.4,381.1,66,23.4792,2026-12-19 11:00
+pixel forest,ZE96,564,432.2,391.8,66,23.5208,2026-12-19 12:00
+pixel forest,ZE96,565,435.6,396.9,66,23.5625,2026-12-19 13:00
+pixel forest,ZE96,566,440.5,402.6,66,23.6042,2026-12-19 14:00
+pixel forest,ZE96,567,443.9,406.9,66,23.6458,2026-12-19 15:00
+pixel forest,ZE96,568,446.2,409.8,66,23.6875,2026-12-19 16:00
+pixel forest,ZE96,569,447.8,411.4,66,23.7292,2026-12-19 17:00
+pixel forest,ZE96,570,448.7,411.0,66,23.7708,2026-12-19 18:00
+pixel forest,ZE96,571,433.1,392.1,66,23.8125,2026-12-19 19:00
+pixel forest,ZE96,572,375.9,322.0,66,23.8542,2026-12-19 20:00
+pixel forest,ZE96,573,332.8,273.6,66,23.8958,2026-12-19 21:00
+pixel forest,ZE96,574,319.2,257.8,66,23.9375,2026-12-19 22:00
+pixel forest,ZE96,575,317.7,253.7,66,23.9792,2026-12-19 23:00
+pixel forest,ZE96,584,450.3,376.6,66,24.3542,2026-12-20 08:00
+pixel forest,ZE96,585,470.6,403.9,66,24.3958,2026-12-20 09:00
+pixel forest,ZE96,586,477.8,437.5,66,24.4375,2026-12-20 10:00
+pixel forest,ZE96,587,488.5,448.1,66,24.4792,2026-12-20 11:00
+pixel forest,ZE96,588,500.6,460.1,66,24.5208,2026-12-20 12:00
+pixel forest,ZE96,589,491.6,454.1,58,24.5625,2026-12-20 13:00
+pixel forest,ZE96,590,494.1,457.5,58,24.6042,2026-12-20 14:00
+pixel forest,ZE96,591,495.9,461.3,58,24.6458,2026-12-20 15:00
+pixel forest,ZE96,592,498.1,463.5,58,24.6875,2026-12-20 16:00
+pixel forest,ZE96,593,499.3,465.1,58,24.7292,2026-12-20 17:00
+pixel forest,ZE96,594,496.9,463.1,58,24.7708,2026-12-20 18:00
+pixel forest,ZE96,595,502.3,444.0,66,24.8125,2026-12-20 19:00
+pixel forest,ZE96,596,459.6,389.0,66,24.8542,2026-12-20 20:00
+pixel forest,ZE96,597,410.4,341.9,66,24.8958,2026-12-20 21:00
+pixel forest,ZE96,598,391.4,323.3,66,24.9375,2026-12-20 22:00

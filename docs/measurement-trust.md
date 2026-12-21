@@ -543,6 +543,14 @@ metrology log backs it.
   on small plants; Helios read 6.2 % below iPhonotype on its own scale and 2.0 % on the tray-tag scale,
   where its scale is the least well grounded of the three. All three rank the plants alike (0.993 to
   0.998). None is truth; Helios's noise is not measured. No band of the rig changes.
+  *Added 2026-12-21, metrology log 67, a reference comparison, pending review:* On experiment 18, the pixel
+  forest read all treatment groups (the codes +C, -C, Fl43, Fl55, Gld12, Ze96 of the sheet) alike against Helios (6 Nov
+  before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 %
+  differently (p < 0.00001). Group differences smaller than the intervals (about 4 to 13 % either side) cannot be
+  ruled out. On production experiment 2 (one Helios date, forest not trained on it) the plant-name prefix groups (FL43,
+  MC, ZE96; best guess: soil origin, unconfirmed) showed a borderline difference for the forest (MC -7.4 %, ZE96
+  +5.5 %; ANOVA p = 0.0076 and 0.050, Kruskal-Wallis p = 0.10 and 0.067), so a general claim of less group bias is not
+  supported. No band of the rig changes.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a
