@@ -417,11 +417,44 @@ def test_rejected_pairs_report_their_own_missed_reason_and_the_current_slot_is_r
     assert progress["photos_taken"] == 3
     assert progress["missed_reasons"] == {
         "the photo was saved but its record could not be read": 1,
-        "the app was not running": 1,
+        "rig.db could not be written": 1,
         "the photo was saved but could not be found to add to the database": 1,
     }
     assert len(database.captures_for_experiment(experiment["id"])) == 4  # manual, 1, 3, new 6
     assert "slot 2" in caplog.text and "slot 5" in caplog.text
+
+
+@pytest.mark.parametrize("jpeg", ["saved", "missing", "truncated", "wrong-time"])
+def test_a_write_delayed_into_the_next_slot_is_evidence_the_app_was_running(jpeg) -> None:
+    # The lock delayed saving slot 1 until after slot 2 fell due. The app
+    # then stopped until slot 4. A contradictory time cannot explain slot 2.
+    start = datetime.now(UTC) - timedelta(minutes=245)
+    since = start.isoformat()
+    experiment = database.create_experiment(uuid="delayed", created_at=since, interval_s=3600)
+    database.start_experiment(experiment["id"], now=since, folder="delayed")
+    _, manual = captures.take_photo("capture")
+    original = captures.photo_file(manual["path"])
+    record = json.loads(original.with_suffix(".json").read_text())
+    due = (start + timedelta(hours=1)).isoformat()
+    taken = start + timedelta(minutes=121)
+    saved = original.parent.parent / taken.strftime("%Y-%m-%d/%H%M%S_%f.jpg")
+    saved.parent.mkdir(exist_ok=True)
+    if jpeg != "missing":
+        saved.write_bytes(b"\xff\xd8truncated" if jpeg == "truncated" else original.read_bytes())
+    saved.with_suffix(".json").write_text(json.dumps({
+        **record, "timestamp": due if jpeg == "wrong-time" else taken.isoformat(),
+        "schedule": {"since": since, "slot": 1, "due_at": due},
+    }))
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["last_slot"] == 4)
+    finally:
+        runner.stop(timeout_s=5)
+    reasons = database.schedule_progress(experiment["id"], since)["missed_reasons"]
+    assert reasons.get("rig.db could not be written", 0) == (0 if jpeg == "wrong-time" else 1)
+    assert reasons["the app was not running"] == (2 if jpeg == "wrong-time" else 1)
 
 
 @pytest.mark.parametrize("linked", ["experiment", "stills", "day", "jpeg", "info"])
@@ -455,19 +488,59 @@ def test_a_link_inside_the_archive_is_adopted_and_prevents_a_duplicate_exposure(
     assert len(database.captures_for_experiment(experiment["id"])) == 2  # manual and saved
 
 
+def test_a_restart_with_a_slow_clock_recovers_photos_across_midnight(monkeypatch) -> None:
+    # While the database was locked the camera saved slots 1 and 2. At reboot the
+    # clock is eleven minutes behind, on the previous UTC day (#62, #489).
+    class BootClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return cls(2026, 12, 19, 23, 50, tzinfo=UTC).astimezone(tz)
+
+    since = "2026-12-19T23:57:00+00:00"
+    experiment = database.create_experiment(uuid="slow", created_at=since, interval_s=120)
+    database.start_experiment(experiment["id"], now=since, folder="slow")
+    _, saved = captures.take_photo("capture")
+    original = captures.photo_file(saved["path"])
+    record = json.loads(original.with_suffix(".json").read_text())
+    for slot, stamp, name in [
+        (1, "2026-12-19T23:59:00+00:00", "2026-12-19/235900_000000.jpg"),
+        (2, "2026-12-20T00:01:00+00:00", "2026-12-20/000100_000000.jpg"),
+    ]:
+        image = original.parent.parent / name
+        image.parent.mkdir(exist_ok=True)
+        image.write_bytes(original.read_bytes())
+        image.with_suffix(".json").write_text(json.dumps({
+            **record, "timestamp": stamp, "schedule": {"since": since, "slot": slot, "due_at": stamp},
+        }))
+
+    monkeypatch.setattr(captures, "datetime", BootClock)
+    monkeypatch.setattr(scheduler, "datetime", BootClock)
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: database.schedule_progress(experiment["id"], since)["last_slot"] == 2, timeout_s=3)
+    finally:
+        runner.stop(timeout_s=5)
+    assert database.scheduled_photos_taken(experiment["id"], since) == [
+        {"due_at": "2026-12-19T23:59:00+00:00", "taken_at": "2026-12-19T23:59:00+00:00"},
+        {"due_at": "2026-12-20T00:01:00+00:00", "taken_at": "2026-12-20T00:01:00+00:00"},
+    ]
+    assert database.schedule_progress(experiment["id"], since)["photos_missed"] == 0
+
+
 def test_a_future_record_cannot_skip_the_photo_due_on_restart() -> None:
     start = datetime.now(UTC) - timedelta(minutes=75)
     since = start.isoformat()
     experiment = database.create_experiment(uuid="future", created_at=since, interval_s=3600)
     database.start_experiment(experiment["id"], now=since, folder="future")
-    # The dates and JPEG agree but the claimed slot will not be due for hours.
+    # The info file claims a future slot but the JPEG's name predates that slot.
     due = (start + timedelta(hours=5)).isoformat()
     _, saved = captures.take_photo("capture")
     original = captures.photo_file(saved["path"])
     record = json.loads(original.with_suffix(".json").read_text())
     record["schedule"] = {"since": since, "slot": 5, "due_at": due}
     record["timestamp"] = due
-    foreign = original.with_name("170101_000000.jpg")
+    foreign = original.with_name("000000_000000.jpg")
     foreign.write_bytes(original.read_bytes())
     foreign.with_suffix(".json").write_text(json.dumps(record))
 
@@ -828,6 +901,81 @@ def _scheduled_photo_without_a_row(started: dict, experiment_id: int, *, due_at:
     (day / f"{name}.json").write_text(json.dumps(record))
     database.record_scheduled_photos(experiment_id, OLD_SINCE, [(720, due_at, None, None)])
     return f"experiments/{started['folder']}/stills/{taken:%Y-%m-%d}/{name}"
+
+
+@pytest.mark.parametrize("manual", [False, True])
+@pytest.mark.parametrize("fault", ["missing", "cut-short"])
+def test_a_failed_jpeg_has_the_same_missed_reason_when_the_slot_already_exists(manual, fault) -> None:
+    experiment, started = _start(TestClient(app), 3600)
+    captures.take_photo("capture")
+    path = _scheduled_photo_without_a_row(
+        started, experiment["id"], due_at="2026-10-25T12:00:00+00:00", taken_at="2026-10-25T13:00:03+00:00",
+    )
+    # The save ran into the next interval. The info file still names the original slot.
+    image = captures.experiments_root().parent / f"{path}.jpg"
+    if fault == "missing":
+        image.unlink()
+    else:
+        image.write_bytes(b"\xff\xd8truncated")
+    assert captures.adopt_all_unrecorded_photos() == 1
+
+    if manual:  # An unrelated manual capture in the same interval cannot fill the missing slot.
+        database.record_capture(
+            taken_at="2026-10-25T12:00:11+00:00", path="experiments/x/stills/2026-10-25/120011_000000",
+            purpose="capture", experiment_id=experiment["id"], calibration=None, validation=None,
+            lens_position=None, focus_locked_at=None, exposure_us=None, analogue_gain=None, flags=[],
+        )
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: not database.unlinked_slots(experiment["id"]), timeout_s=5)
+    finally:
+        runner.stop(timeout_s=5)
+    reasons = database.schedule_progress(experiment["id"], OLD_SINCE)["missed_reasons"]
+    if fault == "missing":
+        assert reasons == {"the photo was saved but could not be found to add to the database": 1}
+    else:
+        assert reasons == {"the photo was saved but its record could not be read": 1}
+    assert path not in database.captures_by_path([path])
+
+
+@pytest.mark.parametrize("extension", [".jpg", ".json"])
+def test_an_unreadable_file_does_not_block_later_adoption_or_settling(extension, caplog) -> None:
+    experiment, started = _start(TestClient(app), 3600)
+    captures.take_photo("capture")
+    path = _scheduled_photo_without_a_row(
+        started, experiment["id"], due_at="2026-10-25T12:00:00+00:00", taken_at="2026-10-25T12:00:03+00:00",
+    )
+    later = path.replace("120003", "130013")
+    root = captures.experiments_root().parent
+    shutil.copy(root / f"{path}.jpg", root / f"{later}.jpg")
+    record = json.loads((root / f"{path}.json").read_text())
+    del record["schedule"]
+    record["timestamp"] = "2026-10-25T13:00:13+00:00"
+    (root / f"{later}.json").write_text(json.dumps(record))
+    bad = root / f"{path}{extension}"
+    mode = bad.stat().st_mode
+    bad.chmod(0)
+    try:
+        try:
+            bad.read_bytes()
+        except PermissionError:
+            pass
+        else:
+            pytest.skip("This account can read a file with mode 000")
+        assert captures.adopt_all_unrecorded_photos() == 1
+        assert set(database.captures_by_path([path, later])) == {later}
+        assert path in caplog.text
+        runner = scheduler.Scheduler()
+        runner.start()
+        try:
+            _wait_for(lambda: not database.unlinked_slots(experiment["id"]), timeout_s=5)
+        finally:
+            runner.stop(timeout_s=5)
+    finally:
+        bad.chmod(mode)
+    reasons = database.schedule_progress(experiment["id"], OLD_SINCE)["missed_reasons"]
+    assert reasons == {"the photo was saved but its record could not be read": 1}
 
 
 def test_a_manual_photo_in_the_same_interval_is_not_linked_to_the_slot() -> None:
