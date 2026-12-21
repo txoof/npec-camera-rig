@@ -129,7 +129,7 @@ def _build(export_id: int, stop: threading.Event) -> None:
     export = database.get_export(export_id)
     experiment = database.get_experiment(export["experiment_id"])
     folder = experiments_root() / experiment["folder"] / "exports"
-    top = _top(export)
+    top = _top(export, experiment)
     final = folder / f"{top}_part00.zip"
     building = final.with_name(final.name + _BUILDING)
     try:
@@ -141,7 +141,7 @@ def _build(export_id: int, stop: threading.Event) -> None:
         photo_parts_list = _build_parts(captures, experiment["folder"]) if export["photos"] else []
         folder.mkdir(parents=True, exist_ok=True)
         with building.open("wb") as out:
-            for chunk in _part_zero(export, top, stop, captures, photo_parts_list):
+            for chunk in _part_zero(export, experiment, top, stop, captures, photo_parts_list):
                 out.write(chunk)
         if export["photos"]:
             database.save_export_part_files(export_id, photo_parts_list)
@@ -239,9 +239,14 @@ def _making(export_id: int) -> dict | None:
     return {"photos_done": done, "photos": total, "seconds_left": left}
 
 
-def _top(export: dict) -> str:
-    """The folder every part unzips into: the experiment's name and folder and the export's time."""
-    experiment = database.get_experiment(export["experiment_id"])
+def _top(export: dict, experiment: dict | None = None) -> str:
+    """The folder every part unzips into. Before part 0 is built, use the experiment's name
+    and folder and the export's start time. Once published, use the stored part 0 filename
+    so renaming the experiment cannot change the folder or the size of a photo part."""
+    if export["file"] and export["file"].endswith("_part00.zip"):
+        return Path(export["file"]).name.removesuffix("_part00.zip")
+    if experiment is None:
+        experiment = database.get_experiment(export["experiment_id"])
     slug = slugify(experiment["name"])
     stamp = datetime.fromisoformat(export["started_at"]).strftime("%Y%m%dT%H%M%S")
     return f"{slug + '_' if slug else ''}{experiment['folder']}_export_{stamp}"
@@ -454,16 +459,26 @@ def purge_status(experiment_id: int) -> dict:
     covered = set(coverage["sent_capture_ids"])
     experiment = database.get_experiment(experiment_id)
     folder = experiments_root() / experiment["folder"]
+    # If both files were missing, either one may have returned. Excuse a capture
+    # only when every file marked missing is still absent at the time of this check.
+    absent, unverified = set(), set()
     for missing in coverage["missing_at_build"]:
-        if not (folder / missing["name"]).exists():
-            # Still missing: there is nothing on the rig this export failed to cover.
-            covered.add(missing["capture_id"])
+        try:
+            (folder / missing["name"]).lstat()
+        except FileNotFoundError:
+            absent.add(missing["capture_id"])
+        except OSError:
+            # An unreadable location cannot establish that the file is absent.
+            unverified.add(missing["capture_id"])
+        else:
+            unverified.add(missing["capture_id"])
+    covered.update(absent - unverified)
     uncovered = all_ids - covered
     if uncovered:
         count = len(uncovered)
         return {"export": export, "blocked": {
             "reason": PHOTOS_ADDED, "count": count,
-            "message": f"{count} photos were added after this export: export again",
+            "message": database.purge_uncovered_message(count),
         }}
     return {"export": export, "blocked": None, "covered_capture_ids": covered}
 
@@ -491,7 +506,7 @@ class _Lines:
 
 
 def _part_zero(
-    export: dict, top: str, stop: threading.Event, captures: list[dict],
+    export: dict, experiment: dict, top: str, stop: threading.Event, captures: list[dict],
     photo_parts: list[list[tuple[int, str, int | None]]],
 ) -> Iterator[bytes]:
     """Part 0, made while it is sent: the README and, with Data ticked, the data, for the export's
@@ -503,8 +518,6 @@ def _part_zero(
     the part, are sent as they are made, so the download grows from the start; the tray lines wait
     in a temporary file on the card until they are in: a zip takes one file at a time. Not /tmp,
     which is held in memory on the rigs. While it is made, `export_with_parts` says how far it is."""
-    experiment = database.get_experiment(export["experiment_id"])
-    folder = experiments_root() / experiment["folder"]
     until = export["started_at"]
     rig = socket.gethostname()  # once per export, the rig that builds it (#472)
     pipe = _Pipe()
@@ -520,7 +533,9 @@ def _part_zero(
             names.add(name)
 
         if export["data"]:
-            whole("experiment.json", (folder / "experiment.json").read_bytes())
+            # Use the same database record as the README and CSVs, so this export
+            # does not depend on the experiment folder's copy being current.
+            whole("experiment.json", json.dumps(experiment, indent=2).encode())
             whole("captures.csv", _captures_csv(captures, experiment["folder"], rig))
             whole("time-in-table-location.csv", _time_in_table_location_csv(experiment["id"], until, rig))
             yield pipe.take()

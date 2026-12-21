@@ -537,6 +537,12 @@ metrology log backs it.
   area ÷ outline area per plant) of 1.051, against 1.184 for grow from leaf cores. Its outlines were corrected SAM 3 drafts, and
   against outlines drawn from scratch the size trend reverses (64.14), so this does not show the
   forest has less group bias. No method is yet adopted and the rig's bands are unchanged.
+  *Added 2026-12-19, metrology log 66, a reference comparison:* on 16 December, 187 to 192 potato
+  plants of production, inside the same 60 mm square, the pixel forest read a median 9.0 % below Helios
+  and 15.6 % below iPhonotype (11.5 % on the tray-tag scale), below both in every size band and most
+  on small plants; Helios read 6.2 % below iPhonotype on its own scale and 2.0 % on the tray-tag scale,
+  where its scale is the least well grounded of the three. All three rank the plants alike (0.993 to
+  0.998). None is truth; Helios's noise is not measured. No band of the rig changes.
 - **Colour drift.** With nothing moved, the camera's white balance gains drifted 0.8% to 0.9% in 30
   minutes (15.3d). What that does to green area is not measured.
 - **One photo against the next, over a long run** (*added 2026-11-09*, metrology log 16.9, a
