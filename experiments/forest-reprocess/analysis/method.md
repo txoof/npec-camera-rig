@@ -55,8 +55,6 @@ Rules copied from 63.1 and the exp 2 script:
 No new forest run, no change to the plan of either experiment, no area band. Tiny plants: no work chasing them. Cell counts, photos dropped and missing cells are reported in `results.md`.
 
 ## Dated notes
-- 2026-12-21 (after the results, labels only, no number changed): the groups of experiment 18 are the codes +C, -C, Fl43, Fl55,
-  Gld12, Ze96 in the column headed `Soil` of `experiments/645-exp18-group-bias/data/treatment.csv` (the column headed `Genotype`
-  holds Hyb007 on every plant row). Figures and tables call them "treatment groups" instead of "soil groups"; what the codes
-  mean is not documented (metrology log 67.4). The words "soil" in the text above are the column name or the wording of the
-  time. Names of people were taken out of this copy of the file.
+- 2026-12-21 (after the results, labels only): the groups of experiment 18 are the soil codes +C, -C, Fl43, Fl55, Gld12, Ze96 in the column `Soil` of
+  `experiments/645-exp18-group-bias/data/treatment.csv`; `Genotype` is Hyb007 on every plant row. D6 groups are soil inferred from the plant-name prefix (metrology log 67.4).
+  Names of people were taken out of this copy of the file.

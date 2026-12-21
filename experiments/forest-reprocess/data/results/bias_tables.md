@@ -4,7 +4,7 @@ Grow area found for the before-capture: 240 of 240; after-capture: 240 of 240
 Plants 120; zero or missing forest area: 0; zero or missing grow area: 0; zero or missing Helios: 0
 Overall median forest/Helios - 1: -8.7% ; grow/Helios - 1: -29.6% (120 plants with both)
 
-**Experiment 18, 6 Nov before-photos, all 120 plants, by treatment group, Pixel forest**
+**Experiment 18, 6 Nov before-photos, all 120 plants, by soil, Pixel forest**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.33, p = 0.8942; Kruskal-Wallis H = 2.0, p = 0.8504. Overall median r = 0.913 (-8.7%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -16,7 +16,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.33, p = 
 | Gld12 | 20 | 0.910 | -1.0% | -5.4% to +3.6% | 0.5369 | no |
 | Ze96 | 20 | 0.898 | -0.1% | -6.7% to +6.9% | 0.9505 | no |
 
-**Experiment 18, 6 Nov before-photos, all 120 plants, by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 6 Nov before-photos, all 120 plants, by soil, Grow from leaf cores (app's current method)**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 7.83, p = 2.271e-06; Kruskal-Wallis H = 39.3, p = 2.061e-07. Overall median r = 0.704 (-29.6%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -28,7 +28,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 7.83, p = 
 | Gld12 | 20 | 0.715 | +5.5% | -4.4% to +16.5% | 0.1382 | no |
 | Ze96 | 20 | 0.707 | +4.0% | -5.5% to +14.5% | 0.2610 | no |
 
-**Experiment 18, 6 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Pixel forest**
+**Experiment 18, 6 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by soil, Pixel forest**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.19, p = 0.9642; Kruskal-Wallis H = 1.0, p = 0.9584. Overall median r = 0.915 (-8.5%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -40,7 +40,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.19, p = 0
 | Gld12 | 10 | 0.912 | -0.9% | -6.8% to +5.2% | 0.6626 | no |
 | Ze96 | 10 | 0.896 | -2.7% | -13.7% to +9.6% | 0.4766 | no |
 
-**Experiment 18, 6 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 6 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by soil, Grow from leaf cores (app's current method)**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 2.36, p = 0.05238; Kruskal-Wallis H = 13.4, p = 0.02005. Overall median r = 0.712 (-28.8%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -56,7 +56,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 2.36, p = 0
 Plants 120; zero or missing forest area: 0; zero or missing grow area: 0; zero or missing Helios: 0
 Overall median forest/Helios - 1: -4.5% ; grow/Helios - 1: -30.6% (120 plants with both)
 
-**Experiment 18, 12 Nov before-photos, all 120 plants, by treatment group, Pixel forest**
+**Experiment 18, 12 Nov before-photos, all 120 plants, by soil, Pixel forest**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 1.06, p = 0.3863; Kruskal-Wallis H = 5.0, p = 0.4216. Overall median r = 0.955 (-4.5%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -68,7 +68,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 1.06, p = 
 | Gld12 | 20 | 0.971 | +1.2% | -4.4% to +7.2% | 0.5428 | no |
 | Ze96 | 20 | 0.946 | -0.5% | -5.5% to +4.7% | 0.7634 | no |
 
-**Experiment 18, 12 Nov before-photos, all 120 plants, by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 12 Nov before-photos, all 120 plants, by soil, Grow from leaf cores (app's current method)**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 18.82, p = 1.325e-13; Kruskal-Wallis H = 57.5, p = 3.914e-11. Overall median r = 0.694 (-30.6%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -80,7 +80,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 18.82, p =
 | Gld12 | 20 | 0.727 | +5.0% | -3.6% to +14.4% | 0.1169 | no |
 | Ze96 | 20 | 0.688 | +0.0% | -7.3% to +8.0% | 0.9875 | no |
 
-**Experiment 18, 12 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Pixel forest**
+**Experiment 18, 12 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by soil, Pixel forest**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 1.71, p = 0.1483; Kruskal-Wallis H = 8.3, p = 0.1401. Overall median r = 0.962 (-3.8%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -92,7 +92,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 1.71, p = 0
 | Gld12 | 10 | 0.986 | +2.1% | -6.3% to +11.3% | 0.4624 | no |
 | Ze96 | 10 | 0.919 | -5.2% | -10.9% to +0.9% | 0.0203 | no |
 
-**Experiment 18, 12 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 12 Nov before-photos, Nutrients C and Bacteria C only (60 plants), by soil, Grow from leaf cores (app's current method)**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 5.44, p = 0.0004028; Kruskal-Wallis H = 19.4, p = 0.001651. Overall median r = 0.702 (-29.8%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -108,7 +108,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 5.44, p = 0
 Plants 120; zero or missing forest area: 0; zero or missing grow area: 0; zero or missing Helios: 0
 Overall median forest/Helios - 1: -1.4% ; grow/Helios - 1: -26.0% (120 plants with both)
 
-**Experiment 18, 6 Nov after-photos, all 120 plants, by treatment group, Pixel forest**
+**Experiment 18, 6 Nov after-photos, all 120 plants, by soil, Pixel forest**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.81, p = 0.5423; Kruskal-Wallis H = 3.8, p = 0.5721. Overall median r = 0.986 (-1.4%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -120,7 +120,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.81, p = 
 | Gld12 | 20 | 0.989 | -2.0% | -8.8% to +5.2% | 0.4165 | no |
 | Ze96 | 20 | 0.992 | +2.3% | -2.3% to +7.2% | 0.1724 | no |
 
-**Experiment 18, 6 Nov after-photos, all 120 plants, by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 6 Nov after-photos, all 120 plants, by soil, Grow from leaf cores (app's current method)**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 12.64, p = 8.948e-10; Kruskal-Wallis H = 43.9, p = 2.435e-08. Overall median r = 0.740 (-26.0%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -132,7 +132,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 12.64, p =
 | Gld12 | 20 | 0.746 | +4.5% | -6.5% to +16.7% | 0.2742 | no |
 | Ze96 | 20 | 0.765 | +7.6% | -0.3% to +16.3% | 0.0114 | no |
 
-**Experiment 18, 6 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Pixel forest**
+**Experiment 18, 6 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by soil, Pixel forest**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.43, p = 0.8244; Kruskal-Wallis H = 2.3, p = 0.8026. Overall median r = 0.994 (-0.6%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -144,7 +144,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.43, p = 0
 | Gld12 | 10 | 0.985 | -1.0% | -9.7% to +8.6% | 0.7529 | no |
 | Ze96 | 10 | 1.005 | +2.6% | -4.5% to +10.3% | 0.3047 | no |
 
-**Experiment 18, 6 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 6 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by soil, Grow from leaf cores (app's current method)**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 4.77, p = 0.001113; Kruskal-Wallis H = 18.6, p = 0.002235. Overall median r = 0.771 (-22.9%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -160,7 +160,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 4.77, p = 0
 Plants 120; zero or missing forest area: 0; zero or missing grow area: 0; zero or missing Helios: 0
 Overall median forest/Helios - 1: -3.0% ; grow/Helios - 1: -26.1% (120 plants with both)
 
-**Experiment 18, 12 Nov after-photos, all 120 plants, by treatment group, Pixel forest**
+**Experiment 18, 12 Nov after-photos, all 120 plants, by soil, Pixel forest**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.60, p = 0.6998; Kruskal-Wallis H = 4.9, p = 0.4337. Overall median r = 0.970 (-3.0%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -172,7 +172,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.60, p = 
 | Gld12 | 20 | 0.949 | -1.1% | -5.5% to +3.5% | 0.4963 | no |
 | Ze96 | 20 | 0.995 | +1.8% | -2.5% to +6.3% | 0.2456 | no |
 
-**Experiment 18, 12 Nov after-photos, all 120 plants, by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 12 Nov after-photos, all 120 plants, by soil, Grow from leaf cores (app's current method)**
 n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 10.73, p = 1.813e-08; Kruskal-Wallis H = 46.7, p = 6.688e-09. Overall median r = 0.739 (-26.1%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -184,7 +184,7 @@ n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 10.73, p =
 | Gld12 | 20 | 0.729 | -0.9% | -6.7% to +5.3% | 0.6919 | no |
 | Ze96 | 20 | 0.753 | +4.8% | -1.4% to +11.3% | 0.0408 | no |
 
-**Experiment 18, 12 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Pixel forest**
+**Experiment 18, 12 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by soil, Pixel forest**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.18, p = 0.9691; Kruskal-Wallis H = 1.5, p = 0.9183. Overall median r = 0.971 (-2.9%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
@@ -196,7 +196,7 @@ n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.18, p = 0
 | Gld12 | 10 | 0.969 | +1.0% | -6.9% to +9.6% | 0.7207 | no |
 | Ze96 | 10 | 0.990 | +1.7% | -4.0% to +7.8% | 0.4048 | no |
 
-**Experiment 18, 12 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by treatment group, Grow from leaf cores (app's current method)**
+**Experiment 18, 12 Nov after-photos, Nutrients C and Bacteria C only (60 plants), by soil, Grow from leaf cores (app's current method)**
 n = 60 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 4.08, p = 0.003255; Kruskal-Wallis H = 17.6, p = 0.003444. Overall median r = 0.740 (-26.0%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |

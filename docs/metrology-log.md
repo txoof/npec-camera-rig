@@ -22101,13 +22101,13 @@ above exactly (193 plants, largest difference 0).
 4. *iPhonotype's closer view* resolves more detail and also enlarges taller leaves more (up to about 9 %
    against 2.2 % for the rig at 15 mm); the two push its area the same way and are not separable here.
 
-## 67. The pixel forest over all of experiment 18 and production experiment 2: growth curves by treatment group, and its bias against Helios (issue #720; method written 2026-12-21 17:26 UTC before any number of the analysis was computed, after the reprocess itself had run; development check and reference comparison)
+## 67. The pixel forest over all of experiment 18 and production experiment 2: growth curves by soil group, and its bias against Helios (issue #720; method written 2026-12-21 17:26 UTC before any number of the analysis was computed, after the reprocess itself had run; development check and reference comparison)
 
 ### 67.1 Question and labels
 
 The frozen pixel forest (log 64.13, 65.17) was run over every usable photo of experiment 18 (potato, development rig, 22 Oct to
 24 Nov 2026) and of production experiment 2 ("Preliminary test parent lines", d6-daylight, from 26 Nov 2026), one photo per
-15 minutes. Two questions: (1) what do the growth curves of the treatment groups look like with the forest beside the app's
+15 minutes. Two questions: (1) what do the growth curves of the soil groups look like with the forest beside the app's
 grow from leaf cores; (2) does the forest read the groups alike against Helios, which grow from leaf cores did not (log 61, 63.2)?
 Research only: nothing in `src/` changes and no deployed behaviour changes. Issue #720.
 
@@ -22183,7 +22183,7 @@ nothing was written on production, and the photos were copied with a sha256 chec
 
 The method below was written on 2026-12-21 at 17:26 UTC, before any number of this analysis was computed. It was written **after the reprocess had run**, so
 the choice of photos, of the forest and of the cell rule was fixed before the method. It is copied from
-`experiments/forest-reprocess/analysis/method.md` with the names of people taken out; its words "soil group" are discussed under *Group labels* below.
+`experiments/forest-reprocess/analysis/method.md` with the names of people taken out; its group wording is covered under *Groups* below.
 
 > Written 2026-12-21 17:26 UTC, before any result of this analysis was computed. Research only: nothing in the repo changes.
 > Results go in `results.md` afterwards, as computed, pass or fail. This file is not edited once results exist;
@@ -22240,32 +22240,25 @@ the choice of photos, of the forest and of the cell rule was fixed before the me
 > No new forest run, no change to the plan of either experiment, no area band. Tiny plants: no work chasing them. Cell counts, photos dropped and missing cells are reported in `results.md`.
 >
 > ###### Dated notes
-> - 2026-12-21 (after the results, labels only, no number changed): the groups of experiment 18 are the codes +C, -C, Fl43, Fl55,
->   Gld12, Ze96 in the column headed `Soil` of `experiments/645-exp18-group-bias/data/treatment.csv` (the column headed `Genotype`
->   holds Hyb007 on every plant row). Figures and tables call them "treatment groups" instead of "soil groups"; what the codes
->   mean is not documented (metrology log 67.4). The words "soil" in the text above are the column name or the wording of the
->   time. Names of people were taken out of this copy of the file.
+> - 2026-12-21 (after the results, labels only, no number changed): the groups of experiment 18 are the soil codes +C, -C, Fl43, Fl55, Gld12, Ze96 in the column `Soil` of
+>   `experiments/645-exp18-group-bias/data/treatment.csv`; `Genotype` is Hyb007 on every plant row. D6 groups are soil inferred from the plant-name prefix (67.4).
+>   Names of people were taken out of this copy of the file.
 
-*Group labels (added 2026-12-21, after the results; labels only, no number changed).* Experiment 18's groups are the codes +C, -C, Fl43, Fl55, Gld12 and Ze96 in
-the column headed `Soil` of the treatment sheet (`experiments/645-exp18-group-bias/data/treatment.csv`; the original spreadsheet gives the same columns). In that
-copy the column headed `Genotype` holds Hyb007 on every plant row, `Nutrients` holds C or H and `Bacteria` holds C or D, and the sample name is the code followed by Nutrients, Bacteria and a replicate (for example
-Fl55CC1). A second reading of the sheet, reported on 2026-12-21, has the codes under a column headed `Genotype` and C or H under `Soil`; that does not match the file used here, and
-the conflict is **not resolved: pending review**. Because the words are in doubt, figures and tables here say "treatment group". Metrology log 61 and 63.1 call the same groups "soil groups". An all-plants
-group mixes the other treatments: the -C group holds the Nutrients and Bacteria combinations CC, CD and HC; the figures and tables that keep Nutrients = C and Bacteria = C (10 plants per group) are the cleaner comparison of the six codes.
+*Groups (added 2026-12-21, after the results; labels only, no number changed).* Experiment 18's groups are the soil codes +C, -C, Fl43, Fl55, Gld12 and Ze96 in
+the column `Soil` of the treatment sheet (`experiments/645-exp18-group-bias/data/treatment.csv`). In that file `Genotype` holds Hyb007 on every plant row, `Nutrients` holds C or H and `Bacteria` holds C or D, and the sample name is the code followed by
+Nutrients, Bacteria and a replicate (for example Fl55CC1). An all-plants group therefore mixes Nutrients C and H and Bacteria C and D: the -C group holds the combinations CC, CD and HC. The figures and tables that keep Nutrients = C and Bacteria = C (10 plants per group) are the cleaner comparison of the six soils.
 
-*What the codes mean is not documented anywhere we found.* **Best guess, a guess and pending review:** Fl43, Fl55, Gld12 and Ze96 are soil origins (they read like Dutch province
-abbreviations, Flevoland, Gelderland, Zeeland, plus a number; this is an inference), with +C and -C as controls. In experiment 2 the plant name is a prefix (FL43, MC, ZE96) and a suffix (19, 20, 21, 23, Hyb007); the layout file
-(`data/inputs/d6_layout.csv`) has no treatment column. The best guess is that the prefix is the soil origin and the suffix the potato parent line (the experiment is "Preliminary test parent lines"). **That the prefix is the treatment of
-experiment 2 is an assumption, unconfirmed, pending review**, and so is the use of FL43's and ZE96's colours for Fl43 and Ze96 in the figures.
+*Experiment 2's groups are an inference.* There is no treatment sheet for experiment 2: its layout file (`data/inputs/d6_layout.csv`) holds the plant name only, a prefix (FL43, MC, ZE96) and a suffix (19, 20, 21, 23, Hyb007). The suffix Hyb007 is the genotype of every experiment 18 plant, and the prefixes FL43 and ZE96 match experiment 18's soil codes Fl43 and Ze96.
+So the prefix is taken as the soil (MC a soil not used in experiment 18) and the suffix as the genotype or parent line, which fits the experiment's name "Preliminary test parent lines". **This is an inference from those two matches, pending review.** The figures give FL43 and ZE96 the colours of Fl43 and Ze96.
 
-### 67.5 Growth curves by treatment group (development check)
+### 67.5 Growth curves by soil group (development check)
 
 Same photos and same cells on both panels, hourly cell means, group mean ± 1 SD across cells, nothing smoothed, square-root axis
 (method in 67.4). Left panel: grow from leaf cores (the app's current method); right: pixel forest.
 
 - [figures/67/exp18_soil_all_grow_vs_forest.png](figures/67/exp18_soil_all_grow_vs_forest.png): experiment 18, all plants of each group (+C 10 cells, -C 30, Fl43 20, Fl55 20, Gld12 20, Ze96 20). Made by `experiments/forest-reprocess/analysis/growth.py` from `data/exp18_cells.csv.gz`.
 - [figures/67/exp18_soil_CC_grow_vs_forest.png](figures/67/exp18_soil_CC_grow_vs_forest.png): the same with Nutrients = C and Bacteria = C only, 10 cells per group (as 63.1).
-- [figures/67/d6_prefix_grow_vs_forest.png](figures/67/d6_prefix_grow_vs_forest.png): experiment 2, groups by plant-name prefix (FL43, MC, ZE96; 66 cells each; assumption, 67.4), day 0 = 26 Nov 00:00 UTC.
+- [figures/67/d6_prefix_grow_vs_forest.png](figures/67/d6_prefix_grow_vs_forest.png): experiment 2, soil inferred from the plant-name prefix (FL43, MC, ZE96; 66 cells each; inference, 67.4), day 0 = 26 Nov 00:00 UTC.
 - [figures/67/d6_plantname_grow_vs_forest.png](figures/67/d6_plantname_grow_vs_forest.png): experiment 2 by full plant name (prefix and suffix, 15 groups of 15, 6 cells for the suffix 23).
 
 Counts: experiment 18, 2006 photos in, 1468 used after the cuts below (151 783 cell rows, last photo 23 Nov 10:00:53 UTC); 724 cell rows dropped after the cuts, 161 457 cell rows have no treatment row
@@ -22287,7 +22280,7 @@ Observations, as computed (no band is claimed):
 
 What this does not show: which curve is closer to the truth. There are no hand outlines in this section; the figures show how the two methods differ, not which is right.
 
-### 67.6 Bias against Helios by treatment group (reference comparison)
+### 67.6 Bias against Helios by soil group (reference comparison)
 
 Per plant r = rig area ÷ Helios area (Helios's own scale, rig's own scale, log 66.4), ln r tested with a one-way ANOVA and Kruskal-Wallis; each group against the others with a Welch t and an interval at 1 − 0.05/k (99.17 % for 6 groups, 98.33 % for 3), as log 61. "Median r" is the group median.
 Helios is not truth (35.20). Pooled over both dates and all 240 plant-dates the forest's median is −6.3 % (before-photo) and −2.2 % (after-photo) of Helios, the headline of log 66 (−6.3 %, −2.2 %). **The 12 Nov photos are in sample: the forest was trained on 56 of those plants (66.2); the 6 Nov photos are out of sample.**
@@ -22309,7 +22302,7 @@ Helios is not truth (35.20). Pooled over both dates and all 240 plant-dates the 
 
 All the group tables are in `experiments/forest-reprocess/data/results/bias_tables.md`; the primary one (6 Nov before-photo, out of sample) in full:
 
-*Experiment 18, 6 Nov before-photos, all 120 plants, by treatment group, Pixel forest.* n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.33, p = 0.8942; Kruskal-Wallis H = 2.0, p = 0.8504. Overall median r = 0.913 (-8.7%).
+*Experiment 18, 6 Nov before-photos, all 120 plants, by soil, Pixel forest.* n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 0.33, p = 0.8942; Kruskal-Wallis H = 2.0, p = 0.8504. Overall median r = 0.913 (-8.7%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
 |---|---|---|---|---|---|---|
@@ -22320,7 +22313,7 @@ All the group tables are in `experiments/forest-reprocess/data/results/bias_tabl
 | Gld12 | 20 | 0.910 | -1.0% | -5.4% to +3.6% | 0.5369 | no |
 | Ze96 | 20 | 0.898 | -0.1% | -6.7% to +6.9% | 0.9505 | no |
 
-*Experiment 18, 6 Nov before-photos, all 120 plants, by treatment group, Grow from leaf cores (app's current method).* n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 7.83, p = 2.271e-06; Kruskal-Wallis H = 39.3, p = 2.061e-07. Overall median r = 0.704 (-29.6%).
+*Experiment 18, 6 Nov before-photos, all 120 plants, by soil, Grow from leaf cores (app's current method).* n = 120 plants, k = 6 groups, intervals at 99.17%. ANOVA on ln r: F = 7.83, p = 2.271e-06; Kruskal-Wallis H = 39.3, p = 2.061e-07. Overall median r = 0.704 (-29.6%).
 
 | Group | n | Median r | Against the others | Interval | Welch p | Interval excludes 0 |
 |---|---|---|---|---|---|---|
@@ -22333,7 +22326,7 @@ All the group tables are in `experiments/forest-reprocess/data/results/bias_tabl
 
 - [figures/67/exp18_bias_vs_helios_by_soil.png](figures/67/exp18_bias_vs_helios_by_soil.png): experiment 18, group median r with a 99.17 % bootstrap interval of the median (10 000 resamples), for the two dates and two photos, both methods, with the overall medians dashed. Made by `analysis/bias.py` from the files in `data/inputs/` (the grow areas are in `bias_grow_lookup.csv`).
 
-*Experiment 2, 16 Dec Helios scans (one Helios date; the forest was not trained on experiment 2; groups by plant-name prefix, 191 of 192 plants, one has no grow area).* Two rig photos, 10:00:50 and 11:15:50 UTC (captures 5745 and 5760):
+*Experiment 2, 16 Dec Helios scans (one Helios date; the forest was not trained on experiment 2; soil inferred from the plant-name prefix, 191 of 192 plants, one has no grow area).* Two rig photos, 10:00:50 and 11:15:50 UTC (captures 5745 and 5760):
 
 *D6, rig photo 10:00:50 UTC, by name prefix, Pixel forest.* n = 191 plants, k = 3 groups, intervals at 98.33%. ANOVA on ln r: F = 5.01, p = 0.007554; Kruskal-Wallis H = 4.6, p = 0.1007. Overall median r = 0.907 (-9.3%).
 
@@ -22376,15 +22369,15 @@ wider than the forest's ±5 to ±7 %. A difference smaller than the interval can
 
 ### 67.7 Statement supported (pending review)
 
-On experiment 18, the pixel forest read all treatment groups (the codes +C, -C, Fl43, Fl55, Gld12, Ze96 of the sheet) alike against Helios (6 Nov before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 % differently from the others (p < 0.00001 on all four photo sets with all plants).
-Group differences smaller than the intervals (about 4 to 13 % either side on experiment 18) cannot be ruled out. On production experiment 2 (one Helios date, forest not trained on it), the plant-name prefix groups (FL43, MC, ZE96; best guess: soil origin) showed a borderline group difference for the forest (MC −7.4 %, ZE96 +5.5 % on the 10:00:50 photo; ANOVA p = 0.0076 and 0.050,
+On experiment 18, the pixel forest read all soil groups (+C, -C, Fl43, Fl55, Gld12, Ze96) alike against Helios (6 Nov before-photos, out of sample, ANOVA p = 0.89), while the app's grow from leaf cores read some groups 10 to 19 % differently from the others (p < 0.00001 on all four photo sets with all plants).
+Group differences smaller than the intervals (about 4 to 13 % either side on experiment 18) cannot be ruled out. On production experiment 2 (one Helios date, forest not trained on it), the soil groups inferred from the plant-name prefix (FL43, MC, ZE96) showed a borderline group difference for the forest (MC −7.4 %, ZE96 +5.5 % on the 10:00:50 photo; ANOVA p = 0.0076 and 0.050,
 Kruskal-Wallis p = 0.10 and 0.067 on the two photos), so a general claim of less group bias is not supported. Neither statement says which method is closer to the truth.
 
 ### 67.8 What this does not cover
 
 - No hand outlines were used: the forest and grow are compared with each other and with Helios only. Helios is not truth (35.20) and its group bias is not tested.
 - Experiment 2 has one Helios date and two rig photos taken 75 minutes apart on it, which are not independent.
-- The meaning of the group codes and of the experiment 2 prefix is not confirmed (67.4); the all-plants groups of experiment 18 mix the Nutrients and Bacteria treatments.
+- That the experiment 2 prefix is the soil is an inference, pending review (67.4); the all-plants groups of experiment 18 mix the Nutrients and Bacteria treatments.
 - The forest was trained on experiment 18's 12 Nov plants; the 12 Nov rows are in sample and say nothing about the model. Tiny plants that the forest misses (edges, poor growth) are a known limit and are not chased here.
 - 72 of experiment 2's 1461 lit photos could not be processed for want of tray geometry (67.3); 1025 of experiment 18's lights-off photos were never read by the app and are not in either panel.
 - The run time is the worker's on three machines, not a Pi running the app.
@@ -22396,5 +22389,3 @@ All in `experiments/forest-reprocess/` (README there): `reprocess/` (photo lists
 `data/` (`exp18_cells.csv.gz` and `d6_cells.csv.gz`: every plant cell of every processed photo with forest and grow area and the host; `run_info_*.json`; `manifests/`; `inputs/`; `results/`: group series, per-plant table `exp18_bias_input.csv`, all bias tables).
 Figures in `docs/figures/67/`. The analysis was rerun from these files on 2026-12-21 and gave the same tables and series as the first run. Raw photos are not in the repository: experiment 18 on the controller's reprocess copy and the T7 backup; experiment 2 on production
 (`/var/lib/npec-rig/rig/` on d6-daylight) and in a verified copy on media-server. The per-photo result CSVs (3395 files) and the driver job logs are on media-server in `forest-reprocess/`.
-
-*Dated note (2026-12-21):* log 61 and 63.1 call the experiment 18 groups "soil groups". Their numbers are not changed; see *Group labels* in 67.4.

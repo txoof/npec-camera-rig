@@ -103,14 +103,14 @@ for ri, when in enumerate(("before", "after")):
         P(f"Overall median forest/Helios - 1: {100 * (np.median(d.r_forest) - 1):+.1f}% ; grow/Helios - 1: {100 * (np.median(dd_.r_grow) - 1):+.1f}% ({len(dd_)} plants with both)")
         P()
         tag = f"exp18_{date[5:]}_{when}"
-        analyse(dd_, SOILS, tag + "_allsoil", f"Experiment 18, {dl} {when}-photos, all {len(dd_)} plants, by treatment group", None)
+        analyse(dd_, SOILS, tag + "_allsoil", f"Experiment 18, {dl} {when}-photos, all {len(dd_)} plants, by soil", None)
         cc = dd_[(dd_.Nutrients == "C") & (dd_.Bacteria == "C")]
-        analyse(cc, SOILS, tag + "_CC", f"Experiment 18, {dl} {when}-photos, Nutrients C and Bacteria C only ({len(cc)} plants), by treatment group", None)
+        analyse(cc, SOILS, tag + "_CC", f"Experiment 18, {dl} {when}-photos, Nutrients C and Bacteria C only ({len(cc)} plants), by soil", None)
         lvl = 100 * (1 - 0.05 / len(SOILS))
         panel(axs[ri, ci], dd_, SOILS, lvl, f"{dl} {when}-photos ({samp})", SOIL_COL)
-fig.suptitle("Experiment 18, all 120 plants: rig area / Helios area (Helios's own scale), by treatment group (codes from the sheet column headed 'Soil'). Points: group median; bars: 99.17% bootstrap interval of the median "
+fig.suptitle("Experiment 18, all 120 plants: rig area / Helios area (Helios's own scale), by soil group. Points: group median; bars: 99.17% bootstrap interval of the median "
              "(10000 resamples).\nDashed lines: overall median of all plants for each method. Helios is not truth; a group away from the line means the two instruments "
-             "disagree differently for that group.\nLeft column out of sample for the pixel forest, right column in sample (trained on 56 of these plants).",
+             "disagree differently for that soil.\nLeft column out of sample for the pixel forest, right column in sample (trained on 56 of these plants).",
              fontsize=10, x=0.01, ha="left")
 fig.tight_layout(rect=(0, 0, 1, 0.92))
 fig.savefig(f"{FIG}/exp18_bias_vs_helios_by_soil.png", dpi=100)
@@ -150,7 +150,7 @@ for ax, (ph, clock) in zip(axs, ((1000, "10:00:50"), (1115, "11:15:50"))):
     P()
     analyse(xx, D6_PREF, f"d6_{ph}", f"D6, rig photo {clock} UTC, by name prefix", None)
     panel(ax, xx, D6_PREF, 100 * (1 - 0.05 / 3), f"Rig photo {clock} UTC, 16 Dec (Helios scans 16 Dec); pixel forest not trained on D6", D6_COL)
-fig.suptitle("D6 (experiment 2): rig area / Helios area (Helios's own scale), by plant-name prefix (best guess: soil origin, not confirmed, pending review). Points: group median; bars: 98.33% bootstrap interval of the median.\n"
+fig.suptitle("D6 (experiment 2): rig area / Helios area (Helios's own scale), by soil, inferred from the plant-name prefix (inference, pending review). Points: group median; bars: 98.33% bootstrap interval of the median.\n"
              "Dashed lines: overall median of all plants for each method. Helios is not truth.", fontsize=10, x=0.01, ha="left")
 fig.tight_layout(rect=(0, 0, 1, 0.9))
 fig.savefig(f"{FIG}/d6_bias_vs_helios_by_prefix.png", dpi=100)

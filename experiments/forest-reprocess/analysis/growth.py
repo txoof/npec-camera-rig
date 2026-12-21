@@ -1,4 +1,4 @@
-"""Growth curves by treatment group: grow from leaf cores (left) and pixel forest (right). Run: python -I growth.py"""
+"""Growth curves by soil group: grow from leaf cores (left) and pixel forest (right). Run: python -I growth.py"""
 import os
 import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -124,7 +124,7 @@ gcol_of = ["Soil"]
 ev18 = [("2026-11-06T08:10", "2026-11-06T09:19", "Blue mats laid 6 Nov 08:10-09:19 UTC"),
         ("2026-11-16T14:29", "2026-11-16T14:37", "Trays 1-3 removed 16 Nov 14:29 UTC"),
         ("2026-11-23T10:11", "2026-11-23T13:40", "Trays 4-7 handled 23 Nov 10:11 UTC,\nlast photo plotted before")]
-for tag, sel, ttl in (("exp18_soil_all", d18, "all plants of each treatment group (codes +C, -C, Fl43, Fl55, Gld12, Ze96 from the sheet column headed 'Soil'; Nutrients and Bacteria treatments mixed)"),
+for tag, sel, ttl in (("exp18_soil_all", d18, "all plants of each soil group (Nutrients and Bacteria treatments mixed)"),
                       ("exp18_soil_CC", d18[(d18.Nutrients == "C") & (d18.Bacteria == "C")], "plants with Nutrients = C and Bacteria = C only (10 per group, as metrology log 63.1)")):
     out, ncell = curves(sel, "Soil", SOILS, D0_18, None)
     csv_series(out, tag)
@@ -135,7 +135,7 @@ for tag, sel, ttl in (("exp18_soil_all", d18, "all plants of each treatment grou
               "Photos with an app exclusion (lights off, light changing, visit) left out; cells past the photo edge left out; "
               "photos are every 15 minutes.\nThe step at 16 Nov is trays 1-3 leaving, not growth.",
               f"{tag}_grow_vs_forest.png", "Day of experiment (day 0 = 30 Oct 2026 00:00 UTC; all times UTC)", 24.7,
-              [0, 50, 100, 200, 400, 600, 800, 1000, 1200, 1400], "Treatment group (colour + line style + marker)", band=True)
+              [0, 50, 100, 200, 400, 600, 800, 1000, 1200, 1400], "Soil group (colour + line style + marker)", band=True)
     # numbers
     for key in ("grow", "forest"):
         s = out[key]
@@ -186,11 +186,11 @@ P("[d6_prefix] cells per group:", ncell.to_dict())
 gcol_of[0] = "prefix"
 xmax6 = out["forest"].day.max() + 0.3
 two_panel(out, ncell, D6_PREF, D6_COL, D6_LS, D6_MK, D0_6, ev6,
-          "Production experiment 2 (d6-daylight), groups = plant-name prefix (FL43, MC, ZE96; best guess: soil origin, not confirmed, pending review). "
+          "Production experiment 2 (d6-daylight), groups = soil, inferred from the plant-name prefix (FL43, MC, ZE96; inference, pending review). "
           "Same photos, same cells; only the area method differs.\nHourly cell means, group mean $\\pm$ 1 SD across cells, nothing smoothed. "
           "Photos with an app exclusion left out; cells past the photo edge left out; photos are every 15 minutes.",
           "d6_prefix_grow_vs_forest.png", "Day of experiment (day 0 = 26 Nov 2026 00:00 UTC; all times UTC)", xmax6, tick6,
-          "Name prefix (colour + line style + marker)", ncol=1)
+          "Soil (plant-name prefix) (colour + line style + marker)", ncol=1)
 for key in ("grow", "forest"):
     s = out[key]
     last = s[s.hour > s.hour.max() - 3].groupby("prefix")["mean"].mean().round(0)
