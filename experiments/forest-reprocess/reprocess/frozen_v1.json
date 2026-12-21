@@ -1,0 +1,12 @@
+{
+ "edge_w": 8.0,
+ "w_corr": 3.0,
+ "depth": 16,
+ "thr": 0.4,
+ "min_mm2": 0.5,
+ "n_samples": 774350,
+ "n_plant": 229158,
+ "sources": 49,
+ "corrected": 30,
+ "fit_seconds": 68.3381609916687
+}

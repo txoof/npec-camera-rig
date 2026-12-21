@@ -380,6 +380,7 @@ shutdown and the camera is not closed.
 | agents | `.claude/agents/` (agent files that set the model for search, docs and review helpers, #492) |
 | experiments | `experiments/<folder>/`, each folder its own area: research scripts for one investigation. They may import `src/npec_rig/`, never the reverse (`tests/test_experiments_boundary.py`), and are not deployed (`.gitattributes` leaves them out of release archives) |
 | experiments: d6-hybrid-repro | `experiments/d6-hybrid-repro/` (the D6 study's mask scores reproduced: its scorer rewritten, our grown, SAM 3 and hybrid masks scored in its frame, #665, metrology log 65) |
+| experiments: forest-reprocess | `experiments/forest-reprocess/` (the frozen pixel forest run over experiment 18 and production experiment 2 on three machines, growth curves by treatment group and bias against Helios, #720, metrology log 67) |
 | ci | `.github/`, `.gitattributes`, `pyproject.toml`, `uv.lock` |
 
 Module files are in `src/npec_rig/`. A new module or folder is added to this map in the PR that
