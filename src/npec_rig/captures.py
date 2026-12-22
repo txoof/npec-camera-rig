@@ -3,6 +3,7 @@ from __future__ import annotations
 import heapq
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -10,6 +11,7 @@ import sqlite3
 import time
 import uuid
 from collections.abc import Collection
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -18,7 +20,7 @@ import numpy as np
 
 from npec_rig import database, health, segmentation
 from npec_rig.camera import CameraManager, array_to_jpeg, lens_check
-from npec_rig.settings import load_settings, photo_quality_in_use, save_setting
+from npec_rig.settings import db_path, load_settings, photo_quality_in_use, save_setting
 
 logger = logging.getLogger(__name__)
 
@@ -572,9 +574,13 @@ def _pair_slot(record: dict, experiment: dict) -> tuple[str, int] | None:
         return None  # manual or pre-#488
     schedule = record["schedule"]
     since, slot = schedule["since"], schedule["slot"]
+    # The rig writes ISO timestamps. A surrogate separator parses as a
+    # datetime but cannot be bound as a SQLite schedule identifier.
+    since.encode("utf-8")
+    schedule["due_at"].encode("utf-8")
     start = datetime.fromisoformat(since)
     due = datetime.fromisoformat(schedule["due_at"])
-    if type(slot) is not int or slot < 1 or start.tzinfo is None or due <= start:
+    if type(slot) is not int or not 1 <= slot < 2**63 or start.tzinfo is None or due <= start:
         raise ValueError("invalid schedule or slot")
     # Earlier schedules could have had a different interval.
     if experiment["state"] == "running" and since == experiment["schedule_since"]:
@@ -594,8 +600,21 @@ def _check_pair(
         # Keep support for unscheduled copies with a new name (#481, purge check).
         if taken.astimezone(timezone.utc).isoformat() != _taken_at_from_name(files.info):
             raise ValueError("record disagrees with photo name")
-        if datetime.fromisoformat(record["schedule"]["due_at"]) > taken:
-            raise ValueError("photo taken before it was due")
+        due = record["schedule"]["due_at"]
+        if datetime.fromisoformat(due) > taken:
+            # A clock step during exposure can put an already linked photo
+            # before its due time. Only accept that history when the row and
+            # completed schedule both confirm it. A new pair cannot claim it.
+            with closing(sqlite3.connect(db_path().resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+                linked = conn.execute(
+                    "SELECT 1 FROM scheduled_photo s JOIN capture c ON c.id = s.capture_id"
+                    " AND c.experiment_id = s.experiment_id WHERE s.experiment_id = ?"
+                    " AND s.schedule_since = ? AND s.slot = ? AND s.due_at = ?"
+                    " AND c.path = ? AND c.taken_at = ? AND c.purpose = 'capture'",
+                    (record["experiment"]["id"], *slot, due, files.path, record["timestamp"]),
+                ).fetchone()
+            if not linked:
+                raise ValueError("photo taken before it was due")
         if observed is not None:
             # Even a failed JPEG can establish that the app ran into the next interval.
             observed.append(taken)
@@ -603,14 +622,23 @@ def _check_pair(
 
 
 def _check_capture_fields(record: dict) -> None:
-    """Check what the capture row will need before a slot can be credited."""
+    """A usable row must not depend on loading a separate, older validation file."""
     fields = _capture_fields(record, calibration=record.get("calibration"))
+    for key in ("validation", "calibration"):
+        if fields[key] is not None and not isinstance(fields[key], str):
+            raise ValueError(f"invalid {key}")
     if not isinstance(fields.pop("flags"), list):
         raise ValueError("invalid flags")
     synced = fields.pop("clock_synced")
     if synced is not None and not isinstance(synced, bool):
         raise ValueError("invalid clock synchronization")
+    for key in ("exposure_us", "analogue_gain"):
+        value = fields[key]
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+            raise ValueError(f"invalid {key}")
     for value in fields.values():
+        if isinstance(value, str):
+            value.encode("utf-8")
         if isinstance(value, (dict, list)) or (type(value) is int and not -(2**63) <= value < 2**63):
             raise ValueError("invalid photo record field")
 
@@ -911,7 +939,13 @@ def _gallery_info(files: _PhotoFiles, owners: dict[str, dict | None]) -> dict | 
                     if not row or row["experiment_id"] != experiment["id"] or row["taken_at"] != info["timestamp"]:
                         raise
                     logger.warning("Skipping damaged capture fields in %s", files.info)
-                    return {}
+                    # Preserve the Gallery's validation and clock warnings.
+                    flags, clock = info.get("flags"), info.get("clock")
+                    if not isinstance(clock, dict) or type(clock.get("synchronized")) is not bool:
+                        clock = {"synchronized": row["clock_synced"] == 1} if row["clock_synced"] is not None else None
+                    if not isinstance(flags, list):
+                        flags = row["flags"]
+                    return {"flags": flags, "clock": clock} if isinstance(flags, list) else {"clock": clock}
             else:
                 # A restored folder may have no database. Still check what can be
                 # established from the files alone, including links under an alias.
@@ -920,6 +954,9 @@ def _gallery_info(files: _PhotoFiles, owners: dict[str, dict | None]) -> dict | 
                     owner = info.get("experiment") or {}
                     if info.get("purpose", "capture") != "capture" or owner.get("folder", files.folder) != files.folder:
                         raise ValueError("wrong experiment folder or purpose")
+        except (sqlite3.Error, RuntimeError):
+            logger.exception("Could not verify the indexed capture %s", files.jpeg)
+            return None
         except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError) as exc:
             logger.warning("Skipping invalid photo pair %s: %s", files.jpeg, exc)
             return None
@@ -933,7 +970,11 @@ def photo_file(path: str) -> Path | None:
     """The JPEG for a gallery `path` (as list_recent_captures gives it), or None if there is no
     such photo. Raises ValueError for anything not shaped like a gallery path."""
     files = _PhotoFiles(path)
-    if not files.has_jpeg():
+    try:
+        if not files.has_jpeg():
+            return None
+    except OSError:
+        logger.warning("Cannot look up Gallery photo %s", path, exc_info=True)
         return None
     if files.folder and _gallery_info(files, {}) is None:
         return None
