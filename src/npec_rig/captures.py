@@ -417,12 +417,12 @@ def adopt_unrecorded_photos(
         if path in known and not want_slots:
             continue
         slot = None
-        observed = [] if want_slots else None
         try:
             files = _PhotoFiles(path)
             record = files.read_info()
-            slot = _slot_of(record)
-            _check_pair(files, record, experiment, slot, observed=observed)
+            slot = _pair_slot(record, experiment)
+            _check_pair(files, record, slot)
+            _check_capture_fields(record)
             if path not in known:
                 _record_capture(record, path, calibration=_calibration_of(record), added_later=True)
                 logger.warning("Added the photo %s to the database after it was taken", path)
@@ -435,8 +435,6 @@ def adopt_unrecorded_photos(
         # A missing or unreadable file must not block later photos (#481).
         # A database error still propagates for a retry.
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, OSError) as exc:
-            if path in known:  # it has its row; only its slot could not be read
-                continue
             logger.warning("Could not add the photo %s: invalid or missing JPEG or info file", path, exc_info=True)
             taken_at = _taken_at_from_name(sidecar)
             if taken_at is not None:
@@ -444,7 +442,7 @@ def adopt_unrecorded_photos(
                 if not isinstance(exc, FileNotFoundError):
                     # An unreadable JPEG can be saved after its interval. Use
                     # the verified record's own due time when it names the slot.
-                    unreadable.append(record["schedule"]["due_at"] if observed and slot else taken_at)
+                    unreadable.append(record["schedule"]["due_at"] if slot else taken_at)
             continue
         if slot is not None:
             slots[slot] = path
@@ -504,30 +502,22 @@ def scheduled_slots_on_disk(
             try:
                 files = _PhotoFiles(path)
                 record = files.read_info()
-                slot = _slot_of(record)
-                if slot is None or slot[0] != since or slot[1] <= after_slot:
+                slot = _pair_slot(record, experiment)
+                if slot is None or slot[0] != since or slot[1] < after_slot:
                     continue
-                _check_pair(files, record, experiment, slot, observed=observed)
-                named[slot[1]] = record["schedule"]["due_at"]
+                # A save in the last recorded slot can have run into the next one.
+                _check_pair(files, record, slot, observed=observed)
+                _check_capture_fields(record)
+                if slot[1] > after_slot:
+                    named[slot[1]] = record["schedule"]["due_at"]
             except (ValueError, KeyError, TypeError, AttributeError, OSError, OverflowError, RecursionError) as exc:
                 if slot is None:
                     logger.warning("Cannot read the slot from %s: %s", path, exc)
                     continue
                 logger.warning("Cannot recover slot %d from %s: %s", slot[1], path, exc)
-                if rejected is not None:
+                if rejected is not None and slot[1] > after_slot:
                     rejected[slot[1]] = "missing" if isinstance(exc, FileNotFoundError) else "unreadable"
     return named
-
-
-def _slot_of(record: dict) -> tuple[str, int] | None:
-    """The schedule start and slot, or None for a manual or pre-#488 photo."""
-    if "schedule" not in record:
-        return None
-    schedule = record["schedule"]
-    slot = schedule["slot"]
-    if type(slot) is not int or slot < 1 or not isinstance(schedule["since"], str):
-        raise ValueError("invalid schedule or slot")
-    return schedule["since"], slot
 
 
 def _taken_at_from_name(sidecar: Path) -> str | None:
@@ -559,6 +549,7 @@ class _PhotoFiles:
         match = _PHOTO_PATH.fullmatch(path)
         if match is None:
             raise ValueError(f"not a photo path: {path!r}")
+        self.path = path
         self.folder = match[1].split("/")[1] if match[1] != "rig" else None
         self.scanned = checked_day is not None
         if checked_day is None:
@@ -589,43 +580,58 @@ class _PhotoFiles:
         return record
 
 
-def _check_pair(
-    files: _PhotoFiles, record: dict, experiment: dict, slot: tuple[str, int] | None,
-    *, observed: list[datetime] | None = None,
-) -> None:
-    """Adoption and restart must agree before either credits a saved pair (#489)."""
+def _pair_slot(record: dict, experiment: dict) -> tuple[str, int] | None:
+    """Only this experiment's own capture can name one of its slots."""
     owner = record["experiment"]
     if record["purpose"] != "capture" or type(owner["id"]) is not int or owner["id"] != experiment["id"]:
         raise ValueError("wrong experiment or purpose")
     if any(key in owner and owner[key] != experiment[key] for key in ("uuid", "folder")):
         raise ValueError("wrong experiment UUID or folder")
+    if "schedule" not in record:
+        return None  # manual or pre-#488
+    schedule = record["schedule"]
+    since, slot = schedule["since"], schedule["slot"]
+    start = datetime.fromisoformat(since)
+    due = datetime.fromisoformat(schedule["due_at"])
+    if type(slot) is not int or slot < 1 or start.tzinfo is None or due <= start:
+        raise ValueError("invalid schedule or slot")
+    # Earlier schedules could have had a different interval.
+    if experiment["state"] == "running" and since == experiment["schedule_since"]:
+        if due != start + timedelta(seconds=slot * experiment["interval_s"]):
+            raise ValueError("due time does not match the slot")
+    return since, slot
+
+
+def _check_pair(
+    files: _PhotoFiles, record: dict, slot: tuple[str, int] | None, *, observed: list[datetime] | None = None,
+) -> None:
+    """For a scheduled photo the name corroborates the save time even after a slow boot."""
     taken = datetime.fromisoformat(record["timestamp"])
-    # Check the same fields the capture row will need. In particular a readable
-    # schedule alone does not establish that the database can accept the record.
+    if taken.tzinfo is None:
+        raise ValueError("missing photo time zone")
+    if slot is not None:
+        # Keep support for unscheduled copies with a new name (#481, purge check).
+        if taken.astimezone(timezone.utc).isoformat() != _taken_at_from_name(files.info):
+            raise ValueError("record disagrees with photo name")
+        if datetime.fromisoformat(record["schedule"]["due_at"]) > taken:
+            raise ValueError("photo taken before it was due")
+        if observed is not None:
+            # Even a failed JPEG can establish that the app ran into the next interval.
+            observed.append(taken)
+    _check_jpeg(files)
+
+
+def _check_capture_fields(record: dict) -> None:
+    """Check what the capture row will need before a slot can be credited."""
     fields = _capture_fields(record, calibration=record.get("calibration"))
-    if taken.tzinfo is None or not isinstance(fields.pop("flags"), list):
-        raise ValueError("incomplete photo record")
+    if not isinstance(fields.pop("flags"), list):
+        raise ValueError("invalid flags")
+    synced = fields.pop("clock_synced")
+    if synced is not None and not isinstance(synced, bool):
+        raise ValueError("invalid clock synchronization")
     for value in fields.values():
         if isinstance(value, (dict, list)) or (type(value) is int and not -(2**63) <= value < 2**63):
             raise ValueError("invalid photo record field")
-    if slot is not None:
-        since, number = slot
-        due = datetime.fromisoformat(record["schedule"]["due_at"])
-        # A previous schedule can have had a different interval. Only the running
-        # schedule still has the interval needed to verify the slot's exact due time.
-        start = datetime.fromisoformat(since)
-        if due <= start or due > taken:
-            raise ValueError("invalid due time")
-        if experiment["state"] == "running" and since == experiment["schedule_since"]:
-            if due != start + timedelta(seconds=number * experiment["interval_s"]):
-                raise ValueError("due time does not match the slot")
-        if due > datetime.now(timezone.utc) and record["timestamp"] != _taken_at_from_name(files.info):
-            raise ValueError("future record disagrees with photo name")
-    # A lock can delay the save into another slot. A matching info file and
-    # name establish when the app was still up even if the JPEG is damaged.
-    if observed is not None and record["timestamp"] == _taken_at_from_name(files.info):
-        observed.append(taken)
-    _check_jpeg(files)
 
 
 def _check_jpeg(files: _PhotoFiles) -> None:

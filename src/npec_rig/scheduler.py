@@ -324,9 +324,10 @@ class Scheduler:
         # Include every saved day from the oldest due time. A photo can be late
         # across midnight (#488), and the boot clock can still show yesterday (#62).
         adopted = captures.adopt_unrecorded_photos(experiment, from_day=unlinked[0]["due_at"][:10])
-        # A failed JPEG can still have an info file naming the slot. Keep
-        # that path so the legacy fallback cannot substitute a manual capture.
-        rejected = {slot: path for path, slot in adopted.rejected.items() if slot is not None}
+        # An empty path means the info file names the slot but no JPEG is usable.
+        # Omitting the key permits a manual substitute. The rejected path itself
+        # could still have a row from before the JPEG was damaged.
+        rejected = {slot: "" for slot in adopted.rejected.values() if slot is not None}
         database.link_unlinked_slots(
             experiment["id"], experiment["interval_s"], not_found=MISSED_NOT_FOUND,
             photo_paths=rejected | adopted.slots,

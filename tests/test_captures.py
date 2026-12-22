@@ -532,6 +532,7 @@ def test_a_photo_taken_with_auto_exposure_off_is_saved_as_idle() -> None:
     "only-info", "empty-jpeg", "truncated-jpeg", "other-owner", "negative", "fractional", "huge",
     "early", "wrong-due", "copy", "boolean-owner", "wrong-purpose", "wrong-folder", "missing-flags", "invalid-focus",
     "invalid-validation", "invalid-sensor", "oversize-integer", "wrong-id", "invalid-start", "valid",
+    "invalid-clock", "other-time", "other-year", "string-slot",
 ])
 def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, monkeypatch, tmp_path) -> None:
     from npec_rig import database
@@ -551,6 +552,12 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
         image.write_bytes(content.get(fault, original.read_bytes()))
     record = json.loads(original.with_suffix(".json").read_text())
     record["timestamp"] = since if fault == "early" else "2026-10-25T12:01:03+00:00"
+    if fault == "invalid-clock":
+        record["clock"] = {"synchronized": "false"}
+    if fault == "other-time":
+        record["timestamp"] = "2026-10-25T12:01:04+00:00"
+    if fault == "other-year":
+        record["timestamp"] = "2040-10-25T12:01:03+00:00"
     if fault == "missing-flags":
         del record["flags"]
     if fault == "invalid-focus":
@@ -574,7 +581,7 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
     record["schedule"] = {
         "since": "unreadable" if fault == "invalid-start" else since,
         "due_at": since if fault == "wrong-due" else due,
-        "slot": {"huge": 10**12, "negative": -2, "fractional": 1.5}.get(fault, 1),
+        "slot": {"huge": 10**12, "negative": -2, "fractional": 1.5, "string-slot": "1"}.get(fault, 1),
     }
     image.with_suffix(".json").write_text(json.dumps(record))
 
@@ -605,6 +612,7 @@ def test_a_link_outside_the_archive_never_claims_a_slot_or_a_row(linked, monkeyp
     info = jpeg.with_suffix(".json")
     jpeg.write_bytes(original.read_bytes())
     record = json.loads(original.with_suffix(".json").read_text())
+    record["timestamp"] = "2026-10-25T12:01:03+00:00"
     record["schedule"] = {"since": since, "due_at": "2026-10-25T12:01:00+00:00", "slot": 1}
     info.write_text(json.dumps(record))
     source = {"experiment": owner, "stills": owner / "stills", "day": day, "jpeg": jpeg, "info": info}[linked]
