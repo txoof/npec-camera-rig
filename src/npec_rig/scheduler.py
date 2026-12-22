@@ -9,7 +9,9 @@ restart resumes after the last recorded slot and counts the slots that passed wh
 import bisect
 import logging
 import math
+import sqlite3
 import threading
+from contextlib import closing
 from datetime import UTC, datetime, timedelta
 
 from npec_rig import captures, database, images, settings
@@ -324,10 +326,30 @@ class Scheduler:
         # Include every saved day from the oldest due time. A photo can be late
         # across midnight (#488), and the boot clock can still show yesterday (#62).
         adopted = captures.adopt_unrecorded_photos(experiment, from_day=unlinked[0]["due_at"][:10])
-        # An empty path means the info file names the slot but no JPEG is usable.
-        # Omitting the key permits a manual substitute. The rejected path itself
-        # could still have a row from before the JPEG was damaged.
-        rejected = {slot: "" for slot in adopted.rejected.values() if slot is not None}
+        # Settle an explicit rejection by schedule and slot, never by the save
+        # time or today's interval (#488). Leave completed slots untouched.
+        misses = {}
+        for failure in adopted.rejected.values():
+            if failure is None:
+                continue
+            since, slot, kind = failure
+            if (since, slot) in adopted.slots:
+                continue  # another, valid pair for the same slot
+            # A present but damaged attempt takes precedence over a missing one.
+            if kind == "unreadable" or (since, slot) not in misses:
+                misses[since, slot] = MISSED_NOT_FOUND if kind == "missing" else MISSED_RECORD_UNREADABLE
+        if misses:
+            with closing(sqlite3.connect(settings.db_path(), timeout=settings.LOCK_WAIT_S)) as conn, conn:
+                conn.executemany(
+                    "UPDATE scheduled_photo SET missed_reason = ?"
+                    " WHERE experiment_id = ? AND schedule_since = ? AND slot = ?"
+                    " AND capture_id IS NULL AND missed_reason IS NULL",
+                    [(reason, experiment["id"], since, slot) for (since, slot), reason in misses.items()],
+                )
+        # The legacy fallback excludes every path in photo_paths.values(). A
+        # rejected retry must stay excluded even if a good one won its slot.
+        # Slot zero is never scheduled. These keys only reserve paths in memory.
+        rejected = {(path, 0): path for path in adopted.rejected}
         database.link_unlinked_slots(
             experiment["id"], experiment["interval_s"], not_found=MISSED_NOT_FOUND,
             photo_paths=rejected | adopted.slots,

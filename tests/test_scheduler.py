@@ -987,6 +987,81 @@ def test_a_failed_jpeg_has_the_same_missed_reason_when_the_slot_already_exists(m
     assert database.scheduled_photos_taken(experiment["id"], OLD_SINCE) == []
 
 
+@pytest.mark.parametrize("late_row", [False, True])
+def test_two_old_slots_keep_distinct_reasons_after_the_interval_changed(late_row) -> None:
+    # Old slots one minute apart. The current schedule has an hour between photos.
+    experiment, started = _start(TestClient(app), 3600)
+    captures.take_photo("capture")
+    path = _scheduled_photo_without_a_row(
+        started, experiment["id"], due_at="2026-10-25T12:00:00+00:00",
+        taken_at="2026-10-25T12:01:03+00:00" if late_row else "2026-10-25T12:00:03+00:00",
+    )
+    image = captures.experiments_root().parent / f"{path}.jpg"
+    due = "2026-10-25T12:01:00+00:00"
+    database.record_scheduled_photos(experiment["id"], OLD_SINCE, [(721, due, None, None)])
+    if late_row:
+        # The late photo for 720 has a row. Its damaged JPEG cannot stand in for 721.
+        assert captures.adopt_all_unrecorded_photos() == 0
+        image.write_bytes(b"cut short")
+    else:
+        # The missing JPEG in 720 and the bad pair in 721 are separate failures.
+        image.unlink()
+        second = image.with_name("120103_000000.jpg")
+        second.write_bytes(b"cut short")
+        record = json.loads(image.with_suffix(".json").read_text())
+        record["timestamp"] = "2026-10-25T12:01:03+00:00"
+        record["schedule"] = {"since": OLD_SINCE, "slot": 721, "due_at": due}
+        second.with_suffix(".json").write_text(json.dumps(record))
+
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: not database.unlinked_slots(experiment["id"]), timeout_s=5)
+    finally:
+        runner.stop(timeout_s=5)
+    assert database.scheduled_photos_taken(experiment["id"], OLD_SINCE) == []
+    assert database.schedule_progress(experiment["id"], OLD_SINCE)["missed_reasons"] == {
+        "the photo was saved but could not be found to add to the database": 1,
+        "the photo was saved but its record could not be read": 1,
+    }
+
+
+@pytest.mark.parametrize("replacement", ["missing", "valid"])
+def test_a_rejected_attempt_cannot_be_substituted_for_a_different_slot(replacement) -> None:
+    experiment, started = _start(TestClient(app), 3600)
+    captures.take_photo("capture")
+    original = _scheduled_photo_without_a_row(
+        started, experiment["id"], due_at="2026-10-25T12:00:00+00:00", taken_at="2026-10-25T13:00:03+00:00",
+    )
+    assert captures.adopt_all_unrecorded_photos() == 0
+    database.record_scheduled_photos(experiment["id"], OLD_SINCE, [
+        (721, "2026-10-25T13:00:00+00:00", None, None),
+    ])
+    late = captures.experiments_root().parent / f"{original}.jpg"
+    earlier = late.with_name("120002_000000.jpg")
+    record = json.loads(late.with_suffix(".json").read_text())
+    record["timestamp"] = "2026-10-25T12:00:02+00:00"
+    earlier.with_suffix(".json").write_text(json.dumps(record))
+    if replacement == "valid":
+        earlier.write_bytes(late.read_bytes())
+    late.write_bytes(b"cut short")
+    runner = scheduler.Scheduler()
+    runner.start()
+    try:
+        _wait_for(lambda: not database.unlinked_slots(experiment["id"]), timeout_s=5)
+    finally:
+        runner.stop(timeout_s=5)
+    reasons = database.schedule_progress(experiment["id"], OLD_SINCE)["missed_reasons"]
+    assert reasons["the photo was saved but could not be found to add to the database"] == 1
+    if replacement == "valid":
+        assert database.scheduled_photos_taken(experiment["id"], OLD_SINCE) == [
+            {"due_at": "2026-10-25T12:00:00+00:00", "taken_at": "2026-10-25T12:00:02+00:00"},
+        ]
+    else:
+        assert reasons["the photo was saved but its record could not be read"] == 1
+        assert database.scheduled_photos_taken(experiment["id"], OLD_SINCE) == []
+
+
 @pytest.mark.parametrize("extension", [".jpg", ".json"])
 def test_an_unreadable_file_does_not_block_later_adoption_or_settling(extension, caplog) -> None:
     experiment, started = _start(TestClient(app), 3600)

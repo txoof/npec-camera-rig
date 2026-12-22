@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -9,6 +10,7 @@ import sqlite3
 import time
 import uuid
 from collections.abc import Collection
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, NamedTuple
@@ -17,7 +19,7 @@ import numpy as np
 
 from npec_rig import database, health, segmentation
 from npec_rig.camera import CameraManager, array_to_jpeg, lens_check
-from npec_rig.settings import load_settings, photo_quality_in_use, save_setting
+from npec_rig.settings import db_path, load_settings, photo_quality_in_use, save_setting
 
 logger = logging.getLogger(__name__)
 
@@ -367,13 +369,13 @@ def _record_in_database(record: dict) -> int | None:
 class Adopted(NamedTuple):
     """Rows added, times used to identify unreadable records (UTC, ISO 8601),
     and the path of each saved photo by (schedule start, slot), including photos
-    that already had a row (#488). `rejected` maps each failed path to its slot
-    if known. A missing JPEG counts there, without an unreadable time."""
+    that already had a row (#488). Each rejected path has its schedule, slot
+    and reason when known. Only unnamed failures need timestamp matching."""
 
     added: int
     unreadable: list[str]
     slots: dict[tuple[str, int], str]
-    rejected: dict[str, tuple[str, int] | None]
+    rejected: dict[str, tuple[str, int, str] | None]
 
 
 def adopt_unrecorded_photos(
@@ -436,13 +438,14 @@ def adopt_unrecorded_photos(
         # A database error still propagates for a retry.
         except (ValueError, KeyError, TypeError, AttributeError, OverflowError, RecursionError, OSError) as exc:
             logger.warning("Could not add the photo %s: invalid or missing JPEG or info file", path, exc_info=True)
-            taken_at = _taken_at_from_name(sidecar)
-            if taken_at is not None:
-                rejected[path] = slot
-                if not isinstance(exc, FileNotFoundError):
-                    # An unreadable JPEG can be saved after its interval. Use
-                    # the verified record's own due time when it names the slot.
-                    unreadable.append(record["schedule"]["due_at"] if slot else taken_at)
+            # Count every rejected path for the purge check, even a renamed copy
+            # whose name cannot identify a time or a slot.
+            kind = "missing" if isinstance(exc, FileNotFoundError) else "unreadable"
+            rejected[path] = (*slot, kind) if slot else None
+            if slot is None and kind == "unreadable":
+                taken_at = _taken_at_from_name(sidecar)
+                if taken_at is not None:
+                    unreadable.append(taken_at)
             continue
         if slot is not None:
             slots[slot] = path
@@ -516,7 +519,10 @@ def scheduled_slots_on_disk(
                     continue
                 logger.warning("Cannot recover slot %d from %s: %s", slot[1], path, exc)
                 if rejected is not None and slot[1] > after_slot:
-                    rejected[slot[1]] = "missing" if isinstance(exc, FileNotFoundError) else "unreadable"
+                    if isinstance(exc, FileNotFoundError):
+                        rejected.setdefault(slot[1], "missing")
+                    else:
+                        rejected[slot[1]] = "unreadable"
     return named
 
 
@@ -591,9 +597,13 @@ def _pair_slot(record: dict, experiment: dict) -> tuple[str, int] | None:
         return None  # manual or pre-#488
     schedule = record["schedule"]
     since, slot = schedule["since"], schedule["slot"]
+    # The rig writes ISO timestamps. A surrogate separator parses as a
+    # datetime but cannot be bound as a SQLite schedule identifier.
+    since.encode("utf-8")
+    schedule["due_at"].encode("utf-8")
     start = datetime.fromisoformat(since)
     due = datetime.fromisoformat(schedule["due_at"])
-    if type(slot) is not int or slot < 1 or start.tzinfo is None or due <= start:
+    if type(slot) is not int or not 1 <= slot < 2**63 or start.tzinfo is None or due <= start:
         raise ValueError("invalid schedule or slot")
     # Earlier schedules could have had a different interval.
     if experiment["state"] == "running" and since == experiment["schedule_since"]:
@@ -613,8 +623,21 @@ def _check_pair(
         # Keep support for unscheduled copies with a new name (#481, purge check).
         if taken.astimezone(timezone.utc).isoformat() != _taken_at_from_name(files.info):
             raise ValueError("record disagrees with photo name")
-        if datetime.fromisoformat(record["schedule"]["due_at"]) > taken:
-            raise ValueError("photo taken before it was due")
+        due = record["schedule"]["due_at"]
+        if datetime.fromisoformat(due) > taken:
+            # A clock step during exposure can put an already linked photo
+            # before its due time. Only accept that history when the row and
+            # completed schedule both confirm it. A new pair cannot claim it.
+            with closing(sqlite3.connect(db_path().resolve().as_uri() + "?mode=ro", uri=True)) as conn:
+                linked = conn.execute(
+                    "SELECT 1 FROM scheduled_photo s JOIN capture c ON c.id = s.capture_id"
+                    " AND c.experiment_id = s.experiment_id WHERE s.experiment_id = ?"
+                    " AND s.schedule_since = ? AND s.slot = ? AND s.due_at = ?"
+                    " AND c.path = ? AND c.taken_at = ? AND c.purpose = 'capture'",
+                    (record["experiment"]["id"], *slot, due, files.path, record["timestamp"]),
+                ).fetchone()
+            if not linked:
+                raise ValueError("photo taken before it was due")
         if observed is not None:
             # Even a failed JPEG can establish that the app ran into the next interval.
             observed.append(taken)
@@ -622,14 +645,23 @@ def _check_pair(
 
 
 def _check_capture_fields(record: dict) -> None:
-    """Check what the capture row will need before a slot can be credited."""
+    """A usable row must not depend on loading a separate, older validation file."""
     fields = _capture_fields(record, calibration=record.get("calibration"))
+    for key in ("validation", "calibration"):
+        if fields[key] is not None and not isinstance(fields[key], str):
+            raise ValueError(f"invalid {key}")
     if not isinstance(fields.pop("flags"), list):
         raise ValueError("invalid flags")
     synced = fields.pop("clock_synced")
     if synced is not None and not isinstance(synced, bool):
         raise ValueError("invalid clock synchronization")
+    for key in ("exposure_us", "analogue_gain"):
+        value = fields[key]
+        if value is not None and (type(value) not in (int, float) or not math.isfinite(value)):
+            raise ValueError(f"invalid {key}")
     for value in fields.values():
+        if isinstance(value, str):
+            value.encode("utf-8")
         if isinstance(value, (dict, list)) or (type(value) is int and not -(2**63) <= value < 2**63):
             raise ValueError("invalid photo record field")
 
@@ -658,8 +690,9 @@ def _calibration_of(record: dict) -> str | None:
     from npec_rig import validation_store  # imported here: calibration_store, which it imports, imports this module
 
     try:
-        return validation_store.load_session(session)["calibration_stem"]
-    except (LookupError, ValueError, OSError):
+        stem = validation_store.load_session(session)["calibration_stem"]
+        return stem if isinstance(stem, str) else None
+    except (LookupError, ValueError, OSError, TypeError):
         return None
 
 

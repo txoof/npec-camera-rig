@@ -532,7 +532,8 @@ def test_a_photo_taken_with_auto_exposure_off_is_saved_as_idle() -> None:
     "only-info", "empty-jpeg", "truncated-jpeg", "other-owner", "negative", "fractional", "huge",
     "early", "wrong-due", "copy", "boolean-owner", "wrong-purpose", "wrong-folder", "missing-flags", "invalid-focus",
     "invalid-validation", "invalid-sensor", "oversize-integer", "wrong-id", "invalid-start", "valid",
-    "invalid-clock", "other-time", "other-year", "string-slot",
+    "invalid-clock", "other-time", "other-year", "string-slot", "numeric-session", "text-exposure", "text-gain",
+    "invalid-separator",
 ])
 def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, monkeypatch, tmp_path) -> None:
     from npec_rig import database
@@ -552,6 +553,13 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
         image.write_bytes(content.get(fault, original.read_bytes()))
     record = json.loads(original.with_suffix(".json").read_text())
     record["timestamp"] = since if fault == "early" else "2026-10-25T12:01:03+00:00"
+    if fault == "numeric-session":
+        record.pop("calibration", None)
+        record["validation"] = {"session": 42}
+    if fault in ("text-exposure", "text-gain"):
+        record["sensor_metadata"] = {"ExposureTime": 5000, "AnalogueGain": 1.0}
+        field = "ExposureTime" if fault == "text-exposure" else "AnalogueGain"
+        record["sensor_metadata"][field] = "unavailable"
     if fault == "invalid-clock":
         record["clock"] = {"synchronized": "false"}
     if fault == "other-time":
@@ -583,6 +591,8 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
         "due_at": since if fault == "wrong-due" else due,
         "slot": {"huge": 10**12, "negative": -2, "fractional": 1.5, "string-slot": "1"}.get(fault, 1),
     }
+    if fault == "invalid-separator":
+        record["schedule"]["since"] = "2026-10-25\ud80012:00:00+00:00"
     image.with_suffix(".json").write_text(json.dumps(record))
 
     found = captures.scheduled_slots_on_disk(experiment, since, from_day="2026-10-25")
@@ -592,6 +602,9 @@ def test_only_a_matching_pair_can_advance_the_schedule_after_a_restart(fault, mo
     expected = {(since, 1): "experiments/camera/stills/2026-10-25/120103_000000"}
     assert adopted.slots == (expected if fault == "valid" else {})
     assert image.with_suffix(".json").exists()
+    if fault == "copy":
+        # No usable slot identity, but the unrecorded photo must count before Purge.
+        assert captures.adopt_all_unrecorded_photos(experiment["id"]) == 1
 
 
 @pytest.mark.parametrize("linked", ["experiment", "stills", "day", "jpeg", "info"])
