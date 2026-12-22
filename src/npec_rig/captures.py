@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import heapq
 import json
 import logging
 import os
@@ -492,14 +493,12 @@ def scheduled_slots_on_disk(experiment: dict, since: str, from_day: str) -> dict
 
 
 def _slot_of(record: dict) -> tuple[str, int] | None:
-    """The schedule start and slot, or None for a manual or pre-#488 photo."""
-    if "schedule" not in record:
+    """The scheduled slot a photo's info file names, `(schedule start, slot)`; None for a photo
+    taken by hand, or saved before #488."""
+    schedule = record.get("schedule")
+    if not isinstance(schedule, dict):
         return None
-    schedule = record["schedule"]
-    slot = schedule["slot"]
-    if type(slot) is not int or slot < 1 or not isinstance(schedule["since"], str):
-        raise ValueError("invalid schedule or slot")
-    return schedule["since"], slot
+    return schedule["since"], int(schedule["slot"])
 
 
 def _taken_at_from_name(sidecar: Path) -> str | None:
@@ -531,6 +530,7 @@ class _PhotoFiles:
         match = _PHOTO_PATH.fullmatch(path)
         if match is None:
             raise ValueError(f"not a photo path: {path!r}")
+        self.path = path
         self.folder = match[1].split("/")[1] if match[1] != "rig" else None
         self.scanned = checked_day is not None
         if checked_day is None:
@@ -561,43 +561,58 @@ class _PhotoFiles:
         return record
 
 
-def _check_pair(
-    files: _PhotoFiles, record: dict, experiment: dict, slot: tuple[str, int] | None,
-    *, observed: list[datetime] | None = None,
-) -> None:
-    """Adoption and restart must agree before either credits a saved pair (#489)."""
+def _pair_slot(record: dict, experiment: dict) -> tuple[str, int] | None:
+    """Only this experiment's own capture can name one of its slots."""
     owner = record["experiment"]
     if record["purpose"] != "capture" or type(owner["id"]) is not int or owner["id"] != experiment["id"]:
         raise ValueError("wrong experiment or purpose")
     if any(key in owner and owner[key] != experiment[key] for key in ("uuid", "folder")):
         raise ValueError("wrong experiment UUID or folder")
+    if "schedule" not in record:
+        return None  # manual or pre-#488
+    schedule = record["schedule"]
+    since, slot = schedule["since"], schedule["slot"]
+    start = datetime.fromisoformat(since)
+    due = datetime.fromisoformat(schedule["due_at"])
+    if type(slot) is not int or slot < 1 or start.tzinfo is None or due <= start:
+        raise ValueError("invalid schedule or slot")
+    # Earlier schedules could have had a different interval.
+    if experiment["state"] == "running" and since == experiment["schedule_since"]:
+        if due != start + timedelta(seconds=slot * experiment["interval_s"]):
+            raise ValueError("due time does not match the slot")
+    return since, slot
+
+
+def _check_pair(
+    files: _PhotoFiles, record: dict, slot: tuple[str, int] | None, *, observed: list[datetime] | None = None,
+) -> None:
+    """For a scheduled photo the name corroborates the save time even after a slow boot."""
     taken = datetime.fromisoformat(record["timestamp"])
-    # Check the same fields the capture row will need. In particular a readable
-    # schedule alone does not establish that the database can accept the record.
+    if taken.tzinfo is None:
+        raise ValueError("missing photo time zone")
+    if slot is not None:
+        # Keep support for unscheduled copies with a new name (#481, purge check).
+        if taken.astimezone(timezone.utc).isoformat() != _taken_at_from_name(files.info):
+            raise ValueError("record disagrees with photo name")
+        if datetime.fromisoformat(record["schedule"]["due_at"]) > taken:
+            raise ValueError("photo taken before it was due")
+        if observed is not None:
+            # Even a failed JPEG can establish that the app ran into the next interval.
+            observed.append(taken)
+    _check_jpeg(files)
+
+
+def _check_capture_fields(record: dict) -> None:
+    """Check what the capture row will need before a slot can be credited."""
     fields = _capture_fields(record, calibration=record.get("calibration"))
-    if taken.tzinfo is None or not isinstance(fields.pop("flags"), list):
-        raise ValueError("incomplete photo record")
+    if not isinstance(fields.pop("flags"), list):
+        raise ValueError("invalid flags")
+    synced = fields.pop("clock_synced")
+    if synced is not None and not isinstance(synced, bool):
+        raise ValueError("invalid clock synchronization")
     for value in fields.values():
         if isinstance(value, (dict, list)) or (type(value) is int and not -(2**63) <= value < 2**63):
             raise ValueError("invalid photo record field")
-    if slot is not None:
-        since, number = slot
-        due = datetime.fromisoformat(record["schedule"]["due_at"])
-        # A previous schedule can have had a different interval. Only the running
-        # schedule still has the interval needed to verify the slot's exact due time.
-        start = datetime.fromisoformat(since)
-        if due <= start or due > taken:
-            raise ValueError("invalid due time")
-        if experiment["state"] == "running" and since == experiment["schedule_since"]:
-            if due != start + timedelta(seconds=number * experiment["interval_s"]):
-                raise ValueError("due time does not match the slot")
-        if due > datetime.now(timezone.utc) and record["timestamp"] != _taken_at_from_name(files.info):
-            raise ValueError("future record disagrees with photo name")
-    # A lock can delay the save into another slot. A matching info file and
-    # name establish when the app was still up even if the JPEG is damaged.
-    if observed is not None and record["timestamp"] == _taken_at_from_name(files.info):
-        observed.append(taken)
-    _check_jpeg(files)
 
 
 def _check_jpeg(files: _PhotoFiles) -> None:
@@ -794,33 +809,22 @@ def list_recent_captures(
     """Most recent photos first, from rig/ and every experiment's stills, or only one
     experiment's with `experiment_id`. With `before` (a PHOTO_KEY), only photos taken before it:
     the next page back in time."""
-    # Allow up to one extra Gallery page (200 names) to fill gaps left by
-    # unusable pairs. Stop reading files as soon as the requested page is full.
-    candidates = limit + 200
-    found: list[tuple[str, str, Path, str, str]] = []
-    for root, path_prefix, url_prefix in _photo_roots(experiment_id):
+    def newest(root: Path, path_prefix: str, url_prefix: str):
         archive = photos_root() if path_prefix == "rig" else experiments_root()
-        newest: list[tuple[str, str, Path, str, str]] = []
         for day in sorted(_gallery_children(root, archive), reverse=True):
             if before is not None and day > before[:10]:
                 continue
             day_dir = root / day
             for stem in sorted(_gallery_children(day_dir, archive, photos=path_prefix), reverse=True):
-                if before is not None and f"{day}T{stem}" >= before:
-                    continue
-                newest.append((day, stem, day_dir, path_prefix, url_prefix))
-                if len(newest) >= candidates:
-                    break
-            if len(newest) >= candidates:
-                break
-        found += newest
-    found.sort(key=lambda f: (f[0], f[1]), reverse=True)
+                if before is None or f"{day}T{stem}" < before:
+                    yield day, stem, day_dir, path_prefix, url_prefix
 
+    # Merge names one day at a time. Only open pairs until the requested page is full,
+    # even if a run of bad records crosses a day or page boundary.
+    roots = (newest(*root) for root in _photo_roots(experiment_id))
     entries: list[dict] = []
     owners: dict[str, dict | None] = {}
-    for day, stem, day_dir, path_prefix, url_prefix in found[:candidates]:
-        if len(entries) >= limit:
-            break
+    for day, stem, day_dir, path_prefix, url_prefix in heapq.merge(*roots, key=lambda x: x[:2], reverse=True):
         files = _PhotoFiles(f"{path_prefix}/{day}/{stem}", checked_day=day_dir)
         jpeg_path = files.jpeg
         record = _gallery_info(files, owners)
@@ -836,6 +840,8 @@ def list_recent_captures(
                 "key": f"{day}T{stem}",
             }
         )
+        if len(entries) >= limit:
+            break
     return _with_database_rows(entries)
 
 
@@ -892,7 +898,20 @@ def _gallery_info(files: _PhotoFiles, owners: dict[str, dict | None]) -> dict | 
                 owners[files.folder] = _gallery_owner(files.folder, info)
             experiment = owners.get(files.folder)
             if info is not None and experiment is not None:
-                _check_pair(files, info, experiment, _slot_of(info))
+                _check_pair(files, info, _pair_slot(info, experiment))
+                try:
+                    _check_capture_fields(info)
+                except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+                    # An intact indexed JPEG still serves crops and timelapses when
+                    # only its measurement fields broke. Never use the broken values.
+                    try:
+                        row = database.captures_by_path([files.path]).get(files.path)
+                    except (sqlite3.Error, RuntimeError):
+                        row = None
+                    if not row or row["experiment_id"] != experiment["id"] or row["taken_at"] != info["timestamp"]:
+                        raise
+                    logger.warning("Skipping damaged capture fields in %s", files.info)
+                    return {}
             else:
                 # A restored folder may have no database. Still check what can be
                 # established from the files alone, including links under an alias.
